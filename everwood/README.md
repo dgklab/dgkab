@@ -31,6 +31,7 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 - Tactile felling: wind-up, strike, chips, notch that deepens, shake, creak, fall, thud, leaves, logs bouncing home.
 - A living forest: growth stages, natural seeding, stumps that rot and resprout, ancient trees, a nursery and the Elder Oak speeding growth.
 - Three felling tools (stone hatchet, felling axe, bow saw), five stations, 33 recipes, 18 buildings, 5 masterworks.
+- Free building: floors, walls, windows, doors, roofs and balcony rails that snap together into homes of up to three storeys.
 - Construction with ghost preview, rotation, and a material choice that visibly changes the building (an oak cabin looks different from a birch one).
 - Day and night, four seasons (autumn colour, winter snow), rain, snow and cloud.
 - Wildlife (deer, fox, birds, butterflies, fireflies, an owl you only hear).
@@ -45,7 +46,7 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 npm test
 ```
 
-Runs Node's built-in test runner (32 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, and a scripted player that completes every guided goal.
+Runs Node's built-in test runner (39 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, and a scripted player that completes every guided goal.
 
 ## Folders
 

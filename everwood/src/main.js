@@ -7,11 +7,12 @@ import { AudioEngine } from './audio/audio.js';
 import { UI } from './ui/ui.js';
 import { glyph } from './ui/icons.js';
 import { SPECIES_BY_ID } from './data/species.js';
-import { BUILDING_BY_ID, buildingCost, footprint } from './data/buildings.js';
+import { BUILDING_BY_ID, BUILDINGS, buildingCost, footprint } from './data/buildings.js';
 import { guideFor } from './systems/guide.js';
+import { planModule, placeModule, removeModule } from './systems/modules.js';
 import { canFell, strike, bestTool, cleanWindow, clearStump, plant, canPlant, treeHp } from './systems/forest.js';
 import { canPlace, place, demolish, rotateBuilding } from './systems/construction.js';
-import { hasAll, count, level } from './systems/progress.js';
+import { hasAll, count, level, isKnown } from './systems/progress.js';
 import { RECIPE_BY_ID } from './data/recipes.js';
 import { TILE } from './core/worldgen.js';
 
@@ -234,6 +235,7 @@ class App {
       if ((hit.kind === 'tree' && hit.tree === this.chopping.tree) || (ring && Math.hypot(ring.x - x, ring.y - y) < 90)) { this.chopping.tap = this.chopping.t; return; }
     }
     if (hit.kind === 'tree') return this.onTreeTap(hit.tree);
+    if (hit.kind === 'module') { this.select(null); this.ui.showContext('module', hit.module); return; }
     if (hit.kind === 'building') { this.select(null); this.ui.showContext('building', hit.building); this.walkNear(hit.building.x, hit.building.z, null); return; }
     if (hit.kind === 'poi') { this.select(null); const p = this.game.terrain.pois[hit.poi]; this.ui.showContext('poi', hit.poi); this.walkNear(p.x, p.z, null); return; }
     this.select(null); this.ui.hideContext();
@@ -258,9 +260,11 @@ class App {
     const p = this.game.state.player;
     const path = this.game.path(p.x, p.z, [[x, z]]);
     if (!path) {
-      // Unreachable (water, or across the stream): walk as close as we can.
-      const near = this.nearestReachable(x, z);
-      if (near) return this.walkTo(near[0], near[1], null);
+      // Unreachable (water, across the stream, inside closed walls): walk as
+      // close as we can. One search over nearby tiles; never recurses.
+      const near = this.nearbyWalkable(x, z);
+      const alt = near.length ? this.game.path(p.x, p.z, near) : null;
+      if (alt) this.setPath(alt, null, null);
       return;
     }
     this.setPath(path, action, [x + 0.5, z + 0.5]);
@@ -287,16 +291,16 @@ class App {
     this.walkTarget = this.path.length ? this.path[this.path.length - 1] : null;
     this.world.follow = true;
   }
-  nearestReachable(x, z) {
+  // Walkable tiles on the player's side of the stream near (x, z), closest first.
+  nearbyWalkable(x, z) {
     const p = this.game.state.player;
     const region = this.game.regionAt(p.x, p.z);
-    let best = null, bd = Infinity;
-    for (let r = 1; r < 8; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+    const out = [];
+    for (let dz = -7; dz <= 7; dz++) for (let dx = -7; dx <= 7; dx++) {
       const tx = x + dx, tz = z + dz;
-      if (!this.game.walkable(tx, tz) || this.game.regionAt(tx, tz) !== region) continue;
-      const d = Math.hypot(dx, dz); if (d < bd) { bd = d; best = [tx, tz]; }
+      if ((dx || dz) && this.game.walkable(tx, tz) && this.game.regionAt(tx, tz) === region) out.push([tx, tz, Math.hypot(dx, dz)]);
     }
-    return best;
+    return out.sort((a, b) => a[2] - b[2]).slice(0, 48).map(([tx, tz]) => [tx, tz]);
   }
 
   updateMovement(dt) {
@@ -406,6 +410,13 @@ class App {
     this.select(null);
     const def = BUILDING_BY_ID[type];
     const p = this.game.state.player;
+    if (def.module) {
+      // Free building: pieces snap to the tile (and edge) you point at.
+      this.mode = 'place';
+      this.placing = { type, module: true, mat: mat || this.lastModuleMat || def.slot.options[0], rot: 0, side: 0, x: Math.floor(p.x) + 1, z: Math.floor(p.z) - 1 };
+      this.updateGhost();
+      return;
+    }
     this.mode = 'place';
     this.placing = { type, mat: def.slot ? (mat || def.slot.options[0]) : null, rot: 0, x: Math.floor(p.x) + 2, z: Math.floor(p.z) + 1 };
     // Bridges & docks: start the ghost near the closest water.
@@ -423,14 +434,59 @@ class App {
   }
   moveGhostTo(cx, cy, hit) {
     hit = hit || this.world.pick(cx, cy);
+    if (this.placing.module) {
+      const px = hit.point.x, pz = hit.point.z;
+      const pl = this.placing;
+      pl.x = Math.floor(px); pl.z = Math.floor(pz);
+      if (BUILDING_BY_ID[pl.type].module === 'edge') {
+        // The edge nearest to where you pointed: N, E, S or W.
+        const fx = px - pl.x, fz = pz - pl.z;
+        const d = [fz, 1 - fx, 1 - fz, fx];
+        pl.side = d.indexOf(Math.min(...d));
+      }
+      this.updateGhost();
+      return;
+    }
     const def = BUILDING_BY_ID[this.placing.type];
     const [w, d] = footprint(def, this.placing.rot);
     this.placing.x = Math.round(hit.point.x - w / 2);
     this.placing.z = Math.round(hit.point.z - d / 2);
     this.updateGhost();
   }
-  placeRotate() { this.placing.rot = (this.placing.rot + 1) % 4; this.updateGhost(); }
+  placeRotate() {
+    if (this.placing.module) this.placing.side = (this.placing.side + 1) % 4; // edge side, or roof slope
+    else this.placing.rot = (this.placing.rot + 1) % 4;
+    this.updateGhost();
+  }
+  updateModuleGhost() {
+    const pl = this.placing, def = BUILDING_BY_ID[pl.type], s = this.game.state;
+    const plan = planModule(this.game, pl.type, pl.x, pl.z, pl.side, pl.mat);
+    const cost = buildingCost(def, pl.mat);
+    const afford = hasAll(s, cost);
+    const piece = plan.piece;
+    piece.y ??= this.game.heightAt(pl.x + 0.5, pl.z + 0.5);
+    this.world.modules.showGhost(piece, plan.ok && afford);
+    const ok = plan.ok && afford;
+    const mats = def.slot.options.filter((sp) => s.seen[`${sp}_log`]).map((sp) => `<button class="mat-chip${sp === pl.mat ? ' on' : ''}${hasAll(s, buildingCost(def, sp)) ? '' : ' short'}" data-m="mat:${sp}"><i style="background:${SPECIES_BY_ID[sp].wood}"></i>${SPECIES_BY_ID[sp].short} <small>${count(s, `${sp}_${def.slot.tag}`)}/${def.slot.count}</small></button>`).join('');
+    const pieces = BUILDINGS.filter((b) => b.module && isKnown(s, b)).map((b) => `<button class="mat-chip${b.id === pl.type ? ' on' : ''}" data-m="piece:${b.id}">${this.escape(b.name)}</button>`).join('');
+    const where = plan.ok ? (piece.lv ? `storey ${piece.lv + 1}` : 'ground floor') : '';
+    const msg = !plan.ok ? plan.reason : !afford ? 'Not enough materials' : `Tap to move · ${where}`;
+    const turn = def.module === 'edge' ? 'Turn' : def.role === 'roof' ? 'Turn slope' : '';
+    this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">${this.escape(def.name)}</span><span class="modebar-h${ok ? '' : ' bad'}">${this.escape(msg)}</span></div>
+      <div class="modebar-row scrollrow">${pieces}</div>
+      <div class="modebar-row scrollrow">${mats}</div>
+      <div class="modebar-row"><button class="pill" data-m="cancel">${glyph('close', 15)} Done</button>${turn ? `<button class="pill" data-m="rot">${glyph('rotate', 15)} ${turn}</button>` : ''}<span class="spacer"></span><button class="pill go" data-m="place" ${ok ? '' : 'disabled'}>${glyph('check', 15)} Build</button></div>`,
+    (m) => {
+      if (m === 'cancel') this.exitMode();
+      else if (m === 'rot') this.placeRotate();
+      else if (m.startsWith('mat:')) { pl.mat = m.slice(4); this.lastModuleMat = pl.mat; this.updateGhost(); }
+      else if (m.startsWith('piece:')) { pl.type = m.slice(6); this.updateGhost(); }
+      else if (m === 'place') this.confirmPlace();
+    });
+    for (const el of this.ui.modebar?.querySelectorAll('.scrollrow .on') ?? []) el.parentElement.scrollLeft = Math.max(0, el.offsetLeft - 12);
+  }
   updateGhost() {
+    if (this.placing.module) return this.updateModuleGhost();
     const pl = this.placing, def = BUILDING_BY_ID[pl.type];
     const c = canPlace(this.game, pl.type, pl.x, pl.z, pl.rot);
     const cost = buildingCost(def, pl.mat);
@@ -451,17 +507,29 @@ class App {
   }
   confirmPlace() {
     const pl = this.placing, def = BUILDING_BY_ID[pl.type];
+    if (pl.module) {
+      // Stay in free-build mode: the ghost re-plans, so walls stack course by course.
+      const r = placeModule(this.game, pl.type, pl.x, pl.z, pl.side, pl.mat);
+      if (r.ok) { this.audio.build(); this.haptic('light'); this.save(); }
+      this.updateGhost();
+      return;
+    }
     const r = place(this.game, pl.type, pl.x, pl.z, pl.rot, pl.mat);
     if (!r.ok) { this.updateGhost(); return; }
     // Paths and fences are often laid in runs; stay in placement for small decor.
     if (def.category === 'garden' && hasAll(this.game.state, buildingCost(def, pl.mat))) { const [w] = footprint(def, pl.rot); pl.x += pl.rot % 2 ? 0 : w; this.updateGhost(); }
     else this.exitMode();
   }
+  removeModule(m) {
+    const r = removeModule(this.game, m.id);
+    if (!r.ok) { this.ui.banner('', r.reason, ''); return; }
+    this.ui.hideContext(); this.audio.thud(); this.save();
+  }
   rotateBuilding(b) { if (rotateBuilding(this.game, b.id)) { this.ui.showContext('building', b); this.audio.chop(3); } }
   demolish(b) { demolish(this.game, b.id); this.ui.hideContext(); this.audio.thud(); this.save(); }
 
   exitMode() {
-    if (this.mode === 'place') this.world.buildings.hideGhost();
+    if (this.mode === 'place') { this.world.buildings.hideGhost(); this.world.modules.hideGhost(); }
     if (this.mode === 'photo') this.exitPhoto();
     this.mode = 'normal'; this.placing = null;
     this.ui.hideModebar();
@@ -550,7 +618,9 @@ class App {
       const active = new Set();
       const slots = {};
       for (const j of this.game.state.jobs) { const st = RECIPE_BY_ID[j.recipe]?.station; slots[st] = (slots[st] || 0) + 1; active.add(st); }
-      const onBridge = (() => { const b = this.game.buildingAt(Math.floor(p.x), Math.floor(p.z)); if (!b || !BUILDING_BY_ID[b.type].place) return 0; return Math.max(0, this.world.buildings.baseY(BUILDING_BY_ID[b.type], b.x, b.z, b.rot) - this.game.heightAt(p.x, p.z)) + (b.type === 'bridge' ? 0.2 : 0.05); })();
+      const deck = this.game.modules.floorAt(Math.floor(p.x), Math.floor(p.z));
+      const onDeck = deck ? Math.max(0, deck.y + 0.1 - this.game.heightAt(p.x, p.z)) : 0;
+      const onBridge = deck ? onDeck : (() => { const b = this.game.buildingAt(Math.floor(p.x), Math.floor(p.z)); if (!b || !BUILDING_BY_ID[b.type].place) return 0; return Math.max(0, this.world.buildings.baseY(BUILDING_BY_ID[b.type], b.x, b.z, b.rot) - this.game.heightAt(p.x, p.z)) + (b.type === 'bridge' ? 0.2 : 0.05); })();
       this.world.update(dt, { selected: this.selected && !this.selected.stump ? this.selected : this.selected, walkTarget: this.walkTarget, activeStations: active, onBridge, hintTree: this.hint?.tree });
       // Audio context
       const wd = this.waterDist[Math.floor(p.z) * t.W + Math.floor(p.x)] ?? 99;

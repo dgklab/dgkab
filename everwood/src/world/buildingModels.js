@@ -3,7 +3,7 @@
 // The species chosen for a building's material slot colours its timber.
 import * as THREE from 'three';
 import { SPECIES_BY_ID } from '../data/species.js';
-import { mat, glowMat } from './materials.js';
+import { mat, glowMat, glowMatShared } from './materials.js';
 import { treeGeometry } from './treeModels.js';
 import { treeMaterial } from './materials.js';
 import { mergeGeometries } from '../../vendor/addons/BufferGeometryUtils.js';
@@ -92,6 +92,34 @@ const graded = (hex, sp) => GRADE && sp === GRADE_SP ? shade(hex, GRADE === 2 ? 
 const woodOf = (sp) => graded(SPECIES_BY_ID[sp]?.wood ?? '#d9b98a', sp);
 const plankOf = (sp) => shade(woodOf(sp), -0.06, -0.05);
 const barkOf = (sp) => graded(SPECIES_BY_ID[sp]?.bark ?? '#6b5137', sp);
+
+// One tile of free-build wall, optionally with a window or a door opening.
+function modWall(k, m, opening) {
+  const H = 1.25, W = 1.0, T = 0.12, courses = 8, ch = H / courses;
+  const wall = plankOf(m), post = shade(woodOf(m), -0.14), frame = plankOf('pine');
+  const course = (x0, x1, i) => { if (x1 - x0 > 0.01) k.box(x1 - x0, ch * 0.97, T, shade(wall, i % 2 ? -0.04 : 0.02), (x0 + x1) / 2, i * ch, 0); };
+  for (let i = 0; i < courses; i++) {
+    const y = (i + 0.5) * ch;
+    if (opening === 'window' && y > 0.42 && y < 0.95) { course(-W / 2, -0.2, i); course(0.2, W / 2, i); continue; }
+    if (opening === 'door' && y < 0.98) { course(-W / 2, -0.22, i); course(0.22, W / 2, i); continue; }
+    course(-W / 2, W / 2, i);
+  }
+  // Corner posts make neighbouring walls meet cleanly.
+  for (const x of [-W / 2, W / 2]) k.box(0.14, H + 0.02, 0.14, post, x, 0, 0);
+  if (opening === 'window') {
+    k.add(new THREE.BoxGeometry(0.38, 0.5, 0.03), glowMatShared('#ffb766'), 0, 0.69, 0, { shadow: false });
+    k.box(0.46, 0.05, T + 0.06, frame, 0, 0.4, 0);
+    k.box(0.46, 0.05, T + 0.04, frame, 0, 0.94, 0);
+    k.box(0.03, 0.5, T + 0.02, frame, 0, 0.44, 0, { shadow: false });
+  }
+  if (opening === 'door') {
+    // Hung ajar on its hinge, swinging inwards: the way in is plain to see.
+    const th = -1.1;
+    k.box(0.4, 0.94, 0.05, plankOf('oak'), -0.2 + 0.2 * Math.cos(th), 0.02, -0.2 * Math.sin(th), { ry: th });
+    k.box(0.04, 0.04, 0.04, IRON, -0.2 + 0.32 * Math.cos(th), 0.48, -0.32 * Math.sin(th) - 0.03, { shadow: false });
+    k.box(0.52, 0.07, T + 0.04, frame, 0, 0.96, 0);
+  }
+}
 
 // Log-course wall: alternating shades read as stacked logs from any angle.
 function logWall(k, w, h, d, color, x, z, ry = 0) {
@@ -376,6 +404,48 @@ export const MODELS = {
     k.cyl(0.01, 0.01, 0.5, silver, 0, 1.62, 0);
     k.lightAt = [0, 1.5, 0];
   },
+  // --- Free-build pieces. Edge pieces run along x, centred on the origin, with
+  // the outside facing -z. Tile pieces cover x, z in [-0.5, 0.5]. y = 0 is the
+  // bottom of the storey (see systems/modules.js for LEVEL_H = 1.25).
+  m_floor(k, m, opts = {}) {
+    const p = plankOf(m);
+    for (let i = 0; i < 5; i++) k.box(0.2, 0.08, 1.0, shade(p, i % 2 ? -0.035 : 0.015), -0.4 + i * 0.2, 0.02, 0);
+    k.box(1.0, 0.06, 0.08, shade(barkOf(m), 0.05), 0, -0.04, -0.46, { shadow: false });
+    k.box(1.0, 0.06, 0.08, shade(barkOf(m), 0.05), 0, -0.04, 0.46, { shadow: false });
+    // Short posts carry the deck down to the ground on a slope.
+    if (!opts.upper) for (const [x, z] of [[-0.42, -0.42], [0.42, -0.42], [-0.42, 0.42], [0.42, 0.42]]) k.box(0.09, 1.6, 0.09, shade(woodOf(m), -0.2), x, -1.58, z, { shadow: false });
+  },
+  m_wall(k, m) { modWall(k, m, null); },
+  m_window(k, m) { modWall(k, m, 'window'); },
+  m_door(k, m) { modWall(k, m, 'door'); },
+  m_rail(k, m) {
+    const p = plankOf(m), post = shade(woodOf(m), -0.12);
+    for (const x of [-0.46, 0.46]) k.box(0.07, 0.72, 0.07, post, x, 0.1, 0);
+    k.box(1.0, 0.06, 0.06, p, 0, 0.74, 0);
+    k.box(1.0, 0.045, 0.045, p, 0, 0.44, 0);
+    for (let i = 0; i < 4; i++) k.box(0.035, 0.58, 0.035, shade(p, -0.04), -0.3 + i * 0.2, 0.18, 0, { shadow: false });
+  },
+  m_roof(k, m) {
+    // Slopes down towards -z (north) from a ridge at +z; rotate to face.
+    const roof = shade(woodOf('cedar'), -0.05), rise = 0.62, run = 1.0;
+    const ang = Math.atan2(rise, run), len = Math.hypot(rise, run) + 0.16;
+    const slab = k.box(1.04, 0.07, len, roof, 0, 0.1 + rise / 2 - 0.035, -0.02, { rx: -ang });
+    slab.position.y = 0.1 + rise / 2;
+    for (let i = 1; i < 6; i++) {
+      const t = i / 6;
+      const c = k.box(1.04, 0.025, 0.03, shade(roof, -0.07), 0, 0, 0, { shadow: false });
+      c.position.set(0, 0.1 + rise * t + 0.045, -0.5 + run * t - 0.02);
+    }
+    k.box(0.08, 0.08, 1.0, shade(woodOf(m), -0.15), 0, 0.02, 0, { ry: Math.PI / 2, shadow: false });
+    // Gable-end triangles close the space under the slope (hidden where roofs meet).
+    const tri = new THREE.BufferGeometry();
+    const v = [];
+    for (const x of [-0.5, 0.5]) v.push(x, 0, -0.5, x, 0, 0.5, x, 0.1 + rise, 0.5);
+    tri.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    tri.computeVertexNormals();
+    k.add(tri, mat(plankOf(m), { side: 'double' }), 0, 0, 0);
+  },
+
 };
 
 // ---- Landmarks
@@ -430,10 +500,10 @@ export const POI_MODELS = {
   },
 };
 
-export function buildModel(type, material, grade = 0) {
+export function buildModel(type, material, grade = 0, opts = {}) {
   const k = new Kit();
   GRADE = grade; GRADE_SP = material || 'pine';
-  try { (MODELS[type] || POI_MODELS[type])(k, material || 'pine'); } finally { GRADE = 0; GRADE_SP = null; }
+  try { (MODELS[type] || POI_MODELS[type])(k, material || 'pine', opts); } finally { GRADE = 0; GRADE_SP = null; }
   if (grade === 2) k.lustre = true;
   return k.flatten();
 }

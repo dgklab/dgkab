@@ -84,13 +84,12 @@ test('takeBest prefers exquisite over fine', () => {
   assert.equal(takeBest(s, 'oak'), 0);
 });
 
-test('version 2 saves migrate to version 3 with an empty timber store', () => {
+test('version 2 saves migrate forward with an empty timber store', () => {
   const v2 = createNewState({ seed: 7 });
   v2.version = 2; delete v2.graded;
   v2.buildings.push({ id: 9999, type: 'bench', x: 1, z: 1, rot: 0, mat: 'oak', day: 0 });
   const m = deserialize(JSON.stringify(v2));
   assert.equal(m.version, SAVE_VERSION);
-  assert.equal(SAVE_VERSION, 3);
   assert.deepEqual(m.graded, {});
   assert.equal(m.buildings[0].grade, undefined, 'old buildings stay Common');
 });

@@ -79,6 +79,14 @@ export class UI {
     g.on('inventory', () => { if (this.panel) this.rerender(); });
     g.on('unlock', (e) => {
       if (e.kind === 'recipe') this.newRecipes.add(e.id);
+      // Free-build pieces unlock together: one banner for the lot.
+      if (e.kind === 'building' && BUILDING_BY_ID[e.id]?.module) {
+        if (this.freeBuildAnnounced) return;
+        this.freeBuildAnnounced = true;
+        this.banner('Free building', 'Walls, floors, roofs and more', 'Build a home piece by piece. Find it in Build › Free build.');
+        this.app.audio.discover();
+        return;
+      }
       this.banner(e.kind === 'recipe' ? 'New recipe' : 'New plans', e.name, e.kind === 'recipe' ? `Find it under ${STATIONS[RECIPE_BY_ID[e.id].station].name}.` : 'Find them in Build.');
       this.app.audio.discover();
     });
@@ -200,6 +208,13 @@ export class UI {
         <div class="ctx-actions">${def.station ? `<button class="pill go" data-ctx="craft">Craft</button>` : ''}
         <button class="pill" data-ctx="rotate" aria-label="Rotate">${glyph('rotate', 16)}</button>
         <button class="pill warn" data-ctx="demolish" aria-label="Take down">${glyph('trash', 16)}</button></div></div>`;
+    } else if (kind === 'module') {
+      const def = BUILDING_BY_ID[obj.m];
+      const sp = SPECIES_BY_ID[obj.mat];
+      html = `<div class="ctx"><div class="ctx-ico"><img alt="" src="${thumbnail('building', obj.m, obj.mat)}"></div><div class="ctx-body">
+        <div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${esc(sp.short)} · ${obj.lv ? `storey ${obj.lv + 1}` : 'ground floor'}</div></div>
+        <div class="ctx-actions"><button class="pill go" data-ctx="freebuild">Build more</button>
+        <button class="pill warn" data-ctx="unbuild" aria-label="Take down">${glyph('trash', 16)}</button></div></div>`;
     } else if (kind === 'poi') {
       const def = POIS.find((p) => p.id === obj);
       const known = g.state.poi[obj];
@@ -216,6 +231,8 @@ export class UI {
       if (a === 'clear') this.app.goClear(obj);
       if (a === 'craft') { this.tab.craft = BUILDING_BY_ID[obj.type].station; this.open('craft'); }
       if (a === 'rotate') this.app.rotateBuilding(obj);
+      if (a === 'freebuild') { this.hideContext(); this.app.startPlacement(obj.m, obj.mat); return; }
+      if (a === 'unbuild') { if (b.dataset.sure) this.app.removeModule(obj); else { b.dataset.sure = 1; b.innerHTML = 'Take down?'; } }
       if (a === 'demolish') { if (b.dataset.sure) this.app.demolish(obj); else { b.dataset.sure = 1; b.innerHTML = 'Take down?'; } }
     });
     this.root.appendChild(this.ctx);
@@ -413,13 +430,14 @@ export class UI {
       const ok = hasAll(s, cost);
       const reqs = Object.entries(cost).map(([id, n]) => { const have = count(s, id); return `<span class="req${have < n ? ' short' : ''}"><span class="mini">${itemIcon(id)}</span><b>${have}</b>/${n}</span>`; }).join('');
       const mats = b.slot ? `<div class="modebar-row">${options.map((sp) => `<button class="mat-chip${sp === mat ? ' on' : ''}${hasAll(s, buildingCost(b, sp)) ? '' : ' short'}" data-a="mat" data-id="${b.id}" data-mat="${sp}" title="${esc(SPECIES_BY_ID[sp].short)}"><i style="background:${SPECIES_BY_ID[sp].wood}"></i>${esc(SPECIES_BY_ID[sp].short)}</button>`).join('')}</div>` : '';
-      const n = s.buildings.filter((x) => x.type === b.id).length;
-      const gr = mat ? bestStock(s, mat) : 0;
+      const n = b.module ? s.modules.filter((x) => x.m === b.id).length : s.buildings.filter((x) => x.type === b.id).length;
+      const gr = mat && !b.module ? bestStock(s, mat) : 0;
       const gnote = gr ? `<div class="grade-note g${gr}">${GRADES[gr]} ${esc(SPECIES_BY_ID[mat].short.toLowerCase())} will be used</div>` : '';
       return `<div class="bcard${ok ? '' : ' cant'}"><div class="thumb"><img alt="" loading="lazy" src="${thumbnail('building', b.id, mat)}"></div><div class="bc">
         <h4>${esc(b.name)}</h4><p>${esc(b.desc)}</p>${mats}<div class="reqs">${reqs}</div>${gnote}
         ${n ? `<div class="owned">${n} built</div>` : ''}<button class="pill go" data-a="place" data-id="${b.id}" data-mat="${mat || ''}" ${ok ? '' : 'disabled'}>Place</button></div></div>`;
     }).join('')}</div>`;
+    if (tab === 'modular' && known.length) html = `<p class="jnote">Build a home piece by piece. Point at a tile edge for walls, at a tile for floors and roofs; walls stack into storeys as you add them. Doors let you in, walls don't.</p>` + html;
     const hidden = list.length - known.length;
     if (hidden) html += `<div class="empty">${hidden} more ${hidden === 1 ? 'design is' : 'designs are'} still out there, waiting to be discovered.</div>`;
     return { title: 'Build', tabs, html };

@@ -11,6 +11,7 @@ import { updateCrafting } from '../systems/crafting.js';
 import { tilesOf } from '../systems/construction.js';
 import { addItem, addXp, discover, checkUnlocks } from '../systems/progress.js';
 import { findPath, simplify } from './path.js';
+import { ModuleIndex } from '../systems/modules.js';
 
 export class Game extends Emitter {
   constructor(state, settings = {}) {
@@ -26,6 +27,7 @@ export class Game extends Emitter {
     this.index = { trees: new Map(), buildings: new Map() };
     for (const t of state.trees) this.index.trees.set(t.z * this.terrain.W + t.x, t);
     for (const b of state.buildings) this.indexBuilding(b);
+    this.modules = ModuleIndex.build(this.terrain.W, state.modules);
     this.goalTimer = 0;
     checkUnlocks(this);
   }
@@ -39,7 +41,7 @@ export class Game extends Emitter {
   unindexBuilding(b) { for (const [x, z] of tilesOf(BUILDING_BY_ID[b.type], b.x, b.z, b.rot)) if (this.index.buildings.get(z * this.terrain.W + x) === b) this.index.buildings.delete(z * this.terrain.W + x); }
   isOccupied(x, z) {
     const i = z * this.terrain.W + x;
-    return this.index.trees.has(i) || this.index.buildings.has(i) || this.reserved.has(i);
+    return this.index.trees.has(i) || this.index.buildings.has(i) || this.reserved.has(i) || this.modules.tiles.has(i);
   }
   nearBuilding(x, z, r) {
     for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (this.buildingAt(x + dx, z + dz)) return true;
@@ -62,7 +64,8 @@ export class Game extends Emitter {
   path(fromX, fromZ, goals) {
     const t = this.terrain;
     const sx = Math.floor(fromX), sz = Math.floor(fromZ);
-    const p = findPath(t.W, t.H, (x, z) => this.walkable(x, z) || (x === sx && z === sz), sx, sz, goals);
+    const p = findPath(t.W, t.H, (x, z) => this.walkable(x, z) || (x === sx && z === sz), sx, sz, goals, 6000,
+      this.modules.slots.size ? (ax, az, bx, bz) => this.modules.blocked(ax, az, bx, bz) : null);
     return simplify(p);
   }
 

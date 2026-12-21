@@ -27,6 +27,8 @@ Android is out of scope.
 src/
   systems/guide.js    first-steps hints (pure)
   systems/quality.js  timber grades (pure)
+  systems/modules.js  free-build pieces: snapping, storeys, support, walls for walking (pure)
+  world/moduleView.js draws all free-build pieces as merged meshes
   data/       content (pure data)
   core/       rng, events, worldgen, path, state (save format), storage, Game
   systems/    progress, forest, crafting, construction
@@ -48,9 +50,13 @@ Data flow: input → `main.js` → systems mutate `game.state` → systems `emit
 
 `tests/data.test.js` checks every item reference and that every required item is obtainable, so content mistakes fail CI.
 
+## Free building
+
+Pieces are data entries in `data/buildings.js` with `module: 'tile' | 'edge'` and a `role`. `systems/modules.js` holds the rules: edges are stored canonically (the north or west edge of a tile) so the edge between two tiles has one slot; `ModuleIndex` maps slots and touched tiles; `supported()` says whether a piece is held up; `planModule()` picks the storey automatically and takes the base height from neighbouring pieces. Path finding takes an optional `edgeBlocked` callback, so walls block movement between tiles without blocking the tiles themselves.
+
 ## Save format
 
-- `state.version` (currently 3; v3 added `graded`, the timber set aside per species, and an optional `grade` on buildings) with a `MIGRATIONS` table; never delete a migration. Tests cover v1 → v3 and v2 → v3.
+- `state.version` (currently 4; v3 added `graded`, the timber set aside per species, and an optional `grade` on buildings; v4 added `modules`, the free-build pieces) with a `MIGRATIONS` table; never delete a migration. Tests cover v1 → v3 and v2 → v3.
 - Only living state is stored (trees, buildings, inventory, jobs, journal, mastery...). Terrain is regenerated from the seed.
 - `storage.js` keeps a rolling backup slot and falls back to it if the main slot is unreadable. Saves happen every 15 s, on hiding the app, and after significant events.
 - Offline time (capped at 6 h) is simulated on load: trees grow, jobs finish. Nothing is ever lost by being away.

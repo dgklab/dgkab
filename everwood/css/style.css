@@ -314,3 +314,10 @@ body.reduced .dock button.hint, body.reduced .bcard.hint, body.reduced .recipe.h
 .grade-stock .g2 { background: rgba(214, 168, 70, .34); font-weight: 600; }
 .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
 .jnote { color: var(--ink-2); font-size: 13px; line-height: 1.5; margin: 0 4px 10px; }
+
+/* Free-build bar: piece and timber chips scroll sideways on narrow screens. */
+@media (max-width: 640px) {
+  .modebar-row.scrollrow { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+  .modebar-row.scrollrow::-webkit-scrollbar { display: none; }
+  .modebar-row.scrollrow > * { flex: none; }
+}

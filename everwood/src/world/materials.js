@@ -82,6 +82,12 @@ export function glowMat(color) {
   glowMaterials.add(m);
   return m;
 }
+// One shared glow material per colour, for things built in quantity (free-build windows).
+const sharedGlow = new Map();
+export function glowMatShared(color) {
+  if (!sharedGlow.has(color)) sharedGlow.set(color, glowMat(color));
+  return sharedGlow.get(color);
+}
 
 // Geometry helpers: attach the custom attributes every patched material expects.
 export function tag(geo, color, leaf = LEAF.WOOD, autumn = null) {

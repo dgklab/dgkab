@@ -1,0 +1,107 @@
+// Draws free-build pieces. All pieces are merged into a handful of meshes (one
+// per material), rebuilt when a piece is added or removed, so a whole house
+// costs a few draw calls. Picking maps a hit back to the nearest piece.
+import * as THREE from 'three';
+import { BUILDING_BY_ID } from '../data/buildings.js';
+import { moduleTransform, LEVEL_H } from '../systems/modules.js';
+import { buildModel } from './buildingModels.js';
+import { mergeGeometries } from '../../vendor/addons/BufferGeometryUtils.js';
+
+function pieceGroup(m) {
+  const kit = buildModel(m.m, m.mat, 0, { upper: m.lv > 0 });
+  const t = moduleTransform(m);
+  kit.group.position.set(t.x, t.y, t.z);
+  kit.group.rotation.y = t.ry;
+  return kit.group;
+}
+
+export class ModuleView {
+  constructor(game, scene, particles, decor) {
+    this.game = game; this.scene = scene; this.particles = particles; this.decor = decor;
+    this.root = new THREE.Group(); this.root.name = 'modules';
+    scene.add(this.root);
+    this.meshes = [];
+    this.ghost = null;
+    this.rebuild();
+    game.on('moduleAdded', ({ module }) => { this.rebuild(); this.puff(module); });
+    game.on('moduleRemoved', ({ module }) => { this.rebuild(); this.puff(module); });
+  }
+
+  puff(m) {
+    const t = moduleTransform(m);
+    this.particles.dustPuff(new THREE.Vector3(t.x, t.y + 0.2, t.z), '#d8cdb8', 8, 0.2);
+  }
+
+  rebuild() {
+    // Grass and flowers don't poke up through ground-floor decks.
+    const floors = new Set(this.game.state.modules.filter((m) => m.m === 'm_floor' && m.lv === 0).map((m) => `${m.x},${m.z}`));
+    for (const k of this.hidden || []) if (!floors.has(k)) { const [x, z] = k.split(',').map(Number); this.decor?.showTile(x, z); }
+    for (const k of floors) if (!this.hidden?.has(k)) { const [x, z] = k.split(',').map(Number); this.decor?.hideTile(x, z); }
+    this.hidden = floors;
+    for (const mesh of this.meshes) { mesh.removeFromParent(); mesh.geometry.dispose(); }
+    this.meshes = [];
+    const groups = new Map();
+    for (const m of this.game.state.modules) {
+      const g = pieceGroup(m);
+      g.updateMatrixWorld(true);
+      g.traverse((o) => {
+        if (!o.isMesh) return;
+        const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld);
+        const key = `${o.material.uuid}|${o.castShadow}|${Object.keys(geo.attributes).sort().join()}`;
+        if (!groups.has(key)) groups.set(key, { material: o.material, cast: o.castShadow, geos: [] });
+        groups.get(key).geos.push(geo);
+      });
+    }
+    for (const { material, cast, geos } of groups.values()) {
+      const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
+      for (const g of geos) if (g !== merged) g.dispose();
+      if (!merged) continue;
+      const mesh = new THREE.Mesh(merged, material);
+      mesh.castShadow = cast; mesh.receiveShadow = true;
+      mesh.userData.modules = true;
+      this.root.add(mesh);
+      this.meshes.push(mesh);
+    }
+  }
+
+  // Nearest piece to a ray hit on the merged meshes.
+  pieceNear(point) {
+    let best = null, bd = 0.9;
+    for (const m of this.game.state.modules) {
+      const t = moduleTransform(m);
+      const def = BUILDING_BY_ID[m.m];
+      const cy = t.y + (def.role === 'floor' ? 0.05 : def.role === 'roof' ? 0.35 : LEVEL_H * 0.45);
+      const d = Math.hypot(point.x - t.x, (point.y - cy) * 0.8, point.z - t.z);
+      if (d < bd) { bd = d; best = m; }
+    }
+    return best;
+  }
+  pickables() { return this.meshes; }
+
+  // --- Placement ghost
+  showGhost(piece, ok) {
+    const key = `${piece.m}|${piece.mat}|${piece.lv > 0}`;
+    if (!this.ghost || this.ghost.key !== key) {
+      this.hideGhost();
+      const kit = buildModel(piece.m, piece.mat, 0, { upper: piece.lv > 0 });
+      const group = new THREE.Group(); group.add(kit.group);
+      group.traverse((o) => {
+        if (!o.isMesh) return;
+        o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.7; o.castShadow = false;
+        o.userData.baseColor = o.material.color.clone();
+      });
+      this.scene.add(group);
+      this.ghost = { key, group };
+    }
+    const t = moduleTransform(piece);
+    const g = this.ghost.group;
+    g.position.set(t.x, t.y + 0.02, t.z); g.rotation.y = t.ry;
+    g.traverse((o) => { if (o.isMesh && o.userData.baseColor) o.material.color.copy(o.userData.baseColor).lerp(new THREE.Color(ok ? '#ffffff' : '#ff8a70'), ok ? 0 : 0.5); });
+  }
+  hideGhost() {
+    if (!this.ghost) return;
+    this.ghost.group.removeFromParent();
+    this.ghost.group.traverse((o) => { if (o.isMesh) o.material.dispose(); });
+    this.ghost = null;
+  }
+}

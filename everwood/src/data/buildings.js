@@ -9,6 +9,9 @@
 //   light     – emits warm light at night
 //   effect    – passive effect (see systems/world.js)
 //   unlock    – hidden until condition met (same format as recipes)
+//   module    – free-build piece: 'tile' (floor, roof) or 'edge' (walls, rails).
+//               Pieces snap to the grid and stack in storeys; see systems/modules.js.
+//   role      – what a piece does: floor | wall | window | door | roof | rail
 const TIMBER = ['pine', 'birch', 'oak', 'cedar', 'silverwood'];
 
 export const CATEGORIES = [
@@ -16,7 +19,31 @@ export const CATEGORIES = [
   { id: 'home', name: 'Homes & Landmarks' },
   { id: 'garden', name: 'Garden & Paths' },
   { id: 'utility', name: 'Structures' },
+  { id: 'modular', name: 'Free build' },
 ];
+
+// Free-build pieces unlock once you have a carpenter's workshop.
+const FREE = { built: 'carpentry' };
+const MODULE_PIECES = [
+  { id: 'm_floor', name: 'Floor', role: 'floor', module: 'tile', xp: 1,
+    desc: 'A plank floor on short posts. Lay them side by side, or on walls for an upper storey.', cost: {},
+    slot: { tag: 'plank', count: 2, label: 'Boards', options: TIMBER } },
+  { id: 'm_wall', name: 'Wall', role: 'wall', module: 'edge', xp: 1,
+    desc: 'One tile of log wall. Snaps to the edge you point at; stack walls for taller rooms.', cost: {},
+    slot: { tag: 'plank', count: 3, label: 'Wall timber', options: TIMBER } },
+  { id: 'm_window', name: 'Window Wall', role: 'window', module: 'edge', xp: 1,
+    desc: 'A wall with a glazed window that glows warm at night.', cost: { window_frame: 1 },
+    slot: { tag: 'plank', count: 2, label: 'Wall timber', options: TIMBER } },
+  { id: 'm_door', name: 'Door Wall', role: 'door', module: 'edge', xp: 1,
+    desc: 'A wall with a door. The only way in, unless you leave a gap.', cost: { door: 1 },
+    slot: { tag: 'plank', count: 2, label: 'Wall timber', options: TIMBER } },
+  { id: 'm_roof', name: 'Roof', role: 'roof', module: 'tile', xp: 1,
+    desc: 'A sloping roof tile on top of walls. Turn two to face each other for a gable.', cost: { cedar_shingle: 2 },
+    slot: { tag: 'plank', count: 1, label: 'Rafters', options: TIMBER } },
+  { id: 'm_rail', name: 'Balcony Rail', role: 'rail', module: 'edge', xp: 1,
+    desc: 'A railing along the edge of a floor, for porches and balconies.', cost: {},
+    slot: { tag: 'plank', count: 1, label: 'Rails', options: TIMBER } },
+].map((m) => ({ category: 'modular', size: [1, 1], unlock: FREE, ...m }));
 
 export const BUILDINGS = [
   { id: 'workbench', name: 'Workbench', category: 'craft', size: [1, 1], station: 'workbench', xp: 10,
@@ -69,6 +96,8 @@ export const BUILDINGS = [
     desc: 'A landmark of silverwood pillars and chimes. It rings softly whenever the wind moves through the vale.',
     cost: { silverwood_plank: 10, oak_beam: 4, cedar_shingle: 8, silver_chime: 2 }, unlock: { item: 'silverwood_log' } },
 ];
+
+BUILDINGS.push(...MODULE_PIECES);
 
 export const BUILDING_BY_ID = Object.fromEntries(BUILDINGS.map((b) => [b.id, b]));
 

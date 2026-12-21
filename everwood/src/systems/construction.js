@@ -1,7 +1,7 @@
 // Construction: placement rules, costs, building and demolishing.
 import { BUILDING_BY_ID, BUILDINGS, buildingCost, footprint } from '../data/buildings.js';
 import { TILE } from '../core/worldgen.js';
-import { hasAll, removeItems, addItem, addXp, isKnown, discover } from './progress.js';
+import { hasAll, removeItems, addItem, addXp, isKnown, discover, checkUnlocks } from './progress.js';
 import { takeBest, addGraded } from './quality.js';
 
 export function visibleBuildings(state) { return BUILDINGS.filter((b) => isKnown(state, b)); }
@@ -28,6 +28,7 @@ export function canPlace(game, defId, x, z, rot = 0, ignoreId = null) {
     if (game.index.trees.has(tz * t.W + tx)) return { ok: false, reason: 'A tree is in the way' };
     const b = game.buildingAt(tx, tz);
     if (b && b.id !== ignoreId) return { ok: false, reason: 'Something is already built here' };
+    if (game.modules?.touches(tx, tz)) return { ok: false, reason: 'Something is already built here' };
   }
   if (mode === 'land') {
     if (water) return { ok: false, reason: 'Needs dry ground' };
@@ -69,6 +70,7 @@ export function place(game, defId, x, z, rot = 0, slotSpecies = null) {
   addXp(game, 'architecture', n < 3 ? def.xp : Math.ceil(def.xp * 0.1));
   discover(game, `building:${defId}`, { title: def.name, kind: 'building', xp: 3 });
   game.emit('built', { building: b, def });
+  checkUnlocks(game); // e.g. free building opens up with the first workshop
   return { ok: true, building: b };
 }
 

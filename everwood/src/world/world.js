@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { buildTerrain, buildWater, buildDecor, waterSky } from './terrainView.js';
 import { ForestView } from './forestView.js';
 import { BuildingView } from './buildingView.js';
+import { ModuleView } from './moduleView.js';
 import { Character } from './character.js';
 import { Particles } from './particles.js';
 import { Wildlife } from './wildlife.js';
@@ -95,6 +96,7 @@ export class World {
     }
     this.forest = new ForestView(game, scene, this.particles, heightAt);
     this.buildings = new BuildingView(game, scene, this.particles, heightAt, this.decor);
+    this.modules = new ModuleView(game, scene, this.particles, this.decor);
     this.character = new Character(settings);
     scene.add(this.character.group);
     this.wildlife = new Wildlife(game, scene, heightAt, this.particles);
@@ -115,7 +117,7 @@ export class World {
       shaftGeo.setAttribute('color', new THREE.BufferAttribute(col, 4));
       shaftGeo.translate(0, 3, 0);
       const shaft = new THREE.Mesh(shaftGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
-      const halo = new THREE.Mesh(new THREE.RingGeometry(0.6, 1.0, 40), new THREE.MeshBasicMaterial({ color: '#ffd98a', transparent: true, opacity: 0.8, depthWrite: false, depthTest: false }));
+      const halo = new THREE.Mesh(new THREE.RingGeometry(0.6, 1.0, 40), new THREE.MeshBasicMaterial({ color: '#ffd98a', transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
       halo.rotation.x = -Math.PI / 2; halo.position.y = 0.06;
       shaft.renderOrder = 5; halo.renderOrder = 5;
       this.beacon = new THREE.Group(); this.beacon.add(shaft, halo); this.beacon.visible = false;
@@ -207,7 +209,7 @@ export class World {
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
-    const hits = this.raycaster.intersectObjects([...this.forest.meshList(), ...this.buildings.pickables()], true);
+    const hits = this.raycaster.intersectObjects([...this.forest.meshList(), ...this.buildings.pickables(), ...this.modules.pickables()], true);
     const ground = this.raycaster.intersectObject(this.terrainMesh, false)[0];
     let point = ground?.point;
     if (!point) { const p = new THREE.Vector3(); this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p); point = p; }
@@ -218,6 +220,7 @@ export class World {
         const tree = o.userData.instTrees[h.instanceId];
         if (tree) return { kind: 'tree', tree, point, tile };
       }
+      if (o.userData.modules) { const m = this.modules.pieceNear(h.point); if (m) return { kind: 'module', module: m, point, tile }; continue; }
       while (o) {
         if (o.userData.tree) return { kind: 'tree', tree: o.userData.tree, point, tile };
         if (o.userData.building) return { kind: 'building', building: o.userData.building, point, tile };
@@ -375,7 +378,7 @@ export function thumbnail(kind, id, material) {
   if (thumbCache.has(key)) return thumbCache.get(key);
   thumbSetup();
   let obj;
-  if (kind === 'building') obj = buildModel(id, material).group;
+  if (kind === 'building') obj = buildModel(id, material, 0, { upper: true }).group;
   else obj = new THREE.Mesh(treeGeometry(id, 1, 3), treeMaterial);
   const holder = new THREE.Group(); holder.add(obj); thumbScene.add(holder);
   const box = new THREE.Box3().setFromObject(holder);

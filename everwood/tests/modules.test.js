@@ -1,0 +1,127 @@
+// Free building: snapped floors, walls, windows, doors, roofs and rails.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { newGame, build } from './helpers.js';
+import { planModule, placeModule, removeModule, canonEdge, LEVEL_H } from '../src/systems/modules.js';
+import { removeTree, canPlant } from '../src/systems/forest.js';
+import { canPlace } from '../src/systems/construction.js';
+import { createNewState, serialize, deserialize } from '../src/core/state.js';
+import { Game } from '../src/core/game.js';
+import { isKnown } from '../src/systems/progress.js';
+import { BUILDING_BY_ID } from '../src/data/buildings.js';
+
+// A game with a carpenter's workshop, plenty of timber and a cleared, gentle
+// 6×6 patch to build on. Returns [game, x0, z0] (the patch's corner).
+function site() {
+  const g = newGame();
+  const inv = g.state.inventory;
+  Object.assign(inv, { pine_plank: 400, pine_beam: 20, oak_beam: 20, cedar_shingle: 200, window_frame: 20, door: 10, birch_plank: 40, oak_plank: 40 });
+  g.state.seen.pine_log = true;
+  build(g, 'carpentry', 'pine');
+  const t = g.terrain;
+  for (let z = 4; z < t.H - 10; z++) for (let x = 4; x < t.W - 10; x++) {
+    let ok = true;
+    let lo = Infinity, hi = -Infinity;
+    for (let dz = -1; dz <= 6 && ok; dz++) for (let dx = -1; dx <= 6 && ok; dx++) {
+      const i = (z + dz) * t.W + x + dx;
+      if (t.tiles[i] !== 0 || g.reserved.has(i) || g.index.buildings.has(i) || t.region[i] !== 0) ok = false;
+      const h = g.heightAt(x + dx, z + dz); lo = Math.min(lo, h); hi = Math.max(hi, h);
+    }
+    if (!ok || hi - lo > 0.5) continue;
+    for (const tr of [...g.state.trees]) if (tr.x >= x - 1 && tr.x <= x + 6 && tr.z >= z - 1 && tr.z <= z + 6) removeTree(g, tr);
+    return [g, x, z];
+  }
+  throw new Error('no flat site');
+}
+
+// A 2×2 room with walls all round (a door on the south side at dx = 0).
+function room(g, x, z, courses = 1) {
+  for (let c = 0; c < courses; c++) {
+    for (const dx of [0, 1]) { must(placeModule(g, 'm_wall', x + dx, z, 0)); must(placeModule(g, c === 0 && dx === 0 ? 'm_door' : 'm_wall', x + dx, z + 1, 2)); }
+    for (const dz of [0, 1]) { must(placeModule(g, 'm_wall', x, z + dz, 3)); must(placeModule(g, c === 0 && dz === 1 ? 'm_window' : 'm_wall', x + 1, z + dz, 1)); }
+  }
+}
+const must = (r) => { assert.ok(r.ok, r.reason); return r.module; };
+
+test('free building unlocks with the carpenter’s workshop', () => {
+  const g = newGame();
+  assert.equal(isKnown(g.state, BUILDING_BY_ID.m_wall), false);
+  const [g2] = site();
+  assert.equal(isKnown(g2.state, BUILDING_BY_ID.m_wall), true);
+  assert.equal(planModule(g, 'm_wall', 20, 20, 0).ok, false);
+});
+
+test('edges are canonical: the wall between two tiles has one slot', () => {
+  assert.deepEqual(canonEdge(5, 5, 2), canonEdge(5, 6, 0));
+  assert.deepEqual(canonEdge(5, 5, 1), canonEdge(6, 5, 3));
+  const [g, x, z] = site();
+  must(placeModule(g, 'm_wall', x, z, 2));
+  // Pointing at the same edge from the other tile stacks on top instead.
+  const second = must(placeModule(g, 'm_wall', x, z + 1, 0));
+  assert.equal(second.lv, 1);
+});
+
+test('walls stack into storeys, floors and roofs need support', () => {
+  const [g, x, z] = site();
+  assert.equal(planModule(g, 'm_roof', x, z, 0).ok, false, 'no roof without walls');
+  assert.equal(planModule(g, 'm_rail', x, z, 0).ok, false, 'no rail without a floor');
+  for (const dx of [0, 1]) for (const dz of [0, 1]) must(placeModule(g, 'm_floor', x + dx, z + dz));
+  room(g, x, z, 2);
+  const upper = must(placeModule(g, 'm_floor', x, z));
+  assert.equal(upper.lv, 1, 'an upper floor rests on the first course of walls');
+  const roofN = must(placeModule(g, 'm_roof', x, z, 0));
+  const roofS = must(placeModule(g, 'm_roof', x, z + 1, 2));
+  assert.equal(roofN.lv, 2); assert.equal(roofS.lv, 2);
+  // Every piece of the house shares one base height, so it stays level.
+  assert.equal(new Set(g.state.modules.map((m) => m.y)).size, 1);
+  assert.ok(LEVEL_H > 1);
+  // A third course is the limit.
+  must(placeModule(g, 'm_wall', x, z, 0));
+  assert.equal(planModule(g, 'm_wall', x, z, 0).ok, false);
+});
+
+test('walls block walking; the door lets you in', () => {
+  const [g, x, z] = site();
+  room(g, x, z);
+  g.state.player.x = x + 0.5; g.state.player.z = z + 4.5; // outside, to the south
+  const viaDoor = g.path(g.state.player.x, g.state.player.z, [[x + 1, z]]);
+  assert.ok(viaDoor, 'reachable through the door');
+  assert.ok(viaDoor.some(([px, pz]) => px === x && pz === z + 1), 'the path goes through the door tile');
+  // Replace the door with a wall: the inside is sealed.
+  const door = g.state.modules.find((m) => m.m === 'm_door');
+  must(removeModule(g, door.id));
+  must(placeModule(g, 'm_wall', x, z + 1, 2));
+  assert.equal(g.path(g.state.player.x, g.state.player.z, [[x + 1, z]]), null);
+});
+
+test('pieces holding others up cannot be removed; removal refunds everything', () => {
+  const [g, x, z] = site();
+  const low = must(placeModule(g, 'm_wall', x, z, 0));
+  const high = must(placeModule(g, 'm_wall', x, z, 0));
+  assert.equal(removeModule(g, low.id).ok, false);
+  const before = g.state.inventory.pine_plank;
+  must(removeModule(g, high.id));
+  assert.equal(g.state.inventory.pine_plank, before + 3);
+  must(removeModule(g, low.id));
+  assert.equal(g.state.modules.length, 0);
+});
+
+test('free-built tiles are kept clear of trees and prefab buildings', () => {
+  const [g, x, z] = site();
+  must(placeModule(g, 'm_floor', x, z));
+  assert.equal(canPlant(g, x, z).ok, false);
+  assert.equal(canPlace(g, 'bench', x, z, 0).ok, false);
+  // And a tree in the way stops a piece.
+  g.state.inventory.pine_seed = 1;
+  assert.ok(canPlant(g, x + 3, z + 3).ok);
+});
+
+test('free building survives a save and load, and v3 saves migrate', () => {
+  const [g, x, z] = site();
+  room(g, x, z);
+  const loaded = new Game(deserialize(serialize(g.state)));
+  assert.equal(loaded.state.modules.length, g.state.modules.length);
+  assert.ok(loaded.modules.blocked(x, z, x, z - 1), 'walls still block after loading');
+  const v3 = createNewState({ seed: 3 }); v3.version = 3; delete v3.modules;
+  assert.deepEqual(deserialize(JSON.stringify(v3)).modules, []);
+});

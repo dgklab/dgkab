@@ -7,7 +7,7 @@
 // Never remove a migration; old saves must always load.
 import { generateTerrain, generateTrees } from './worldgen.js';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export const DEFAULT_SETTINGS = {
   master: 0.8, music: 0.55, ambience: 0.8, sfx: 0.85,
@@ -44,6 +44,7 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     goalsDone: {},
     bookmarks: [],
     graded: {},       // species -> [fine, exquisite] timber set aside
+    modules: [],      // free-build pieces (systems/modules.js)
   };
 }
 
@@ -62,6 +63,12 @@ export const MIGRATIONS = {
   2: (s) => {
     s.graded = s.graded ?? {};
     s.version = 3;
+    return s;
+  },
+  // v4 adds free building: snapped floors, walls and roofs.
+  3: (s) => {
+    s.modules = s.modules ?? [];
+    s.version = 4;
     return s;
   },
 };
@@ -91,6 +98,7 @@ export function validate(s) {
   for (const k of Object.keys(s.inventory)) if (!(s.inventory[k] > 0)) delete s.inventory[k];
   s.jobs = Array.isArray(s.jobs) ? s.jobs : [];
   s.graded = s.graded ?? {};
+  s.modules = Array.isArray(s.modules) ? s.modules : [];
   s.known = s.known ?? {}; s.journal = s.journal ?? {}; s.poi = s.poi ?? {}; s.goalsDone = s.goalsDone ?? {};
   s.mastery = { forestry: 0, carpentry: 0, architecture: 0, cultivation: 0, exploration: 0, ...s.mastery };
   return s;

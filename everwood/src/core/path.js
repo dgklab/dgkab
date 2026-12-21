@@ -1,5 +1,7 @@
 // A* path finding on the tile grid (8 directions, no corner cutting).
-export function findPath(W, H, walkable, sx, sz, goals, maxNodes = 6000) {
+// `edgeBlocked(ax, az, bx, bz)`, if given, says whether a wall stands between
+// two orthogonally adjacent tiles; diagonal steps must clear all four edges.
+export function findPath(W, H, walkable, sx, sz, goals, maxNodes = 6000, edgeBlocked = null) {
   const goalSet = new Set(goals.map(([x, z]) => z * W + x));
   if (!goalSet.size) return null;
   const start = sz * W + sx;
@@ -33,6 +35,10 @@ export function findPath(W, H, walkable, sx, sz, goals, maxNodes = 6000) {
       const ni = nz * W + nx;
       if (!walkable(nx, nz) && !goalSet.has(ni)) continue;
       if (dx && dz && (!walkable(cx + dx, cz) || !walkable(cx, cz + dz))) continue;
+      if (edgeBlocked) {
+        if (!dx || !dz) { if (edgeBlocked(cx, cz, nx, nz)) continue; }
+        else if (edgeBlocked(cx, cz, nx, cz) || edgeBlocked(cx, cz, cx, nz) || edgeBlocked(nx, cz, nx, nz) || edgeBlocked(cx, nz, nx, nz)) continue;
+      }
       const ng = g.get(cur) + (dx && dz ? 1.414 : 1);
       if (ng < (g.get(ni) ?? Infinity)) { g.set(ni, ng); came.set(ni, cur); open.push([ng + h(ni), ni]); }
     }
