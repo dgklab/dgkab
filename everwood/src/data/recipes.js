@@ -4,6 +4,7 @@
 //   { item: id }               – has ever owned the item
 //   { poi: id }                – has explored the point of interest
 //   { mastery: [skill, level] } – has reached the mastery level
+//   { built: type }            – has built at least one of a building
 // `time` is seconds of station work per batch. Jobs run in the background.
 export const STATIONS = {
   hand: { name: 'By hand', icon: 'hand' },
@@ -18,6 +19,7 @@ const add = (x) => r.push({ time: 3, xp: 4, ...x });
 
 // --- By hand
 add({ id: 'cord', name: 'Twist bark cord', station: 'hand', in: { bark: 2 }, out: { cord: 1 }, time: 2, xp: 2 });
+add({ id: 'kindling', name: 'Tie Kindling', station: 'hand', in: { branch: 5 }, out: { kindling: 1 }, time: 2, xp: 2, unlock: { built: 'notice_board' } });
 
 // --- Workbench: slow hand-sawing, first tools, small components
 for (const sp of ['pine', 'birch', 'oak', 'cedar', 'silverwood']) {
@@ -27,6 +29,7 @@ for (const sp of ['pine', 'birch', 'oak', 'cedar', 'silverwood']) {
 }
 add({ id: 'shingles', name: 'Split Cedar Shingles', station: 'workbench', in: { cedar_log: 1 }, out: { cedar_shingle: 4 }, time: 4, xp: 4, unlock: { item: 'cedar_log' } });
 add({ id: 'varnish', name: 'Cook Resin Varnish', station: 'workbench', in: { resin: 2 }, out: { varnish: 1 }, time: 5, xp: 4, unlock: { item: 'resin' } });
+add({ id: 'bark_basket', name: 'Fold a Bark Basket', station: 'workbench', in: { bark: 4, cord: 1 }, out: { bark_basket: 1 }, time: 4, xp: 4, unlock: { built: 'notice_board' } });
 add({ id: 'window_frame', name: 'Window Frame', station: 'workbench', in: { pine_plank: 2, resin: 1 }, out: { window_frame: 1 }, time: 5, xp: 6 });
 add({ id: 'felling_axe', name: 'Felling Axe', station: 'workbench', in: { old_axe_head: 1, birch_plank: 2, cord: 1 }, out: { felling_axe: 1 }, time: 6, xp: 15, unlock: { item: 'old_axe_head' } });
 add({ id: 'bow_saw', name: 'Bow Saw', station: 'workbench', in: { saw_blade: 1, birch_plank: 2, cord: 2 }, out: { bow_saw: 1 }, time: 6, xp: 20, unlock: { item: 'saw_blade' } });

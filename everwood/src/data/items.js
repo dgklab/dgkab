@@ -25,6 +25,8 @@ add({ id: 'cord', name: 'Bark Cord', kind: 'cord', color: '#b08a5a', desc: 'Stro
 add({ id: 'cedar_shingle', name: 'Cedar Shingles', kind: 'shingle', species: 'cedar', desc: 'Split cedar tiles that keep a roof dry for decades.', tags: ['material'] });
 add({ id: 'birch_veneer', name: 'Birch Veneer', kind: 'veneer', species: 'birch', desc: 'Paper-thin birch sheets for fine surfaces.', tags: ['material'] });
 add({ id: 'varnish', name: 'Resin Varnish', kind: 'varnish', color: '#c98a2a', desc: 'Warm amber finish brushed onto furniture.', tags: ['material'] });
+add({ id: 'kindling', name: 'Kindling Bundle', kind: 'kindling', color: '#8a6a4a', desc: 'Dry branches tied with a twist of bark. Charcoal burners pay well in kind.', tags: ['material'] });
+add({ id: 'bark_basket', name: 'Bark Basket', kind: 'basket', color: '#7a5a40', desc: 'A light, folded bark basket stitched with cord.', tags: ['component'] });
 add({ id: 'window_frame', name: 'Window Frame', kind: 'window', species: 'pine', desc: 'A mullioned pine frame, sealed with resin.', tags: ['component'] });
 add({ id: 'door', name: 'Oak Door', kind: 'door', species: 'oak', desc: 'A heavy plank door on cord-lashed hinges.', tags: ['component'] });
 add({ id: 'birch_chair', name: 'Birch Chair', kind: 'chair', species: 'birch', desc: 'A light ladder-back chair.', tags: ['furniture'] });

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0 – Commissions
+
+- **Notice board and commissions:** after the cabin you can put up a notice board. Travellers from beyond the vale pin notes to it: kindling for a charcoal burner, bark baskets for a beekeeper, seeds for a forester restarting a burned ridge, planks for a ferry, a beam and Fine heartwood for a boatwright, a chair or a carved owl for an apprentice. Delivering gives mastery XP and a small gift; every third commission brings a piece of rare figured timber, which leads to a masterwork.
+- Notes never expire and can be set aside freely; a new one arrives every 45 seconds of play while the board has room, including while you're away. Requests only ask for what your vale can already give, and seed requests favour the seeds you have most of.
+- New recipes, revealed by the board: Tie Kindling (5 branches, by hand) and Fold a Bark Basket (4 bark and a cord, at the workbench). Branches, bark and seeds finally have a use.
+- Three new goals continue past the Moon Pavilion: put up a notice board, fulfil a commission, fulfil six.
+- **Masterworks on display:** every masterwork you own stands on its own plinth in the Moon Pavilion and glows softly at night.
+- **Calmer announcements:** unlocks, goals and mastery levels that arrive together fold into one banner each ("Tie Kindling · Fold a Bark Basket") instead of a long queue; a longer queue also moves a little faster.
+- **Moonlit nights:** night is brighter and bluer (median screen brightness at midnight 0.11 → 0.18 in the test scene), so you can find your way while windows and fires still glow.
+- **Saves:** format version 5 (adds the notice board). Older saves migrate automatically; a damaged board is repaired, not rejected.
+- Tests: 47 (new: board filling and limits, determinism, delivery and gifts, graded requests, setting aside, recipe reveal, v4 → v5 migration). The scripted playthrough now also builds the board and fulfils six commissions.
+
 ## 0.3.0 – Free building
 
 - **Free build:** once you have a carpenter's workshop, build homes piece by piece: floors, log walls, window walls, door walls, roof tiles and balcony rails, each in the timber you choose. Pieces snap to the grid, walls stack into storeys, two roof tiles facing each other make a gable, and windows glow at night.

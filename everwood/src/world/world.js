@@ -15,16 +15,18 @@ import { treeGeometry } from './treeModels.js';
 import { treeMaterial } from './materials.js';
 
 // Sky keyframes over the day (t in 0..1).
+// Night is moonlit rather than black: dark enough for windows and lanterns
+// to glow, light enough to find your way (median screen luminance ≥ 0.12).
 const KEYS = [
-  { t: 0.0, top: '#0d1526', hor: '#263250', sun: '#8ea4d4', si: 0.45, hs: '#3b4a6c', hg: '#151a22', hi: 0.55 },
-  { t: 0.17, top: '#1d2944', hor: '#4b4f6c', sun: '#9aa8d0', si: 0.45, hs: '#46506e', hg: '#1c1f26', hi: 0.6 },
+  { t: 0.0, top: '#101a2e', hor: '#2b3858', sun: '#9cb2e0', si: 0.75, hs: '#52648c', hg: '#222934', hi: 0.85 },
+  { t: 0.17, top: '#1d2944', hor: '#4b4f6c', sun: '#a2b0d8', si: 0.7, hs: '#55628a', hg: '#252a33', hi: 0.82 },
   { t: 0.23, top: '#6f86ad', hor: '#f2b38a', sun: '#ffb07a', si: 1.3, hs: '#c4b4b4', hg: '#4a4038', hi: 0.9 },
   { t: 0.31, top: '#89aed2', hor: '#ece0c8', sun: '#fff0d6', si: 2.5, hs: '#c9dbe6', hg: '#5a5140', hi: 1.05 },
   { t: 0.5, top: '#86b4da', hor: '#dde9ea', sun: '#fffaf0', si: 2.9, hs: '#d2e3ee', hg: '#5f5a45', hi: 1.1 },
   { t: 0.72, top: '#93abcb', hor: '#f0d2a8', sun: '#ffdcb0', si: 2.3, hs: '#d4d8d4', hg: '#5a5040', hi: 1.0 },
   { t: 0.81, top: '#5a6690', hor: '#e8a080', sun: '#ffa07a', si: 1.1, hs: '#a8a2b4', hg: '#353036', hi: 0.8 },
-  { t: 0.88, top: '#1f2a48', hor: '#5a4a68', sun: '#9aa8d0', si: 0.5, hs: '#4a4f6e', hg: '#1a1c24', hi: 0.6 },
-  { t: 1.0, top: '#0d1526', hor: '#263250', sun: '#8ea4d4', si: 0.45, hs: '#3b4a6c', hg: '#151a22', hi: 0.55 },
+  { t: 0.88, top: '#1f2a48', hor: '#5a4a68', sun: '#a2b0d8', si: 0.7, hs: '#55628a', hg: '#252a33', hi: 0.82 },
+  { t: 1.0, top: '#101a2e', hor: '#2b3858', sun: '#9cb2e0', si: 0.75, hs: '#52648c', hg: '#222934', hi: 0.85 },
 ];
 const tmpA = new THREE.Color(), tmpB = new THREE.Color();
 function sample(t) {

@@ -24,4 +24,7 @@ export const GOALS = [
   { id: 'g_silverwood', title: 'Fell a silverwood', hint: 'The pale trees of the misty grove need a bow saw. Plant their seeds to keep them thriving.', check: (s) => felled(s, 'silverwood') },
   { id: 'g_carving', title: 'Open a carving studio', hint: 'Rare figured timber deserves a proper studio.', check: (s) => built(s, 'carving') },
   { id: 'g_pavilion', title: 'Raise the Moon Pavilion', hint: 'Silverwood planks, oak beams, cedar shingles and two silverwood chimes.', check: (s) => built(s, 'pavilion') },
+  { id: 'g_board', title: 'Put up a notice board', hint: 'Open Build › Utility. Travellers will pin requests to it.', check: (s) => built(s, 'notice_board') },
+  { id: 'g_commission', title: 'Fulfil a commission', hint: 'Tap the notice board and read the notes. Deliver whatever you can; set aside the rest.', check: (s) => (s.stats.commissions || 0) >= 1 },
+  { id: 'g_commissions', title: 'Become known beyond the vale', hint: 'Fulfil six commissions. Every third brings a gift of rare timber.', check: (s) => (s.stats.commissions || 0) >= 6 },
 ];

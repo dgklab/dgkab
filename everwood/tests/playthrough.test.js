@@ -11,6 +11,7 @@ import { RECIPES } from '../src/data/recipes.js';
 import { BUILDING_BY_ID, buildingCost } from '../src/data/buildings.js';
 import { GOALS } from '../src/data/goals.js';
 import { isKnown } from '../src/systems/progress.js';
+import { boardOf, canFulfil, gradedOk, fulfil, setAside } from '../src/systems/commissions.js';
 
 function obtain(g, id, n) {
   const inv = g.state.inventory;
@@ -21,6 +22,8 @@ function obtain(g, id, n) {
     if (m) { if (!fellOne(g, m[1])) run(g, 300, 5); continue; }
     if (id === 'bark' || id === 'branch') { fellOne(g, 'birch'); continue; }
     if (id === 'resin') { fellOne(g, 'pine'); continue; }
+    const seed = id.match(/^(\w+)_seed$/);
+    if (seed) { if (!fellOne(g, seed[1])) run(g, 300, 5); continue; }
     const recipes = RECIPES.filter((r) => r.out[id] && isKnown(g.state, r) && stationCount(g.state, r.station) > 0)
       .sort((a, b) => b.out[id] - a.out[id]);
     if (!recipes.length) {
@@ -78,6 +81,21 @@ test('a player can complete every guided goal', { timeout: 120000 }, () => {
   construct(g, 'carving', 'cedar');
   construct(g, 'pavilion');
   run(g, 2, 1);
+  // Endgame: the notice board and its commissions.
+  construct(g, 'notice_board', 'pine');
+  run(g, 2, 1);
+  let rounds = 0, asides = 0;
+  while ((g.state.stats.commissions || 0) < 6) {
+    assert.ok(rounds++ < 40, 'commissions keep coming');
+    for (const c of [...boardOf(g.state).open]) {
+      if (!gradedOk(g.state, c)) { setAside(g, c.id); asides++; continue; }
+      for (const [k, v] of Object.entries(c.wants)) obtain(g, k, v);
+      assert.ok(canFulfil(g.state, c), `can fulfil ${c.t}`);
+      assert.ok(fulfil(g, c.id).ok);
+    }
+    run(g, 50, 5);
+  }
+  console.log(`# commissions: ${g.state.stats.commissions} done, ${asides} set aside, leftovers ${JSON.stringify(Object.fromEntries(['branch', 'bark', 'oak_seed', 'pine_seed'].map((k) => [k, g.state.inventory[k] || 0])))}`);
 
   const missing = GOALS.filter((x) => !g.state.goalsDone[x.id]).map((x) => x.id);
   assert.deepEqual(missing, [], `unfinished goals: ${missing}`);

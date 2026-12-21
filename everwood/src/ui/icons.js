@@ -49,6 +49,8 @@ const draw = {
     <path d="M50 10l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffe7a0" stroke="${OUT}" stroke-width="1"/>`,
   branch: () => `<path d="M10 46 L50 20 M28 34 L36 46 M40 27 L44 14 M20 40 L14 30" stroke="#7a5a3c" stroke-width="4" stroke-linecap="round"/><path d="M10 46 L50 20" stroke="${OUT}" stroke-width="1" opacity=".4"/>
     <ellipse cx="46" cy="13" rx="5" ry="3" fill="#6f8f4a" transform="rotate(-30 46 13)"/><ellipse cx="13" cy="28" rx="5" ry="3" fill="#6f8f4a" transform="rotate(40 13 28)"/>`,
+  kindling: () => `<path d="M12 40 L52 24 M12 34 L52 30 M14 28 L50 38 M16 44 L48 20" stroke="#8a6a4a" stroke-width="4" stroke-linecap="round"/><path d="M30 22v22M34 22v22" stroke="#b08a5a" stroke-width="3.5"/><path d="M30 22v22M34 22v22" stroke="${OUT}" stroke-width="1" opacity=".5"/>`,
+  basket: () => `<path d="M12 24h40l-5 26H17z" fill="#7a5a40" stroke="${OUT}" stroke-width="1.6"/><path d="M14 32h36M16 41h32" stroke="#5e4330" stroke-width="2"/><path d="M20 24c0-10 24-10 24 0" fill="none" stroke="#b08a5a" stroke-width="3.5"/>`,
   bark: () => `<path d="M14 18c10-4 26-4 36 2-2 10-2 20 0 28-10 4-24 4-36-2 3-10 3-18 0-28z" fill="#7a5a40" stroke="${OUT}" stroke-width="1.6"/>
     <path d="M20 24c2 6 1 12 2 20M30 22c-1 8 1 16 0 24M40 24c2 6 0 14 2 20" stroke="#5a4030" stroke-width="1.6" fill="none"/>`,
   resin: () => `<path d="M32 10c8 12 14 20 14 28a14 14 0 0 1-28 0c0-8 6-16 14-28z" fill="#e0a43a" stroke="${OUT}" stroke-width="1.6"/>

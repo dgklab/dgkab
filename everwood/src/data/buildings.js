@@ -69,6 +69,8 @@ export const BUILDINGS = [
     desc: 'A little house on a post. Songbirds settle nearby.', cost: { birch_plank: 2, pine_plank: 1 }, effect: 'birds' },
   { id: 'lantern', name: 'Lantern Post', category: 'garden', size: [1, 1], light: { color: '#ffc46b', intensity: 6, height: 1.5 }, xp: 6,
     desc: 'A resin lantern on an oak post. Warm light for evening walks.', cost: { oak_plank: 2, resin: 2 } },
+  { id: 'notice_board', name: 'Notice Board', category: 'utility', size: [1, 1], xp: 10, unlock: { built: 'cabin' },
+    desc: 'A roofed board by the path. Travellers pin requests to it; fulfil them for gifts and rare timber.', cost: { pine_plank: 4, cord: 1 } },
   { id: 'sawmill', name: 'Sawmill', category: 'craft', size: [2, 2], station: 'sawmill', xp: 30,
     desc: 'A blade, a carriage and a roof. Doubles plank yield and squares beams.', cost: { pine_plank: 12, oak_log: 6, cord: 4 } },
   { id: 'carpentry', name: 'Carpenter’s Workshop', category: 'craft', size: [2, 2], station: 'carpentry', xp: 35,

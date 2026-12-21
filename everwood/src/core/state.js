@@ -7,7 +7,7 @@
 // Never remove a migration; old saves must always load.
 import { generateTerrain, generateTrees } from './worldgen.js';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export const DEFAULT_SETTINGS = {
   master: 0.8, music: 0.55, ambience: 0.8, sfx: 0.85,
@@ -45,6 +45,7 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     bookmarks: [],
     graded: {},       // species -> [fine, exquisite] timber set aside
     modules: [],      // free-build pieces (systems/modules.js)
+    commissions: { open: [], done: 0, seq: 0, wait: 0 }, // notice board (systems/commissions.js)
   };
 }
 
@@ -69,6 +70,12 @@ export const MIGRATIONS = {
   3: (s) => {
     s.modules = s.modules ?? [];
     s.version = 4;
+    return s;
+  },
+  // v5 adds commissions on the notice board.
+  4: (s) => {
+    s.commissions = s.commissions ?? { open: [], done: 0, seq: 0, wait: 0 };
+    s.version = 5;
     return s;
   },
 };
@@ -99,6 +106,8 @@ export function validate(s) {
   s.jobs = Array.isArray(s.jobs) ? s.jobs : [];
   s.graded = s.graded ?? {};
   s.modules = Array.isArray(s.modules) ? s.modules : [];
+  const c = s.commissions && typeof s.commissions === 'object' ? s.commissions : {};
+  s.commissions = { done: 0, seq: 0, wait: 0, ...c, open: Array.isArray(c.open) ? c.open.filter((n) => n && n.wants) : [] };
   s.known = s.known ?? {}; s.journal = s.journal ?? {}; s.poi = s.poi ?? {}; s.goalsDone = s.goalsDone ?? {};
   s.mastery = { forestry: 0, carpentry: 0, architecture: 0, cultivation: 0, exploration: 0, ...s.mastery };
   return s;

@@ -13,6 +13,7 @@ import { thumbnail } from '../world/world.js';
 import { count, hasAll, levelProgress, isKnown } from '../systems/progress.js';
 import { canCraft, maxCraftable, stationCount, enqueue, cancelJob, scaled } from '../systems/crafting.js';
 import { exportSave } from '../core/state.js';
+import { boardOf, canFulfil, gradedOk, fulfil, setAside, PATRONS } from '../systems/commissions.js';
 
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -25,6 +26,8 @@ const BAG_TABS = [
   { id: 'seeds', name: 'Seeds', test: (it) => it.tags.includes('seed') },
   { id: 'crafted', name: 'Crafted', test: (it) => ['furniture', 'carving', 'masterwork', 'figured', 'tool'].some((t) => it.tags.includes(t)) },
 ];
+
+const UNLOCK_FOLD = { group: 'unlock', k: 'New plans & recipes', s: 'Find them in Build and at your stations.' };
 
 export class UI {
   constructor(root, app) {
@@ -87,8 +90,7 @@ export class UI {
         this.app.audio.discover();
         return;
       }
-      this.banner(e.kind === 'recipe' ? 'New recipe' : 'New plans', e.name, e.kind === 'recipe' ? `Find it under ${STATIONS[RECIPE_BY_ID[e.id].station].name}.` : 'Find them in Build.');
-      this.app.audio.discover();
+      if (this.banner(e.kind === 'recipe' ? 'New recipe' : 'New plans', e.name, e.kind === 'recipe' ? `Find it under ${STATIONS[RECIPE_BY_ID[e.id].station].name}.` : 'Find them in Build.', UNLOCK_FOLD)) this.app.audio.discover();
     });
     g.on('journal', (e) => {
       if (['species', 'building', 'season'].includes(e.kind) && e.kind !== 'species') return;
@@ -97,11 +99,22 @@ export class UI {
       this.banner(k, e.title, sub);
       this.hudTR.querySelector('.dot').classList.remove('hidden');
     });
-    g.on('levelup', (e) => { this.banner(`${SKILLS.find((s) => s.id === e.skill).name} · level ${e.level}`, e.perk || 'Your hands grow surer.', ''); this.app.audio.success(); });
-    g.on('goal', (e) => { this.refreshGoal(); this.banner('Done', e.goal.title, e.next ? `Next, perhaps: ${e.next.title.toLowerCase()}.` : 'The vale is yours. Build whatever you dream of.'); this.app.audio.success(); });
+    g.on('levelup', (e) => { const name = SKILLS.find((s) => s.id === e.skill).name; if (this.banner(`${name} · level ${e.level}`, e.perk || 'Your hands grow surer.', '', { group: 'level', k: 'Mastery grows', s: '', name: `${name} ${e.level}` })) this.app.audio.success(); });
+    g.on('goal', (e) => {
+      this.refreshGoal();
+      const next = e.next ? `Next, perhaps: ${e.next.title.toLowerCase()}.` : 'The vale is yours. Build whatever you dream of.';
+      // Folded goals keep the newest "next" hint.
+      if (this.banner('Done', e.goal.title, next, { group: 'goal', k: 'Done', s: next })) this.app.audio.success();
+    });
     g.on('crafted', () => { this.refreshDockBadges(); });
     g.on('jobStarted', () => this.refreshDockBadges());
     g.on('notice', (e) => this.banner('', e.text, ''));
+    g.on('note', () => { this.toastNote('A new note on the notice board'); if (this.panel === 'board') this.rerender(); });
+    g.on('commission', (e) => {
+      this.banner('Commission fulfilled', `${e.patron.name} sends thanks`, e.rare ? `…and a gift: ${ITEM_BY_ID[e.rare].name}.` : '');
+      this.app.audio.success();
+      if (this.panel === 'board') this.rerender();
+    });
     g.on('season', (e) => this.banner('A new season', e.season.name, { spring: 'Buds and birdsong return.', summer: 'Long golden evenings. Fireflies over the water.', autumn: 'The birches and oaks turn to fire.', winter: 'Snow settles on the branches. The forest rests.' }[e.season.id]));
   }
 
@@ -154,9 +167,25 @@ export class UI {
   }
   dropToast(el) { el.classList.add('out'); setTimeout(() => el.remove(), 500); }
 
-  banner(k, t, s) {
-    this.bannerQ.push({ k, t, s });
+  // Banners show one at a time. Unlocks that arrive together (a new building
+  // often reveals several recipes) fold into one banner rather than a queue.
+  // Returns false when the banner was folded into one already waiting.
+  // `fold` = { group, k, s, name }: heading, subtitle and this banner's short
+  // name for when several are folded into one.
+  banner(k, t, s, fold = null) {
+    const group = fold?.group;
+    const waiting = group && this.bannerQ.find((b) => b.group === group);
+    if (waiting) {
+      waiting.names.push(fold.name ?? t);
+      const n = waiting.names.length;
+      waiting.k = fold.k;
+      waiting.t = n <= 3 ? waiting.names.join(' · ') : `${waiting.names.slice(0, 2).join(' · ')} and ${n - 2} more`;
+      waiting.s = fold.s ?? s;
+      return false;
+    }
+    this.bannerQ.push({ k, t, s, group, names: [fold?.name ?? t] });
     if (!this.bannerBusy) this.nextBanner();
+    return true;
   }
   nextBanner() {
     const b = this.bannerQ.shift();
@@ -164,7 +193,9 @@ export class UI {
     this.bannerBusy = true;
     const el = h(`<div class="banner"><div class="banner-k">${esc(b.k)}</div><div class="banner-t">${esc(b.t)}</div>${b.s ? `<div class="banner-s">${esc(b.s)}</div>` : ''}</div>`);
     this.root.appendChild(el);
-    setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); this.nextBanner(); }, 600); }, b.s ? 3600 : 2600);
+    // A longer queue moves along a little faster.
+    const hold = (b.s ? 3600 : 2600) * (this.bannerQ.length > 1 ? 0.65 : 1);
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); this.nextBanner(); }, 600); }, hold);
   }
 
   // ---------- Strike ring
@@ -205,7 +236,7 @@ export class UI {
       const sp = obj.mat ? SPECIES_BY_ID[obj.mat] : null;
       html = `<div class="ctx"><div class="ctx-ico"><img alt="" src="${thumbnail('building', obj.type, obj.mat)}"></div><div class="ctx-body">
         <div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${sp ? `${obj.grade ? `${GRADES[obj.grade]} ` : ''}${esc(sp.short.toLowerCase())} · ` : ''}built on day ${obj.day + 1}</div></div>
-        <div class="ctx-actions">${def.station ? `<button class="pill go" data-ctx="craft">Craft</button>` : ''}
+        <div class="ctx-actions">${def.station ? `<button class="pill go" data-ctx="craft">Craft</button>` : ''}${obj.type === 'notice_board' ? `<button class="pill go" data-ctx="board">Read${boardOf(g.state).open.length ? ` · ${boardOf(g.state).open.length}` : ''}</button>` : ''}
         <button class="pill" data-ctx="rotate" aria-label="Rotate">${glyph('rotate', 16)}</button>
         <button class="pill warn" data-ctx="demolish" aria-label="Take down">${glyph('trash', 16)}</button></div></div>`;
     } else if (kind === 'module') {
@@ -230,6 +261,7 @@ export class UI {
       const a = b.dataset.ctx;
       if (a === 'clear') this.app.goClear(obj);
       if (a === 'craft') { this.tab.craft = BUILDING_BY_ID[obj.type].station; this.open('craft'); }
+      if (a === 'board') this.open('board');
       if (a === 'rotate') this.app.rotateBuilding(obj);
       if (a === 'freebuild') { this.hideContext(); this.app.startPlacement(obj.m, obj.mat); return; }
       if (a === 'unbuild') { if (b.dataset.sure) this.app.removeModule(obj); else { b.dataset.sure = 1; b.innerHTML = 'Take down?'; } }
@@ -297,7 +329,7 @@ export class UI {
     if (!this.panel) return;
     const body = this.sheet.querySelector('.sheet-b');
     const scroll = body.scrollTop;
-    const fn = { bag: this.renderBag, craft: this.renderCraft, build: this.renderBuild, plant: this.renderPlant, journal: this.renderJournal, settings: this.renderSettings }[this.panel];
+    const fn = { bag: this.renderBag, craft: this.renderCraft, build: this.renderBuild, plant: this.renderPlant, journal: this.renderJournal, settings: this.renderSettings, board: this.renderBoard }[this.panel];
     const { title, tabs, html } = fn.call(this);
     this.sheet.querySelector('h2').textContent = title;
     const tabEl = this.sheet.querySelector('.tabs');
@@ -353,6 +385,29 @@ export class UI {
     if (a === 'newworld') { if (b.dataset.sure) this.app.newWorld(); else { b.dataset.sure = 1; b.textContent = 'Tap again to start over'; } }
     if (a === 'goto') { this.close(); this.app.bookmarkGo(+id); }
     if (a === 'bookmark') { this.app.addBookmark(); this.rerender(); }
+    if (a === 'deliver') { const r = fulfil(g, +id); if (r.ok) this.app.save(); this.rerender(); }
+    if (a === 'aside') { if (b.dataset.sure) { setAside(g, +id); this.app.save(); this.rerender(); } else { b.dataset.sure = 1; b.textContent = 'Set aside?'; } }
+  }
+
+  // --- Notice board
+  renderBoard() {
+    const s = this.game.state, b = boardOf(s);
+    const need = (id, n) => { const have = count(s, id); return `<span class="req${have >= n ? '' : ' short'}"><span class="mini">${itemIcon(id)}</span><b>${have}</b>/${n} ${esc(ITEM_BY_ID[id].name)}</span>`; };
+    const notes = b.open.map((c) => {
+      const p = PATRONS[c.patron];
+      const graded = c.graded ? `<span class="req${gradedOk(s, c) ? '' : ' short'}"><span class="mini">${itemIcon(`${c.graded[0]}_log`)}</span>${GRADES[c.graded[1]]} ${esc(SPECIES_BY_ID[c.graded[0]].short.toLowerCase())} or better</span>` : '';
+      const gift = Object.entries(c.gift || {}).map(([id, n]) => `${n} × ${esc(ITEM_BY_ID[id].name)}`).join(', ');
+      const ok = canFulfil(s, c);
+      return `<div class="note"><div class="note-from">${esc(p.name)}, <i>${esc(p.role)}</i></div><p class="note-t">“${esc(c.text)}”</p>
+        <div class="reqs">${Object.entries(c.wants).map(([id, n]) => need(id, n)).join('')}${graded}</div>
+        <div class="note-r">Thanks: ${esc(SKILLS.find((k) => k.id === c.skill).name.toLowerCase())} +${c.xp}${gift ? ` · ${gift}` : ''}</div>
+        <div class="row-btns"><button class="pill go" data-a="deliver" data-id="${c.id}" ${ok ? '' : 'disabled'}>Deliver</button><button class="pill" data-a="aside" data-id="${c.id}">Set aside</button></div></div>`;
+    }).join('');
+    const left = 3 - (b.done % 3);
+    const html = `<p class="intro">Notes from beyond the vale. Nothing here expires; set aside anything you don’t fancy and another will come along.</p>
+      ${notes || '<p class="intro"><i>The board is empty for now. New notes arrive while you work.</i></p>'}
+      <p class="intro">${b.done} fulfilled · ${left === 3 && b.done ? 'a rare gift just arrived' : `a gift of rare timber after ${left} more`}</p>`;
+    return { title: 'Notice Board', html };
   }
 
   // --- Bag

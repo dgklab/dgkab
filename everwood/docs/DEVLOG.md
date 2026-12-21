@@ -33,3 +33,33 @@ Scores may only go up when there is new evidence.
   - Masterworks you can place (B07).
   - Prototype of the commissions board (B05/B06).
   - First playtest on an iPhone (B01/B02).
+
+## 2026-12-21 · 0.4.0 · Commissions and quick wins
+
+- **Change:**
+  - Notice board with commissions from six patrons, plus kindling and bark basket recipes (B05/B06).
+  - Unlocks, goals and level-ups that arrive together are folded into one banner each (B04).
+  - Masterworks are displayed in the Moon Pavilion (B07).
+  - Moonlit night (B10).
+  - Three new goals after the pavilion.
+  - Save format v5.
+- **Tests:** 47/47 pass. The playthrough now covers 21 goals and 6 commissions.
+- **Draw calls:** 137 in the start view (141 before), so no regression.
+- **Bot playthrough:**
+  - All 21 goals and 6 commissions in 13 game-minutes, with 37 trees felled.
+  - Leftovers after 6 commissions: 53 branches, 26 bark, 19 oak seeds and 4 pine seeds.
+  - Over 15 commissions the surplus stays level instead of growing: 55 branches, 11 bark, 12 oak seeds. Nine pieces of figured timber are gifted, which feeds the masterwork loop.
+- **Browser check (headless, SwiftShader):**
+  - Notice board model, notes panel and delivery all work.
+  - Masterworks show on plinths by day and night.
+  - In an artificial test that unlocks everything at once, 13 queued banners collapse to 4. In normal play, building the board shows one banner: "Tie Kindling · Fold a Bark Basket".
+  - Median brightness at midnight goes from 0.108 to 0.182.
+- **Playtests:** none yet; still the most important gap (B01/B02).
+- **GQI:**
+  - No new score. These are code and bot changes without human evidence, so by the method no score is raised before a playtest.
+  - Expected effect once validated: economy, retention, rewards and UI/UX should each gain about 5–10 points.
+- **Next steps:**
+  1. Playtest with 3–5 people on an iPhone.
+  2. Balance branches (target ≤ 15 left).
+  3. Lanterns near the cabin.
+  4. Hit-stop and haptics on strikes (B12).

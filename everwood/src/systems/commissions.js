@@ -1,0 +1,91 @@
+// Commissions (pure; no DOM). The notice board holds up to BOARD_SIZE notes.
+// New notes arrive slowly while there is room, including while you are away.
+// Fulfilling one takes the wanted items (and graded timber, if asked) and
+// gives mastery XP and a small gift; every GIFT_EVERY commissions a patron
+// also sends a piece of figured timber, which leads on to a masterwork.
+import { mulberry32, hashString } from '../core/rng.js';
+import { TEMPLATES, TEMPLATE_BY_ID, PATRONS, BOARD_SIZE, NOTE_EVERY, GIFT_EVERY } from '../data/commissions.js';
+import { hasAll, removeItems, addItem, addXp } from './progress.js';
+
+export const hasBoard = (s) => s.buildings.some((b) => b.type === 'notice_board');
+
+export function boardOf(s) {
+  return (s.commissions ??= { open: [], done: 0, seq: 0, wait: 0 });
+}
+
+function rngFor(s, seq) { return mulberry32(hashString(`${s.seed}:note:${seq}`)); }
+
+// Pin a new note, avoiding a patron who already has one on the board.
+export function pinNote(game) {
+  const s = game.state, b = boardOf(s);
+  if (b.open.length >= BOARD_SIZE) return null;
+  const r = rngFor(s, b.seq);
+  const busy = new Set(b.open.map((c) => c.patron));
+  let pool = TEMPLATES.filter((t) => t.needs(s) && !busy.has(t.patron));
+  if (!pool.length) pool = TEMPLATES.filter((t) => t.needs(s));
+  if (!pool.length) return null;
+  const t = r.pick(pool);
+  const note = { id: ++b.seq, t: t.id, patron: t.patron, day: s.time.day, ...t.make(r, s) };
+  b.open.push(note);
+  game.emit('note', { note });
+  return note;
+}
+
+export function gradedOk(s, c) {
+  if (!c.graded) return true;
+  const [sp, min] = c.graded, st = s.graded?.[sp];
+  if (!st) return false;
+  return min <= 1 ? st[0] + st[1] > 0 : st[1] > 0;
+}
+
+export function canFulfil(s, c) { return hasAll(s, c.wants) && gradedOk(s, c); }
+
+export function fulfil(game, id) {
+  const s = game.state, b = boardOf(s);
+  const c = b.open.find((x) => x.id === id);
+  if (!c) return { ok: false, reason: 'gone' };
+  if (!canFulfil(s, c)) return { ok: false, reason: 'missing' };
+  removeItems(game, c.wants);
+  if (c.graded) {
+    // Use the humblest timber that satisfies the request.
+    const [sp, min] = c.graded, st = s.graded[sp];
+    if (min <= 1 && st[0] > 0) st[0]--; else st[1]--;
+  }
+  b.open = b.open.filter((x) => x !== c);
+  b.done++;
+  b.wait = 0;
+  b.by = b.by ?? {};
+  b.by[c.patron] = (b.by[c.patron] || 0) + 1;
+  addXp(game, c.skill, c.xp);
+  for (const [item, n] of Object.entries(c.gift || {})) addItem(game, item, n, 'gift');
+  let rare = null;
+  if (b.done % GIFT_EVERY === 0) {
+    const woods = ['pine', 'birch', 'oak', 'cedar', 'silverwood'].filter((sp) => s.seen[`${sp}_log`]);
+    const sp = rngFor(s, 1000 + b.done).pick(woods.length ? woods : ['pine']);
+    rare = `${sp}_figured`;
+    addItem(game, rare, 1, 'gift');
+  }
+  s.stats.commissions = b.done;
+  game.emit('commission', { note: c, patron: PATRONS[c.patron], rare, done: b.done });
+  return { ok: true, rare };
+}
+
+// Set a note aside: it leaves the board and a different one will come along.
+export function setAside(game, id) {
+  const b = boardOf(game.state);
+  const before = b.open.length;
+  b.open = b.open.filter((x) => x.id !== id);
+  return b.open.length < before;
+}
+
+export function updateCommissions(game, dt) {
+  const s = game.state;
+  if (!hasBoard(s)) return;
+  const b = boardOf(s);
+  if (b.seq === 0) { pinNote(game); pinNote(game); return; } // a fresh board starts with two notes
+  if (b.open.length >= BOARD_SIZE) { b.wait = 0; return; }
+  b.wait += dt;
+  if (b.wait >= NOTE_EVERY) { b.wait = 0; pinNote(game); }
+}
+
+export { TEMPLATE_BY_ID, PATRONS };

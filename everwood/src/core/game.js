@@ -12,6 +12,7 @@ import { tilesOf } from '../systems/construction.js';
 import { addItem, addXp, discover, checkUnlocks } from '../systems/progress.js';
 import { findPath, simplify } from './path.js';
 import { ModuleIndex } from '../systems/modules.js';
+import { updateCommissions } from '../systems/commissions.js';
 
 export class Game extends Emitter {
   constructor(state, settings = {}) {
@@ -138,6 +139,7 @@ export class Game extends Emitter {
     this.updateTime(dt);
     updateForest(this, dt);
     updateCrafting(this, dt);
+    updateCommissions(this, dt);
     this.goalTimer += dt;
     if (this.goalTimer > 0.5) { this.goalTimer = 0; this.checkGoals(); this.checkPois(); }
   }
@@ -154,6 +156,7 @@ export class Game extends Emitter {
     for (let t = 0; t < capped; t += step) {
       updateForest(this, step);
       updateCrafting(this, step);
+      updateCommissions(this, step);
     }
     off();
     // Time of day moves on, but only a little: you come back to roughly the

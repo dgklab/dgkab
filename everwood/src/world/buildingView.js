@@ -3,7 +3,10 @@ import * as THREE from 'three';
 import { bestStock } from '../systems/quality.js';
 import { sharedGlowMaterials } from './materials.js';
 import { BUILDING_BY_ID, footprint } from '../data/buildings.js';
-import { buildModel } from './buildingModels.js';
+import { buildModel, masterworkDisplay } from './buildingModels.js';
+import { ITEMS } from '../data/items.js';
+
+const MASTERWORKS = ITEMS.filter((it) => it.tags.includes('masterwork'));
 import { tilesOf } from '../systems/construction.js';
 
 const KIND_OF_POI = { elder_oak: 'elderOak', old_cabin: 'ruinCabin', workshop_ruin: 'ruinWorkshop', waterfall: 'waterfall', lookout: 'lookout', mist_pool: 'pool' };
@@ -20,6 +23,9 @@ export class BuildingView {
     game.on('built', ({ building }) => this.add(building, true));
     game.on('demolished', ({ building }) => this.remove(building));
     game.on('rebuilt', ({ building }) => { this.remove(building, true); this.add(building, false); });
+    // Masterworks you own are set out in every Moon Pavilion.
+    game.on('item', ({ id }) => { if (MASTERWORKS.some((m) => m.id === id)) this.refreshDisplays(); });
+    game.on('inventory', () => this.refreshDisplays());
     this.ghost = null;
   }
 
@@ -57,12 +63,25 @@ export class BuildingView {
       item.light = { pos: at.applyMatrix4(group.matrixWorld), color: new THREE.Color(def.light.color), distance: def.light.windows ? 5.5 : 4.5, intensity: 0 };
     }
     this.items.set(b.id, item);
+    if (b.type === 'pavilion') this.refreshDisplay(item);
     if (!def.walkable) for (const [tx, tz] of tilesOf(def, b.x, b.z, b.rot)) this.decor?.hideTile(tx, tz);
     if (animate) {
       kit.group.scale.set(1, 0.01, 1);
       this.particles.dustPuff(group.position.clone(), '#d8cdb8', 18, 0.35);
     }
   }
+
+  displayKey() { return MASTERWORKS.filter((m) => (this.game.state.inventory[m.id] || 0) > 0).map((m) => m.id).join(','); }
+  refreshDisplay(item) {
+    const key = this.displayKey();
+    if (item.displayKey === key) return;
+    item.display?.group.removeFromParent();
+    item.displayKey = key;
+    const owned = MASTERWORKS.filter((m) => key.split(',').includes(m.id));
+    item.display = owned.length ? masterworkDisplay(owned) : null;
+    if (item.display) item.kit.group.add(item.display.group);
+  }
+  refreshDisplays() { for (const it of this.items.values()) if (it.building.type === 'pavilion') this.refreshDisplay(it); }
 
   remove(b, silent = false) {
     const it = this.items.get(b.id);
@@ -128,6 +147,7 @@ export class BuildingView {
         const flick = it.kit.fire ? 0.85 + Math.sin(time * 13) * 0.1 + Math.sin(time * 5.3) * 0.08 : 1;
         it.light.intensity = (it.def.light.intensity * night * flick * (it.kit.fire ? 1 : 0.8) + (it.kit.fire ? 1.2 * flick : 0)) * Math.min(1, it.raise * 1.5);
       }
+      if (it.display) for (const g of it.display.glows) g.emissiveIntensity = 0.4 + night * 2;
       for (const g of it.kit.glows) g.emissiveIntensity = (it.kit.fire ? 2.2 : 0.25 + night * 2.4) * (it.kit.fire ? 0.9 + Math.sin(time * 11) * 0.15 : 1);
       // Exquisite timber catches the light now and then.
       if (it.kit.lustre && !reduced && Math.random() < dt * 0.5) { const p = it.group.position; this.particles.mote(new THREE.Vector3(p.x + (Math.random() - 0.5) * 1.6, p.y + 0.3 + Math.random() * 1.4, p.z + (Math.random() - 0.5) * 1.6)); }

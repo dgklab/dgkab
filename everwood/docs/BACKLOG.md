@@ -23,6 +23,18 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
    - Fine and Exquisite timber is set aside per species and used by the next building made of that wood, which gets richer colour (and, for Exquisite, an occasional glint). Taking the building down returns it. Yields never change.
    - Shown in toasts, a first-Exquisite journal entry, build cards ("Exquisite pine will be used"), the building's card and a new Timber quality section in the journal.
 
+## 0.4 – from the quality audit (docs/audit/index.html)
+
+6. **Commissions (B05/B06)** – *prototype done (0.4)*
+   - Notice board with up to three notes; six patrons; deliver for XP and gifts; rare figured timber every third; set aside freely; nothing expires.
+   - Sinks for branches (kindling), bark (baskets) and seeds (the ridge forester).
+   - Bot after six commissions: 53 branches, 26 bark, 19 oak and 4 pine seeds left (goal-18 bot: 72 / 36 / 19 / 11). The surplus no longer grows over 15 commissions, but the audit target (≤ 15 branches) is not met yet.
+   - Open: balance with real players; a stronger branch sink; patrons who remember you.
+7. **Unlock notification queue (B04)** – *done (0.4)*: unlocks, goals and level-ups that arrive together fold into one banner each.
+8. **Masterworks you can see (B07)** – *done (0.4)*: owned masterworks stand on plinths in the Moon Pavilion.
+9. **Moonlit night (B10)** – *done (0.4)*: median luminance at midnight 0.108 → 0.182 (target ≥ 0.12). Lanterns near the cabin are still to do.
+10. **Playtests on iPhone (B01/B02)** – *not started*: needs real people and a real device.
+
 ## Later
 
 - **Second region: Alpine Valleys** (spruce, Alpine architecture, mountain lodge, watermill).

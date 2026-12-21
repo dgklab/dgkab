@@ -18,6 +18,7 @@ class Kit {
     const m = new THREE.Mesh(geo, material);
     m.position.set(x, y, z);
     if (r.rx) m.rotation.x = r.rx; if (r.ry) m.rotation.y = r.ry; if (r.rz) m.rotation.z = r.rz;
+    if (r.sx || r.sy || r.sz) m.scale.set(r.sx || 1, r.sy || 1, r.sz || 1);
     m.castShadow = r.shadow !== false; m.receiveShadow = true;
     (r.parent || this.group).add(m);
     return m;
@@ -227,6 +228,19 @@ export const MODELS = {
     k.glow(new THREE.BoxGeometry(0.13, 0.17, 0.13), '#ffc46b', 0.32, 1.155, 0);
     k.cone(0.13, 0.08, IRON, 0.32, 1.235, 0, { seg: 4, ry: Math.PI / 4 });
     k.lightAt = [0.32, 1.15, 0];
+  },
+  notice_board(k) {
+    const post = shade(woodOf('pine'), -0.18), board = plankOf('pine');
+    for (const x of [-0.32, 0.32]) k.box(0.08, 1.55, 0.08, post, x, 0, 0);
+    k.box(0.72, 0.5, 0.05, board, 0, 0.72, 0);
+    k.box(0.8, 0.05, 0.08, post, 0, 1.22, 0.01);
+    k.box(0.8, 0.05, 0.08, post, 0, 0.68, 0.01);
+    k.gable(0.72, 0.22, 0.16, shade(woodOf('cedar'), -0.1), 1.5, { overhang: 0.06, overhangZ: 0.06, thick: 0.03 });
+    // Pinned notes
+    for (const [x, y, w, h, rz, c] of [[-0.18, 0.98, 0.18, 0.22, 0.08, '#efe6cf'], [0.06, 0.95, 0.16, 0.18, -0.06, '#f3ecd8'], [0.22, 0.84, 0.15, 0.2, 0.1, '#e7dcc0'], [-0.04, 0.76, 0.2, 0.12, -0.03, '#efe6cf']]) {
+      k.box(w, h, 0.01, c, x, y - h / 2, 0.033, { rz, shadow: false });
+      k.box(0.025, 0.025, 0.012, '#b5523b', x, y - 0.03, 0.042, { shadow: false });
+    }
   },
   sawmill(k) {
     const pine = plankOf('pine'), dark = shade(woodOf('pine'), -0.18);
@@ -516,6 +530,37 @@ export const POI_MODELS = {
     for (let i = 0; i < 5; i++) k.glow(new THREE.IcosahedronGeometry(0.06, 0), '#bdf5ea', 0.4 + Math.cos(i * 1.3) * 0.5, 0.2, Math.sin(i * 1.3) * 0.5);
   },
 };
+
+// Masterworks set out on plinths in the Moon Pavilion: one small model each.
+const MASTERWORK_MODELS = {
+  fox: (k, w, x, y, z) => {
+    k.add(new THREE.SphereGeometry(0.1, 8, 6), mat(w), x, y + 0.09, z, { sx: 1.4, sy: 0.85 });
+    k.add(new THREE.SphereGeometry(0.065, 8, 6), mat(w), x + 0.12, y + 0.16, z);
+    k.cone(0.03, 0.07, w, x + 0.1, y + 0.2, z - 0.03, {}); k.cone(0.03, 0.07, w, x + 0.1, y + 0.2, z + 0.03, {});
+    k.cone(0.04, 0.16, w, x - 0.16, y + 0.06, z, { rz: Math.PI / 2.4 });
+  },
+  bowl: (k, w, x, y, z) => { k.cyl(0.14, 0.08, 0.09, w, x, y, z, { seg: 12 }); k.cyl(0.12, 0.12, 0.01, shade(w, -0.12), x, y + 0.085, z, { seg: 12, shadow: false }); },
+  chest: (k, w, x, y, z) => { k.box(0.24, 0.13, 0.15, w, x, y, z); k.cyl(0.075, 0.075, 0.24, shade(w, -0.06), x, y + 0.13, z, { rz: Math.PI / 2, seg: 8 }); },
+  box: (k, w, x, y, z) => { k.box(0.18, 0.11, 0.13, w, x, y, z); k.box(0.2, 0.025, 0.15, shade(w, -0.1), x, y + 0.11, z); },
+  crown: (k, w, x, y, z) => {
+    k.cyl(0.1, 0.1, 0.05, w, x, y, z, { seg: 10 });
+    for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; k.cone(0.025, 0.09, w, x + Math.cos(a) * 0.09, y + 0.05, z + Math.sin(a) * 0.09, { seg: 4 }); }
+    k.glow(new THREE.OctahedronGeometry(0.03, 0), '#cffaf2', x, y + 0.12, z);
+  },
+};
+
+// `items` = [{ kind, species }] in display order. Built once per change.
+export function masterworkDisplay(items) {
+  const k = new Kit();
+  items.slice(0, 6).forEach((it, i) => {
+    const a = i / 6 * Math.PI * 2 + Math.PI / 2;
+    const x = Math.cos(a) * 0.72, z = Math.sin(a) * 0.72;
+    k.cyl(0.12, 0.14, 0.42, shade(woodOf('silverwood'), -0.04), x, 0.18, z, { seg: 6 });
+    const w = it.kind === 'fox' ? '#e0952f' : woodOf(it.species);
+    MASTERWORK_MODELS[it.kind]?.(k, w, x, 0.6, z);
+  });
+  return k.flatten();
+}
 
 export function buildModel(type, material, grade = 0, opts = {}) {
   const k = new Kit();

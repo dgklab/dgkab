@@ -32,6 +32,8 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 - A living forest: growth stages, natural seeding, stumps that rot and resprout, ancient trees, a nursery and the Elder Oak speeding growth.
 - Three felling tools (stone hatchet, felling axe, bow saw), five stations, 33 recipes, 18 buildings, 5 masterworks.
 - Free building: floors, walls, windows, doors, roofs and balcony rails that snap together into homes of up to three storeys.
+- A notice board where travellers pin commissions: deliver kindling, baskets, seeds, planks or fine heartwood for gifts and rare timber. Nothing expires.
+- Masterworks stand on display in the Moon Pavilion.
 - Construction with ghost preview, rotation, and a material choice that visibly changes the building (an oak cabin looks different from a birch one).
 - Day and night, four seasons (autumn colour, winter snow), rain, snow and cloud.
 - Wildlife (deer, fox, birds, butterflies, fireflies, an owl you only hear).
