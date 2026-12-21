@@ -43,7 +43,9 @@ Scores may only go up when there is new evidence.
 - **Bot leftovers after 6 commissions:** 3 branches (45 in 0.5), 11 bark (26), 12 oak seeds, 11 pine seeds. The branch target (≤ 15) holds for a tidy player.
 - **Draw calls:**
   - Opening view: 132, budget 160.
-  - Built-up yard at night: 31 buildings, 16 free-build pieces, 6 torches and 4 woodpiles. It first measured 269 against a budget of 260, which the budget caught. One flame per torch and merging shadowless parts brought it to about 251.
+  - Built-up yard at night: 31 buildings, 16 free-build pieces, 6 torches and 4 woodpiles. It first measured 269 against a budget of 260, which the budget caught. One flame per torch and merging shadowless parts brought it down.
+  - The first CI run measured more than this container (268 against 251). Two causes: animals and particles move at random, and waits counted in seconds let the faster machine simulate more frames. The budget now judges the built world only (animals and particles reported apart, limit 60) and waits by frame count.
+  - Now, in CI and here: opening view 132 and 141, yard 236 and 234. The village agrees within 2; the opening view varies by about 10, which the 160 budget allows for.
 - **Browser check:** woodpiles and torches look right at dusk and night (headless, SwiftShader). No page errors.
 - **Playtests:** none yet.
 - **GQI:** no new score.
