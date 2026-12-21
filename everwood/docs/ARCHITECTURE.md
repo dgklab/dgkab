@@ -25,6 +25,8 @@ Android is out of scope.
 
 ```
 src/
+  systems/guide.js    first-steps hints (pure)
+  systems/quality.js  timber grades (pure)
   data/       content (pure data)
   core/       rng, events, worldgen, path, state (save format), storage, Game
   systems/    progress, forest, crafting, construction
@@ -48,18 +50,21 @@ Data flow: input → `main.js` → systems mutate `game.state` → systems `emit
 
 ## Save format
 
-- `state.version` (currently 2) with a `MIGRATIONS` table; never delete a migration. Test fixtures cover v1 → v2.
+- `state.version` (currently 3; v3 added `graded`, the timber set aside per species, and an optional `grade` on buildings) with a `MIGRATIONS` table; never delete a migration. Tests cover v1 → v3 and v2 → v3.
 - Only living state is stored (trees, buildings, inventory, jobs, journal, mastery...). Terrain is regenerated from the seed.
 - `storage.js` keeps a rolling backup slot and falls back to it if the main slot is unreadable. Saves happen every 15 s, on hiding the app, and after significant events.
 - Offline time (capped at 6 h) is simulated on load: trees grow, jobs finish. Nothing is ever lost by being away.
 
 ## Performance budget (iPhone 12 class)
 
-- Trees: one merged, shared geometry per species/variant/stage; one draw call per tree (~350). Ground detail is instanced (9 draw calls).
+- Trees: one merged geometry per species/variant/stage, drawn as an `InstancedMesh` batch (`forestView.js`). Each tree keeps a lightweight proxy `Object3D` for its transform; growth, shake and pop animations edit the proxy and mark the batches dirty. A falling or sinking tree is swapped for a real mesh for its animation. Picking maps `instanceId` back to the tree.
+- Buildings and landmarks: `Kit.flatten()` merges static parts that share a material into one mesh; animated parts are marked with `kit.live()` and stay separate.
+- Ground detail is instanced (9 draw calls). Small parts of animals and the forester do not cast shadows.
+- Measured in the starting view (seed 12345, desktop): 683 draw calls in 0.1, 202 in 0.2, shadow pass included.
 - Lights: one shadowed sun, one hemisphere light and a fixed pool of 6 point lights assigned to the nearest lit buildings, so shaders never recompile when you build a lantern.
 - Wind, seasons, snow and glow are one shared shader patch driven by uniforms.
 - Quality setting: Low (no shadows, 1× pixel ratio), Medium (1024 shadows, 1.5×), High (2048, 2×).
-- Next steps if needed: instanced trees per species, shadow-camera tightening, pausing rendering when idle and hidden.
+- Next steps if needed: merge rigid animal parts using vertex colours, shadow-camera tightening, pausing rendering when idle and hidden.
 
 ## Testing
 

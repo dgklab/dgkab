@@ -2,22 +2,24 @@
 
 Prioritised. Each item has acceptance criteria; an item is done when they all hold and `npm test` passes.
 
-## Next iteration (0.2) – deepen the core
+## 0.2 – deepen the core (in progress)
 
-1. **Device performance pass on real iPhones**
-   - 60 fps on iPhone 12 at Medium in the starting meadow, 45+ with 10 lit buildings at night.
-   - Trees rendered with per-species instancing; draw calls under 150 in a typical view.
-2. **iOS app shell**
+1. **Performance pass** – *partly done*
+   - Done: standing trees and stumps are drawn as instanced batches (one per species, variant and stage); static parts of buildings and landmarks are merged per material; tiny parts of animals and the forester no longer cast shadows. The starting view went from 683 to 202 draw calls (shadow pass included).
+   - Open: under 150 draw calls in a typical view (the rest is mostly animated animals and the forester); 60 fps on iPhone 12 at Medium and 45+ with 10 lit buildings at night, measured on a real device.
+2. **iOS app shell** – *not started* (needs Xcode and a device)
    - WKWebView app with haptics bridge, `.ambient` audio session, saves in the app container.
    - Survives backgrounding mid-chop and restores exactly.
-3. **Onboarding polish**
-   - First-time hints appear in-world (a soft glow on the first pine, a pulse on Build once 4 pine logs are held). No modal tutorials.
-   - A new player fells a tree within 30 s without reading any text.
-4. **Modular building (walls, roofs, windows, balconies)**
+3. **Onboarding polish** – *done*
+   - The first four goals are guided in the world: a shaft of light and a golden ring on the nearest pine, a gentle pulse on the dock button to open, and a highlight on the card, recipe or seed to pick. No modal tutorials; the hints follow the "Suggested goals" setting and step back while you chop or browse.
+   - A scripted first-time player who only taps the glowing tree fells it with no other input. At hatchet speed this is about 5–10 seconds of play; still to confirm with real players.
+4. **Modular building (walls, roofs, windows, balconies)** – *next*
    - A "free build" mode for cabins using snapped modules; timber choice per module.
    - Existing prefab buildings stay valid; saves migrate.
-5. **Timber quality**
-   - Logs carry a quality (Common, Fine, Exquisite) from tree age and clean-strike ratio; quality affects masterwork appearance, not numbers.
+5. **Timber quality** – *done*
+   - Every fell is graded Common, Fine or Exquisite from the share of clean strikes (65%) and how long the tree had grown (35%); ancient trees are always Exquisite.
+   - Fine and Exquisite timber is set aside per species and used by the next building made of that wood, which gets richer colour (and, for Exquisite, an occasional glint). Taking the building down returns it. Yields never change.
+   - Shown in toasts, a first-Exquisite journal entry, build cards ("Exquisite pine will be used"), the building's card and a new Timber quality section in the journal.
 
 ## Later
 

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { SPECIES_BY_ID, STAGE_ANCIENT } from '../data/species.js';
 import { treeGeometry, stumpGeometry, logGeometry, trunkRadius } from './treeModels.js';
-import { treeMaterial, staticMaterial, mat } from './materials.js';
+import { treeMaterial, staticMaterial, treeMaterialInstanced, staticMaterialInstanced, mat } from './materials.js';
 
 const STAGE_SCALE = [1, 1, 0.62, 1, 1.75];
 
@@ -17,6 +17,8 @@ export class ForestView {
     this.logs = [];            // flying logs
     this.shakes = new Map();
     this.notch = null;
+    this.batches = new Map();  // geometry uuid -> { geo, set of proxies, InstancedMesh }
+    this.dirty = true;
     for (const t of game.state.trees) this.add(t);
 
     game.on('treeAdded', ({ tree }) => this.add(tree, true));
@@ -26,38 +28,96 @@ export class ForestView {
     game.on('felled', (e) => this.onFelled(e));
   }
 
+  // Standing trees and stumps are drawn as instanced batches, one per model
+  // (species x variant x stage), so ~500 trees cost a few dozen draw calls.
+  // Each tree keeps a lightweight proxy Object3D holding its transform; any
+  // animation just edits the proxy and marks the batches dirty.
   add(tree, pop = false) {
-    const mesh = new THREE.Mesh(this.geometryFor(tree), tree.stump ? staticMaterial : treeMaterial);
-    mesh.castShadow = !tree.stump; mesh.receiveShadow = true;
-    mesh.userData.tree = tree;
-    this.place(mesh, tree);
-    this.root.add(mesh);
-    this.meshes.set(tree.id, mesh);
-    if (pop) { mesh.userData.pop = 0; mesh.scale.multiplyScalar(0.01); }
-    return mesh;
+    const proxy = new THREE.Object3D();
+    proxy.userData.tree = tree;
+    this.place(proxy, tree);
+    this.meshes.set(tree.id, proxy);
+    this.assign(proxy, tree);
+    if (pop) { proxy.userData.pop = 0; proxy.scale.multiplyScalar(0.01); }
+    return proxy;
+  }
+  assign(proxy, tree) {
+    const geo = this.geometryFor(tree);
+    const key = geo.uuid;
+    if (proxy.userData.batch === key) return;
+    if (proxy.userData.batch) this.batches.get(proxy.userData.batch).set.delete(proxy);
+    let b = this.batches.get(key);
+    if (!b) {
+      b = { geo, stump: !!tree.stump, set: new Set(), mesh: null, cap: 0 };
+      this.batches.set(key, b);
+    }
+    b.set.add(proxy);
+    proxy.userData.batch = key;
+    this.dirty = true;
+  }
+  unassign(proxy) {
+    const b = this.batches.get(proxy.userData.batch);
+    if (b) b.set.delete(proxy);
+    proxy.userData.batch = null;
+    this.dirty = true;
+  }
+  // A real mesh copy of a tree, for animations that leave the batch (falling, sinking).
+  detach(proxy, tree) {
+    const m = new THREE.Mesh(this.geometryFor(tree), tree.stump ? staticMaterial : treeMaterial);
+    m.castShadow = !tree.stump; m.receiveShadow = true;
+    m.position.copy(proxy.position); m.quaternion.copy(proxy.quaternion); m.scale.copy(proxy.scale);
+    this.root.add(m);
+    this.unassign(proxy);
+    return m;
+  }
+  syncBatches() {
+    if (!this.dirty) return;
+    this.dirty = false;
+    for (const b of this.batches.values()) {
+      const n = b.set.size;
+      if (n > b.cap) {
+        if (b.mesh) { b.mesh.removeFromParent(); b.mesh.dispose(); }
+        b.cap = Math.max(16, Math.ceil(n * 1.5));
+        b.mesh = new THREE.InstancedMesh(b.geo, b.stump ? staticMaterialInstanced : treeMaterialInstanced, b.cap);
+        b.mesh.castShadow = !b.stump; b.mesh.receiveShadow = true;
+        b.mesh.userData.instTrees = [];
+        this.root.add(b.mesh);
+      }
+      if (!b.mesh) continue;
+      const list = b.mesh.userData.instTrees; list.length = 0;
+      let i = 0;
+      for (const p of b.set) {
+        p.updateMatrix();
+        b.mesh.setMatrixAt(i++, p.matrix);
+        list.push(p.userData.tree);
+      }
+      b.mesh.count = n;
+      b.mesh.visible = n > 0;
+      b.mesh.instanceMatrix.needsUpdate = true;
+      b.mesh.boundingSphere = null; // recomputed lazily for culling and picking
+    }
   }
   geometryFor(tree) { return tree.stump ? stumpGeometry(tree.sp) : treeGeometry(tree.sp, tree.variant, tree.stage); }
   targetScale(tree) { return tree.stump ? (tree.stage === STAGE_ANCIENT ? 1.7 : 1) * tree.scale : STAGE_SCALE[tree.stage] * (tree.stage >= 2 ? tree.scale : 1); }
-  place(mesh, tree) {
-    mesh.position.set(tree.x + 0.5, this.heightAt(tree.x + 0.5, tree.z + 0.5) - 0.04, tree.z + 0.5);
-    mesh.rotation.set(0, tree.rot, 0);
-    mesh.scale.setScalar(this.targetScale(tree));
+  place(obj, tree) {
+    obj.position.set(tree.x + 0.5, this.heightAt(tree.x + 0.5, tree.z + 0.5) - 0.04, tree.z + 0.5);
+    obj.rotation.set(0, tree.rot, 0);
+    obj.scale.setScalar(this.targetScale(tree));
   }
   refresh(tree, grow = false) {
-    const mesh = this.meshes.get(tree.id);
-    if (!mesh) return;
-    mesh.geometry = this.geometryFor(tree);
-    mesh.material = tree.stump ? staticMaterial : treeMaterial;
-    mesh.castShadow = !tree.stump;
+    const proxy = this.meshes.get(tree.id);
+    if (!proxy) return;
+    this.assign(proxy, tree);
     const target = this.targetScale(tree);
-    if (grow) { mesh.userData.pop = 0; mesh.scale.setScalar(target * 0.7); } else mesh.scale.setScalar(target);
+    if (grow) { proxy.userData.pop = 0; proxy.scale.setScalar(target * 0.7); } else proxy.scale.setScalar(target);
+    this.dirty = true;
   }
   remove(tree) {
-    const mesh = this.meshes.get(tree.id);
-    if (!mesh) return;
+    const proxy = this.meshes.get(tree.id);
+    if (!proxy) return;
     this.meshes.delete(tree.id);
     // Rotted stumps sink gently instead of vanishing.
-    mesh.userData.sink = 0;
+    const mesh = this.detach(proxy, tree);
     this.falling.push({ mesh, sinkOnly: true, t: 0 });
   }
 
@@ -89,14 +149,16 @@ export class ForestView {
   }
 
   onFelled({ tree, yields }) {
-    const mesh = this.meshes.get(tree.id);
-    if (!mesh) return;
+    const proxy = this.meshes.get(tree.id);
+    if (!proxy) return;
     if (this.notch) { this.notch.removeFromParent(); this.notch = null; }
     const p = this.game.state.player;
     const away = new THREE.Vector3(tree.x + 0.5 - p.x, 0, tree.z + 0.5 - p.z).normalize();
     if (!isFinite(away.x)) away.set(1, 0, 0);
     // Detach the standing mesh for the fall animation and put a stump in its place.
     this.meshes.delete(tree.id);
+    const standing = { ...tree, stump: false };
+    const mesh = this.detach(proxy, standing);
     const stump = this.add(tree);
     stump.scale.setScalar(this.targetScale(tree));
     const axis = new THREE.Vector3(away.z, 0, -away.x);
@@ -114,14 +176,16 @@ export class ForestView {
       const k = reduced ? 1 : 1 + Math.sin(t * Math.PI) * 0.12;
       mesh.scale.setScalar(target * Math.max(0.01, t) * k);
       if (t >= 1) { delete mesh.userData.pop; mesh.scale.setScalar(target); }
+      this.dirty = true;
     }
     // Shake on strike
     for (const [id, s] of this.shakes) {
       const mesh = this.meshes.get(id);
       s.t += dt;
-      if (!mesh || s.t > 0.45) { if (mesh) { mesh.rotation.x = 0; mesh.rotation.z = 0; } this.shakes.delete(id); continue; }
+      if (!mesh || s.t > 0.45) { if (mesh) { mesh.rotation.x = 0; mesh.rotation.z = 0; this.dirty = true; } this.shakes.delete(id); continue; }
       const k = Math.sin(s.t * 40) * s.amp * (1 - s.t / 0.45) * (reduced ? 0.3 : 1);
       mesh.rotation.x = -s.dir.z * k; mesh.rotation.z = s.dir.x * k;
+      this.dirty = true;
     }
     // Falling trees
     this.falling = this.falling.filter((f) => {
@@ -187,7 +251,10 @@ export class ForestView {
       if (t >= 1) { l.mesh.removeFromParent(); this.game.emit('fx', { type: 'pickup' }); return false; }
       return true;
     });
+    this.syncBatches();
   }
 
-  meshList() { return [...this.meshes.values()]; }
+  // Pickable objects: the instanced batches (picking maps instanceId back to a tree).
+  meshList() { this.syncBatches(); return [...this.batches.values()].filter((b) => b.mesh && b.mesh.count).map((b) => b.mesh); }
+  proxies() { return [...this.meshes.values()]; }
 }

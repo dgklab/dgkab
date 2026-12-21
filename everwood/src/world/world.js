@@ -34,6 +34,17 @@ function sample(t) {
   return { top: mix(a.top, b.top), hor: mix(a.hor, b.hor), sun: mix(a.sun, b.sun), si: a.si + (b.si - a.si) * k, hs: mix(a.hs, b.hs), hg: mix(a.hg, b.hg), hi: a.hi + (b.hi - a.hi) * k };
 }
 
+function trimShadows(root, minRadius) {
+  root.updateMatrixWorld(true);
+  const sc = new THREE.Vector3();
+  root.traverse((o) => {
+    if (!o.isMesh || !o.castShadow) return;
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    o.matrixWorld.decompose(new THREE.Vector3(), new THREE.Quaternion(), sc);
+    if (o.geometry.boundingSphere.radius * Math.max(sc.x, sc.y, sc.z) < minRadius) o.castShadow = false;
+  });
+}
+
 export class World {
   constructor(game, container, settings) {
     this.game = game; this.settings = settings; this.container = container;
@@ -87,11 +98,30 @@ export class World {
     this.character = new Character(settings);
     scene.add(this.character.group);
     this.wildlife = new Wildlife(game, scene, heightAt, this.particles);
+    // Small parts (ears, hooves, buttons, beaks) cast shadows nobody can see at
+    // this camera distance; skipping them saves a draw call each in the shadow pass.
+    for (const root of [this.character.group, ...this.wildlife.animals.map((an) => an.model)].filter(Boolean)) trimShadows(root, 0.09);
 
     // Selection ring
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 32), new THREE.MeshBasicMaterial({ color: '#fff6dc', transparent: true, opacity: 0.8, depthWrite: false }));
     this.ring.rotation.x = -Math.PI / 2; this.ring.visible = false; this.ring.renderOrder = 4;
     scene.add(this.ring);
+    // Guidance beacon: a soft shaft of light and a breathing ring on the
+    // ground around the tree the first goals point to. Fades in and out.
+    {
+      const shaftGeo = new THREE.CylinderGeometry(0.5, 0.8, 6, 20, 1, true);
+      const n = shaftGeo.attributes.position.count, col = new Float32Array(n * 4);
+      for (let i = 0; i < n; i++) { const y = shaftGeo.attributes.position.getY(i); col.set([1, 0.9, 0.62, y < 0 ? 1 : 0], i * 4); }
+      shaftGeo.setAttribute('color', new THREE.BufferAttribute(col, 4));
+      shaftGeo.translate(0, 3, 0);
+      const shaft = new THREE.Mesh(shaftGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+      const halo = new THREE.Mesh(new THREE.RingGeometry(0.6, 1.0, 40), new THREE.MeshBasicMaterial({ color: '#ffd98a', transparent: true, opacity: 0.8, depthWrite: false, depthTest: false }));
+      halo.rotation.x = -Math.PI / 2; halo.position.y = 0.06;
+      shaft.renderOrder = 5; halo.renderOrder = 5;
+      this.beacon = new THREE.Group(); this.beacon.add(shaft, halo); this.beacon.visible = false;
+      this.beacon.userData = { shaft, halo, a: 0, tree: null, mote: 0 };
+      scene.add(this.beacon);
+    }
     // Path marker
     this.marker = new THREE.Mesh(new THREE.CircleGeometry(0.18, 20), new THREE.MeshBasicMaterial({ color: '#fff6dc', transparent: true, opacity: 0.0, depthWrite: false }));
     this.marker.rotation.x = -Math.PI / 2; this.marker.renderOrder = 4;
@@ -155,6 +185,23 @@ export class World {
   rotate(dir) { this.azimuthTarget += dir * Math.PI / 2; }
   recenter() { this.follow = true; }
 
+  updateBeacon(dt, tree, reduced) {
+    const b = this.beacon, u = b.userData;
+    if (tree && tree !== u.tree && u.a < 0.05) u.tree = tree;
+    const want = tree && tree === u.tree ? 1 : 0;
+    u.a += (want - u.a) * Math.min(1, dt * (want ? 1.5 : 4));
+    b.visible = u.a > 0.01 && !!u.tree;
+    if (!b.visible) return;
+    const t = u.tree, x = t.x + 0.5, z = t.z + 0.5;
+    b.position.set(x, this.heightAt(x, z) - 0.02, z);
+    const k = reduced ? 0.85 : 0.75 + Math.sin(this.clock * 2.2) * 0.25;
+    u.shaft.material.opacity = u.a * k * (1 - this.night * 0.4);
+    u.halo.material.opacity = u.a * (0.45 + 0.35 * k);
+    u.halo.scale.setScalar(reduced ? 1 : 1 + Math.sin(this.clock * 2.2) * 0.08);
+    u.mote -= dt;
+    if (!reduced && u.mote < 0 && want) { u.mote = 0.18; this.particles.mote(new THREE.Vector3(x + (Math.random() - 0.5) * 1.1, b.position.y + 0.3 + Math.random() * 1.5, z + (Math.random() - 0.5) * 1.1)); }
+  }
+
   // Ray-cast a screen point. Returns { kind, tree?, building?, poi?, point, tile }.
   pick(clientX, clientY) {
     const rect = this.renderer.domElement.getBoundingClientRect();
@@ -167,6 +214,10 @@ export class World {
     const tile = [Math.floor(point.x), Math.floor(point.z)];
     for (const h of hits) {
       let o = h.object;
+      if (h.instanceId !== undefined && o.userData.instTrees) {
+        const tree = o.userData.instTrees[h.instanceId];
+        if (tree) return { kind: 'tree', tree, point, tile };
+      }
       while (o) {
         if (o.userData.tree) return { kind: 'tree', tree: o.userData.tree, point, tile };
         if (o.userData.building) return { kind: 'building', building: o.userData.building, point, tile };
@@ -276,7 +327,7 @@ export class World {
     if (w === 'snow' || (this.game.season.id === 'winter' && w === 'cloudy')) this.particles.snowAround(this.target, Math.round(dt * (w === 'snow' ? 70 : 15)));
     // Gentle leaf fall in autumn
     if (this.seasonVals.autumn > 0.4 && Math.random() < dt * 2.5 && !reduced) {
-      const trees = this.forest.meshList();
+      const trees = this.forest.proxies();
       const m = trees[Math.floor(Math.random() * trees.length)];
       if (m && m.position.distanceTo(this.target) < 14) this.particles.fallingLeaf(m.position.clone().add(new THREE.Vector3(0, 2 * m.scale.y, 0)), '#d08a3a');
     }
@@ -289,6 +340,7 @@ export class World {
       const s = 1 + Math.sin(this.clock * 4) * 0.05;
       this.ring.scale.setScalar(s * (tr.stage === 4 ? 1.6 : 1));
     } else this.ring.visible = false;
+    this.updateBeacon(dt, ctx.hintTree, reduced);
     if (ctx.walkTarget) {
       this.marker.position.set(ctx.walkTarget[0], this.heightAt(ctx.walkTarget[0], ctx.walkTarget[1]) + 0.05, ctx.walkTarget[1]);
       this.marker.material.opacity = 0.5 + Math.sin(this.clock * 5) * 0.2;

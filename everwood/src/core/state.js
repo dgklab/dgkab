@@ -7,7 +7,7 @@
 // Never remove a migration; old saves must always load.
 import { generateTerrain, generateTrees } from './worldgen.js';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export const DEFAULT_SETTINGS = {
   master: 0.8, music: 0.55, ambience: 0.8, sfx: 0.85,
@@ -43,6 +43,7 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     stats: { felled: {}, crafted: {}, built: {}, planted: 0, craftedTotal: 0, cleanStrikes: 0, figured: 0, ancientFelled: 0 },
     goalsDone: {},
     bookmarks: [],
+    graded: {},       // species -> [fine, exquisite] timber set aside
   };
 }
 
@@ -55,6 +56,12 @@ export const MIGRATIONS = {
     s.weather = s.weather ?? { type: 'clear', left: 120 };
     s.stats = { felled: {}, crafted: {}, built: {}, planted: 0, craftedTotal: 0, cleanStrikes: 0, figured: 0, ancientFelled: 0, ...s.stats };
     s.version = 2;
+    return s;
+  },
+  // v3 adds timber quality: graded timber set aside per species.
+  2: (s) => {
+    s.graded = s.graded ?? {};
+    s.version = 3;
     return s;
   },
 };
@@ -83,6 +90,7 @@ export function validate(s) {
   // Gentle repairs.
   for (const k of Object.keys(s.inventory)) if (!(s.inventory[k] > 0)) delete s.inventory[k];
   s.jobs = Array.isArray(s.jobs) ? s.jobs : [];
+  s.graded = s.graded ?? {};
   s.known = s.known ?? {}; s.journal = s.journal ?? {}; s.poi = s.poi ?? {}; s.goalsDone = s.goalsDone ?? {};
   s.mastery = { forestry: 0, carpentry: 0, architecture: 0, cultivation: 0, exploration: 0, ...s.mastery };
   return s;

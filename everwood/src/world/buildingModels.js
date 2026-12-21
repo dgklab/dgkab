@@ -6,6 +6,7 @@ import { SPECIES_BY_ID } from '../data/species.js';
 import { mat, glowMat } from './materials.js';
 import { treeGeometry } from './treeModels.js';
 import { treeMaterial } from './materials.js';
+import { mergeGeometries } from '../../vendor/addons/BufferGeometryUtils.js';
 
 const shade = (hex, l, s = 0) => '#' + new THREE.Color(hex).offsetHSL(0, s, l).getHexString();
 const STONE = '#8d8a80', STONE_D = '#6e6b63', IRON = '#5d6266', MOSS = '#66804a', ROOF_DARK = '#5b4636';
@@ -24,6 +25,37 @@ class Kit {
   cyl(rt, rb, h, color, x, y, z, r = {}) { return this.add(new THREE.CylinderGeometry(rt, rb, h, r.seg || 7), typeof color === 'string' ? mat(color, r) : color, x, y + h / 2, z, r); }
   cone(rad, h, color, x, y, z, r = {}) { return this.add(new THREE.ConeGeometry(rad, h, r.seg || 6), typeof color === 'string' ? mat(color, r) : color, x, y + h / 2, z, r); }
   rock(s, x, y, z, color = STONE) { return this.add(new THREE.DodecahedronGeometry(s, 0), mat(color, { rough: 1 }), x, y + s * 0.4, z, { rx: x * 3, ry: z * 5 }); }
+  // Mark meshes that animations move, so flatten() leaves them separate.
+  live(...meshes) { for (const m of meshes) m.userData.live = true; }
+
+  // Merge every static part sharing a material into one mesh: a cabin of
+  // ~80 boxes becomes ~10 draw calls. Animated ("live") parts stay separate.
+  flatten() {
+    const groups = new Map();
+    this.group.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(this.group.matrixWorld).invert();
+    const victims = [];
+    this.group.traverse((o) => {
+      if (!o.isMesh || o.userData.live) return;
+      for (let p = o.parent; p && p !== this.group; p = p.parent) if (p.userData.live) return;
+      const g0 = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      g0.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+      const attrs = Object.keys(g0.attributes).sort().join(',');
+      const key = `${o.material.uuid}|${o.castShadow}|${attrs}`;
+      if (!groups.has(key)) groups.set(key, { material: o.material, cast: o.castShadow, geos: [] });
+      groups.get(key).geos.push(g0);
+      victims.push(o);
+    });
+    for (const o of victims) o.removeFromParent();
+    for (const { material, cast, geos } of groups.values()) {
+      const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
+      if (!merged) continue;
+      const m = new THREE.Mesh(merged, material);
+      m.castShadow = cast; m.receiveShadow = true;
+      this.group.add(m);
+    }
+    return this;
+  }
   glow(geo, color, x, y, z, r = {}) { const m = glowMat(color); const mesh = this.add(geo, m, x, y, z, { ...r, shadow: false }); this.glows.push(m); return mesh; }
 
   // A gable roof spanning `len` along z, `span` along x, ridge height `rise`.
@@ -53,9 +85,13 @@ class Kit {
   }
 }
 
-const woodOf = (sp) => SPECIES_BY_ID[sp]?.wood ?? '#d9b98a';
+// Timber quality (systems/quality.js) deepens and warms the wood: Fine timber
+// is a little richer, Exquisite noticeably so. Set while a model is built.
+let GRADE = 0, GRADE_SP = null;
+const graded = (hex, sp) => GRADE && sp === GRADE_SP ? shade(hex, GRADE === 2 ? -0.05 : -0.025, GRADE === 2 ? 0.16 : 0.08) : hex;
+const woodOf = (sp) => graded(SPECIES_BY_ID[sp]?.wood ?? '#d9b98a', sp);
 const plankOf = (sp) => shade(woodOf(sp), -0.06, -0.05);
-const barkOf = (sp) => SPECIES_BY_ID[sp]?.bark ?? '#6b5137';
+const barkOf = (sp) => graded(SPECIES_BY_ID[sp]?.bark ?? '#6b5137', sp);
 
 // Log-course wall: alternating shades read as stacked logs from any angle.
 function logWall(k, w, h, d, color, x, z, ry = 0) {
@@ -84,6 +120,7 @@ export const MODELS = {
     k.cone(0.08, 0.05, '#2f2a27', 0, 0, 0, { seg: 8 });
     const f1 = k.glow(new THREE.ConeGeometry(0.13, 0.42, 6), '#ff8a2a', 0, 0.26, 0);
     const f2 = k.glow(new THREE.ConeGeometry(0.08, 0.3, 5), '#ffd36a', 0.03, 0.22, 0.02);
+    k.live(f1, f2);
     k.anim.push((t) => { const s = 1 + Math.sin(t * 13) * 0.1 + Math.sin(t * 7.3) * 0.08; f1.scale.set(1, s, 1); f2.scale.set(1, 2 - s, 1); f1.rotation.y = t; });
     k.fire = true;
     // Log seats
@@ -157,6 +194,7 @@ export const MODELS = {
     k.cyl(0.17, 0.17, 1.2, barkOf('oak'), 0, 0.22, -0.25, { rx: Math.PI / 2 });
     k.box(0.36, 0.06, 0.6, pine, 0, 0.38, 0.55);
     const blade = k.add(new THREE.CylinderGeometry(0.34, 0.34, 0.02, 20), mat('#c3cacf', { metal: 0.7, rough: 0.3 }), 0, 0.55, 0.32, { rz: Math.PI / 2 });
+    k.live(blade);
     k.anim.push((t, active) => { blade.rotation.x += active ? 0.4 : 0.004; });
     k.cyl(0.05, 0.05, 0.4, IRON, 0.12, 0.55, 0.32, { rz: Math.PI / 2 });
     // Plank stack & sawdust
@@ -320,6 +358,7 @@ export const MODELS = {
       const cx = Math.cos(a + 0.52) * 1.0, cz = Math.sin(a + 0.52) * 1.0;
       for (let j = 0; j < 3; j++) {
         const ch = k.glow(new THREE.CylinderGeometry(0.02, 0.02, 0.28 + j * 0.08, 5), '#cffaf2', cx + (j - 1) * 0.05, 1.7 - j * 0.04, cz);
+        k.live(ch);
         k.anim.push((t) => { ch.rotation.z = Math.sin(t * 1.7 + i + j) * 0.12; });
       }
     }
@@ -376,6 +415,7 @@ export const POI_MODELS = {
     for (let i = 0; i < 9; i++) k.rock(0.3 + (i % 3) * 0.12, Math.cos(i * 0.9) * 0.9, (i % 3) * 0.35, -0.6 + Math.sin(i * 1.3) * 0.5, i % 2 ? STONE : STONE_D);
     const water = mat('#d7ecec', { opacity: 0.75, rough: 0.2, emissive: '#9fd0d4', emissiveIntensity: 0.15 });
     const fall = k.box(0.55, 1.3, 0.08, water, 1.2, 0, -0.2, { shadow: false });
+    k.live(fall);
     k.anim.push((t) => { fall.scale.x = 1 + Math.sin(t * 9) * 0.04; fall.material.emissiveIntensity = 0.15 + Math.sin(t * 6) * 0.05; });
     k.mist = [1.2, 0.2, 0.1];
   },
@@ -390,8 +430,10 @@ export const POI_MODELS = {
   },
 };
 
-export function buildModel(type, material) {
+export function buildModel(type, material, grade = 0) {
   const k = new Kit();
-  (MODELS[type] || POI_MODELS[type])(k, material || 'pine');
-  return k;
+  GRADE = grade; GRADE_SP = material || 'pine';
+  try { (MODELS[type] || POI_MODELS[type])(k, material || 'pine'); } finally { GRADE = 0; GRADE_SP = null; }
+  if (grade === 2) k.lustre = true;
+  return k.flatten();
 }

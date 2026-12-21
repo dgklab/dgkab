@@ -3,6 +3,7 @@ import { SPECIES_BY_ID, STAGE_SPROUT, STAGE_MATURE, STAGE_ANCIENT } from '../dat
 import { TOOLS } from '../data/tools.js';
 import { makeTree, TILE } from '../core/worldgen.js';
 import { addItem, addXp, discover, level, count } from './progress.js';
+import { gradeFor, addGraded, GRADES } from './quality.js';
 
 export const STUMP_SECONDS = 360;      // stumps rot away after this long
 const REGEN_INTERVAL = 14;             // seconds between natural seeding attempts
@@ -70,6 +71,10 @@ export function fell(game, tree, chop = { hits: 1, clean: 0 }) {
   const figChance = sp.figured.chance * (1 + (fl >= 4 ? 0.5 : 0) + 0.1 * (fl - 1)) * (cleanRatio >= 0.5 ? 1.6 : 1);
   const figured = ancient || rnd.chance(figChance);
   if (figured) { give(`${sp.id}_figured`, 1); s.stats.figured++; }
+  const grade = gradeFor(tree, chop);
+  addGraded(s, sp.id, grade);
+  s.stats.bestGrade = s.stats.bestGrade ?? {};
+  if (grade > (s.stats.bestGrade[sp.id] || 0)) s.stats.bestGrade[sp.id] = grade;
 
   for (const [id, n] of Object.entries(yields)) addItem(game, id, n, 'fell');
 
@@ -79,10 +84,11 @@ export function fell(game, tree, chop = { hits: 1, clean: 0 }) {
   discover(game, `species:${sp.id}`, { title: sp.name, kind: 'species' });
   if (figured) discover(game, `figured:${sp.id}`, { title: sp.figured.name, kind: 'figured', xp: 12 });
   if (ancient) discover(game, `ancient:${sp.id}`, { title: `Ancient ${sp.short}`, kind: 'ancient', xp: 20 });
+  const firstExquisite = grade === 2 && discover(game, `exquisite:${sp.id}`, { title: `Exquisite ${sp.short}`, kind: 'grade', xp: 6 });
 
   game.chop.delete(tree.id);
   tree.stump = STUMP_SECONDS;
-  game.emit('felled', { tree, yields, figured, ancient });
+  game.emit('felled', { tree, yields, figured, ancient, grade, gradeName: GRADES[grade], firstExquisite });
   return yields;
 }
 

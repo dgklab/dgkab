@@ -1,5 +1,6 @@
 // Buildings, landmarks, construction ghosts and the "raise" animation.
 import * as THREE from 'three';
+import { bestStock } from '../systems/quality.js';
 import { BUILDING_BY_ID, footprint } from '../data/buildings.js';
 import { buildModel } from './buildingModels.js';
 import { tilesOf } from '../systems/construction.js';
@@ -40,7 +41,7 @@ export class BuildingView {
 
   add(b, animate) {
     const def = BUILDING_BY_ID[b.type];
-    const kit = buildModel(b.type, b.mat);
+    const kit = buildModel(b.type, b.mat, b.grade || 0);
     const group = new THREE.Group();
     group.add(kit.group);
     this.placeGroup(group, def, b.x, b.z, b.rot);
@@ -82,10 +83,11 @@ export class BuildingView {
 
   // --- Ghost preview for placement
   showGhost(type, mat, x, z, rot, ok) {
-    const key = `${type}|${mat}|${rot}`;
+    const grade = mat ? bestStock(this.game.state, mat) : 0;
+    const key = `${type}|${mat}|${rot}|${grade}`;
     if (!this.ghost || this.ghost.key !== key) {
       this.hideGhost();
-      const kit = buildModel(type, mat);
+      const kit = buildModel(type, mat, grade);
       const group = new THREE.Group(); group.add(kit.group);
       group.traverse((o) => {
         if (o.isMesh) {
@@ -125,6 +127,8 @@ export class BuildingView {
         it.light.intensity = (it.def.light.intensity * night * flick * (it.kit.fire ? 1 : 0.8) + (it.kit.fire ? 1.2 * flick : 0)) * Math.min(1, it.raise * 1.5);
       }
       for (const g of it.kit.glows) g.emissiveIntensity = (it.kit.fire ? 2.2 : 0.25 + night * 2.4) * (it.kit.fire ? 0.9 + Math.sin(time * 11) * 0.15 : 1);
+      // Exquisite timber catches the light now and then.
+      if (it.kit.lustre && !reduced && Math.random() < dt * 0.5) { const p = it.group.position; this.particles.mote(new THREE.Vector3(p.x + (Math.random() - 0.5) * 1.6, p.y + 0.3 + Math.random() * 1.4, p.z + (Math.random() - 0.5) * 1.6)); }
       if (it.kit.fire && Math.random() < dt * 6) this.particles.ember(it.group.position.clone().add(new THREE.Vector3(0, 0.35, 0)));
       if (it.kit.chimney && night > 0.2 && Math.random() < dt * 1.2) {
         const c = it.kit.chimney;

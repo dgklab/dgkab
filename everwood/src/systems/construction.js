@@ -2,6 +2,7 @@
 import { BUILDING_BY_ID, BUILDINGS, buildingCost, footprint } from '../data/buildings.js';
 import { TILE } from '../core/worldgen.js';
 import { hasAll, removeItems, addItem, addXp, isKnown, discover } from './progress.js';
+import { takeBest, addGraded } from './quality.js';
 
 export function visibleBuildings(state) { return BUILDINGS.filter((b) => isKnown(state, b)); }
 
@@ -57,6 +58,8 @@ export function place(game, defId, x, z, rot = 0, slotSpecies = null) {
   removeItems(game, cost);
   const s = game.state;
   const b = { id: s.nextId++, type: defId, x, z, rot, mat: sp, day: s.time.day };
+  // The finest timber set aside for this species goes into the build.
+  if (sp) { const g = takeBest(s, sp); if (g) b.grade = g; }
   s.buildings.push(b);
   game.indexBuilding(b);
   const n = (s.stats.built[defId] || 0);
@@ -78,6 +81,7 @@ export function demolish(game, buildingId) {
   s.buildings.splice(i, 1);
   game.unindexBuilding(b);
   for (const [id, n] of Object.entries(buildingCost(def, b.mat))) addItem(game, id, n, 'refund');
+  if (b.grade) addGraded(s, b.mat, b.grade);
   game.emit('demolished', { building: b, def });
   return true;
 }

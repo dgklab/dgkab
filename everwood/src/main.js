@@ -8,6 +8,7 @@ import { UI } from './ui/ui.js';
 import { glyph } from './ui/icons.js';
 import { SPECIES_BY_ID } from './data/species.js';
 import { BUILDING_BY_ID, buildingCost, footprint } from './data/buildings.js';
+import { guideFor } from './systems/guide.js';
 import { canFell, strike, bestTool, cleanWindow, clearStump, plant, canPlant, treeHp } from './systems/forest.js';
 import { canPlace, place, demolish, rotateBuilding } from './systems/construction.js';
 import { hasAll, count, level } from './systems/progress.js';
@@ -139,7 +140,9 @@ class App {
       if (type === 'thud') { a.thud(); this.haptic('heavy'); }
       if (type === 'pickup') a.pickup(Math.floor(Math.random() * 5));
     });
-    g.on('felled', ({ tree, figured }) => {
+    g.on('felled', ({ tree, figured, grade, gradeName, firstExquisite }) => {
+      if (grade === 1) setTimeout(() => this.ui.toastNote(`${gradeName} ${SPECIES_BY_ID[tree.sp].short.toLowerCase()} set aside`), 1600);
+      if (grade === 2 && !firstExquisite) setTimeout(() => this.ui.toastNote(`${gradeName} ${SPECIES_BY_ID[tree.sp].short.toLowerCase()} set aside`, true), 1600);
       if (figured) setTimeout(() => { w.particles.sparkle(w.character.group.position.clone().setY(w.character.group.position.y + 0.8), '#ffe9a8', 26); a.sparkle(); }, 1700);
       if (this.selected === tree) this.select(null);
       this.save();
@@ -536,13 +539,19 @@ class App {
       this.game.update(dt);
       this.updateMovement(dt);
       this.updateChopping(dt);
+      this.hintTimer = (this.hintTimer || 0) - dt;
+      if (this.hintTimer <= 0) {
+        this.hintTimer = 0.4;
+        this.hint = this.settings.showGoals ? guideFor(this.game, { panel: this.ui.panel, mode: this.mode, choppingId: this.chopping?.tree.id, prevTree: this.hint?.tree }) : null;
+        this.ui.applyHint(this.hint);
+      }
       const p = this.game.state.player;
       const t = this.game.terrain;
       const active = new Set();
       const slots = {};
       for (const j of this.game.state.jobs) { const st = RECIPE_BY_ID[j.recipe]?.station; slots[st] = (slots[st] || 0) + 1; active.add(st); }
       const onBridge = (() => { const b = this.game.buildingAt(Math.floor(p.x), Math.floor(p.z)); if (!b || !BUILDING_BY_ID[b.type].place) return 0; return Math.max(0, this.world.buildings.baseY(BUILDING_BY_ID[b.type], b.x, b.z, b.rot) - this.game.heightAt(p.x, p.z)) + (b.type === 'bridge' ? 0.2 : 0.05); })();
-      this.world.update(dt, { selected: this.selected && !this.selected.stump ? this.selected : this.selected, walkTarget: this.walkTarget, activeStations: active, onBridge });
+      this.world.update(dt, { selected: this.selected && !this.selected.stump ? this.selected : this.selected, walkTarget: this.walkTarget, activeStations: active, onBridge, hintTree: this.hint?.tree });
       // Audio context
       const wd = this.waterDist[Math.floor(p.z) * t.W + Math.floor(p.x)] ?? 99;
       let fire = 0, chimes = 0;

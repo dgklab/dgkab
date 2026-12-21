@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 – Guidance, timber quality and a faster forest
+
+- **Onboarding:** the first goals are now guided in the world instead of in text. A soft shaft of light marks the nearest pine, the dock button you need breathes gently, and the right card, recipe or seed is highlighted. Hints follow the Suggested goals setting and respect reduced motion.
+- **Timber quality:** every fell is graded Common, Fine or Exquisite from clean strikes and tree age. Graded timber is set aside and makes the next building of that wood richer in colour; Exquisite buildings catch the light. The journal has a new Timber quality section. Yields are unchanged.
+- **Performance:** trees are drawn as instanced batches and static building parts are merged, cutting draw calls in the starting view from 683 to 202.
+- **Saves:** format version 3 (adds the timber store). Older saves migrate automatically.
+- Tests: 32 (new: guidance, grading, building grade use and refund, v2 → v3 migration).
+
 ## 0.1.0 – First playable vertical slice
 
 - Everwood Vale: procedural terrain on a composed layout, stream, lake, misty grove, six landmarks.

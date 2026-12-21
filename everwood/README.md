@@ -27,6 +27,7 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 
 - One hand-composed, procedurally detailed vale (64×64 tiles, about 350 trees) with a stream, a lake, hills and a misty grove reached only by building a bridge.
 - Five tree species in the world (pine, birch, oak, cedar, silverwood), 15 described in data. Each has its own model, bark, grain, growth rate, tool tier, habitat and rare figured variant.
+- Gentle in-world guidance for the first steps: a light on the tree to fell, a pulse on the button to press.
 - Tactile felling: wind-up, strike, chips, notch that deepens, shake, creak, fall, thud, leaves, logs bouncing home.
 - A living forest: growth stages, natural seeding, stumps that rot and resprout, ancient trees, a nursery and the Elder Oak speeding growth.
 - Three felling tools (stone hatchet, felling axe, bow saw), five stations, 33 recipes, 18 buildings, 5 masterworks.
@@ -34,6 +35,7 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 - Day and night, four seasons (autumn colour, winter snow), rain, snow and cloud.
 - Wildlife (deer, fox, birds, butterflies, fireflies, an owl you only hear).
 - A fully procedural soundscape and generative music, with an ASMR "close listening" mode.
+- Timber quality: clean strikes and old trees give Fine or Exquisite timber that makes your next building of that wood richer.
 - Journal, mastery in five disciplines, gentle suggested goals, photo mode, favourite places.
 - Local saves with a rolling backup, versioned migrations, offline growth, and export/import strings.
 
@@ -43,7 +45,7 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 npm test
 ```
 
-Runs Node's built-in test runner over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, and a scripted player that completes every guided goal.
+Runs Node's built-in test runner (32 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, and a scripted player that completes every guided goal.
 
 ## Folders
 

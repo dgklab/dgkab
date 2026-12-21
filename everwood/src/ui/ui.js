@@ -6,6 +6,7 @@ import { RECIPES, STATIONS, RECIPE_BY_ID } from '../data/recipes.js';
 import { BUILDINGS, BUILDING_BY_ID, CATEGORIES, buildingCost } from '../data/buildings.js';
 import { POIS, WILDLIFE, SKILLS } from '../data/world.js';
 import { GOALS } from '../data/goals.js';
+import { GRADES, bestStock } from '../systems/quality.js';
 import { TOOLS } from '../data/tools.js';
 import { itemIcon, glyph } from './icons.js';
 import { thumbnail } from '../world/world.js';
@@ -83,8 +84,8 @@ export class UI {
     });
     g.on('journal', (e) => {
       if (['species', 'building', 'season'].includes(e.kind) && e.kind !== 'species') return;
-      const k = { species: 'New species', figured: 'Rare timber', ancient: 'Ancient tree', poi: 'Landmark discovered', wildlife: 'Wildlife spotted' }[e.kind] || 'Journal';
-      const sub = e.kind === 'figured' ? 'A rare grain. A masterwork awaits in a carving studio.' : e.kind === 'poi' ? POIS.find((p) => `poi:${p.id}` === e.key)?.found : e.kind === 'species' ? SPECIES_BY_ID[e.key.split(':')[1]]?.epithet : '';
+      const k = { species: 'New species', figured: 'Rare timber', grade: 'Exquisite timber', ancient: 'Ancient tree', poi: 'Landmark discovered', wildlife: 'Wildlife spotted' }[e.kind] || 'Journal';
+      const sub = e.kind === 'figured' ? 'A rare grain. A masterwork awaits in a carving studio.' : e.kind === 'grade' ? 'Set aside for your next build in this wood.' : e.kind === 'poi' ? POIS.find((p) => `poi:${p.id}` === e.key)?.found : e.kind === 'species' ? SPECIES_BY_ID[e.key.split(':')[1]]?.epithet : '';
       this.banner(k, e.title, sub);
       this.hudTR.querySelector('.dot').classList.remove('hidden');
     });
@@ -135,6 +136,13 @@ export class UI {
     while (this.toasts.children.length > 5) this.toasts.firstElementChild.remove();
     el._t = setTimeout(() => this.dropToast(el), rare ? 4200 : 2600);
     if (rare) this.app.audio.sparkle();
+  }
+  // A plain text toast (timber grades and the like).
+  toastNote(text, rare = false) {
+    const el = h(`<div class="toast${rare ? ' rare' : ''}"><span class="ti">${glyph('leaf', 18)}</span><span>${esc(text)}</span></div>`);
+    this.toasts.appendChild(el);
+    while (this.toasts.children.length > 5) this.toasts.firstElementChild.remove();
+    el._t = setTimeout(() => this.dropToast(el), rare ? 4200 : 3000);
   }
   dropToast(el) { el.classList.add('out'); setTimeout(() => el.remove(), 500); }
 
@@ -188,7 +196,7 @@ export class UI {
       const def = BUILDING_BY_ID[obj.type];
       const sp = obj.mat ? SPECIES_BY_ID[obj.mat] : null;
       html = `<div class="ctx"><div class="ctx-ico"><img alt="" src="${thumbnail('building', obj.type, obj.mat)}"></div><div class="ctx-body">
-        <div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${sp ? `${esc(sp.short)} · ` : ''}built on day ${obj.day + 1}</div></div>
+        <div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${sp ? `${obj.grade ? `${GRADES[obj.grade]} ` : ''}${esc(sp.short.toLowerCase())} · ` : ''}built on day ${obj.day + 1}</div></div>
         <div class="ctx-actions">${def.station ? `<button class="pill go" data-ctx="craft">Craft</button>` : ''}
         <button class="pill" data-ctx="rotate" aria-label="Rotate">${glyph('rotate', 16)}</button>
         <button class="pill warn" data-ctx="demolish" aria-label="Take down">${glyph('trash', 16)}</button></div></div>`;
@@ -233,6 +241,19 @@ export class UI {
   hideModebar() { this.modebar?.remove(); this.modebar = null; this.dock.classList.remove('hidden'); this.refreshGoal(); }
 
   // ---------- Panels
+  // Gentle first-steps highlights (see systems/guide.js).
+  applyHint(hint) {
+    this.hint = hint;
+    for (const b of this.dock.querySelectorAll('[data-panel]')) b.classList.toggle('hint', hint?.dock === b.dataset.panel);
+    if (!this.panel || !this.layer) return;
+    const want = hint?.card ? `[data-a=place][data-id="${hint.card}"]` : hint?.recipe ? `[data-a=craft][data-id="${hint.recipe}"]` : hint?.seed ? `[data-a=plant][data-id="${hint.seed}"]` : null;
+    const cur = this.layer.querySelector('.hint');
+    const el = want ? this.layer.querySelector(want)?.closest('.bcard,.recipe,.slot') : null;
+    if (cur === el) return;
+    cur?.classList.remove('hint');
+    if (el) { el.classList.add('hint'); if (!this.hintScrolled) { this.hintScrolled = true; el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
+  }
+
   toggle(name) { if (this.panel === name) this.close(); else this.open(name); }
   open(name) {
     this.close(true);
@@ -270,6 +291,7 @@ export class UI {
     body.innerHTML = html;
     body.scrollTop = scroll;
     if (keepSearch) { const s = body.querySelector('.search'); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }
+    if (this.hint) this.applyHint(this.hint);
   }
   tick() {
     // Live progress for crafting jobs without rebuilding the whole panel.
@@ -392,8 +414,10 @@ export class UI {
       const reqs = Object.entries(cost).map(([id, n]) => { const have = count(s, id); return `<span class="req${have < n ? ' short' : ''}"><span class="mini">${itemIcon(id)}</span><b>${have}</b>/${n}</span>`; }).join('');
       const mats = b.slot ? `<div class="modebar-row">${options.map((sp) => `<button class="mat-chip${sp === mat ? ' on' : ''}${hasAll(s, buildingCost(b, sp)) ? '' : ' short'}" data-a="mat" data-id="${b.id}" data-mat="${sp}" title="${esc(SPECIES_BY_ID[sp].short)}"><i style="background:${SPECIES_BY_ID[sp].wood}"></i>${esc(SPECIES_BY_ID[sp].short)}</button>`).join('')}</div>` : '';
       const n = s.buildings.filter((x) => x.type === b.id).length;
+      const gr = mat ? bestStock(s, mat) : 0;
+      const gnote = gr ? `<div class="grade-note g${gr}">${GRADES[gr]} ${esc(SPECIES_BY_ID[mat].short.toLowerCase())} will be used</div>` : '';
       return `<div class="bcard${ok ? '' : ' cant'}"><div class="thumb"><img alt="" loading="lazy" src="${thumbnail('building', b.id, mat)}"></div><div class="bc">
-        <h4>${esc(b.name)}</h4><p>${esc(b.desc)}</p>${mats}<div class="reqs">${reqs}</div>
+        <h4>${esc(b.name)}</h4><p>${esc(b.desc)}</p>${mats}<div class="reqs">${reqs}</div>${gnote}
         ${n ? `<div class="owned">${n} built</div>` : ''}<button class="pill go" data-a="place" data-id="${b.id}" data-mat="${mat || ''}" ${ok ? '' : 'disabled'}>Place</button></div></div>`;
     }).join('')}</div>`;
     const hidden = list.length - known.length;
@@ -430,7 +454,13 @@ export class UI {
       }).join('')}</div>
       <div class="section-t">Field notes</div>${SPECIES.filter((sp) => J[`species:${sp.id}`] !== undefined).map((sp) => `<div class="jentry"><div class="ico">${itemIcon(`${sp.id}_log`)}</div><div><h4>${esc(sp.name)}</h4><p class="q">${esc(sp.epithet)}</p><p>${esc(sp.desc)}</p><p><b>Uses:</b> ${esc(sp.uses)}</p></div></div>`).join('') || '<div class="empty">Fell a tree to begin your field notes.</div>'}`;
     } else if (tab === 'timber') {
-      html = `<div class="section-t">Figured timber</div>` + SPECIES.filter((sp) => sp.inSlice).map((sp) => {
+      const graded = SPECIES.filter((sp) => sp.inSlice).map((sp) => {
+        const best = s.stats.bestGrade?.[sp.id] || 0, st = s.graded?.[sp.id] || [0, 0];
+        if (!s.stats.felled[sp.id]) return '';
+        return `<div class="goal-row"><span class="g-c"><i class="sw" style="background:${sp.wood}"></i></span><div style="flex:1">${esc(sp.short)}<div style="color:var(--ink-2);font-size:12.5px;margin-top:2px">Best felled: ${GRADES[best]}</div></div><div class="grade-stock">${st[0] ? `<span class="g1">${st[0]} fine</span>` : ''}${st[1] ? `<span class="g2">${st[1]} exquisite</span>` : ''}${!st[0] && !st[1] ? '<span>none set aside</span>' : ''}</div></div>`;
+      }).join('');
+      html = `<div class="section-t">Timber quality</div><p class="jnote">Clean strikes and old trees give Fine or Exquisite timber. It is set aside and goes into your next building of that wood, giving it a richer colour.</p>${graded || '<div class="empty">Fell a tree to see its grade.</div>'}`
+        + `<div class="section-t">Figured timber</div>` + SPECIES.filter((sp) => sp.inSlice).map((sp) => {
         const k = J[`figured:${sp.id}`] !== undefined;
         const mw = ITEMS.find((it) => it.tags.includes('masterwork') && it.species === sp.id);
         return `<div class="jentry${k ? '' : ' unknown'}"><div class="ico">${k ? itemIcon(`${sp.id}_figured`) : ''}</div><div><h4>${k ? esc(sp.figured.name) : '???'}</h4><p>${k ? esc(sp.figured.desc) : `A rare grain hides in some ${esc(sp.short.toLowerCase())} trees. Clean strikes help you find it.`}</p>

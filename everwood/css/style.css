@@ -298,3 +298,19 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 body.reduced *, body.reduced *::before, body.reduced *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+
+/* First-steps guidance: a soft breathing glow, never a modal. */
+@keyframes hintGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(242, 201, 110, 0); } 50% { box-shadow: 0 0 0 5px rgba(242, 201, 110, .45); } }
+.dock button.hint { animation: hintGlow 1.8s ease-in-out infinite; background: rgba(242, 201, 110, .22); color: var(--ink); }
+.bcard.hint, .recipe.hint, .slot.hint { animation: hintGlow 1.8s ease-in-out infinite; outline: 2px solid rgba(214, 168, 70, .75); outline-offset: -2px; }
+body.reduced .dock button.hint, body.reduced .bcard.hint, body.reduced .recipe.hint, body.reduced .slot.hint { animation: none; box-shadow: 0 0 0 4px rgba(242, 201, 110, .4); }
+@media (prefers-reduced-motion: reduce) { .dock button.hint, .bcard.hint, .recipe.hint, .slot.hint { animation: none; box-shadow: 0 0 0 4px rgba(242, 201, 110, .4); } }
+
+/* Timber quality */
+.grade-note { font-size: 12px; margin: 2px 0 8px; color: #8a6a2c; }
+.grade-note.g2 { color: #9a6a12; font-weight: 600; }
+.grade-stock { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; font-size: 12px; color: var(--ink-2); }
+.grade-stock .g1, .grade-stock .g2 { padding: 2px 8px; border-radius: 10px; background: rgba(214, 168, 70, .16); color: #7d5a1a; }
+.grade-stock .g2 { background: rgba(214, 168, 70, .34); font-weight: 600; }
+.sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.jnote { color: var(--ink-2); font-size: 13px; line-height: 1.5; margin: 0 4px 10px; }
