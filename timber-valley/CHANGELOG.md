@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1 – Timber Valley
+
+- **New name:** the game is now called Timber Valley (formerly Everwood). Existing saves and settings load as before and are carried over to the new name; a forest still called by the old default name takes the new one.
+- Fixes: the first workbench could get stuck with a greyed-out "Build here" when a tree stood where its ghost appeared; see 0.4.0 notes.
+
 ## 0.4.0 – Commissions
 
 - **Notice board and commissions:** after the cabin you can put up a notice board. Travellers from beyond the vale pin notes to it: kindling for a charcoal burner, bark baskets for a beekeeper, seeds for a forester restarting a burned ridge, planks for a ferry, a beam and Fine heartwood for a boatwright, a chair or a carved owl for an apprentice. Delivering gives mastery XP and a small gift; every third commission brings a piece of rare figured timber, which leads to a masterwork.
@@ -33,7 +38,7 @@
 
 ## 0.1.0 – First playable vertical slice
 
-- Everwood Vale: procedural terrain on a composed layout, stream, lake, misty grove, six landmarks.
+- Timber Valley: procedural terrain on a composed layout, stream, lake, misty grove, six landmarks.
 - Five living tree species (15 defined), growth, natural regeneration, stumps, ancient trees.
 - Tactile felling with timing-based clean strikes; three tools.
 - Five stations, 33 recipes, 18 buildings with material-dependent looks, 5 masterworks.

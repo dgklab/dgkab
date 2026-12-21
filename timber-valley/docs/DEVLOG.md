@@ -1,4 +1,4 @@
-# Everwood development log
+# Timber Valley development log
 
 Each entry has these parts:
 

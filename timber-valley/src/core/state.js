@@ -16,7 +16,7 @@ export const DEFAULT_SETTINGS = {
   hat: '#b5523b', jacket: '#4f6b4a',
 };
 
-export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestName = 'Everwood' } = {}) {
+export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestName = 'Timber Valley' } = {}) {
   const terrain = generateTerrain(seed);
   const { trees, nextId } = generateTrees(terrain, seed);
   const now = Date.now();
@@ -109,6 +109,8 @@ export function validate(s) {
   const c = s.commissions && typeof s.commissions === 'object' ? s.commissions : {};
   s.commissions = { done: 0, seq: 0, wait: 0, ...c, open: Array.isArray(c.open) ? c.open.filter((n) => n && n.wants) : [] };
   s.known = s.known ?? {}; s.journal = s.journal ?? {}; s.poi = s.poi ?? {}; s.goalsDone = s.goalsDone ?? {};
+  // Forests left with the old default name take the game's new name.
+  if (s.forestName === 'Everwood') s.forestName = 'Timber Valley';
   s.mastery = { forestry: 0, carpentry: 0, architecture: 0, cultivation: 0, exploration: 0, ...s.mastery };
   return s;
 }

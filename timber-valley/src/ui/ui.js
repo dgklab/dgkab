@@ -584,7 +584,7 @@ export class UI {
       <p style="font-size:13px;color:var(--ink-2);margin:4px">Your world saves itself every few seconds on this device. Copy a save string to keep a backup or move to another device.</p>
       <textarea class="save-box" aria-label="Save string" placeholder="Paste a save string here to import"></textarea>
       <div class="row-btns"><button class="pill" data-a="export">Copy save</button><button class="pill" data-a="import">Import</button><span style="flex:1"></span><button class="pill warn" data-a="newworld">New world</button></div>
-      <p class="empty" style="padding:24px 10px 6px;font-size:13px">Everwood · vertical slice 0.1</p>`;
+      <p class="empty" style="padding:24px 10px 6px;font-size:13px">Timber Valley · 0.4</p>`;
     return { title: 'Settings', tabs: [], html };
   }
 }

@@ -119,3 +119,10 @@ test('v4 saves migrate to an empty board, and notes survive a save', () => {
   const bad = JSON.parse(serialize(g.state)); bad.commissions = { open: [null, 5] };
   assert.deepEqual(deserialize(JSON.stringify(bad)).commissions.open, []);
 });
+
+test('forests saved under the old default name take the new name', () => {
+  const s = createNewState({ seed: 4, forestName: 'Everwood' });
+  assert.equal(deserialize(serialize(s)).forestName, 'Timber Valley');
+  const mine = createNewState({ seed: 4, forestName: 'Mossy Hollow' });
+  assert.equal(deserialize(serialize(mine)).forestName, 'Mossy Hollow');
+});

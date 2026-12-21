@@ -1,4 +1,4 @@
-# Everwood – A World to Build
+# Timber Valley – A World to Build
 
 A cozy forestry and crafting game. You start in an untouched vale with a stone hatchet and slowly turn it into a place of your own: felling and replanting trees, milling timber, raising cabins, bridges and landmarks, and filling a journal with what you find.
 
@@ -9,7 +9,7 @@ This folder holds the first playable vertical slice. The release target is **iOS
 No build step. Serve this folder with any static server and open it in a browser:
 
 ```
-cd everwood
+cd timber-valley
 python3 -m http.server 8080
 # open http://localhost:8080
 ```

@@ -1,4 +1,4 @@
-// Procedural generation of Everwood Vale.
+// Procedural generation of Timber Valley.
 //
 // The layout is "handcrafted skeleton, procedural flesh": landmarks, the
 // stream and the lake follow a fixed composition (so the vale always reads

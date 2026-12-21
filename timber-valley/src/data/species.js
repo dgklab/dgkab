@@ -6,7 +6,7 @@
 // hardness  – hit points of a mature tree; tool power is subtracted per swing
 // growSec   – real seconds from sprout to mature (split over 3 stages)
 // habitat   – elevation / moisture ranges (0..1) used by world generation
-// inSlice   – grows in the current playable region (Everwood Vale)
+// inSlice   – grows in the current playable region (Timber Valley)
 
 export const SPECIES = [
   {

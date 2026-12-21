@@ -2,9 +2,12 @@
 // the backup is used instead, so a crash mid-write cannot lose a world.
 import { serialize, deserialize, DEFAULT_SETTINGS } from './state.js';
 
-const KEY = 'everwood.save';
-const BACKUP = 'everwood.save.backup';
-const SETTINGS = 'everwood.settings';
+const KEY = 'timbervalley.save';
+const BACKUP = 'timbervalley.save.backup';
+const SETTINGS = 'timbervalley.settings';
+// The game was called Everwood until 0.4.1. Saves under the old keys still
+// load; the next save writes the new keys.
+const LEGACY = { save: 'everwood.save', backup: 'everwood.save.backup', settings: 'everwood.settings' };
 
 const mem = new Map();
 const store = (() => {
@@ -31,20 +34,20 @@ export function saveGame(state) {
 }
 
 export function loadGame() {
-  for (const key of [KEY, BACKUP]) {
+  for (const key of [KEY, BACKUP, LEGACY.save, LEGACY.backup]) {
     const text = store.getItem(key);
     if (!text) continue;
-    try { return { state: deserialize(text), fromBackup: key === BACKUP }; }
+    try { return { state: deserialize(text), fromBackup: key === BACKUP || key === LEGACY.backup }; }
     catch (e) { console.warn(`Could not read ${key}`, e); }
   }
   return null;
 }
 
-export function clearGame() { store.removeItem(KEY); store.removeItem(BACKUP); }
-export function hasSave() { return !!store.getItem(KEY) || !!store.getItem(BACKUP); }
+export function clearGame() { for (const k of [KEY, BACKUP, LEGACY.save, LEGACY.backup]) store.removeItem(k); }
+export function hasSave() { return [KEY, BACKUP, LEGACY.save, LEGACY.backup].some((k) => !!store.getItem(k)); }
 
 export function loadSettings() {
-  try { return { ...DEFAULT_SETTINGS, ...JSON.parse(store.getItem(SETTINGS) || '{}') }; }
+  try { return { ...DEFAULT_SETTINGS, ...JSON.parse(store.getItem(SETTINGS) || store.getItem(LEGACY.settings) || '{}') }; }
   catch { return { ...DEFAULT_SETTINGS }; }
 }
 export function saveSettings(s) { try { store.setItem(SETTINGS, JSON.stringify(s)); } catch { /* ignore */ } }

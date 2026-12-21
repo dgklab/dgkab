@@ -1,4 +1,4 @@
-// Everwood – application controller: boot, input, player actions and the loop.
+// Timber Valley – application controller: boot, input, player actions and the loop.
 import { Game } from './core/game.js';
 import { createNewState, importSave as parseImport } from './core/state.js';
 import { saveGame, loadGame, clearGame, hasSave, loadSettings, saveSettings } from './core/storage.js';
@@ -31,7 +31,7 @@ class App {
   // ---------- Boot & title
   boot() {
     const msg = $('#boot-msg');
-    if (!this.webglOk()) { msg.textContent = 'Everwood needs WebGL, which this browser does not offer.'; return; }
+    if (!this.webglOk()) { msg.textContent = 'Timber Valley needs WebGL, which this browser does not offer.'; return; }
     const saved = hasSave() ? loadGame() : null;
     const inner = $('.boot-inner');
     const form = document.createElement('div');
@@ -40,7 +40,7 @@ class App {
       form.innerHTML = `<button class="btn-primary" data-go="continue">Return to ${this.escape(saved.state.forestName)}</button>
         <button class="btn-ghost" data-go="new">Start a new world</button>`;
     } else {
-      form.innerHTML = `<label for="forest-name">Name your forest</label><input id="forest-name" maxlength="40" value="Everwood" autocomplete="off">
+      form.innerHTML = `<label for="forest-name">Name your forest</label><input id="forest-name" maxlength="40" value="Timber Valley" autocomplete="off">
         <button class="btn-primary" data-go="begin">Begin</button>
         <p class="title-note">Best with sound. Tap trees to fell them, the ground to walk; drag to look around.</p>`;
     }
@@ -49,10 +49,10 @@ class App {
       const go = e.target.closest('[data-go]')?.dataset.go;
       if (!go) return;
       if (go === 'continue') this.start(saved.state, saved.fromBackup);
-      if (go === 'new') { form.innerHTML = `<label for="forest-name">Name your forest</label><input id="forest-name" maxlength="40" value="Everwood" autocomplete="off"><button class="btn-primary" data-go="begin">Begin</button><button class="btn-ghost" data-go="back">Back</button>`; }
+      if (go === 'new') { form.innerHTML = `<label for="forest-name">Name your forest</label><input id="forest-name" maxlength="40" value="Timber Valley" autocomplete="off"><button class="btn-primary" data-go="begin">Begin</button><button class="btn-ghost" data-go="back">Back</button>`; }
       if (go === 'back') { form.remove(); inner.appendChild(Object.assign(document.createElement('p'), { id: 'boot-msg' })); this.boot(); }
       if (go === 'begin') {
-        const name = ($('#forest-name')?.value || 'Everwood').trim().slice(0, 40) || 'Everwood';
+        const name = ($('#forest-name')?.value || 'Timber Valley').trim().slice(0, 40) || 'Timber Valley';
         this.start(createNewState({ forestName: name }), false, true);
       }
     });
@@ -61,7 +61,7 @@ class App {
     const q = new URLSearchParams(location.search);
     if (q.has('autostart')) {
       const seed = +q.get('seed') || 12345;
-      this.start(saved && !q.has('fresh') ? saved.state : createNewState({ seed, forestName: 'Everwood' }), false, !saved || q.has('fresh'));
+      this.start(saved && !q.has('fresh') ? saved.state : createNewState({ seed, forestName: 'Timber Valley' }), false, !saved || q.has('fresh'));
     }
   }
   webglOk() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }
@@ -90,7 +90,7 @@ class App {
     window.addEventListener('visibilitychange', () => { if (document.hidden) this.save(); else { this.audio.start(); this.last = performance.now(); } });
     window.addEventListener('pagehide', () => this.save());
     this.save();
-    window.__everwood = this; // handy for debugging and automated tests
+    window.__timberValley = this; // handy for debugging and automated tests
   }
 
   welcomeBack(s) {

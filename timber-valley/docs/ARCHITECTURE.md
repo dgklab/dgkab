@@ -1,4 +1,4 @@
-# Everwood – Technical architecture
+# Timber Valley – Technical architecture
 
 ## Technology choice
 
@@ -75,4 +75,4 @@ Pieces are data entries in `data/buildings.js` with `module: 'tile' | 'edge'` an
 
 ## Testing
 
-`npm test` (Node 20+). Visual and interaction checks are done with Playwright against `?autostart&fresh&seed=…` using `window.__everwood` for setup.
+`npm test` (Node 20+). Visual and interaction checks are done with Playwright against `?autostart&fresh&seed=…` using `window.__timberValley` for setup.
