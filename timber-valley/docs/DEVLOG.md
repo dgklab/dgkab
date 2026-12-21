@@ -34,6 +34,20 @@ Scores may only go up when there is new evidence.
   - Prototype of the commissions board (B05/B06).
   - First playtest on an iPhone (B01/B02).
 
+## 2026-12-21 · 0.6.0 · Torches and woodpiles
+
+- **Change:**
+  - Branch Torch and Woodpile, both unlocked with the workbench, as sinks for branches and bark (B06) and as early night light (B10).
+  - A draw-call budget script and a CI workflow (B16).
+- **Tests:** 50/50 pass. The playthrough bot now stacks spare branches: 3 woodpiles and 3 torches over the run.
+- **Bot leftovers after 6 commissions:** 3 branches (45 in 0.5), 11 bark (26), 12 oak seeds, 11 pine seeds. The branch target (≤ 15) holds for a tidy player.
+- **Draw calls:**
+  - Opening view: 132, budget 160.
+  - Built-up yard at night: 31 buildings, 16 free-build pieces, 6 torches and 4 woodpiles. It first measured 269 against a budget of 260, which the budget caught. One flame per torch and merging shadowless parts brought it to about 251.
+- **Browser check:** woodpiles and torches look right at dusk and night (headless, SwiftShader). No page errors.
+- **Playtests:** none yet.
+- **GQI:** no new score.
+
 ## 2026-12-21 · 0.5.0 · First-session quality
 
 - **Change:**

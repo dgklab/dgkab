@@ -1,0 +1,25 @@
+# Timber Valley: model tests and the draw-call budget on every push and
+# pull request that touches the game.
+name: Timber Valley
+on:
+  push:
+    paths: ['timber-valley/**', '.github/workflows/timber-valley.yml']
+  pull_request:
+    paths: ['timber-valley/**', '.github/workflows/timber-valley.yml']
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: timber-valley
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Model tests
+        run: npm test
+      - name: Install headless Chromium
+        run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: Draw-call budget
+        run: npm run budget

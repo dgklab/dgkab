@@ -229,6 +229,35 @@ export const MODELS = {
     k.cone(0.13, 0.08, IRON, 0.32, 1.235, 0, { seg: 4, ry: Math.PI / 4 });
     k.lightAt = [0.32, 1.15, 0];
   },
+  torch(k) {
+    const stick = barkOf('pine');
+    // Three branches lashed into a stake, a bark-wrapped head and a flame.
+    for (let i = 0; i < 3; i++) k.cyl(0.025, 0.03, 1.05, stick, Math.cos(i * 2.1) * 0.03, 0, Math.sin(i * 2.1) * 0.03, { rz: Math.cos(i * 2.1) * 0.04, rx: Math.sin(i * 2.1) * 0.04 });
+    k.cyl(0.07, 0.055, 0.16, shade(barkOf('birch'), -0.1), 0, 0.92, 0);
+    k.box(0.15, 0.02, 0.02, '#c9b48a', 0, 0.97, 0);
+    // One flame (not two, as on the campfire): torches come in numbers, and
+    // each animated part is a draw call of its own.
+    const f1 = k.glow(new THREE.ConeGeometry(0.07, 0.26, 6), '#ffa23a', 0, 1.2, 0);
+    k.live(f1);
+    k.anim.push((t) => { const s = 1 + Math.sin(t * 11 + 1) * 0.12 + Math.sin(t * 6.1) * 0.07; f1.scale.set(1, s, 1); f1.rotation.y = -t; });
+    k.fire = true;
+    k.lightAt = [0, 1.15, 0];
+    for (let i = 0; i < 4; i++) k.rock(0.05, Math.cos(i * 1.6) * 0.12, -0.02, Math.sin(i * 1.6) * 0.12, i % 2 ? STONE : STONE_D);
+  },
+  woodpile(k) {
+    const ends = shade(woodOf('birch'), -0.04), bark = barkOf('pine'), bark2 = barkOf('birch');
+    // Rows of cut branches, ends out, each row a little shorter.
+    const rows = [[5, 0.0], [4, 0.1], [4, 0.2], [3, 0.3]];
+    rows.forEach(([n, y], r) => {
+      for (let i = 0; i < n; i++) {
+        const x = (i - (n - 1) / 2) * 0.15 + (r % 2 ? 0.035 : 0);
+        k.cyl(0.055, 0.055, 0.7, i % 2 ? bark : bark2, x, y + 0.06 - 0.35, 0, { rx: Math.PI / 2, seg: 6 });
+        k.add(new THREE.CircleGeometry(0.048, 6), mat(ends), x, y + 0.06, 0.351);
+      }
+    });
+    for (const x of [-0.42, 0.42]) k.box(0.05, 0.55, 0.05, shade(woodOf('pine'), -0.2), x, 0, 0);
+    k.box(0.92, 0.04, 0.82, shade(barkOf('pine'), -0.15), 0, 0.5, 0, { rz: 0.06 });
+  },
   notice_board(k) {
     const post = shade(woodOf('pine'), -0.18), board = plankOf('pine');
     for (const x of [-0.32, 0.32]) k.box(0.08, 1.55, 0.08, post, x, 0, 0);

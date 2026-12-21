@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 – Torches and woodpiles
+
+- **Branch Torch** (4 branches, 2 bark, 1 resin): a small flickering flame on a stake, unlocked with the workbench, so even the first night has light of your own making. Unlike the lantern post it needs no oak.
+- **Woodpile** (10 branches, 3 bark): spare branches cut and stacked under a bark lid, also unlocked with the workbench. Build as many as you like.
+- Together they give branches and bark a lasting use: a tidy test player who stacks spare branches ends six commissions with 3 branches (45 in 0.5) and 11 bark (26).
+- **Performance budget:** `npm run budget` renders the opening view and a built-up yard at night in headless Chromium and fails above 160 and 260 draw calls. A GitHub Actions workflow runs it with the tests. The torch has one animated flame instead of two to stay within it.
+
 ## 0.5.0 – Guided to the cabin, weightier strikes
 
 - **Guidance all the way to the forest cabin (B17):** the in-world light, the pulsing dock button and the highlighted recipe or card now carry on past the first four goals, through the old cabin, the felling axe, the first oak, sawmill, beams, carpenter's workshop and furniture to your own cabin. The guide works out the next concrete step itself: which tree to fell for a missing log, which recipe comes first, or a landmark to walk to. Opening Craft or Build lands on the right tab. After the cabin, discovery is yours again.

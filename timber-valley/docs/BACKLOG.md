@@ -40,7 +40,12 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 11. **Guidance to the cabin (B17)** – *done (0.5)*: goals 1–12 are guided in the world. A test bot that only follows the guide reaches the cabin in 74 steps without ever waiting.
 12. **Strike feel (B12)** – *done (0.5)*: hit-stop and a view nudge on each strike; iOS haptics were already wired. Still to judge on a device with people.
 13. **Local error log (B03)** – *done (0.5)*: last 20 faults kept on the device, copyable from Settings.
-14. **Branch surplus** – *improved (0.5)*: after 6 commissions 45 branches are left (53 in 0.4); target ≤ 15 still open, likely needs a second branch sink (e.g. a woodpile at the cabin).
+14. **Branch surplus** – *done (0.6)*: torches and woodpiles take branches and bark; a tidy bot ends six commissions with 3 branches (target ≤ 15). Whether real players build them is for the playtests to show.
+
+## 0.6 – evenings in the yard
+
+15. **Night light you make yourself (B10, rest)** – *done (0.6)*: the Branch Torch, unlocked with the workbench, costs only forest leftovers.
+16. **Performance budget in CI (B16)** – *done (0.6)*: `npm run budget`, 160 draw calls for the opening view and 260 for a built-up yard at night (now 132 and ~251); run by `.github/workflows/timber-valley.yml` on pushes that touch the game. Frame time on a real iPhone is still to measure (B02).
 
 ## Later
 

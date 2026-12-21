@@ -1,0 +1,115 @@
+// Performance budget: renders two scenes in headless Chromium and fails if
+// either draws more than its budget of draw calls per frame. Draw calls are
+// the cost that grows quietly as content is added, and they are measured the
+// same on any machine (frame time is not, so it is reported but not judged).
+//
+//   npm run budget            (needs Playwright with Chromium)
+//   SHOT=night.png npm run budget   also saves a picture of the night scene
+//
+// Scenes: the opening view of seed 12345 by day, and a built-up yard at
+// night with a cabin, workshops, a free-built house, woodpiles and torches.
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const BUDGET = { start: 160, village: 260 };
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+
+async function loadPlaywright() {
+  try { return await import('playwright'); } catch { /* not a local dependency */ }
+  const { execSync } = await import('node:child_process');
+  const globalRoot = execSync('npm root -g').toString().trim();
+  return createRequire(join(globalRoot, 'noop.js'))('playwright');
+}
+
+const server = createServer(async (req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+  try {
+    const file = path.endsWith('/') ? `${path}index.html` : path;
+    const body = await readFile(join(ROOT, file));
+    res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
+    res.end(body);
+  } catch { res.writeHead(404); res.end(); }
+}).listen(0);
+const port = server.address().port;
+
+const measure = (page) => page.evaluate(async () => {
+  const a = window.__timberValley, R = a.world.renderer;
+  R.info.autoReset = false; R.info.reset();
+  const t0 = performance.now(); let n = 0;
+  await new Promise((res) => { const f = () => { if (++n < 20) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+  const out = { calls: Math.round(R.info.render.calls / n), ms: Math.round((performance.now() - t0) / n) };
+  R.info.autoReset = true;
+  return out;
+});
+
+const { chromium } = await loadPlaywright();
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+let failed = false;
+const report = (name, r) => {
+  const over = r.calls > BUDGET[name];
+  failed ||= over;
+  console.log(`${over ? 'OVER' : 'ok  '}  ${name.padEnd(8)} ${String(r.calls).padStart(4)} draw calls (budget ${BUDGET[name]})  ~${r.ms} ms/frame in software GL`);
+};
+
+try {
+  await page.goto(`http://localhost:${port}/?autostart&fresh&seed=12345`);
+  await page.waitForFunction(() => window.__timberValley?.world, null, { timeout: 30000 });
+  await page.waitForTimeout(2500);
+  report('start', await measure(page));
+
+  const placed = await page.evaluate(async () => {
+    const g = window.__timberValley.game;
+    const { place } = await import('/src/systems/construction.js');
+    const { placeModule } = await import('/src/systems/modules.js');
+    const { removeTree } = await import('/src/systems/forest.js');
+    const { checkUnlocks } = await import('/src/systems/progress.js');
+    const inv = g.state.inventory;
+    for (const sp of ['pine', 'birch', 'oak', 'cedar', 'silverwood']) { inv[`${sp}_log`] = 60; inv[`${sp}_plank`] = 300; inv[`${sp}_beam`] = 40; g.state.seen[`${sp}_log`] = true; }
+    Object.assign(inv, { cord: 60, resin: 40, cedar_shingle: 160, furniture_set: 3, window_frame: 12, door: 5, silver_chime: 4, branch: 120, bark: 60 });
+    checkUnlocks(g);
+    const s = g.terrain.start;
+    for (const t of [...g.state.trees]) if (Math.abs(t.x - s.x) < 8 && Math.abs(t.z - s.z) < 7) removeTree(g, t);
+    let ok = 0;
+    const at = (type, dx, dz, rot = 0, mat) => { if (place(g, type, s.x + dx, s.z + dz, rot, mat).ok) ok++; };
+    at('cabin', 2, -4, 0, 'pine'); at('workbench', -2, -1); at('sawmill', -5, -3); at('carpentry', 5, -4, 0, 'birch');
+    at('campfire', 2, 0); at('bench', 3, 1, 0, 'oak'); at('lantern', 1, -1); at('notice_board', 0, 1);
+    for (let i = 0; i < 4; i++) at('plank_path', 2, 2 + i, 0, 'cedar');
+    for (let i = 0; i < 4; i++) at('fence', -3 + i, 3, 0, 'birch');
+    at('planter', 4, 2, 0, 'pine'); at('birdhouse', -1, 1); at('log_rack', -2, 2, 0, 'oak');
+    at('carving', 5, 3, 0, 'cedar'); at('pavilion', -2, 5);
+    for (const [dx, dz] of [[-1, -2], [4, -1], [6, 1], [-4, 1]]) at('woodpile', dx, dz);
+    for (const [dx, dz] of [[1, 2], [3, 3], [-3, -1], [0, -2], [6, -1], [-1, 4]]) at('torch', dx, dz);
+    const x = s.x - 7, z = s.z + 1;
+    for (let dx = 0; dx < 2; dx++) for (let dz = 0; dz < 2; dz++) placeModule(g, 'm_floor', x + dx, z + dz, 0, 'pine');
+    for (let dx = 0; dx < 2; dx++) { placeModule(g, 'm_wall', x + dx, z, 0, 'pine'); placeModule(g, dx ? 'm_door' : 'm_window', x + dx, z + 1, 2, 'pine'); }
+    for (let dz = 0; dz < 2; dz++) { placeModule(g, 'm_wall', x, z + dz, 3, 'pine'); placeModule(g, 'm_window', x + 1, z + dz, 1, 'pine'); }
+    for (let dx = 0; dx < 2; dx++) { placeModule(g, 'm_roof', x + dx, z, 0, 'pine'); placeModule(g, 'm_roof', x + dx, z + 1, 2, 'pine'); }
+    g.state.time.t = 0.95; // night: every light is on
+    return { buildings: ok, modules: g.state.modules.length };
+  });
+  await page.waitForTimeout(2500);
+  const v = await measure(page);
+  report('village', v);
+  if (process.env.SHOT) {
+    await page.screenshot({ path: process.env.SHOT });
+    if (process.env.CLOSE) { // a close look at a woodpile and torches at dusk
+      await page.evaluate(() => { const a = window.__timberValley, g = a.game, s = g.terrain.start; a.world.follow = false; a.world.targetGoal.set(s.x + 0.5, 0, s.z - 0.5); a.world.zoomTarget = 3; g.state.time.t = 0.8; });
+      await page.waitForTimeout(2500);
+      await page.screenshot({ path: process.env.CLOSE });
+    }
+  }
+  console.log(`      (${placed.buildings} buildings, ${placed.modules} free-build pieces)`);
+  if (placed.buildings < 25) { console.log('village scene did not build as expected'); failed = true; }
+  if (errors.length) { console.log('page errors:', errors.join(' | ')); failed = true; }
+} finally {
+  await browser.close();
+  server.close();
+}
+process.exit(failed ? 1 : 0);

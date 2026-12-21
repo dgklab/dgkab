@@ -93,8 +93,14 @@ test('a player can complete every guided goal', { timeout: 120000 }, () => {
       assert.ok(canFulfil(g.state, c), `can fulfil ${c.t}`);
       assert.ok(fulfil(g, c.id).ok);
     }
+    // A tidy forester turns spare branches into woodpiles and torches.
+    const has = (c) => Object.entries(c).every(([k, v]) => (g.state.inventory[k] || 0) >= v);
+    while (has({ branch: 16, bark: 3 })) assert.ok(build(g, 'woodpile'));
+    while (g.state.buildings.filter((b) => b.type === 'torch').length < 6 && has(BUILDING_BY_ID.torch.cost)) assert.ok(build(g, 'torch'));
     run(g, 50, 5);
   }
+  const yard = ['woodpile', 'torch'].map((t) => `${g.state.buildings.filter((b) => b.type === t).length} ${t}`).join(', ');
+  console.log(`# yard: ${yard}`);
   console.log(`# commissions: ${g.state.stats.commissions} done, ${asides} set aside, leftovers ${JSON.stringify(Object.fromEntries(['branch', 'bark', 'oak_seed', 'pine_seed'].map((k) => [k, g.state.inventory[k] || 0])))}`);
 
   const missing = GOALS.filter((x) => !g.state.goalsDone[x.id]).map((x) => x.id);
