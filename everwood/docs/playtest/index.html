@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Everwood – speltestprotokoll</title>
+<meta name="claude:search" content="Ett ifyllbart speltestprotokoll på svenska för det mysiga skogs- och hantverksspelet Everwood på iPhone. Moderatorn följer en testperson genom förberedelser, de första minuterna, vägen till stugan, teknik, efterintervju och återbesök dag 2, stämplar tider med ett stoppur och kopierar resultatet som text. Fungerar som ett usability test-formulär eller observationsschema.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@600;700&family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1712);--ink:light-dark(#17211b,#e6ece7);--mut:light-dark(#4c5a51,#a3b2a8);--sp:light-dark(#1f4a35,#3d8a63);--band:#14301f;--gold:#d9a33a;--line:light-dark(#dde3de,#26362c);--card:light-dark(#f6f8f6,#152019);--field:light-dark(#ffffff,#0f1712)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Spectral,Georgia,serif;line-height:1.08;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,46px)}h2{font-size:clamp(24px,3.2vw,30px)}
+p,li{max-width:68ch}
+.wrap{max-width:900px;margin:0 auto;padding:0 18px}
+header{background:var(--band);color:#eef3ef;padding:30px 0 26px}
+header p{color:#c9d6cd;margin:.3em 0}
+.clock{position:sticky;top:0;z-index:5;background:var(--band);color:#eef3ef;border-top:1px solid rgba(255,255,255,.12);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.clock .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:10px}
+#elapsed{font:700 34px/1 Spectral,serif;color:var(--gold);font-variant-numeric:tabular-nums;min-width:4.2ch}
+.clock small{color:#a9bcb0}
+section{padding:30px 0;border-bottom:1px solid var(--line)}
+.lead{color:var(--mut);margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px 16px}
+label{display:grid;gap:4px;font-weight:600;font-size:15px}
+label small{font-weight:400;color:var(--mut)}
+input,select,textarea{font:16px Figtree,system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px 11px;min-height:44px;width:100%}
+textarea{min-height:88px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:400;padding:8px 0}
+.check input{width:22px;min-height:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--sp)}
+button{font:600 15px Figtree,system-ui,sans-serif;border-radius:22px;border:0;padding:0 18px;min-height:44px;cursor:pointer;background:var(--sp);color:#fff}
+button.ghost{background:transparent;color:inherit;border:1px solid currentColor}
+.clock button{background:#eef3ef;color:var(--band)}.clock button.ghost{background:transparent;color:#eef3ef}
+.ms{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:8px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.ms .nm{font-weight:600}.ms .nm small{display:block;font-weight:400;color:var(--mut)}
+.ms input[type=text]{text-align:center;font-variant-numeric:tabular-nums}
+.ms .help{grid-column:1/-1;margin-top:-4px}
+@media(min-width:640px){.ms{grid-template-columns:minmax(0,1fr) 110px auto auto}.ms .help{grid-column:auto;margin:0}}
+.goal{background:var(--card);border-radius:10px;padding:14px 18px}
+.goal li{margin:.25em 0}
+.goal b{color:var(--sp)}
+.out{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;white-space:pre-wrap;font-size:13.5px;max-height:320px;overflow:auto}
+#msg{color:var(--sp);font-weight:600}
+footer{padding:26px 0 50px;color:var(--mut);font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <h1>Speltest av Everwood 0.4 på iPhone</h1>
+ <p>För moderatorn. En testperson spelar, du observerar, stämplar tider och fyller i. Räkna med 45 minuter för session 1, 10 minuter för intervjun och 15–20 minuter för ett frivilligt återbesök dag 2.</p>
+ <p>Skriv inga namn här: använd ett ID som T1, T2. Fälten sparas bara i den här webbläsaren tills du trycker på <i>Ny testperson</i>.</p>
+</div></header>
+
+<div class="clock" role="region" aria-label="Stoppur"><div class="wrap">
+ <span id="elapsed" aria-live="off">00:00</span>
+ <button id="startBtn" type="button">Starta session</button>
+ <button id="stopBtn" type="button" class="ghost">Stoppa</button>
+ <small id="clockNote">Starta när testpersonen får telefonen i handen.</small>
+</div></div>
+
+<main class="wrap">
+<section>
+ <h2>Före start</h2>
+ <div class="grid" id="meta"></div>
+ <div id="prep" style="margin-top:12px"></div>
+ <div class="goal" style="margin-top:14px">
+  <p style="margin-top:0"><b>Moderatorns regler</b></p>
+  <ul>
+   <li>Be personen tänka högt: säga vad de tror, vill och väntar sig.</li>
+   <li>Hjälp inte. Om de sitter fast i över 2 minuter, ställ en öppen fråga ("Vad letar du efter?"), och bocka i <i>behövde hjälp</i> om det inte räcker.</li>
+   <li>Säg inget om beställningar, natt eller mästerverk i förväg.</li>
+   <li>Avbryt när personen vill sluta, och skriv ned när och varför. Det är data, inget misslyckande.</li>
+  </ul>
+ </div>
+</section>
+
+<section>
+ <h2>De första minuterna</h2>
+ <p class="lead">Tryck på <i>Stämpla</i> när det händer, så skrivs tiden från start in. Spelets texter är på engelska, så namnen här matchar det testpersonen ser.</p>
+ <div id="ms1"></div>
+ <div class="grid" style="margin-top:12px" id="f1"></div>
+</section>
+
+<section>
+ <h2>Vägen till stugan</h2>
+ <p class="lead">Ungefär 5–45 minuter in. Det är här revisionen förutspår att tempot sjunker.</p>
+ <div id="ms2"></div>
+ <div class="grid" style="margin-top:12px" id="f2"></div>
+</section>
+
+<section>
+ <h2>Teknik på enheten</h2>
+ <div class="grid" id="f3"></div>
+</section>
+
+<section>
+ <h2>Efterintervju</h2>
+ <p class="lead">Direkt efter sessionen. Läs frågorna ordagrant och skriv personens egna ord.</p>
+ <div class="grid" id="f4"></div>
+</section>
+
+<section>
+ <h2>Dag 2 (frivilligt)</h2>
+ <p class="lead">Påminn inte. Fråga nästa dag om de öppnat spelet. Om de spelar igen: observera anslagstavlan och beställningarna om de når dit.</p>
+ <div class="grid" id="f5"></div>
+</section>
+
+<section>
+ <h2>Vad vi vill se</h2>
+ <div class="goal"><ul>
+  <li><b>Onboarding:</b> 4 av 5 når stugan (Forest Cabin) utan hjälp.</li>
+  <li><b>Engagemang:</b> session 1 är minst 25 minuter i median, och 4 av 5 ger betyg 4–5 på "vill fortsätta".</li>
+  <li><b>Stabilitet:</b> 0 krascher, och ingen ger 1–2 på flyt.</li>
+  <li><b>Återkomst:</b> minst 3 av 5 öppnar spelet självmant dag 2.</li>
+  <li><b>Beställningar:</b> den som når tavlan förstår Deliver och Set aside utan förklaring.</li>
+ </ul></div>
+</section>
+
+<section>
+ <h2>Resultat</h2>
+ <p class="lead">Kopiera texten och klistra in den i chatten, eller i <code>docs/DEVLOG.md</code>. En testperson per kopia.</p>
+ <div class="out">
+  <button id="copyBtn" type="button">Kopiera resultat</button>
+  <button id="resetBtn" type="button" class="ghost">Ny testperson</button>
+  <span id="msg" role="status"></span>
+ </div>
+ <pre id="preview" aria-label="Resultat som text"></pre>
+</section>
+</main>
+<footer><div class="wrap">Protokollet följer B01 och B02 i kvalitetsrevisionen från 21 december 2026.</div></footer>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const KEY = 'everwood-playtest-v1';
+const scale = (lo, hi) => ['', '1', '2', '3', '4', '5'].map((v, i) => [v, i === 0 ? 'Välj' : i === 1 ? `1 – ${lo}` : i === 5 ? `5 – ${hi}` : v]);
+const opts = (list) => [['', 'Välj'], ...list.map((v) => [v, v])];
+
+// [id, label, type, extra]; types: text, num, date, area, sel
+const META = [
+  ['tid', 'Testperson-ID', 'text', { ph: 'T1' }], ['datum', 'Datum', 'date'],
+  ['modell', 'iPhone-modell', 'text', { ph: 'iPhone 13' }], ['ios', 'iOS-version', 'text', { ph: '18.2' }],
+  ['vana', 'Spelvana', 'sel', opts(['Spelar sällan', 'Spelar ibland', 'Spelar ofta'])],
+  ['cozy', 'Har spelat lugna bygg- eller odlingsspel', 'sel', opts(['Nej', 'Något', 'Många'])],
+];
+const PREP = [
+  ['p_batt', 'Telefonen är laddad till minst 50 % och inte i strömsparläge'],
+  ['p_ljud', 'Ljudet är på och tyst läge är av'],
+  ['p_ny', 'Nytt spel: ingen tidigare sparfil (annars Settings › New world)'],
+  ['p_sett', 'Testpersonen har inte sett spelet tidigare'],
+  ['p_lank', 'Länken till spelet är öppen och spelet har laddat klart'],
+];
+const MS1 = [
+  ['t_tall', 'Första tallen fälld', 'Följde de ljusstrålen?'],
+  ['t_bank', 'Workbench byggd', ''],
+  ['t_plank', 'Första plankorna sågade', ''],
+  ['t_fro', 'Första fröet planterat', ''],
+];
+const MS2 = [
+  ['t_saw', 'Sawmill byggd', ''],
+  ['t_carp', 'Carpenter’s Workshop byggd', ''],
+  ['t_stuga', 'Forest Cabin byggd', 'Det viktigaste målet i session 1'],
+  ['t_natt', 'Första natten började', ''],
+  ['t_slut', 'Sessionen slutade', 'Tryck när personen slutar spela'],
+];
+const F1 = [
+  ['o_forst', 'Vad gjorde de under första minuten?', 'area'],
+  ['o_hint', 'Märkte de den pulserande knappen och markeringarna?', 'sel', opts(['Ja, direkt', 'Efter en stund', 'Nej'])],
+];
+const F2 = [
+  ['mal', 'Antal klarade mål vid slutet', 'num', { min: 0, max: 21 }],
+  ['varfor', 'Varför slutade de?', 'sel', opts(['Tiden tog slut', 'Ville sluta själv', 'Fastnade', 'Tekniskt problem'])],
+  ['tvekan', 'Längsta tvekan: var, och hur länge?', 'area'],
+  ['trist', 'Tecken på tristess eller frustration', 'area', { ph: 'Suckar, tittar bort, frågar hur länge det är kvar…' }],
+  ['banner', 'Läste de bannerna högst upp?', 'sel', opts(['Ja', 'Ibland', 'Nej, de var i vägen'])],
+  ['natt', 'Kunde de orientera sig på natten?', 'sel', opts(['Lätt', 'Det gick', 'Svårt', 'Ingen natt under sessionen'])],
+];
+const F3 = [
+  ['flyt', 'Flyt (bildfrekvens) som du upplevde det', 'sel', scale('mycket hackigt', 'helt jämnt')],
+  ['varme', 'Telefonens värme vid slutet', 'sel', opts(['Kall', 'Ljum', 'Varm', 'Het'])],
+  ['batt0', 'Batteri vid start (%)', 'num', { min: 0, max: 100 }], ['batt1', 'Batteri vid slut (%)', 'num', { min: 0, max: 100 }],
+  ['krasch', 'Krascher eller omladdningar', 'num', { min: 0, max: 20 }],
+  ['ljudok', 'Ljudet fungerade', 'sel', opts(['Ja', 'Delvis', 'Nej'])],
+  ['tech', 'Tekniska problem: vad hände och när?', 'area'],
+];
+const F4 = [
+  ['r_lugn', 'Hur lugnt kändes det?', 'sel', scale('stressigt', 'mycket lugnt')],
+  ['r_vet', 'Hur ofta visste du vad du skulle göra?', 'sel', scale('aldrig', 'alltid')],
+  ['r_mer', 'Hur gärna vill du fortsätta spela?', 'sel', scale('inte alls', 'mycket gärna')],
+  ['q_bast', 'Vilken stund var bäst?', 'area'],
+  ['q_samst', 'Vad var mest irriterande eller förvirrande?', 'area'],
+  ['q_imorgon', 'Vad skulle få dig att öppna spelet igen imorgon?', 'area'],
+  ['q_pris', 'Skulle du köpa spelet för ett engångspris? Ungefär hur mycket?', 'area'],
+];
+const F5 = [
+  ['d2_open', 'Öppnade de spelet igen?', 'sel', opts(['Ja, utan påminnelse', 'Ja, efter att jag frågade', 'Nej'])],
+  ['d2_min', 'Minuter spelade dag 2', 'num', { min: 0, max: 600 }],
+  ['d2_board', 'Notice Board och beställningar', 'sel', opts(['Levererade minst en', 'Såg tavlan men levererade inte', 'Nådde inte tavlan'])],
+  ['d2_forstod', 'Förstod de Deliver och Set aside utan hjälp?', 'sel', opts(['Ja', 'Delvis', 'Nej', 'Ej aktuellt'])],
+  ['d2_mw', 'Märkte de mästerverken i paviljongen?', 'sel', opts(['Ja', 'Nej', 'Ej aktuellt'])],
+  ['d2_note', 'Övrigt från dag 2', 'area'],
+];
+
+const field = ([id, label, type, x = {}]) => {
+  const ph = x.ph ? ` placeholder="${esc(x.ph)}"` : '';
+  let input;
+  if (type === 'area') input = `<textarea id="${id}" name="${id}"${ph}></textarea>`;
+  else if (type === 'sel') input = `<select id="${id}" name="${id}">${x.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select>`;
+  else if (type === 'num') input = `<input id="${id}" name="${id}" type="number" inputmode="numeric" min="${x.min}" max="${x.max}">`;
+  else if (type === 'date') input = `<input id="${id}" name="${id}" type="date">`;
+  else input = `<input id="${id}" name="${id}" type="text" autocomplete="off"${ph}>`;
+  return `<label${type === 'area' ? ' style="grid-column:1/-1"' : ''}>${esc(label)}${input}</label>`;
+};
+const check = ([id, label]) => `<label class="check"><input type="checkbox" id="${id}" name="${id}"><span>${esc(label)}</span></label>`;
+const ms = ([id, label, sub]) => `<div class="ms"><div class="nm">${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ''}</div>
+  <input type="text" id="${id}" name="${id}" inputmode="numeric" placeholder="mm:ss" aria-label="${esc(label)}, tid">
+  <button type="button" class="ghost" data-stamp="${id}">Stämpla</button>
+  <label class="check help"><input type="checkbox" id="${id}_hjalp" name="${id}_hjalp"><span>behövde hjälp</span></label></div>`;
+
+$('meta').innerHTML = META.map(field).join('');
+$('prep').innerHTML = PREP.map(check).join('');
+$('ms1').innerHTML = MS1.map(ms).join('');
+$('ms2').innerHTML = MS2.map(ms).join('');
+$('f1').innerHTML = F1.map(field).join('');
+$('f2').innerHTML = F2.map(field).join('');
+$('f3').innerHTML = F3.map(field).join('');
+$('f4').innerHTML = F4.map(field).join('');
+$('f5').innerHTML = F5.map(field).join('');
+
+// Clock: the start time lives in the saved draft, so a reload keeps counting.
+let clock = { start: 0, stop: 0 };
+const fmt = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+const now = () => (clock.stop || Date.now()) - clock.start;
+const tick = () => { $('elapsed').textContent = clock.start ? fmt(now()) : '00:00'; };
+setInterval(tick, 1000);
+
+const fields = () => [...document.querySelectorAll('main input, main select, main textarea')];
+const save = () => {
+  const data = { clock };
+  for (const e of fields()) data[e.id] = e.type === 'checkbox' ? e.checked : e.value;
+  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* storage may be unavailable */ }
+  render();
+};
+const load = () => {
+  let data = null;
+  try { data = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { data = null; }
+  if (!data) return;
+  clock = data.clock || clock;
+  for (const e of fields()) if (e.id in data) { if (e.type === 'checkbox') e.checked = !!data[e.id]; else e.value = data[e.id]; }
+};
+
+const sections = [['Före start', [...META, ...PREP.map(([i, l]) => [i, l, 'chk'])]], ['De första minuterna', [...MS1, ...F1]], ['Vägen till stugan', [...MS2, ...F2]], ['Teknik', F3], ['Efterintervju', F4], ['Dag 2', F5]];
+const text = () => {
+  const lines = ['Everwood 0.4 – speltest på iPhone', ''];
+  for (const [name, list] of sections) {
+    lines.push(`## ${name}`);
+    for (const [id, label, type] of list) {
+      const e = $(id); if (!e) continue;
+      let v = e.type === 'checkbox' ? (e.checked ? 'ja' : 'nej') : e.value.trim();
+      if (e.tagName === 'SELECT') v = e.value ? e.options[e.selectedIndex].text : '';
+      const help = $(`${id}_hjalp`);
+      if (help && v) v += help.checked ? ' (behövde hjälp)' : '';
+      if (v) lines.push(`- ${label}: ${v}`);
+    }
+    lines.push('');
+  }
+  return lines.join('\n').trim();
+};
+const render = () => { $('preview').textContent = text(); };
+
+document.addEventListener('input', save);
+document.addEventListener('change', save);
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-stamp]');
+  if (!b) return;
+  const f = $(b.dataset.stamp);
+  if (!clock.start) { $('clockNote').textContent = 'Starta stoppuret först.'; return; }
+  f.value = fmt(now());
+  f.dispatchEvent(new Event('input', { bubbles: true }));
+});
+$('startBtn').addEventListener('click', () => {
+  if (clock.start && !clock.stop) return;
+  clock = clock.stop ? { start: Date.now() - (clock.stop - clock.start), stop: 0 } : { start: Date.now(), stop: 0 };
+  $('clockNote').textContent = 'Stoppuret går. Stämpla tider nedan.';
+  save(); tick();
+});
+$('stopBtn').addEventListener('click', () => { if (clock.start && !clock.stop) { clock.stop = Date.now(); $('clockNote').textContent = 'Pausat. Tryck på Starta för att fortsätta.'; save(); tick(); } });
+$('copyBtn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(text()); $('msg').textContent = 'Kopierat.'; }
+  catch { $('msg').textContent = 'Kunde inte kopiera. Markera texten nedan och kopiera den själv.'; }
+});
+$('resetBtn').addEventListener('click', (e) => {
+  const b = e.currentTarget;
+  if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tryck igen för att rensa allt'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Ny testperson'; }, 4000); return; }
+  delete b.dataset.sure; b.textContent = 'Ny testperson';
+  for (const f of fields()) { if (f.type === 'checkbox') f.checked = false; else f.value = ''; }
+  clock = { start: 0, stop: 0 };
+  try { localStorage.removeItem(KEY); } catch { /* ignore */ }
+  $('msg').textContent = 'Rensat.'; $('clockNote').textContent = 'Starta när testpersonen får telefonen i handen.';
+  render(); tick();
+});
+
+load();
+if (clock.start) $('clockNote').textContent = clock.stop ? 'Pausat. Tryck på Starta för att fortsätta.' : 'Stoppuret går. Stämpla tider nedan.';
+render(); tick();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
