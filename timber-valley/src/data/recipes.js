@@ -19,7 +19,7 @@ const add = (x) => r.push({ time: 3, xp: 4, ...x });
 
 // --- By hand
 add({ id: 'cord', name: 'Twist bark cord', station: 'hand', in: { bark: 2 }, out: { cord: 1 }, time: 2, xp: 2 });
-add({ id: 'kindling', name: 'Tie Kindling', station: 'hand', in: { branch: 5 }, out: { kindling: 1 }, time: 2, xp: 2, unlock: { built: 'notice_board' } });
+add({ id: 'kindling', name: 'Tie Kindling', station: 'hand', in: { branch: 6 }, out: { kindling: 1 }, time: 2, xp: 2, unlock: { built: 'notice_board' } });
 
 // --- Workbench: slow hand-sawing, first tools, small components
 for (const sp of ['pine', 'birch', 'oak', 'cedar', 'silverwood']) {

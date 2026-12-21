@@ -21,7 +21,7 @@ const woods = (s, list) => list.filter((sp) => seen(s, `${sp}_log`));
 
 export const TEMPLATES = [
   { id: 'kindling', patron: 'tobben', needs: () => true,
-    make: (r) => { const n = r.int(3, 5); return { wants: { kindling: n }, text: `My kilns are hungry. ${n} bundles of dry kindling would see me through the week.`, skill: 'forestry', xp: 18, gift: { resin: 2 } }; } },
+    make: (r) => { const n = r.int(3, 6); return { wants: { kindling: n }, text: `My kilns are hungry. ${n} bundles of dry kindling would see me through the week.`, skill: 'forestry', xp: 18, gift: { resin: 2 } }; } },
   { id: 'baskets', patron: 'isa', needs: (s) => built(s, 'workbench'),
     make: (r) => { const n = r.int(1, 2); return { wants: { bark_basket: n }, text: `The swarms are restless. ${n === 1 ? 'A bark basket' : 'Two bark baskets'} to carry the new skeps, if you can spare the bark.`, skill: 'cultivation', xp: 20, gift: { varnish: 1 } }; } },
   { id: 'seeds', patron: 'raskin', needs: (s) => woods(s, ['pine', 'birch', 'oak', 'cedar']).length > 0,

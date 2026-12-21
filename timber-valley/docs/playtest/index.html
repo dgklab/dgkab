@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Timber Valley – speltestprotokoll</title>
-<meta name="claude:search" content="Ett ifyllbart speltestprotokoll på svenska för det mysiga skogs- och hantverksspelet Timber Valley på iPhone. Moderatorn följer en testperson genom förberedelser, de första minuterna, vägen till stugan, teknik, efterintervju och återbesök dag 2, stämplar tider med ett stoppur och kopierar resultatet som text. Fungerar som ett usability test-formulär eller observationsschema.">
+<meta name="claude:search" content="Ett ifyllbart speltestprotokoll på svenska för det mysiga skogs- och hantverksspelet Timber Valley på iPhone. Moderatorn följer en testperson genom förberedelser, de första minuterna, vägen till stugan, teknik med spelets fellogg, efterintervju och återbesök dag 2, stämplar tider med ett stoppur och kopierar resultatet som text. Fungerar som ett usability test-formulär eller observationsschema.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@600;700&family=Figtree:wght@400;600;700&display=swap">
 <style>
@@ -51,7 +51,7 @@ footer{padding:26px 0 50px;color:var(--mut);font-size:14px}
 </head>
 <body>
 <header><div class="wrap">
- <h1>Speltest av Timber Valley 0.4 på iPhone</h1>
+ <h1>Speltest av Timber Valley 0.5 på iPhone</h1>
  <p>För moderatorn. En testperson spelar, du observerar, stämplar tider och fyller i. Räkna med 45 minuter för session 1, 10 minuter för intervjun och 15–20 minuter för ett frivilligt återbesök dag 2.</p>
  <p>Skriv inga namn här: använd ett ID som T1, T2. Fälten sparas bara i den här webbläsaren tills du trycker på <i>Ny testperson</i>.</p>
 </div></header>
@@ -188,6 +188,7 @@ const F3 = [
   ['krasch', 'Krascher eller omladdningar', 'num', { min: 0, max: 20 }],
   ['ljudok', 'Ljudet fungerade', 'sel', opts(['Ja', 'Delvis', 'Nej'])],
   ['tech', 'Tekniska problem: vad hände och när?', 'area'],
+  ['errlog', 'Fellogg: öppna Settings i spelet. Står det "Something went wrong", tryck "Copy error log" och klistra in här', 'area'],
 ];
 const F4 = [
   ['r_lugn', 'Hur lugnt kändes det?', 'sel', scale('stressigt', 'mycket lugnt')],
@@ -257,7 +258,7 @@ const load = () => {
 
 const sections = [['Före start', [...META, ...PREP.map(([i, l]) => [i, l, 'chk'])]], ['De första minuterna', [...MS1, ...F1]], ['Vägen till stugan', [...MS2, ...F2]], ['Teknik', F3], ['Efterintervju', F4], ['Dag 2', F5]];
 const text = () => {
-  const lines = ['Timber Valley 0.4 – speltest på iPhone', ''];
+  const lines = ['Timber Valley 0.5 – speltest på iPhone', ''];
   for (const [name, list] of sections) {
     lines.push(`## ${name}`);
     for (const [id, label, type] of list) {

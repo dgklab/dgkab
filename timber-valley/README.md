@@ -48,7 +48,7 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 npm test
 ```
 
-Runs Node's built-in test runner (39 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, and a scripted player that completes every guided goal.
+Runs Node's built-in test runner (50 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, a scripted player that completes every goal, and one that reaches the cabin by following only the in-world guidance.
 
 ## Folders
 

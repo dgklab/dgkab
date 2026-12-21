@@ -9,6 +9,7 @@ import { glyph } from './ui/icons.js';
 import { SPECIES_BY_ID } from './data/species.js';
 import { BUILDING_BY_ID, BUILDINGS, buildingCost, footprint } from './data/buildings.js';
 import { guideFor } from './systems/guide.js';
+import { installErrorLog, logError } from './core/errlog.js';
 import { planModule, placeModule, removeModule } from './systems/modules.js';
 import { canFell, strike, bestTool, cleanWindow, clearStump, plant, canPlant, treeHp } from './systems/forest.js';
 import { canPlace, place, demolish, rotateBuilding } from './systems/construction.js';
@@ -21,6 +22,7 @@ const WALK_SPEED = 2.7;
 
 class App {
   constructor() {
+    installErrorLog();
     this.settings = loadSettings();
     this.mode = 'normal';
     this.path = null; this.action = null; this.chopping = null; this.selected = null;
@@ -130,6 +132,13 @@ class App {
     g.on('strike', ({ tree, clean, tool }) => {
       const sp = SPECIES_BY_ID[tree.sp];
       if (tool.motion === 'saw') a.saw(sp.hardness); else a.chop(sp.hardness, tool.sound === 'steel' ? 'steel' : 'stone', clean);
+      if (!this.settings.reducedMotion) {
+        // Hit-stop: the world holds still for a breath as the blade bites.
+        this.hitStop = clean ? 0.07 : 0.035;
+        const p = this.game.state.player;
+        const d = Math.hypot(tree.x + 0.5 - p.x, tree.z + 0.5 - p.z) || 1;
+        w.nudge({ x: (tree.x + 0.5 - p.x) / d, z: (tree.z + 0.5 - p.z) / d }, clean ? 0.09 : 0.045);
+      }
       if (clean) {
         const p = w.project(w.forest.meshes.get(tree.id)?.position.clone().setY(this.game.heightAt(tree.x + 0.5, tree.z + 0.5) + 1.2) ?? w.character.group.position);
         this.ui.strikeWord(p.x, p.y, ['Clean strike', 'Lovely', 'Clean cut', 'Just so'][Math.floor(Math.random() * 4)]);
@@ -636,7 +645,11 @@ class App {
       const deck = this.game.modules.floorAt(Math.floor(p.x), Math.floor(p.z));
       const onDeck = deck ? Math.max(0, deck.y + 0.1 - this.game.heightAt(p.x, p.z)) : 0;
       const onBridge = deck ? onDeck : (() => { const b = this.game.buildingAt(Math.floor(p.x), Math.floor(p.z)); if (!b || !BUILDING_BY_ID[b.type].place) return 0; return Math.max(0, this.world.buildings.baseY(BUILDING_BY_ID[b.type], b.x, b.z, b.rot) - this.game.heightAt(p.x, p.z)) + (b.type === 'bridge' ? 0.2 : 0.05); })();
-      this.world.update(dt, { selected: this.selected && !this.selected.stump ? this.selected : this.selected, walkTarget: this.walkTarget, activeStations: active, onBridge, hintTree: this.hint?.tree });
+      // During hit-stop the world animates at a crawl; the game clock and the
+      // strike timing run on real time so rhythm and fairness are untouched.
+      const wdt = this.hitStop > 0 ? dt * 0.12 : dt;
+      this.hitStop = Math.max(0, (this.hitStop || 0) - dt);
+      this.world.update(wdt, { realDt: dt, selected: this.selected && !this.selected.stump ? this.selected : this.selected, walkTarget: this.walkTarget, activeStations: active, onBridge, hintTree: this.hint?.tree });
       // Audio context
       const wd = this.waterDist[Math.floor(p.z) * t.W + Math.floor(p.x)] ?? 99;
       let fire = 0, chimes = 0;
@@ -660,6 +673,7 @@ class App {
       if (this.saveTimer > 15) { this.saveTimer = 0; this.save(); }
     } catch (e) {
       console.error(e);
+      logError(e, 'loop');
     }
     requestAnimationFrame((t) => this.loop(t));
   }

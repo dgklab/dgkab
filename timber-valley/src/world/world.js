@@ -169,13 +169,15 @@ export class World {
     const portrait = this.aspect < 0.9;
     const viewH = (portrait ? 19 : 15) / this.zoom;
     const cam = this.camera;
+    const n = this.nudgeOff ?? { x: 0, z: 0 };
     cam.top = viewH / 2; cam.bottom = -viewH / 2;
     cam.left = -viewH * this.aspect / 2; cam.right = viewH * this.aspect / 2;
     const dist = 60;
     const ty = this.heightAt(this.target.x, this.target.z);
     const off = new THREE.Vector3(Math.sin(this.azimuth) * Math.cos(this.elev), Math.sin(this.elev), Math.cos(this.azimuth) * Math.cos(this.elev)).multiplyScalar(dist);
-    cam.position.set(this.target.x, ty, this.target.z).add(off);
-    cam.lookAt(this.target.x, ty, this.target.z);
+    const tx = this.target.x + n.x, tz = this.target.z + n.z;
+    cam.position.set(tx, ty, tz).add(off);
+    cam.lookAt(tx, ty, tz);
     cam.updateProjectionMatrix();
   }
 
@@ -309,6 +311,18 @@ export class World {
     });
   }
 
+  // A small push of the view along the swing, felt more than seen. Decays in
+  // a fraction of a second; skipped with reduced motion.
+  nudge(dir, amp) { this.nudgeV = { x: dir.x * amp, z: dir.z * amp, t: 0 }; }
+  updateNudge(dt) {
+    const v = this.nudgeV;
+    if (!v) { this.nudgeOff = null; return; }
+    v.t += dt;
+    const k = v.t < 0.04 ? v.t / 0.04 : Math.max(0, 1 - (v.t - 0.04) / 0.22);
+    this.nudgeOff = { x: v.x * k, z: v.z * k };
+    if (v.t > 0.26) this.nudgeV = null;
+  }
+
   update(dt, ctx) {
     this.clock += dt;
     uniforms.uTime.value = this.clock;
@@ -319,6 +333,7 @@ export class World {
     this.target.lerp(this.targetGoal, Math.min(1, dt * (this.follow ? 4 : 10)));
     this.zoom += (this.zoomTarget - this.zoom) * Math.min(1, dt * 8);
     this.azimuth += (this.azimuthTarget - this.azimuth) * Math.min(1, dt * 6);
+    this.updateNudge(ctx.realDt ?? dt);
     this.updateCamera();
 
     const { daylight, night } = this.updateAtmosphere(dt);

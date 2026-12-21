@@ -14,6 +14,9 @@ import { count, hasAll, levelProgress, isKnown } from '../systems/progress.js';
 import { canCraft, maxCraftable, stationCount, enqueue, cancelJob, scaled } from '../systems/crafting.js';
 import { exportSave } from '../core/state.js';
 import { boardOf, canFulfil, gradedOk, fulfil, setAside, PATRONS } from '../systems/commissions.js';
+import { errorLog, errorReport, clearErrors } from '../core/errlog.js';
+import { guideFor } from '../systems/guide.js';
+import { VERSION } from '../data/version.js';
 
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -307,6 +310,12 @@ export class UI {
   open(name) {
     this.close(true);
     this.panel = name;
+    // Open on the tab the guide is pointing into.
+    if (this.hint?.dock === name && this.app.settings.showGoals) {
+      const h = guideFor(this.game, { panel: name });
+      if (name === 'craft' && h.recipe) this.tab.craft = RECIPE_BY_ID[h.recipe].station;
+      if (name === 'build' && h.card) this.tab.build = BUILDING_BY_ID[h.card].category;
+    }
     if (name === 'journal') this.hudTR.querySelector('.dot').classList.add('hidden');
     this.dock.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.panel === name));
     this.scrim = h(`<div class="scrim"></div>`);
@@ -380,7 +389,9 @@ export class UI {
     if (a === 'quality') { this.app.settings.quality = id; this.app.applySettings(); this.rerender(); }
     if (a === 'color') { this.app.settings[id] = b.dataset.c; this.app.applySettings(); this.rerender(); }
     if (a === 'rename') { const v = prompt('Name your forest', g.state.forestName); if (v && v.trim()) { g.state.forestName = v.trim().slice(0, 40); this.refreshHud(); this.app.save(); this.rerender(); } }
-    if (a === 'export') { const box = this.sheet.querySelector('.save-box'); box.value = exportSave(g.state); box.select(); try { navigator.clipboard?.writeText(box.value); } catch { /* ignore */ } }
+    if (a === 'export') { const box = this.sheet.querySelector('.save-box'); box.value = exportSave(g.state); box.select(); navigator.clipboard?.writeText(box.value).catch(() => {}); /* the text is selected in the box either way */ }
+    if (a === 'errcopy') { const box = this.sheet.querySelector('.save-box'); box.value = errorReport({ version: VERSION, seed: g.state.seed, device: navigator.userAgent }); box.select(); navigator.clipboard?.writeText(box.value).catch(() => {}); /* the text is selected in the box either way */ this.toastNote('Error log copied'); }
+    if (a === 'errclear') { clearErrors(); this.rerender(); }
     if (a === 'import') { const box = this.sheet.querySelector('.save-box'); this.app.importSave(box.value); }
     if (a === 'newworld') { if (b.dataset.sure) this.app.newWorld(); else { b.dataset.sure = 1; b.textContent = 'Tap again to start over'; } }
     if (a === 'goto') { this.close(); this.app.bookmarkGo(+id); }
@@ -584,7 +595,10 @@ export class UI {
       <p style="font-size:13px;color:var(--ink-2);margin:4px">Your world saves itself every few seconds on this device. Copy a save string to keep a backup or move to another device.</p>
       <textarea class="save-box" aria-label="Save string" placeholder="Paste a save string here to import"></textarea>
       <div class="row-btns"><button class="pill" data-a="export">Copy save</button><button class="pill" data-a="import">Import</button><span style="flex:1"></span><button class="pill warn" data-a="newworld">New world</button></div>
-      <p class="empty" style="padding:24px 10px 6px;font-size:13px">Timber Valley · 0.4</p>`;
+      ${errorLog().length ? `<div class="section-t">Something went wrong</div>
+      <p style="font-size:13px;color:var(--ink-2);margin:4px">The game noted ${errorLog().length === 1 ? 'a problem' : `${errorLog().length} problems`} on this device. Nothing is sent anywhere; if you are helping test, copy the log and pass it on.</p>
+      <div class="row-btns"><button class="pill" data-a="errcopy">Copy error log</button><span style="flex:1"></span><button class="pill" data-a="errclear">Clear</button></div>` : ''}
+      <p class="empty" style="padding:24px 10px 6px;font-size:13px">Timber Valley · ${VERSION}</p>`;
     return { title: 'Settings', tabs: [], html };
   }
 }

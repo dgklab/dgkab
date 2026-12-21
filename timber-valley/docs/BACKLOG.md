@@ -35,6 +35,13 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 9. **Moonlit night (B10)** – *done (0.4)*: median luminance at midnight 0.108 → 0.182 (target ≥ 0.12). Lanterns near the cabin are still to do.
 10. **Playtests on iPhone (B01/B02)** – *not started*: needs real people and a real device.
 
+## 0.5 – first-session quality
+
+11. **Guidance to the cabin (B17)** – *done (0.5)*: goals 1–12 are guided in the world. A test bot that only follows the guide reaches the cabin in 74 steps without ever waiting.
+12. **Strike feel (B12)** – *done (0.5)*: hit-stop and a view nudge on each strike; iOS haptics were already wired. Still to judge on a device with people.
+13. **Local error log (B03)** – *done (0.5)*: last 20 faults kept on the device, copyable from Settings.
+14. **Branch surplus** – *improved (0.5)*: after 6 commissions 45 branches are left (53 in 0.4); target ≤ 15 still open, likely needs a second branch sink (e.g. a woodpile at the cabin).
+
 ## Later
 
 - **Second region: Alpine Valleys** (spruce, Alpine architecture, mountain lodge, watermill).

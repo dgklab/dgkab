@@ -34,6 +34,25 @@ Scores may only go up when there is new evidence.
   - Prototype of the commissions board (B05/B06).
   - First playtest on an iPhone (B01/B02).
 
+## 2026-12-21 · 0.5.0 · First-session quality
+
+- **Change:**
+  - Guidance in the world through goal 12, the cabin (B17).
+  - Hit-stop and view nudge on strikes (B12).
+  - Local error log copyable from Settings (B03).
+  - Kindling costs 6 branches.
+  - The game was renamed Timber Valley in 0.4.1; old saves load.
+- **Tests:** 50/50 pass. New: a bot that only does what the guide shows reaches the cabin in 74 steps with 0 waits; the error log test.
+- **Bot playthrough:** leftovers after 6 commissions are 45 branches (53), 26 bark, 12 oak seeds and 11 pine seeds. Branches are still above the ≤ 15 target.
+- **Browser check (iPhone 14, headless):**
+  - The light stands on the old cabin while that goal is current.
+  - Craft opens on the workbench tab with birch planks highlighted for the axe.
+  - Hit-stop fires on every strike.
+  - The error log section appears only after a fault, and the copy works.
+  - No page errors.
+- **Playtests:** none yet. Game feel especially needs real hands on a real phone.
+- **GQI:** no new score, by the same rule as 0.4.
+
 ## 2026-12-21 · 0.4.0 · Commissions and quick wins
 
 - **Change:**

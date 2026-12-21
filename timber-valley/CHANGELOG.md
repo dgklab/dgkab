@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 – Guided to the cabin, weightier strikes
+
+- **Guidance all the way to the forest cabin (B17):** the in-world light, the pulsing dock button and the highlighted recipe or card now carry on past the first four goals, through the old cabin, the felling axe, the first oak, sawmill, beams, carpenter's workshop and furniture to your own cabin. The guide works out the next concrete step itself: which tree to fell for a missing log, which recipe comes first, or a landmark to walk to. Opening Craft or Build lands on the right tab. After the cabin, discovery is yours again.
+- **Strikes with weight (B12):** each strike now briefly holds the world still (hit-stop, 35 ms; 70 ms on a clean strike) and gives the view a small push along the swing. Strike timing and fairness are unchanged; Reduced motion turns both off.
+- **Local error log (B03):** faults are noted on the device (never sent anywhere). If any were noted, Settings shows *Something went wrong* with *Copy error log*, to pass on when helping test.
+- Kindling takes 6 branches (was 5), and the charcoal burner may ask for up to 6 bundles, so fewer branches pile up.
+- Fixes: copying a save or the error log no longer raises an error when the browser refuses clipboard access (the text is selected for copying instead).
+
 ## 0.4.1 – Timber Valley
 
 - **New name:** the game is now called Timber Valley (formerly Everwood). Existing saves and settings load as before and are carried over to the new name; a forest still called by the old default name takes the new one.
@@ -9,7 +17,7 @@
 
 - **Notice board and commissions:** after the cabin you can put up a notice board. Travellers from beyond the vale pin notes to it: kindling for a charcoal burner, bark baskets for a beekeeper, seeds for a forester restarting a burned ridge, planks for a ferry, a beam and Fine heartwood for a boatwright, a chair or a carved owl for an apprentice. Delivering gives mastery XP and a small gift; every third commission brings a piece of rare figured timber, which leads to a masterwork.
 - Notes never expire and can be set aside freely; a new one arrives every 45 seconds of play while the board has room, including while you're away. Requests only ask for what your vale can already give, and seed requests favour the seeds you have most of.
-- New recipes, revealed by the board: Tie Kindling (5 branches, by hand) and Fold a Bark Basket (4 bark and a cord, at the workbench). Branches, bark and seeds finally have a use.
+- New recipes, revealed by the board: Tie Kindling (5 branches, 6 from 0.5, by hand) and Fold a Bark Basket (4 bark and a cord, at the workbench). Branches, bark and seeds finally have a use.
 - Three new goals continue past the Moon Pavilion: put up a notice board, fulfil a commission, fulfil six.
 - **Masterworks on display:** every masterwork you own stands on its own plinth in the Moon Pavilion and glows softly at night.
 - **Calmer announcements:** unlocks, goals and mastery levels that arrive together fold into one banner each ("Tie Kindling · Fold a Bark Basket") instead of a long queue; a longer queue also moves a little faster.
