@@ -41,6 +41,11 @@ const server = createServer(async (req, res) => {
 }).listen(0);
 const port = server.address().port;
 
+// Wait a number of rendered frames, not seconds. In software GL every frame
+// takes longer than the 0.1 s step cap, so frames, not wall time, decide how
+// far fades and animations have got; this keeps scenes alike on any machine.
+const settle = (page, n = 30) => page.evaluate((n) => new Promise((res) => { let i = 0; const f = () => { if (++i < n) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }), n);
+
 const measure = (page) => page.evaluate(async () => {
   const a = window.__timberValley, w = a.world, R = w.renderer;
   const living = [...w.wildlife.animals.map((x) => x.model), ...Object.values(w.particles).filter((p) => p?.mesh?.isInstancedMesh).map((p) => p.mesh)];
@@ -78,7 +83,7 @@ try {
   await page.goto(`http://localhost:${port}/?autostart&fresh&seed=12345`);
   await page.waitForFunction(() => window.__timberValley?.world, null, { timeout: 30000 });
   await page.evaluate(() => { const g = window.__timberValley.game; g.state.weather = { type: 'clear', left: 9999 }; });
-  await page.waitForTimeout(2500);
+  await settle(page);
   report('start', await measure(page));
 
   const placed = await page.evaluate(async () => {
@@ -111,7 +116,7 @@ try {
     g.state.time.t = 0.95; // night: every light is on
     return { buildings: ok, modules: g.state.modules.length };
   });
-  await page.waitForTimeout(2500);
+  await settle(page);
   const v = await measure(page);
   report('village', v);
   if (process.env.SHOT) {

@@ -45,7 +45,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 ## 0.6 – evenings in the yard
 
 15. **Night light you make yourself (B10, rest)** – *done (0.6)*: the Branch Torch, unlocked with the workbench, costs only forest leftovers.
-16. **Performance budget in CI (B16)** – *done (0.6)*: `npm run budget`, 160 draw calls for the opening view and 260 for a built-up yard at night (now 133 and 229), counting the built world; animals and particles are reported apart (limit 60) because they vary with frame rate; run by `.github/workflows/timber-valley.yml` on pushes that touch the game. Frame time on a real iPhone is still to measure (B02).
+16. **Performance budget in CI (B16)** – *done (0.6)*: `npm run budget`, 160 draw calls for the opening view and 260 for a built-up yard at night (now 141 and 234), counting the built world; animals and particles are reported apart (limit 60) because they vary with frame rate; run by `.github/workflows/timber-valley.yml` on pushes that touch the game. Frame time on a real iPhone is still to measure (B02).
 
 ## Later
 
