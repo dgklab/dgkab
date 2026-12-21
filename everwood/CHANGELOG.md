@@ -9,6 +9,7 @@
 - **Masterworks on display:** every masterwork you own stands on its own plinth in the Moon Pavilion and glows softly at night.
 - **Calmer announcements:** unlocks, goals and mastery levels that arrive together fold into one banner each ("Tie Kindling · Fold a Bark Basket") instead of a long queue; a longer queue also moves a little faster.
 - **Moonlit nights:** night is brighter and bluer (median screen brightness at midnight 0.11 → 0.18 in the test scene), so you can find your way while windows and fires still glow.
+- **Fixes:** a building's ghost now starts on the nearest free spot, so a tree next to you no longer greys out "Build here"; when a spot is blocked, the bar says to tap the ground to move it; a build card you can't afford says what's missing ("Pine Log: 2 more") instead of a plain grey Place.
 - **Saves:** format version 5 (adds the notice board). Older saves migrate automatically; a damaged board is repaired, not rejected.
 - Tests: 47 (new: board filling and limits, determinism, delivery and gifts, graded requests, setting aside, recipe reveal, v4 → v5 migration). The scripted playthrough now also builds the board and fulfils six commissions.
 

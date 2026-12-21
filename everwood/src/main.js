@@ -419,9 +419,24 @@ class App {
     }
     this.mode = 'place';
     this.placing = { type, mat: def.slot ? (mat || def.slot.options[0]) : null, rot: 0, x: Math.floor(p.x) + 2, z: Math.floor(p.z) + 1 };
-    // Bridges & docks: start the ghost near the closest water.
+    // Bridges & docks: start the ghost near the closest water. Anything else
+    // starts on the nearest free spot, so "Build here" is ready to tap.
     if (def.place) this.placing = { ...this.placing, ...this.findWaterSpot(type) };
+    else this.placing = { ...this.placing, ...this.findFreeSpot(type, this.placing.x, this.placing.z) };
     this.updateGhost();
+  }
+  findFreeSpot(type, x0, z0) {
+    if (canPlace(this.game, type, x0, z0, 0).ok) return {};
+    for (let r = 1; r <= 8; r++) {
+      let best = null, bd = Infinity;
+      for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+        const d = Math.hypot(dx, dz);
+        if (d < bd && canPlace(this.game, type, x0 + dx, z0 + dz, 0).ok) { bd = d; best = { x: x0 + dx, z: z0 + dz }; }
+      }
+      if (best) return best;
+    }
+    return {};
   }
   findWaterSpot(type) {
     const p = this.game.state.player;
@@ -494,7 +509,7 @@ class App {
     this.world.buildings.showGhost(pl.type, pl.mat, pl.x, pl.z, pl.rot, c.ok && afford);
     const s = this.game.state;
     const mats = def.slot ? def.slot.options.filter((sp) => s.seen[`${sp}_log`]).map((sp) => `<button class="mat-chip${sp === pl.mat ? ' on' : ''}${hasAll(s, buildingCost(def, sp)) ? '' : ' short'}" data-m="mat:${sp}"><i style="background:${SPECIES_BY_ID[sp].wood}"></i>${SPECIES_BY_ID[sp].short} <small>${count(s, `${sp}_${def.slot.tag}`)}/${def.slot.count}</small></button>`).join('') : '';
-    const msg = !c.ok ? c.reason : !afford ? 'Not enough materials' : def.place === 'bridge' ? 'Looks sturdy' : 'Tap to move · looks good here';
+    const msg = !c.ok ? `${c.reason} · tap the ground to move it` : !afford ? 'Not enough materials' : def.place === 'bridge' ? 'Looks sturdy' : 'Tap to move · looks good here';
     this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">${this.escape(def.name)}</span><span class="modebar-h${c.ok && afford ? '' : ' bad'}">${this.escape(msg)}</span></div>
       ${mats ? `<div class="modebar-row">${mats}</div>` : ''}
       <div class="modebar-row"><button class="pill" data-m="cancel">${glyph('close', 15)} Cancel</button><button class="pill" data-m="rot">${glyph('rotate', 15)} Rotate</button><span class="spacer"></span><button class="pill go" data-m="place" ${c.ok && afford ? '' : 'disabled'}>${glyph('check', 15)} Build here</button></div>`,
