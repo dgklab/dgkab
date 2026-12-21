@@ -1,6 +1,7 @@
 // Buildings, landmarks, construction ghosts and the "raise" animation.
 import * as THREE from 'three';
 import { bestStock } from '../systems/quality.js';
+import { sharedGlowMaterials } from './materials.js';
 import { BUILDING_BY_ID, footprint } from '../data/buildings.js';
 import { buildModel } from './buildingModels.js';
 import { tilesOf } from '../systems/construction.js';
@@ -113,6 +114,7 @@ export class BuildingView {
   hideGhost() { if (this.ghost) { this.ghost.group.removeFromParent(); this.ghost = null; } }
 
   update(dt, time, night, glow, reduced, activeStations) {
+    for (const g of sharedGlowMaterials()) g.emissiveIntensity = 0.25 + night * 2.4; // free-build windows
     for (const it of this.items.values()) {
       if (it.raise < 1) {
         it.raise = Math.min(1, it.raise + dt * (reduced ? 4 : 1.4));

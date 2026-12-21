@@ -70,6 +70,8 @@ export function mat(color, opts = {}) {
       side: opts.side === 'double' ? THREE.DoubleSide : THREE.FrontSide,
     });
     patchMaterial(m, { sway: false, autumn: false });
+    // Plain matte colours can be baked into vertex colours and merged (see merge.js).
+    m.userData.plain = !opts.emissive && (opts.opacity ?? 1) === 1 && opts.side !== 'double' && !(opts.metal > 0);
     cache.set(key, m);
   }
   return cache.get(key);
@@ -84,6 +86,7 @@ export function glowMat(color) {
 }
 // One shared glow material per colour, for things built in quantity (free-build windows).
 const sharedGlow = new Map();
+export const sharedGlowMaterials = () => sharedGlow.values();
 export function glowMatShared(color) {
   if (!sharedGlow.has(color)) sharedGlow.set(color, glowMat(color));
   return sharedGlow.get(color);

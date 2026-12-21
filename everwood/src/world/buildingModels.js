@@ -7,6 +7,7 @@ import { mat, glowMat, glowMatShared } from './materials.js';
 import { treeGeometry } from './treeModels.js';
 import { treeMaterial } from './materials.js';
 import { mergeGeometries } from '../../vendor/addons/BufferGeometryUtils.js';
+import { vertexColorMaterial } from './merge.js';
 
 const shade = (hex, l, s = 0) => '#' + new THREE.Color(hex).offsetHSL(0, s, l).getHexString();
 const STONE = '#8d8a80', STONE_D = '#6e6b63', IRON = '#5d6266', MOSS = '#66804a', ROOF_DARK = '#5b4636';
@@ -40,9 +41,18 @@ class Kit {
       for (let p = o.parent; p && p !== this.group; p = p.parent) if (p.userData.live) return;
       const g0 = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
       g0.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+      // Plain matte colours are baked into vertex colours, so most of a model
+      // becomes a single mesh whatever its palette.
+      const plain = o.material.userData?.plain && !this.noBake;
+      if (plain) {
+        for (const k of Object.keys(g0.attributes)) if (k !== 'position' && k !== 'normal') g0.deleteAttribute(k);
+        const c = o.material.color, n = g0.attributes.position.count, col = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+        g0.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      }
       const attrs = Object.keys(g0.attributes).sort().join(',');
-      const key = `${o.material.uuid}|${o.castShadow}|${attrs}`;
-      if (!groups.has(key)) groups.set(key, { material: o.material, cast: o.castShadow, geos: [] });
+      const key = plain ? `plain|${o.castShadow}` : `${o.material.uuid}|${o.castShadow}|${attrs}`;
+      if (!groups.has(key)) groups.set(key, { material: plain ? vertexColorMaterial : o.material, cast: o.castShadow, geos: [] });
       groups.get(key).geos.push(g0);
       victims.push(o);
     });
@@ -56,7 +66,14 @@ class Kit {
     }
     return this;
   }
-  glow(geo, color, x, y, z, r = {}) { const m = glowMat(color); const mesh = this.add(geo, m, x, y, z, { ...r, shadow: false }); this.glows.push(m); return mesh; }
+  // Glowing parts of one model share a material per colour (one draw call),
+  // unless they animate on their own (flames, waterfall), which pass solo.
+  glow(geo, color, x, y, z, r = {}) {
+    this.glowCache ??= new Map();
+    let m = r.solo ? null : this.glowCache.get(color);
+    if (!m) { m = glowMat(color); this.glows.push(m); if (!r.solo) this.glowCache.set(color, m); }
+    return this.add(geo, m, x, y, z, { ...r, shadow: false });
+  }
 
   // A gable roof spanning `len` along z, `span` along x, ridge height `rise`.
   gable(span, len, rise, color, y, opts = {}) {

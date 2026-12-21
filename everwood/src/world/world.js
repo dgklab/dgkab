@@ -5,6 +5,7 @@ import { buildTerrain, buildWater, buildDecor, waterSky } from './terrainView.js
 import { ForestView } from './forestView.js';
 import { BuildingView } from './buildingView.js';
 import { ModuleView } from './moduleView.js';
+import { mergeRigid } from './merge.js';
 import { Character } from './character.js';
 import { Particles } from './particles.js';
 import { Wildlife } from './wildlife.js';
@@ -102,7 +103,12 @@ export class World {
     this.wildlife = new Wildlife(game, scene, heightAt, this.particles);
     // Small parts (ears, hooves, buttons, beaks) cast shadows nobody can see at
     // this camera distance; skipping them saves a draw call each in the shadow pass.
-    for (const root of [this.character.group, ...this.wildlife.animals.map((an) => an.model)].filter(Boolean)) trimShadows(root, 0.09);
+    // Merge rigid parts of the forester and the animals (keeps moving parts separate).
+    mergeRigid(this.character.group);
+    for (const an of this.wildlife.animals) mergeRigid(an.model, [...(an.model.userData.wings || []), an.model.userData.tail].filter(Boolean));
+    trimShadows(this.character.group, 0.09);
+    // Animals keep the shadow of the body; legs and ears are too thin to read.
+    for (const an of this.wildlife.animals) trimShadows(an.model, 0.25);
 
     // Selection ring
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 32), new THREE.MeshBasicMaterial({ color: '#fff6dc', transparent: true, opacity: 0.8, depthWrite: false }));
