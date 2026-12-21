@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Everwood – kvalitetsrevision</title>
+<meta name="claude:search" content="En svensk kvalitetsrevision och utvecklingsplan för det mysiga skogs- och hantverksspelet Everwood (version 0.3). Läsaren går igenom ett Game Quality Index med radardiagram över 20 områden, spelarresa och friktionskarta, ett sexfasigt utvecklingsprogram, prioriterad backlog, roadmap, innovationsidéer, risker och release readiness. Granskningsrapport i stil med en studios game audit, grangrön med guldaccent.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf8,#0f1712);--ink:light-dark(#17211b,#e6ece7);--mut:light-dark(#4c5a51,#a3b2a8);--sp:light-dark(#1f4a35,#2f6b4e);--spd:#122c20;--gold:#d9a33a;--red:light-dark(#b0322c,#e0675f);--line:light-dark(#dde3de,#24332a);--card:light-dark(#ffffff,#152019)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+h1,h2,h3{font-family:Spectral,Georgia,serif;line-height:1.08;margin:0 0 .5em}
+h1{font-size:clamp(34px,5.2vw,52px)}h2{font-size:clamp(26px,3.4vw,36px);margin-top:.2em}h3{font-size:21px;margin-top:1.2em}
+p,li{max-width:70ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:56px 0;border-top:1px solid var(--line)}
+.hero{background:var(--spd);color:#eef3ef;padding:40px 0 48px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:36px;align-items:center}
+.hero p{color:#c9d6cd}.hero .lead{font-size:19px;color:#eef3ef}
+.gqi{display:flex;gap:28px;flex-wrap:wrap;margin:22px 0}
+.gqi div{display:grid}.gqi b{font:700 64px/1 Spectral,serif;color:var(--gold)}.gqi b.t{color:#eef3ef}.gqi span{font-size:14px;color:#a9bcb0}
+.do{background:rgba(255,255,255,.07);border-left:3px solid var(--gold);padding:14px 18px;margin-top:18px}
+.do strong{color:var(--gold)}
+#radar{width:100%;height:auto;display:block}
+nav.scroll{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;white-space:nowrap;padding:6px 12px}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:10px 10px;border-radius:6px}
+nav a:hover,nav a:focus-visible{background:var(--line);outline:none}
+@media(max-width:900px){nav.scroll{position:static}.hero .wrap{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:700;font-size:13.5px;color:var(--mut)}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:10px;background:var(--line);border-radius:5px;position:relative;min-width:90px}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--sp);border-radius:5px}
+.bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--gold)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.card h3{margin-top:0;font-size:19px}
+.card .k{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin-bottom:8px}
+.card .k b{color:var(--ink)}
+.card ul{margin:.3em 0 .6em;padding-left:1.1em}.card li{margin:.15em 0}
+.lbl{font-weight:700;font-size:14px;margin-top:8px}
+.obs{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--sp);color:#fff}
+.proj{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 8px;border-radius:20px;border:1px solid var(--gold);color:light-dark(#7a5a12,var(--gold))}
+.p0{color:var(--red);font-weight:700}.p1{color:light-dark(#8a5e0c,var(--gold));font-weight:700}
+.big{font:700 38px/1 Spectral,serif;color:var(--sp)}
+.phase{display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;padding:20px 0;border-bottom:1px solid var(--line)}
+.phase .num{font:700 44px/1 Spectral,serif;color:var(--gold)}
+dl{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:4px 14px;margin:.6em 0}
+dt{font-weight:700;font-size:14.5px}dd{margin:0}
+@media(max-width:600px){dl{grid-template-columns:1fr}dd{margin-bottom:8px}.phase{grid-template-columns:1fr}}
+.rm{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.rm .card h3{color:var(--sp)}
+.ok{color:light-dark(#1f6b3a,#6fcf8f);font-weight:700}.warn{color:light-dark(#8a5e0c,var(--gold));font-weight:700}.bad{color:var(--red);font-weight:700}
+footer{padding:36px 0 60px;color:var(--mut);font-size:14px}
+@media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){#radar .cur{animation:grow .9s ease-out both;transform-origin:center}@keyframes grow{from{transform:scale(.2);opacity:0}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="hero" id="sammanfattning">
+ <div class="wrap">
+  <div>
+   <h1>Everwood är en lovande vertical slice med en tunn mitt och inget slut</h1>
+   <p class="lead">Kärnan att fälla, förädla och bygga fungerar och känns lugn. Men spelet tar slut efter ungefär en kvart till en timme, överskottet av material har ingen användning och ingen människa har ännu spelat det på en riktig iPhone.</p>
+   <div class="gqi">
+    <div><b id="gqiNow">51</b><span>Game Quality Index idag</span></div>
+    <div><b class="t" id="gqiTgt">80</b><span>mål efter sex faser</span></div>
+    <div><b class="t">0.3</b><span>version, vertical slice</span></div>
+   </div>
+   <div class="do"><strong>Den viktigaste förbättringen:</strong> bygg en slutspelsloop som använder skogens överskott – återkommande hantverksbeställningar med kvalitetskrav – och validera den med fem riktiga spelare på iPhone innan något annat byggs.</div>
+  </div>
+  <figure style="margin:0">
+   <svg id="radar" viewBox="0 0 640 560" role="img" aria-label="Radardiagram: nuvarande poäng och målpoäng för 20 kvalitetsområden"></svg>
+   <figcaption style="font-size:13.5px;color:#a9bcb0;text-align:center">Gröna fältet = idag, guldlinjen = mål. Skala 0–100.</figcaption>
+  </figure>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Avsnitt">
+ <a href="#sammanfattning">1 Sammanfattning</a><a href="#metod">2 Metod</a><a href="#poang">3 Poängkort</a><a href="#omraden">4 Områden</a><a href="#bedomning">5 Bedömning</a><a href="#resa">6 Spelarresa</a><a href="#program">7 Program</a><a href="#backlog">8 Backlog</a><a href="#quick">9 Quick wins</a><a href="#roadmap">10 Roadmap</a><a href="#innovation">11 Innovation</a><a href="#anti">12 Anti-patterns</a><a href="#risk">13 Risker</a><a href="#release">14 Release readiness</a><a href="#forbattring">15 Förbättringsmetod</a>
+</nav>
+
+<main>
+<section id="metod"><div class="wrap">
+ <h2>2. Metod och bevisläge: vad som har testats och vad som är projektioner</h2>
+ <p>Revisionen gjordes på kodbasen i version 0.3 (commit a80c786) innan någon spelkod ändrades. Varje påstående är märkt <span class="obs">Observerat</span> när det bygger på körning eller mätning, och <span class="proj">Projektion</span> när det är en bedömning av något som inte kunde testas.</p>
+ <div class="grid2" style="margin-top:20px">
+  <div class="card"><h3>Observerat</h3><ul>
+   <li>Kodgenomgång av alla 37 moduler (6 129 rader JS, 323 rader CSS), datafiler och dokument.</li>
+   <li>39 automatiska tester, alla gröna (<code>npm test</code>).</li>
+   <li>Bot-genomspelning (seed 12345): alla 18 mål klara efter 36 fällda träd, 191 hugg, 38 tillverkningsordrar och 7 byggen. Uppskattad aktiv speltid ≈ 12 min (hugg + 7 s gång per träd + 15 s per bygge + 6 s per order).</li>
+   <li>Överskott vid målgång: 72 grenar, 36 bark, 19 ekfrön, 11 tallfrön och 5 cederfrön oanvända. Mastery: kultivering nivå 1, övriga 3–5.</li>
+   <li>Skriptade webbläsarkörningar i headless Chromium (SwiftShader, ≈3,5 fps): fällning, onboarding-beacon, bygg- och fri byggnad, gång genom dörr, nattfönster, iPhone 14-viewport.</li>
+   <li>Draw calls: 141 i startvyn (683 i 0.1), ≈221 dag / 198 natt i utbyggd by.</li>
+  </ul></div>
+  <div class="card"><h3>Inte testat (projektioner)</h3><ul>
+   <li>Ingen människa har spelat spelet. Alla upplevelsebedömningar är expertprojektioner.</li>
+   <li>Ingen riktig iPhone: fps, minne, värme, batteri, Safari-ljud och touch-känsla är okända.</li>
+   <li>Speltid 2 h, 10 h och 50 h finns inte i innehållet. Bedömningarna beskriver vad som skulle hända.</li>
+   <li>Retention, marknad och intäkter är resonemang, inte data.</li>
+   <li>Android/Google Play är medvetet utanför scope (beslut: endast iOS + webb). Det tas med under plattform men räknas inte som brist.</li>
+  </ul></div>
+ </div>
+ <h3>Poängskala</h3>
+ <p>0–39 <b>prototyp</b> · 40–59 <b>fungerande / vertical slice</b> · 60–74 <b>bra, men inte konkurrenskraftigt</b> · 75–89 <b>stark kommersiell kvalitet</b> · 90–100 <b>exceptionell, genrens främsta</b>. Konfidens anges som hög (mätt), medel (kod + skriptad körning) eller låg (projektion).</p>
+</div></section>
+
+<section id="poang"><div class="wrap">
+ <h2>3. Poängkort: designen drar ned mest, tekniken håller bäst</h2>
+ <p>GQI = 40 % speldesign + 25 % visuellt + 20 % teknik + 15 % produkt. Varje grupp är medelvärdet av sina områden.</p>
+ <div class="grid2" id="groups" style="margin:18px 0 26px"></div>
+ <table class="stack" id="scoretable"><thead><tr><th>Område</th><th>Grupp</th><th>Idag</th><th>Mål</th><th>Gap</th><th>Konfidens</th><th style="width:28%">Idag mot mål</th></tr></thead><tbody></tbody></table>
+</div></section>
+
+<section id="omraden"><div class="wrap">
+ <h2>4. Områdesbedömningar: alla 20 med bevis, styrkor, svagheter och åtgärder</h2>
+ <div class="grid2" id="areas"></div>
+</div></section>
+
+<section id="bedomning"><div class="wrap">
+ <h2>5. Executive assessment: rätt grund, för lite spel</h2>
+ <p><b>Hur bra är spelet idag?</b> Everwood är en teknisk och estetisk vertical slice med GQI 51. Allt den lovar fungerar från början till slut: fälla, förädla, bygga, plantera, utforska, bygga fritt. Den hänger ihop och är etiskt ren. Men den har innehåll för en session, inte för en vana. Utvecklingsstadium: <b>sen vertical slice / tidig pre-alpha</b>. Spelet är inte redo för extern beta.</p>
+ <div class="grid2" style="margin-top:18px">
+  <div class="card"><h3>5 största styrkor</h3><ol>
+   <li>En tydlig, lugn kärnloop där varje hugg leder till ett synligt bygge.</li>
+   <li>Timber quality (Fine/Exquisite) är en egen idé. Virket bär trädets historia in i huset.</li>
+   <li>Ren arkitektur: en ren modell, deterministisk värld, versionerade sparfiler och 39 tester.</li>
+   <li>Etik från grunden: ingen FOMO, inga loot boxes, inget straff för pauser.</li>
+   <li>Fri byggnad (0.3) ger kreativ frihet som de flesta casual-crafters saknar.</li>
+  </ol></div>
+  <div class="card"><h3>5 största svagheter</h3><ol>
+   <li>Inget slutspel. Allt innehåll tar slut efter 18 mål.</li>
+   <li>Ekonomin saknar sänkor: grenar, bark och frön samlas på hög utan syfte.</li>
+   <li>Ingen validering med människor eller på enhet. Kvaliteten är okänd där den avgörs.</li>
+   <li>Få beslut: tillverkningskedjan är linjär och har nästan inga avvägningar.</li>
+   <li>Belöningar landar i väskan. Mästerverk och Exquisite-virke syns för lite.</li>
+  </ol></div>
+  <div class="card"><h3>Vad som hindrar det från att bli exceptionellt</h3><p>Det finns ingen anledning att komma tillbaka. Exceptionella cozy-spel byter ut målet "bli klar" mot en relation – till en plats, till invånare eller till ett pågående projekt. Everwood har platsen men ingen relation, och ingen loop som ger skogen själv ett värde: återplantering betyder nästan ingenting.</p></div>
+  <div class="card"><h3>Varför spelare stannar och varför de slutar <span class="proj">Projektion</span></h3>
+   <p><b>Stannar:</b> lugnet, ljudet, den första stugan och upptäckten av ruinerna.</p>
+   <p><b>Slutar:</b> (1) om pacingen sjunker mellan sågverk och stuga, när oxhögen tar tid; (2) direkt efter paviljongen, när målen är slut; (3) på natten, när det är för mörkt; (4) om iPhone-prestandan sviktar.</p></div>
+  <div class="card"><h3>Bevara · gör om · ta bort</h3>
+   <p><b>Bevara:</b> lugnet, timber quality, deterministisk värld, den rena modellen, etiken, fri byggnad, beacon-vägledningen.</p>
+   <p><b>Gör om:</b> mastery (ge märkbara effekter), mästerverk (placerbara), kultivering (ett eget system), banner-kön, nattljuset.</p>
+   <p><b>Ta bort:</b> material utan användning (eller ge dem sänkor), och parallella upplåsningsbanners.</p></div>
+  <div class="card"><h3>Realistisk långsiktig potential</h3><p>Med sex fasers arbete: GQI ≈ 80, ett nischat premiumspel för iOS i nivå med väl mottagna indie-cozy-spel. Bedömningen är medelkonfident. Den kräver att slutspelsloopen fungerar för riktiga spelare och att prestandan håller på en iPhone från 2020 eller senare. Kommersiellt: blygsam men hållbar, inte en hit utan extern konst- och ljudproduktion.</p></div>
+ </div>
+</div></section>
+
+<section id="resa"><div class="wrap">
+ <h2>6. Spelarresa och friktionskarta: risken för avhopp ligger vid 30 minuter och vid slutet</h2>
+ <p>Fyra spelartyper: <b>ny</b> spelare, <b>casual</b> spelare som återvänder, <b>erfaren</b> crafting-spelare och <b>långtidsspelare</b>. 1–30 min bygger på skriptade körningar. 2 h och framåt är projektioner, eftersom innehållet tar slut tidigare.</p>
+ <div class="scroll"><table class="stack" id="journey"><thead><tr><th>Tid</th><th>Förväntan</th><th>Mål i spelet</th><th>Känsla</th><th>Tillfredsställelse</th><th>Friktion</th><th>Avhoppsrisk</th><th>Möjlighet</th></tr></thead><tbody></tbody></table></div>
+ <h3>Per spelartyp</h3>
+ <div class="grid2" id="personas"></div>
+</div></section>
+
+<section id="program"><div class="wrap">
+ <h2>7. Utvecklingsprogram: sex faser från 51 till 80</h2>
+ <div id="phases"></div>
+</div></section>
+
+<section id="backlog"><div class="wrap">
+ <h2>8. Backlog: 33 initiativ, P0 först</h2>
+ <p>P0 = blockerar allt annat · P1 = nästa 30 dagar · P2 = 90 dagar · P3 = 180 dagar · P4 = långsiktigt. Insats: S ≤ 2 dagar, M ≤ 1 vecka, L ≤ 3 veckor, XL &gt; 3 veckor.</p>
+ <table class="stack" id="bl"><thead><tr><th>ID</th><th>Prio</th><th>Initiativ</th><th>Område</th><th>Problem / bevis</th><th>Spelareffekt</th><th>Insats</th><th>Beroende</th><th>Accepterad när</th></tr></thead><tbody></tbody></table>
+</div></section>
+
+<section id="quick"><div class="wrap">
+ <h2>9. Quick wins: sex saker som tar under två dagar var</h2>
+ <div class="grid2" id="qw"></div>
+</div></section>
+
+<section id="roadmap"><div class="wrap">
+ <h2>10. Roadmap: först validering, sedan slutspel, sedan iOS</h2>
+ <p><b>Antaganden:</b> en utvecklare med AI-stöd, ungefär 20 timmar i veckan. Ingen extern konst eller ljud före dag 90. Testpersoner finns via bekantskapskrets. Ingen Android. Dagarna räknas från idag, 21 december 2026.</p>
+ <div class="rm" id="rm"></div>
+</div></section>
+
+<section id="innovation"><div class="wrap">
+ <h2>11. Innovation: tio idéer, tre rekommenderas</h2>
+ <table class="stack" id="inno"><thead><tr><th>Idé</th><th>Originalitet</th><th>Passform</th><th>Kostnad</th><th>Risk</th><th>Bedömning</th></tr></thead><tbody></tbody></table>
+</div></section>
+
+<section id="anti"><div class="wrap">
+ <h2>12. Anti-patterns: inga dark patterns, men två designfällor att undvika</h2>
+ <table class="stack" id="ap"><thead><tr><th>Mönster</th><th>Status</th><th>Kommentar</th></tr></thead><tbody></tbody></table>
+</div></section>
+
+<section id="risk"><div class="wrap">
+ <h2>13. Risker: största risken är att bygga mer innan någon har spelat</h2>
+ <table class="stack" id="rk"><thead><tr><th>Risk</th><th>Sannolikhet</th><th>Konsekvens</th><th>Åtgärd</th></tr></thead><tbody></tbody></table>
+</div></section>
+
+<section id="release"><div class="wrap">
+ <h2>14. Release readiness: 4 av 16 krav uppfyllda</h2>
+ <p>Mot en App Store-release (iOS) som premiumspel. Webbversionen är ett utvecklingsbygge.</p>
+ <table class="stack" id="rr"><thead><tr><th>Krav</th><th>Status</th><th>Kommentar</th></tr></thead><tbody></tbody></table>
+</div></section>
+
+<section id="forbattring"><div class="wrap">
+ <h2>15. Kontinuerlig förbättring och nästa iteration</h2>
+ <div class="grid2">
+  <div class="card"><h3>Metod: mät, spela, välj, bygg, verifiera</h3><ol>
+   <li><b>Mät</b> varje iteration: tester, bot-genomspelning (mål-tider, överskott), draw calls i två fasta vyer.</li>
+   <li><b>Spela:</b> minst en mänsklig session per iteration, gärna en ny person. Anteckna tid, avhopp och citat.</li>
+   <li><b>Välj</b> högst tre backlog-punkter, alltid minst en P0/P1.</li>
+   <li><b>Bygg</b> med test först för spelmodellen.</li>
+   <li><b>Verifiera</b> mot acceptanskriterier och uppdatera GQI-raden i DEVLOG.</li>
+   <li>En full revision var 90:e dag. Poäng får bara höjas med nya bevis.</li>
+  </ol></div>
+  <div class="card"><h3>Development log</h3><p><code>everwood/docs/DEVLOG.md</code> är skapad. Varje post: datum, version, vad som ändrades, mätvärden (tester, draw calls, bot-tid, överskott), speltestfynd, GQI-delta med motivering och nästa steg. Första posten är denna revision.</p></div>
+  <div class="card"><h3>Nästa iteration (0.4) – förslag</h3><ol>
+   <li>QW: samla upplåsningsbanners (B04), nattljusgolv (B10), mästerverk placerbara i paviljong (B07).</li>
+   <li>Prototyp: Skogens beställningar – 3 återkommande beställningar som förbrukar grenar, bark och graderat virke (B05, B06).</li>
+   <li>Testprotokoll och första speltest med 3–5 personer på iPhone (B01, B02).</li>
+  </ol><p><b>Klar när:</b> testerna är gröna, boten har ≤ 15 grenar kvar efter mål 18, beställningar finns efter paviljongen och minst tre personers speltest är dokumenterade.</p></div>
+ </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">Revision av Everwood 0.3, 21 december 2026. Spelets gränssnitt och innehåll är på engelska och har inte ändrats under revisionen. Poäng är bedömningar och ska revideras med speltestdata.</div></footer>
+
+<script>
+{
+const A=[
+ // [namn, grupp, idag, mål, konfidens, bevis, styrkor, svagheter, åtgärder]
+ ['Kärnloop','A',62,85,'Medel','Bot klarar alla 18 mål. Skriptad fällning, förädling och byggnad fungerar utan fel. Hugg → stock → planka → bygge syns i världen.',['Kort väg från handling till synligt resultat','Lugnt tempo, inga misslyckanden'],['Loopen tar slut efter mål 18','Väntan i kö-tillverkning utan något att göra'],['Slutspelsloop med beställningar','Små sidouppgifter medan kön tillverkar']],
+ ['Identitet och originalitet','A',55,80,'Medel','Genren (cozy crafting) är trång. Timber quality, procedurellt ljud och träslagens olikheter är egna drag, men det första intrycket är "lugnt hantverksspel".',['Timber quality knyter träd till hus','Skogsbruk som tema, inte farmning'],['Ingen tydlig premiss eller berättelse','Saknar en signaturmekanik som syns i första minuten'],['Lyft trädets historia (årsringar) i UI','Skogens hälsa som synlig helhet']],
+ ['Engagemang och omspelbarhet','A',35,75,'Medel','Uppskattat 12 min aktiv tid till sista målet (bot). Seeds ger olika världar men samma mål och samma ordning.',['Olika seeds','Fri byggnad ger egna mål'],['Ingen anledning till nästa session','Samma linjära ordning varje gång'],['Återkommande beställningar','Valfria mål per biom/seed']],
+ ['Progression','A',50,80,'Medel','18 mål, 5 mastery-spår (nivå 1–5 vid målgång), upplåsning av verktyg och byggnader.',['Tydlig målkedja','Verktyg känns som steg framåt'],['Mastery ger knappt märkbar effekt','Kultivering stannar på nivå 1'],['Mastery-förmågor med synlig effekt','Progression efter mål 18']],
+ ['Djup och beslut','A',40,75,'Medel','Val som finns: material per byggnad, vilka träd som fälls (kvalitet), fri byggnad. Tillverkningen är linjär: ett recept per behov i nästan alla fall.',['Materialval påverkar utseende','Graderat virke ger ett verkligt val'],['Få avvägningar','Ingen konsekvens att fälla ungt kontra gammalt utöver kvalitet'],['Recept med alternativa vägar','Beställningar som kräver kvalitet eller art']],
+ ['Ekonomi och balans','A',45,80,'Hög','Efter mål 18: 72 grenar, 36 bark, 19 ekfrön, 11 tallfrön och 5 cederfrön oanvända. 100 föremål, 32 recept.',['Kostnader skalar rimligt','Inga hårda flaskhalsar'],['Biprodukter saknar sänkor','Frön samlas utan syfte'],['Sänkor: tjära, barktak, kompost, eldved','Plantering som investering']],
+ ['Belöningar och motivation','A',50,80,'Medel','Toasts för kvalitet, första Exquisite, upplåsningsbanners. Mästerverk hamnar i väskan.',['Kvalitetsbelöningar är meningsfulla','Byggen syns i världen'],['Banners staplas','Mästerverk utan plats'],['Placerbara mästerverk','Samlad upplåsningsceremoni']],
+ ['Onboarding','A',65,85,'Låg','Beacon på närmaste tall, dockpuls och kortmarkering för första 4 mål. Skriptat test fungerar. Ingen människa testad.',['Visar i stället för att förklara','Inga textväggar'],['Vägledning slutar efter mål 4','Sågverk–snickeri-steget är oklart'],['Kontextuella tips till mål 10','Mät med 5 nya spelare']],
+ ['Art direction','B',62,85,'Medel','Sammanhållen low-poly-stil i primitiver, mjuk palett, träslag med egna färger. Allt är kod, inga assets.',['Konsekvent stil','Läsbar silhuett för träd'],['Modeller av primitiver ser tekniska ut nära','Karaktären har lite personlighet'],['Hjälteassets (glTF) för karaktär och nyckelbyggnader','Stilguide']],
+ ['Grafik och miljö','B',55,80,'Medel','Dag/natt, skuggor, instansierade träd, fönsterglöd. Natten är mycket mörk utanför ljuskällor (skärmdumpar).',['Varm kvällsstämning','Fönsterglöd i byn'],['Mörk natt','Enkel terräng och vatten'],['Månljus och lyktor','Vattenshader, markdetaljer']],
+ ['UI/UX','B',58,85,'Medel','iPhone 14-viewport: kompakta lägesrader. Banners staplas vid flera upplåsningar. Journal och recept fungerar.',['Kompakt mobil-UI','Tydliga byggkort'],['Banner-spam','Inga tillgänglighetsinställningar'],['Notiskö','Textstorlek, färgblindhet']],
+ ['Animation och game feel','B',50,80,'Låg','Hugg, fallande träd, gång, djur. Inget hit-stop, ingen haptik på webben, lite reaktion i miljön.',['Fallande träd är tillfredsställande','Djur ger liv'],['Hugg saknar tyngd','Karaktären bär aldrig något'],['Hit-stop, flisor, haptik','Bära-animationer']],
+ ['Ljud och atmosfär','B',48,75,'Låg','Allt ljud är procedurellt (WebAudio) med bussar och ASMR-läge. Inte lyssnat på enhet.',['Ingen hörbar loop','ASMR-läge'],['Syntetisk klang','Inget materialljud per träslag'],['Samplade foley-lager','Rumsligt ljud']],
+ ['Arkitektur och kod','C',74,85,'Hög','6 129 rader i ES-moduler utan byggsteg. Ren spelmodell testad i Node, eventbuss, versionerade sparfiler (v4) med migreringar.',['Testbar modell','Datadrivet innehåll'],['ui.js och main.js är stora','Ingen typkontroll'],['Dela upp UI-moduler','JSDoc-typer + tsc --checkJs']],
+ ['Prestanda','C',60,85,'Låg','141 draw calls i startvyn, ≈221 i utbyggd by. Endast mätt i SwiftShader, inte på enhet.',['Instansiering och sammanslagning','Mätbart förbättrad sedan 0.1'],['Okänt på iPhone','Ingen prestandabudget i CI'],['Mät på iPhone 12/14','Budget-test']],
+ ['Stabilitet och QA','C',55,85,'Medel','39 tester gröna. Tidigare fynd: oändlig rekursion i walkTo (fixad). Ingen fellogg, ingen enhets-QA.',['Migreringstester','Bot-genomspelning'],['Ingen manuell QA','Inga kraschdata'],['Lokal fellogg','QA-checklista per release']],
+ ['Plattform och mobil','C',35,80,'Hög','Webbygge. iOS-skal saknas, haptik endast via förberedd bridge. Android/Google Play medvetet utanför scope.',['Touch-först UI','Safe area-medvetet'],['Ingen App Store-build','Ingen offline-paketering'],['WKWebView/Capacitor-skal','App Store-krav']],
+ ['Retention och livslängd','D',25,70,'Låg','Innehållet tar slut efter ≈12–60 min. Inget som växer mellan sessioner på ett meningsfullt sätt.',['Inget straff för pauser','Sparfiler håller'],['Inget att återvända till','Ingen långsiktig målbild'],['Beställningar + skogsarv','Säsonger utan FOMO']],
+ ['Marknadspositionering','D',45,75,'Låg','Cozy-genren på iOS är trång. Etik och skogstema är säljargument men inte tydligt paketerade.',['Etisk premiumprofil','Tema som sticker ut från farming'],['Ingen tydlig hook i trailer-sekunder','Ingen målgruppsvalidering'],['Formulera en enmeningspremiss','Testa på 10 personer i målgruppen']],
+ ['Expansion, skalbarhet och etisk monetisering','D',50,75,'Medel','Data i separata filer gör nytt innehåll billigt. Ingen intäktsmodell definierad.',['Lätt att lägga till arter och recept','Inga skadliga mönster att riva ut'],['Ingen modell för intäkter','Ingen innehållspipeline för konst'],['Engångsköp + betalda expansioner','Innehållspaket som data']]
+];
+const W={A:.40,B:.25,C:.20,D:.15},GN={A:'Speldesign',B:'Visuellt',C:'Teknik',D:'Produkt'};
+const avg=(g,i)=>{const r=A.filter(a=>a[1]===g);return r.reduce((s,a)=>s+a[i],0)/r.length};
+const gqi=i=>Object.keys(W).reduce((s,g)=>s+avg(g,i)*W[g],0);
+document.getElementById('gqiNow').textContent=Math.round(gqi(2));
+document.getElementById('gqiTgt').textContent=Math.round(gqi(3));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+$('groups').innerHTML=Object.keys(W).map(g=>`<div class="card"><div class="k"><b>${GN[g]}</b><span>vikt ${W[g]*100} %</span></div><div class="big">${avg(g,2).toFixed(1)}</div><div style="font-size:14px;color:var(--mut)">mål ${avg(g,3).toFixed(1)} · bidrar ${(avg(g,2)*W[g]).toFixed(1)} av ${Math.round(gqi(2))} GQI-poäng</div></div>`).join('');
+$('scoretable').tBodies[0].innerHTML=A.map(a=>`<tr><td>${esc(a[0])}</td><td>${GN[a[1]]}</td><td class="n"><b>${a[2]}</b></td><td class="n">${a[3]}</td><td class="n">${a[3]-a[2]}</td><td>${a[4]}</td><td><div class="bar"><i style="width:${a[2]}%"></i><u style="left:${a[3]}%"></u></div></td></tr>`).join('');
+const li=x=>x.map(s=>`<li>${esc(s)}</li>`).join('');
+$('areas').innerHTML=A.map((a,i)=>`<div class="card"><h3>${i+1}. ${esc(a[0])}</h3><div class="k"><span>Idag <b>${a[2]}</b></span><span>Mål <b>${a[3]}</b></span><span>Gap <b>${a[3]-a[2]}</b></span><span>Konfidens <b>${a[4]}</b></span></div><p style="margin:.3em 0">${esc(a[5])}</p><div class="lbl">Styrkor</div><ul>${li(a[6])}</ul><div class="lbl">Svagheter</div><ul>${li(a[7])}</ul><div class="lbl">Förbättringar</div><ul>${li(a[8])}</ul></div>`).join('');
+
+/* radar */
+const svg=$('radar'),N=A.length,cx=320,cy=280,R=190;
+const pt=(i,v)=>{const t=-Math.PI/2+i*2*Math.PI/N;return[cx+Math.cos(t)*R*v/100,cy+Math.sin(t)*R*v/100]};
+const poly=i=>A.map((a,k)=>pt(k,a[i]).map(n=>n.toFixed(1)).join(',')).join(' ');
+let s='';
+for(const r of [25,50,75,100])s+=`<polygon points="${A.map((a,k)=>pt(k,r).join(',')).join(' ')}" fill="none" stroke="rgba(255,255,255,${r===100?.3:.13})"/>`;
+A.forEach((a,k)=>{const[x,y]=pt(k,100);s+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(255,255,255,.1)"/>`});
+s+=`<polygon class="cur" points="${poly(2)}" fill="rgba(98,176,128,.45)" stroke="#7fd19c" stroke-width="2"/>`;
+s+=`<polygon points="${poly(3)}" fill="none" stroke="#d9a33a" stroke-width="2" stroke-dasharray="5 4"/>`;
+A.forEach((a,k)=>{const[x,y]=pt(k,118);const anc=Math.abs(x-cx)<12?'middle':x>cx?'start':'end';s+=`<text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="${anc}" font-size="13" fill="#dfe8e1" font-family="Figtree,sans-serif">${esc(a[0].split(' ')[0].replace(',',''))} <tspan fill="#7fd19c" font-weight="700">${a[2]}</tspan></text>`});
+for(const r of [50,100])s+=`<text x="${cx+4}" y="${cy-R*r/100+12}" font-size="11" fill="#8fa596">${r}</text>`;
+svg.innerHTML=s;
+
+/* journey */
+const J=[
+ ['1 min','Lugn skog, förstå vad man gör','Fäll första tallen','Nyfikenhet','Hög: beacon pekar, trädet faller','Ingen','Låg','Starkare första hugg (hit-stop, ljud)','obs'],
+ ['5 min','Första egna bygget','Hyvelbänk, plankor, plantera','Kompetens','Hög','Banners och hint konkurrerar om uppmärksamhet','Låg','Samlad upplåsningsceremoni','obs'],
+ ['30 min','Bygga ett hem','Sågverk, snickeri, stuga','Flow, sedan väntan','Medel','Ekbehov och kötid; vägledning slutade vid mål 4','Medel','Kontextuella tips, sidouppgifter under kö','obs'],
+ ['2 h','Ett eget projekt, något nytt att upptäcka','Fri byggnad (mål är slut)','Frihet eller tomhet','Låg–medel','Inga mål, överskott utan syfte, natten mörk','Hög','Beställningar, skogsarv, nya biom','proj'],
+ ['10 h','Mästerskap, samling, identitet','Inga existerande mål','Tristess','Låg','Inget innehåll','Mycket hög','Mastery-förmågor, säsonger, expansionsbiom','proj'],
+ ['50 h','Ett pågående livsprojekt','–','–','–','Inget innehåll','Spelaren har redan slutat','Långsiktig skogsförvaltning, delning av byar','proj']
+];
+$('journey').tBodies[0].innerHTML=J.map(j=>`<tr><td><b>${j[0]}</b><br><span class="${j[8]==='obs'?'obs':'proj'}">${j[8]==='obs'?'Observerat':'Projektion'}</span></td>${j.slice(1,8).map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+const P=[
+ ['Ny spelare','Guidas väl de första 5 minuterna. Riskerar att tappa riktningen mellan mål 5 och 11, när vägledningen slutar.','Kontextuell vägledning fram till stugan.'],
+ ['Casual, återvänder','Hittar sitt sparade spel men ingen sammanfattning av vad som hänt eller vad som väntar.','"Medan du var borta"-vy: plantor som vuxit, en beställning som väntar. Inget straff.'],
+ ['Erfaren crafting-spelare','Blir klar på en kvart, ser igenom den linjära kedjan och saknar optimering.','Alternativa recept, kvalitetskrav, mastery-förmågor.'],
+ ['Långtidsspelare','Har inget att göra efter mål 18 utöver fri byggnad.','Skogsarv, säsonger, nya biom, beställningar med stigande krav.']
+];
+$('personas').innerHTML=P.map(p=>`<div class="card"><h3>${p[0]}</h3><p>${esc(p[1])}</p><p><b>Möjlighet:</b> ${esc(p[2])}</p></div>`).join('');
+
+/* phases */
+const F=[
+ ['Foundation & Stabilization','Gör kvaliteten mätbar på riktig hårdvara och med riktiga människor.',['B01 speltest','B02 enhetsmätning','B03 fellogg','B15 sparsäkerhet','B16 prestandabudget i CI'],'Färre buggar och upplevda hack, trygg sparfil.','Testprotokoll, Safari Web Inspector, lokal logg-buffert, CI-skript för draw calls.','Inga','M','Testpersoner saknas; enhetsresultat kan kräva omprioritering.','5 dokumenterade speltest; ≥ 50 fps median på iPhone 12; 0 okända fel i 30 min session; CI fallerar över 160 draw calls.','Protokoll och data finns i DEVLOG, budget i CI, fellogg exporterbar från journalen.','+3'],
+ ['Core Gameplay Excellence','Gör varje minut av kärnloopen bättre och ge den ett fortsättning.',['B04 notiskö','B05 beställningar','B06 sänkor','B12 hugg-känsla','B17 onboarding till mål 10'],'Loopen känns tyngre och har en mening efter mål 18.','Beställningssystem i modellen + UI-kort, nya recept, haptik-bridge.','Fas 1 (speltestdata)','L','Beställningar kan kännas som syssla; balansera med valfrihet.','Bot: ≤ 15 grenar kvar efter mål 18; median speltest-session ≥ 25 min; 4/5 testare vill fortsätta efter paviljongen.','Beställningar spelbara, testade och balanserade med bot.','+6'],
+ ['Visual Transformation','Lyft det första intrycket till kommersiell nivå.',['B10 nattljus','B24 karaktärsanimationer','B31 hjälteassets','B13 ljudlager','B19 väder'],'Spelet ser ut och låter som en färdig produkt.','glTF-laddning, ljudsamplingar, ljusrigg, ev. extern konstnär.','Fas 1 (prestandabudget)','L','Prestanda på enhet; stilbrott mellan primitiver och assets.','Draw calls inom budget; nattscen median luminans ≥ 0,12; blindtest: 7/10 föredrar nya versionen.','Stilguide, assets i pipeline, före/efter-bilder i DEVLOG.','+5'],
+ ['Depth & Progression','Ge beslut och långsiktig utveckling.',['B08 trappor','B09 kultivering','B11 mastery-förmågor','B20 fler byggdelar','B22 skogsekologi'],'Erfarna spelare får optimering och mål i timmar.','Nya system i modellen, sparmigrering v5, tester.','Fas 2','XL','Komplexitet mot lugnet; scope creep.','Varje mastery-nivå ger synlig effekt; 3 valbara recept-vägar; kultivering når nivå 3 i bot.','System testade, migrering testad, inga regressioner i bot.','+7'],
+ ['Player Retention & Product Maturity','Ge skäl att återvända utan press.',['B18 beställningsrotation','B21 fotoläge','B23 tillgänglighet','B26 lokal opt-in-statistik','B25 lokalisering'],'Spelet blir en vana, inte en engångsupplevelse.','"Medan du var borta"-logik, share sheet i iOS-skal, i18n-struktur.','Fas 2, 4','L','Frestelse att lägga till FOMO; håll mot anti-pattern-listan.','Speltest: ≥ 60 % återvänder frivilligt dag 2 (liten grupp); inga tidsbegränsade belöningar.','Retention-funktioner granskade mot etikreglerna, dokumenterade.','+5'],
+ ['Release Readiness & Expansion','Ship på App Store och förbered tillväxt.',['B14 iOS-skal','B30 affärsmodell','B27 nytt biom','B28 byggritningar','QA-checklista'],'Spelare kan köpa och spela tryggt offline.','Capacitor/WKWebView, App Store Connect, integritetsetikett, TestFlight.','Fas 1–5','L','Granskning i App Store; webbvy-prestanda.','TestFlight med 20 testare, 0 kritiska fel, crash-fri ≥ 99,5 % sessioner, butikssida klar.','Godkänd build, releaseplan och supportrutin.','+3']
+];
+$('phases').innerHTML=F.map((f,i)=>`<div class="phase"><div class="num">${i+1}</div><div><h3 style="margin-top:0">${f[0]} <span style="font-size:15px;color:var(--gold);font-family:Figtree">GQI ${f[11]}</span></h3><p>${esc(f[1])}</p><dl><dt>Initiativ</dt><dd>${f[2].map(esc).join(' · ')}</dd><dt>Spelareffekt</dt><dd>${esc(f[3])}</dd><dt>Tekniska krav</dt><dd>${esc(f[4])}</dd><dt>Beroenden</dt><dd>${esc(f[5])}</dd><dt>Komplexitet</dt><dd>${f[6]}</dd><dt>Risker</dt><dd>${esc(f[7])}</dd><dt>Acceptanskriterier</dt><dd>${esc(f[8])}</dd><dt>Definition of Done</dt><dd>${esc(f[9])}</dd></dl></div></div>`).join('');
+
+/* backlog */
+const B=[
+ ['P0','Speltest med 5 personer på iPhone','Stabilitet/Onboarding','Ingen människa har spelat','Riktig kunskap om friktion','S','–','5 protokoll i DEVLOG'],
+ ['P0','Prestandamätning på iPhone 12 och 14','Prestanda','Endast SwiftShader-mätt','Jämn bildfrekvens','S','–','fps, minne, temp dokumenterat'],
+ ['P0','Lokal fellogg + export i journalen','Stabilitet','Inga kraschdata','Färre okända fel','S','–','Fel fångas och kan kopieras'],
+ ['P0','Notiskö: samla upplåsningar till en ceremoni','UI/UX','Banners staplas','Lugnare upplåsningar','S','–','Max 1 banner synlig'],
+ ['P0','Skogens beställningar (slutspelsloop)','Retention/Kärnloop','Innehållet tar slut efter mål 18','Skäl att fortsätta','L','B06','Bot kan klara 10 beställningar'],
+ ['P1','Sänkor för grenar, bark, frön','Ekonomi','72 grenar, 36 bark oanvända','Allt man samlar har värde','M','–','≤ 15 grenar kvar efter mål 18'],
+ ['P1','Placerbara mästerverk','Belöningar','Mästerverk ligger i väskan','Stolthet syns i världen','S','–','Kan ställas ut i paviljong/stuga'],
+ ['P1','Trappa/stege till övre våningar','Djup','Övre våningar nås inte','Byggen blir beboeliga','M','–','Karaktären når våning 2'],
+ ['P1','Kultivering som system','Djup','Kultivering nivå 1 vid målgång','Återplantering betyder något','L','B06','Plantskötsel påverkar kvalitet'],
+ ['P1','Nattljus: månljus + lyktor','Grafik','Natten är för mörk','Natten blir vacker, inte hinder','S','–','Median luminans ≥ 0,12'],
+ ['P1','Mastery-förmågor med synlig effekt','Progression','Nivåer märks knappt','Utveckling känns','M','–','Varje nivå har en effekt i UI'],
+ ['P1','Hugg-känsla: hit-stop, flisor, haptik','Game feel','Hugg saknar tyngd','Mer taktilt','S','–','Haptik via iOS-bridge, hit-stop 60 ms'],
+ ['P1','Ljudlager: foley per träslag','Ljud','Allt syntetiskt','Rikare atmosfär','M','–','Varje träslag har eget hugg-ljud'],
+ ['P1','iOS-skal (WKWebView/Capacitor)','Plattform','Ingen App Store-build','Kan installeras','L','B02','Körs i TestFlight'],
+ ['P1','Sparsäkerhet: dubbel slot + export','Stabilitet','En localStorage-slot','Ingen förlorad by','S','–','Korrupt sparfil återställs'],
+ ['P1','Prestandabudget i CI','Prestanda','Regression upptäcks manuellt','Stabil fps','S','B02','CI fallerar över budget'],
+ ['P1','Onboarding till mål 10','Onboarding','Vägledning slutar efter mål 4','Färre avhopp vid 30 min','M','B01','4/5 testare når stugan utan hjälp'],
+ ['P2','Beställningsrotation och invånarönskemål','Engagemang','Inga återkommande mål','Variation per session','M','B05','Nya beställningar varje session'],
+ ['P2','Väder och årstider utan FOMO','Atmosfär','Statisk värld','Variation och stämning','L','–','Årstid påverkar växt, aldrig belöningar'],
+ ['P2','Fler byggdelar: trappa, staket, pergola, beis','Djup','6 byggdelar','Mer kreativitet','M','B08','10+ delar'],
+ ['P2','Fotoläge via iOS share sheet','Retention','Nedladdning blockerad i ramverk','Spelare delar sin by','S','B14','Bild delas från iOS'],
+ ['P2','Skogsekologi: biodiversitetspoäng','Identitet','Återplantering saknar mening','Skogen som helhet','L','B09','Poäng synlig och påverkar djurliv'],
+ ['P2','Tillgänglighet: text, färg, rörelse','UI/UX','Inga inställningar','Fler kan spela','M','–','WCAG-kontrast, textstorlek 3 nivåer'],
+ ['P2','Karaktärsanimationer: bära, vila','Animation','Karaktären bär aldrig något','Mer liv','M','–','Bär stock efter fällning'],
+ ['P2','Lokaliseringsstruktur','Marknad','Hårdkodad engelska','Fler marknader','M','–','Alla strängar i katalog'],
+ ['P2','Lokal opt-in-statistik för speltest','Produkt','Ingen data om sessioner','Beslut på data','S','B03','Ingen data lämnar enheten utan export'],
+ ['P3','Nytt biom: kustskog','Expansion','En värld','Ny upptäckt','XL','B22','Biom med 3 nya arter'],
+ ['P3','Byggritningar som delbar kod','Social','Byggen kan inte delas','Kreativ delning','M','B20','Ritning importeras korrekt'],
+ ['P3','Djur som reagerar på skogens hälsa','Identitet','Djur är dekor','Levande ekosystem','M','B22','Fler arter vid hög biodiversitet'],
+ ['P3','Etisk affärsmodell: engångsköp + expansioner','Monetisering','Ingen modell','Hållbar utveckling','S','B14','Dokumenterad, inga IAP-valutor'],
+ ['P3','Hjälteassets via glTF','Art','Primitiver nära kameran','Premiumintryck','L','B02','Karaktär + 3 byggnader ersatta'],
+ ['P4','Besök andras byar (läsläge)','Social','Ingen social dimension','Inspiration','XL','B28','Asynkron, ingen konkurrens'],
+ ['P4','Innehållspaket som data (modding)','Expansion','Allt innehåll i kod','Långsiktigt liv','L','–','Externt paket laddas och valideras']
+];
+$('bl').tBodies[0].innerHTML=B.map((b,i)=>`<tr><td class="n">B${String(i+1).padStart(2,'0')}</td><td class="${b[0]==='P0'?'p0':b[0]==='P1'?'p1':''}">${b[0]}</td><td><b>${esc(b[1])}</b></td><td>${esc(b[2])}</td><td>${esc(b[3])}</td><td>${esc(b[4])}</td><td>${b[5]}</td><td>${esc(b[6])}</td><td>${esc(b[7])}</td></tr>`).join('');
+
+const Q=[[4,'Samla upplåsningar till en banner'],[10,'Golv för nattluminans och en lykta vid stugan'],[7,'Mästerverk placerbara i paviljongen'],[12,'Hit-stop och haptik-anrop vid hugg'],[15,'Backup-slot och export av sparfil'],[3,'Lokal fellogg i journalen']];
+$('qw').innerHTML=Q.map(q=>`<div class="card"><div class="k"><b>B${String(q[0]).padStart(2,'0')}</b><span>${B[q[0]-1][0]} · insats ${B[q[0]-1][5]}</span></div><h3>${esc(q[1])}</h3><p style="margin:0">${esc(B[q[0]-1][3])} → ${esc(B[q[0]-1][4]).toLowerCase()}.</p></div>`).join('');
+
+const RM=[
+ ['Nästa iteration (0.4)','Quick wins B04, B07, B10. Prototyp av beställningar (B05/B06). Testprotokoll.'],
+ ['7 dagar','Första speltestet med 3 personer, iPhone-mätning (B01, B02), fellogg (B03).'],
+ ['30 dagar','Fas 1 klar, fas 2 till hälften: beställningar balanserade, hugg-känsla, onboarding till mål 10. GQI ≈ 58.'],
+ ['90 dagar','Fas 2 klar, fas 3 påbörjad: nattljus, animationer, ljudlager, iOS-skal i TestFlight. GQI ≈ 66.'],
+ ['180 dagar','Fas 4–5: kultivering, mastery-förmågor, trappor, tillgänglighet, fotoläge. GQI ≈ 75.'],
+ ['Långsiktigt','Fas 6: App Store-release som premiumspel, första expansionsbiom, byggritningar. GQI ≈ 80.']
+];
+$('rm').innerHTML=RM.map(r=>`<div class="card"><h3>${r[0]}</h3><p style="margin:0">${esc(r[1])}</p></div>`).join('');
+
+const I=[
+ ['Årsringar som minne: varje stock bär trädets ålder och historia in i bygget','Hög','Hög','Låg','Låg','Rekommenderas – förstärker timber quality'],
+ ['Skogsarv: planterad skog växer mellan sessioner, utan straff för frånvaro','Medel','Hög','Medel','Låg','Rekommenderas – etisk retention'],
+ ['Hantverksbeställningar med kvalitets- och artkrav','Medel','Hög','Medel','Låg','Rekommenderas – löser ekonomin'],
+ ['Fiberriktning påverkar byggets hållfasthet','Hög','Medel','Hög','Hög','Senare – risk för komplexitet'],
+ ['Ljudlandskap som speglar biodiversitet','Hög','Hög','Medel','Medel','Efter B22'],
+ ['Årstider låsta till verklig kalender','Låg','Medel','Medel','Hög (FOMO)','Avvisas'],
+ ['Vykortsläge med ramar per årstid','Låg','Medel','Låg','Låg','Del av B21'],
+ ['Byggritningar som delbar kod','Medel','Medel','Medel','Låg','P3'],
+ ['AR-vy av byn på iOS','Medel','Låg','Hög','Hög','Avvisas'],
+ ['Daglig inloggningsstreak','Låg','Låg','Låg','Hög (dark pattern)','Avvisas']
+];
+$('inno').tBodies[0].innerHTML=I.map(r=>`<tr><td><b>${esc(r[0])}</b></td>${r.slice(1,5).map(c=>`<td>${esc(c)}</td>`).join('')}<td class="${r[5].startsWith('Rek')?'ok':r[5].startsWith('Avv')?'bad':''}">${esc(r[5])}</td></tr>`).join('');
+
+const AP=[
+ ['Pay-to-win, loot boxes, premiumvaluta','ok','Finns inte. Behåll.'],
+ ['FOMO, tidsbegränsade belöningar','ok','Finns inte. Säsonger (B19) får aldrig låsa belöningar.'],
+ ['Straff för frånvaro (vissnande, förlust)','ok','Finns inte. Skogsarv måste vara positivt.'],
+ ['Streaks, dagliga inloggningsbelöningar','ok','Finns inte. Innovation 10 avvisad.'],
+ ['Notifikationsspam','ok','Inga push-notiser planerade utöver opt-in.'],
+ ['Sysslor förklädda till innehåll','warn','Risk när beställningar införs: håll dem valfria och varierade.'],
+ ['Grind utan mening (överskottsmaterial)','warn','Finns idag: 72 grenar utan sänka. B06 åtgärdar.'],
+ ['Feature creep före validering','warn','Största processrisken. P0 är speltest före nya system.'],
+ ['Avbrott i lugn (banner-spam)','bad','Observerat vid upplåsningar. B04.'],
+ ['Dold information om kostnader','ok','Recept och kostnader visas öppet.']
+];
+const st={ok:['ok','OK'],warn:['warn','Risk'],bad:['bad','Finns']};
+$('ap').tBodies[0].innerHTML=AP.map(a=>`<tr><td>${esc(a[0])}</td><td class="${st[a[1]][0]}">${st[a[1]][1]}</td><td>${esc(a[2])}</td></tr>`).join('');
+
+const RK=[
+ ['Spelet fungerar inte bra på iPhone (fps, värme, ljud)','Medel','Hög','B02 först; prestandabudget; sänk skuggkvalitet adaptivt'],
+ ['Slutspelsloopen känns som syssla','Medel','Hög','Prototyp + speltest innan full implementation'],
+ ['Scope creep: system före validering','Hög','Hög','Max 3 punkter per iteration, P0 först'],
+ ['Sparfilsförlust (localStorage rensas av iOS)','Medel','Hög','B15 backup + export; i iOS-skal: filbaserad lagring'],
+ ['Stilbrott när assets införs','Medel','Medel','Stilguide före assets'],
+ ['App Store avvisar webbvy-app','Låg','Hög','Inbyggda funktioner (haptik, share, offline)'],
+ ['Genren för trång för synlighet','Hög','Medel','Tydlig premiss, timber quality i marknadsföring'],
+ ['Ensamutvecklare blir flaskhals','Hög','Medel','Prioritera hårt; extern konst först i fas 3']
+];
+$('rk').tBodies[0].innerHTML=RK.map(r=>`<tr>${r.map((c,i)=>`<td${i===0?' style="font-weight:600"':''}>${esc(c)}</td>`).join('')}</tr>`).join('');
+
+const RR=[
+ ['Kärnloop komplett','ok','Alla 18 mål spelbara'],
+ ['Versionerade sparfiler med migrering','ok','v4, testad'],
+ ['Automatiska tester','ok','39 gröna'],
+ ['Etisk design utan dark patterns','ok','Granskad, se avsnitt 12'],
+ ['Speltid ≥ 5 h innehåll','bad','≈ 12–60 min'],
+ ['Mänskligt speltest','bad','Inte genomfört'],
+ ['Prestanda verifierad på enhet','bad','Endast SwiftShader'],
+ ['iOS-build / TestFlight','bad','Saknas'],
+ ['Kraschrapportering','bad','Saknas'],
+ ['Tillgänglighet','bad','Inga inställningar'],
+ ['Offline-stöd','warn','Fungerar via webb men inte paketerat'],
+ ['Integritetspolicy / App Privacy','bad','Saknas (ingen datainsamling, men måste deklareras)'],
+ ['Lokalisering','warn','Endast engelska'],
+ ['Butikssida, ikon, skärmdumpar','bad','Saknas'],
+ ['Affärsmodell','bad','Inte beslutad'],
+ ['Support och uppdateringsrutin','bad','Saknas']
+];
+$('rr').tBodies[0].innerHTML=RR.map(r=>`<tr><td>${esc(r[0])}</td><td class="${st[r[1]][0]}">${r[1]==='ok'?'Klar':r[1]==='warn'?'Delvis':'Saknas'}</td><td>${esc(r[2])}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>
