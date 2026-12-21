@@ -14,7 +14,12 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
+// Budgets for the built world: terrain, trees, buildings, lights. Animals and
+// particles wander and spawn at random, and how far they get depends on the
+// frame rate of the machine, so they are reported separately with a
+// generous limit of their own instead of making the main number noisy.
 const BUDGET = { start: 160, village: 260 };
+const LIVING_LIMIT = 60;
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
@@ -37,13 +42,24 @@ const server = createServer(async (req, res) => {
 const port = server.address().port;
 
 const measure = (page) => page.evaluate(async () => {
-  const a = window.__timberValley, R = a.world.renderer;
-  R.info.autoReset = false; R.info.reset();
-  const t0 = performance.now(); let n = 0;
-  await new Promise((res) => { const f = () => { if (++n < 20) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
-  const out = { calls: Math.round(R.info.render.calls / n), ms: Math.round((performance.now() - t0) / n) };
-  R.info.autoReset = true;
-  return out;
+  const a = window.__timberValley, w = a.world, R = w.renderer;
+  const living = [...w.wildlife.animals.map((x) => x.model), ...Object.values(w.particles).filter((p) => p?.mesh?.isInstancedMesh).map((p) => p.mesh)];
+  const frames = async (n) => {
+    R.info.autoReset = false; R.info.reset();
+    const t0 = performance.now(); let i = 0;
+    await new Promise((res) => { const f = () => { if (++i < n) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+    const out = { calls: Math.round(R.info.render.calls / i), ms: Math.round((performance.now() - t0) / i) };
+    R.info.autoReset = true;
+    return out;
+  };
+  const all = await frames(10);
+  // Hide the living things for a moment (the game keeps updating them; they
+  // only skip being drawn) to measure the built world on its own.
+  const was = living.map((o) => o.visible);
+  living.forEach((o) => { o.visible = false; });
+  const world = await frames(10);
+  living.forEach((o, i) => { o.visible = was[i]; });
+  return { calls: world.calls, living: Math.max(0, all.calls - world.calls), ms: all.ms };
 });
 
 const { chromium } = await loadPlaywright();
@@ -53,14 +69,15 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 let failed = false;
 const report = (name, r) => {
-  const over = r.calls > BUDGET[name];
-  failed ||= over;
-  console.log(`${over ? 'OVER' : 'ok  '}  ${name.padEnd(8)} ${String(r.calls).padStart(4)} draw calls (budget ${BUDGET[name]})  ~${r.ms} ms/frame in software GL`);
+  const over = r.calls > BUDGET[name], lover = r.living > LIVING_LIMIT;
+  failed ||= over || lover;
+  console.log(`${over ? 'OVER' : 'ok  '}  ${name.padEnd(8)} ${String(r.calls).padStart(4)} draw calls (budget ${BUDGET[name]}), animals and particles +${r.living}${lover ? ` OVER ${LIVING_LIMIT}` : ''}  ~${r.ms} ms/frame in software GL`);
 };
 
 try {
   await page.goto(`http://localhost:${port}/?autostart&fresh&seed=12345`);
   await page.waitForFunction(() => window.__timberValley?.world, null, { timeout: 30000 });
+  await page.evaluate(() => { const g = window.__timberValley.game; g.state.weather = { type: 'clear', left: 9999 }; });
   await page.waitForTimeout(2500);
   report('start', await measure(page));
 

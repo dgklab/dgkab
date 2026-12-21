@@ -54,7 +54,7 @@ Runs Node's built-in test runner (50 tests) over the game model, which has no DO
 npm run budget
 ```
 
-Renders the opening view and a built-up yard at night in headless Chromium (needs Playwright) and fails if either goes over its draw-call budget (160 and 260). CI runs both on every push that touches the game.
+Renders the opening view and a built-up yard at night in headless Chromium (needs Playwright) and fails if the built world in either goes over its draw-call budget (160 and 260); animals and particles, which move at random, are counted separately (limit 60). CI runs both on every push that touches the game.
 
 ## Folders
 
