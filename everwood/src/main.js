@@ -1,0 +1,575 @@
+// Everwood – application controller: boot, input, player actions and the loop.
+import { Game } from './core/game.js';
+import { createNewState, importSave as parseImport } from './core/state.js';
+import { saveGame, loadGame, clearGame, hasSave, loadSettings, saveSettings } from './core/storage.js';
+import { World } from './world/world.js';
+import { AudioEngine } from './audio/audio.js';
+import { UI } from './ui/ui.js';
+import { glyph } from './ui/icons.js';
+import { SPECIES_BY_ID } from './data/species.js';
+import { BUILDING_BY_ID, buildingCost, footprint } from './data/buildings.js';
+import { canFell, strike, bestTool, cleanWindow, clearStump, plant, canPlant, treeHp } from './systems/forest.js';
+import { canPlace, place, demolish, rotateBuilding } from './systems/construction.js';
+import { hasAll, count, level } from './systems/progress.js';
+import { RECIPE_BY_ID } from './data/recipes.js';
+import { TILE } from './core/worldgen.js';
+
+const $ = (s) => document.querySelector(s);
+const WALK_SPEED = 2.7;
+
+class App {
+  constructor() {
+    this.settings = loadSettings();
+    this.mode = 'normal';
+    this.path = null; this.action = null; this.chopping = null; this.selected = null;
+    this.saveTimer = 0; this.hudTimer = 0;
+    document.body.classList.toggle('reduced', !!this.settings.reducedMotion);
+  }
+
+  // ---------- Boot & title
+  boot() {
+    const msg = $('#boot-msg');
+    if (!this.webglOk()) { msg.textContent = 'Everwood needs WebGL, which this browser does not offer.'; return; }
+    const saved = hasSave() ? loadGame() : null;
+    const inner = $('.boot-inner');
+    const form = document.createElement('div');
+    form.className = 'title-form';
+    if (saved) {
+      form.innerHTML = `<button class="btn-primary" data-go="continue">Return to ${this.escape(saved.state.forestName)}</button>
+        <button class="btn-ghost" data-go="new">Start a new world</button>`;
+    } else {
+      form.innerHTML = `<label for="forest-name">Name your forest</label><input id="forest-name" maxlength="40" value="Everwood" autocomplete="off">
+        <button class="btn-primary" data-go="begin">Begin</button>
+        <p class="title-note">Best with sound. Tap trees to fell them, the ground to walk; drag to look around.</p>`;
+    }
+    msg.replaceWith(form);
+    form.addEventListener('click', (e) => {
+      const go = e.target.closest('[data-go]')?.dataset.go;
+      if (!go) return;
+      if (go === 'continue') this.start(saved.state, saved.fromBackup);
+      if (go === 'new') { form.innerHTML = `<label for="forest-name">Name your forest</label><input id="forest-name" maxlength="40" value="Everwood" autocomplete="off"><button class="btn-primary" data-go="begin">Begin</button><button class="btn-ghost" data-go="back">Back</button>`; }
+      if (go === 'back') { form.remove(); inner.appendChild(Object.assign(document.createElement('p'), { id: 'boot-msg' })); this.boot(); }
+      if (go === 'begin') {
+        const name = ($('#forest-name')?.value || 'Everwood').trim().slice(0, 40) || 'Everwood';
+        this.start(createNewState({ forestName: name }), false, true);
+      }
+    });
+    form.addEventListener('keydown', (e) => { if (e.key === 'Enter') form.querySelector('.btn-primary')?.click(); });
+    // Allow ?autostart for automated testing and demos.
+    const q = new URLSearchParams(location.search);
+    if (q.has('autostart')) {
+      const seed = +q.get('seed') || 12345;
+      this.start(saved && !q.has('fresh') ? saved.state : createNewState({ seed, forestName: 'Everwood' }), false, !saved || q.has('fresh'));
+    }
+  }
+  webglOk() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }
+  escape(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+  start(state, fromBackup, fresh = false) {
+    this.audio = new AudioEngine(this.settings);
+    try { this.audio.start(); } catch (e) { console.warn('audio', e); }
+    const away = (Date.now() - (state.savedAt || Date.now())) / 1000;
+    this.game = new Game(state, this.settings);
+    const summary = fresh ? null : this.game.catchUp(away);
+    this.world = new World(this.game, $('#world'), this.settings);
+    this.ui = new UI($('#ui'), this);
+    this.computeWaterDistance();
+    this.bindInput();
+    this.bindGameFx();
+    this.world.character.setTool(bestTool(state).id);
+    const boot = $('#boot');
+    boot.classList.add('fade');
+    setTimeout(() => boot.remove(), 1300);
+    this.last = performance.now();
+    requestAnimationFrame((t) => this.loop(t));
+    if (summary && summary.seconds > 90) this.welcomeBack(summary);
+    if (fromBackup) this.ui.banner('Restored', 'Your world was recovered from a backup save.', '');
+    if (fresh) setTimeout(() => this.ui.banner(state.forestName, 'The forest is quiet, and entirely yours.', 'Tap a tree to begin.'), 1400);
+    window.addEventListener('visibilitychange', () => { if (document.hidden) this.save(); else { this.audio.start(); this.last = performance.now(); } });
+    window.addEventListener('pagehide', () => this.save());
+    this.save();
+    window.__everwood = this; // handy for debugging and automated tests
+  }
+
+  welcomeBack(s) {
+    const mins = Math.round(s.seconds / 60);
+    const span = mins >= 120 ? `${Math.round(mins / 60)} hours` : `${mins} minutes`;
+    const lines = [];
+    if (s.matured > 0) lines.push(`${s.matured} young ${s.matured === 1 ? 'tree has' : 'trees have'} grown tall.`);
+    if (s.newTrees > 0) lines.push(`${s.newTrees} new ${s.newTrees === 1 ? 'seedling has' : 'seedlings have'} taken root.`);
+    if (s.jobsDone > 0) lines.push(`Your workshops finished ${s.jobsDone} ${s.jobsDone === 1 ? 'job' : 'jobs'}.`);
+    if (!lines.length) lines.push('Everything is just as you left it.');
+    const el = document.createElement('div');
+    el.className = 'modal';
+    el.innerHTML = `<div class="modal-card"><h3>Welcome back</h3><p>You were away ${span}.</p>${lines.map((l) => `<p>${l}</p>`).join('')}<button class="btn-primary">Into the forest</button></div>`;
+    el.addEventListener('click', (e) => { if (e.target.closest('button') || e.target === el) el.remove(); });
+    $('#ui').appendChild(el);
+  }
+
+  computeWaterDistance() {
+    const t = this.game.terrain;
+    const d = new Float32Array(t.W * t.H).fill(99);
+    const q = [];
+    for (let i = 0; i < t.W * t.H; i++) if (t.tiles[i] === TILE.WATER && t.region[i] === 2) { d[i] = 0; q.push(i); }
+    for (let k = 0; k < q.length; k++) {
+      const i = q[k], x = i % t.W, z = (i / t.W) | 0;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, nz = z + dz; if (nx < 0 || nz < 0 || nx >= t.W || nz >= t.H) continue;
+        const ni = nz * t.W + nx; if (d[ni] > d[i] + 1) { d[ni] = d[i] + 1; q.push(ni); }
+      }
+    }
+    this.waterDist = d;
+    // Distance to the stream specifically (the sea is quieter).
+  }
+
+  // ---------- Effects driven by game events
+  bindGameFx() {
+    const g = this.game, a = this.audio, w = this.world;
+    g.on('strike', ({ tree, clean, tool }) => {
+      const sp = SPECIES_BY_ID[tree.sp];
+      if (tool.motion === 'saw') a.saw(sp.hardness); else a.chop(sp.hardness, tool.sound === 'steel' ? 'steel' : 'stone', clean);
+      if (clean) {
+        const p = w.project(w.forest.meshes.get(tree.id)?.position.clone().setY(this.game.heightAt(tree.x + 0.5, tree.z + 0.5) + 1.2) ?? w.character.group.position);
+        this.ui.strikeWord(p.x, p.y, ['Clean strike', 'Lovely', 'Clean cut', 'Just so'][Math.floor(Math.random() * 4)]);
+      }
+      this.haptic(clean ? 'medium' : 'light');
+    });
+    g.on('fx', ({ type }) => {
+      if (type === 'creak') a.creak();
+      if (type === 'thud') { a.thud(); this.haptic('heavy'); }
+      if (type === 'pickup') a.pickup(Math.floor(Math.random() * 5));
+    });
+    g.on('felled', ({ tree, figured }) => {
+      if (figured) setTimeout(() => { w.particles.sparkle(w.character.group.position.clone().setY(w.character.group.position.y + 0.8), '#ffe9a8', 26); a.sparkle(); }, 1700);
+      if (this.selected === tree) this.select(null);
+      this.save();
+    });
+    g.on('built', () => { a.build(); this.haptic('medium'); this.save(); });
+    g.on('planted', ({ tree }) => { a.plant(); w.particles.dustPuff(new (w.character.group.position.constructor)(tree.x + 0.5, this.game.heightAt(tree.x + 0.5, tree.z + 0.5), tree.z + 0.5), '#8a6a48', 6, 0.12); });
+    g.on('crafted', ({ recipe }) => { if (recipe.station !== 'hand') a.pickup(2); this.save(); });
+    g.on('item', ({ id }) => { if (/axe|saw/.test(id) && ['felling_axe', 'bow_saw'].includes(id)) { w.character.setTool(bestTool(g.state).id); w.character.cheer = 1.2; } });
+    g.on('poi', () => { w.character.cheer = 1.2; this.save(); });
+    g.on('weather', () => this.ui.refreshHud());
+    g.on('levelup', () => { w.character.cheer = 1.0; w.particles.sparkle(w.character.group.position.clone().setY(w.character.group.position.y + 0.9), '#e9f7c8', 18); });
+  }
+
+  // iOS haptics are provided by the native shell (UIImpactFeedbackGenerator)
+  // through a message handler; the web build has none and stays silent.
+  haptic(style) {
+    if (!this.settings.haptics) return;
+    try { window.webkit?.messageHandlers?.haptic?.postMessage(style); } catch { /* no native shell */ }
+  }
+
+  // ---------- Input
+  bindInput() {
+    const el = this.world.renderer.domElement;
+    const pointers = new Map();
+    let down = null, pinch = null;
+    el.addEventListener('pointerdown', (e) => {
+      this.audio.start();
+      el.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 1) down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
+      if (pointers.size === 2) { const [p, q] = [...pointers.values()]; pinch = { d: Math.hypot(p.x - q.x, p.y - q.y) }; down = null; }
+    });
+    el.addEventListener('pointermove', (e) => {
+      const prev = pointers.get(e.pointerId);
+      if (!prev) {
+        if (e.pointerType === 'mouse' && this.mode === 'place') this.moveGhostTo(e.clientX, e.clientY);
+        return;
+      }
+      const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch && pointers.size === 2) {
+        const [p, q] = [...pointers.values()];
+        const d = Math.hypot(p.x - q.x, p.y - q.y);
+        this.world.zoomBy(d / pinch.d); pinch.d = d;
+        return;
+      }
+      if (down) {
+        if (!down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 9) down.moved = true;
+        if (down.moved) this.world.pan(dx, dy);
+      }
+    });
+    const end = (e) => {
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) pinch = null;
+      if (down && !down.moved && pointers.size === 0 && e.type === 'pointerup') this.tap(e.clientX, e.clientY);
+      if (pointers.size === 0) down = null;
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    el.addEventListener('wheel', (e) => { e.preventDefault(); this.world.zoomBy(e.deltaY > 0 ? 0.9 : 1.1); }, { passive: false });
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      const k = e.key.toLowerCase();
+      const pan = 40;
+      if (k === 'escape') { if (this.ui.panel) this.ui.close(); else if (this.mode !== 'normal') this.exitMode(); else this.select(null); }
+      else if (k === 'w' || k === 'arrowup') this.world.pan(0, pan);
+      else if (k === 's' || k === 'arrowdown') this.world.pan(0, -pan);
+      else if (k === 'a' || k === 'arrowleft') this.world.pan(pan, 0);
+      else if (k === 'd' || k === 'arrowright') this.world.pan(-pan, 0);
+      else if (k === 'q') this.world.rotate(-1);
+      else if (k === 'e') this.world.rotate(1);
+      else if (k === '+' || k === '=') this.world.zoomBy(1.2);
+      else if (k === '-') this.world.zoomBy(0.83);
+      else if (k === ' ') { e.preventDefault(); this.world.recenter(); }
+      else if (k === 'r' && this.mode === 'place') this.placeRotate();
+      else if (this.mode === 'normal' && { i: 1, c: 1, b: 1, p: 1, j: 1 }[k]) this.ui.toggle({ i: 'bag', c: 'craft', b: 'build', p: 'plant', j: 'journal' }[k]);
+    });
+  }
+
+  tap(x, y) {
+    if (this.mode === 'photo') return;
+    const hit = this.world.pick(x, y);
+    if (this.mode === 'place') { this.moveGhostTo(x, y, hit); return; }
+    if (this.mode === 'plant') { this.plantAt(hit.tile[0], hit.tile[1]); return; }
+    // Timing tap during chopping: anywhere near the tree or the ring counts.
+    if (this.chopping) {
+      const ring = this.ringPos;
+      if ((hit.kind === 'tree' && hit.tree === this.chopping.tree) || (ring && Math.hypot(ring.x - x, ring.y - y) < 90)) { this.chopping.tap = this.chopping.t; return; }
+    }
+    if (hit.kind === 'tree') return this.onTreeTap(hit.tree);
+    if (hit.kind === 'building') { this.select(null); this.ui.showContext('building', hit.building); this.walkNear(hit.building.x, hit.building.z, null); return; }
+    if (hit.kind === 'poi') { this.select(null); const p = this.game.terrain.pois[hit.poi]; this.ui.showContext('poi', hit.poi); this.walkNear(p.x, p.z, null); return; }
+    this.select(null); this.ui.hideContext();
+    this.walkTo(hit.tile[0], hit.tile[1]);
+  }
+
+  onTreeTap(tree) {
+    this.select(tree);
+    this.ui.showContext('tree', tree);
+    if (tree.stump) { this.walkNear(tree.x, tree.z, { type: 'clear', tree }); return; }
+    const c = canFell(this.game.state, tree);
+    if (c.ok) this.walkNear(tree.x, tree.z, { type: 'chop', tree });
+    else if (c.reason === 'tool') { this.ui.banner('', `${SPECIES_BY_ID[tree.sp].short} is too hard for your ${bestTool(this.game.state).name.toLowerCase()}`, `You need a ${c.need.name.toLowerCase()}.`); this.walkNear(tree.x, tree.z, null); }
+    else this.walkNear(tree.x, tree.z, null);
+  }
+  select(tree) { this.selected = tree; if (!tree) this.ui?.hideContext(); }
+  treeHp(t) { return treeHp(t); }
+
+  // ---------- Movement
+  walkTo(x, z, action = null) {
+    this.stopChopping();
+    const p = this.game.state.player;
+    const path = this.game.path(p.x, p.z, [[x, z]]);
+    if (!path) {
+      // Unreachable (water, or across the stream): walk as close as we can.
+      const near = this.nearestReachable(x, z);
+      if (near) return this.walkTo(near[0], near[1], null);
+      return;
+    }
+    this.setPath(path, action, [x + 0.5, z + 0.5]);
+  }
+  walkNear(x, z, action) {
+    this.stopChopping();
+    const p = this.game.state.player;
+    const goals = [];
+    for (const [dx, dz] of [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) if (this.game.walkable(x + dx, z + dz)) goals.push([x + dx, z + dz]);
+    const px = Math.floor(p.x), pz = Math.floor(p.z);
+    if (Math.max(Math.abs(px - x), Math.abs(pz - z)) <= 1 && !(px === x && pz === z)) { this.path = null; this.action = action; this.walkTarget = null; return; }
+    goals.sort((a, b) => Math.hypot(a[0] - px, a[1] - pz) - Math.hypot(b[0] - px, b[1] - pz));
+    const path = goals.length ? this.game.path(p.x, p.z, goals) : null;
+    if (!path) {
+      if (action) this.ui.banner('', 'You can’t reach that from here', this.game.regionAt(x, z) === 1 ? 'It’s across the stream. A footbridge would help.' : '');
+      return;
+    }
+    this.setPath(path, action, null);
+  }
+  setPath(path, action, target) {
+    this.path = path.slice(1).map(([x, z]) => [x + 0.5, z + 0.5]);
+    if (target && this.path.length) this.path[this.path.length - 1] = target;
+    this.action = action;
+    this.walkTarget = this.path.length ? this.path[this.path.length - 1] : null;
+    this.world.follow = true;
+  }
+  nearestReachable(x, z) {
+    const p = this.game.state.player;
+    const region = this.game.regionAt(p.x, p.z);
+    let best = null, bd = Infinity;
+    for (let r = 1; r < 8; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+      const tx = x + dx, tz = z + dz;
+      if (!this.game.walkable(tx, tz) || this.game.regionAt(tx, tz) !== region) continue;
+      const d = Math.hypot(dx, dz); if (d < bd) { bd = d; best = [tx, tz]; }
+    }
+    return best;
+  }
+
+  updateMovement(dt) {
+    const p = this.game.state.player, c = this.world.character;
+    if (this.path && this.path.length) {
+      const [tx, tz] = this.path[0];
+      const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
+      const speed = WALK_SPEED * (level(this.game.state, 'exploration') >= 3 ? 1.12 : 1);
+      const step = speed * dt;
+      c.targetHeading = Math.atan2(dx, dz);
+      c.moving = true;
+      if (d <= step) { p.x = tx; p.z = tz; this.path.shift(); }
+      else { p.x += dx / d * step; p.z += dz / d * step; }
+      this.footTimer = (this.footTimer || 0) - dt;
+      if (this.footTimer <= 0) { this.footTimer = 0.32; this.audio.step(this.surface()); }
+      if (!this.path.length) { this.path = null; this.walkTarget = null; }
+      return;
+    }
+    c.moving = false;
+    if (this.action) {
+      const a = this.action; this.action = null;
+      if (a.type === 'chop') this.startChopping(a.tree);
+      if (a.type === 'clear') { this.face(a.tree); if (clearStump(this.game, a.tree)) { this.audio.chop(3, 'stone'); this.select(null); } }
+      if (a.type === 'plant') this.doPlant(a.sp, a.x, a.z);
+    }
+  }
+  surface() {
+    const p = this.game.state.player;
+    const b = this.game.buildingAt(Math.floor(p.x), Math.floor(p.z));
+    if (b && BUILDING_BY_ID[b.type].walkable) return 'wood';
+    if (this.world.seasonVals.snow > 0.4) return 'snow';
+    return this.game.tileAt(Math.floor(p.x), Math.floor(p.z)) === TILE.SAND ? 'sand' : 'grass';
+  }
+  face(tree) { const p = this.game.state.player; this.world.character.targetHeading = Math.atan2(tree.x + 0.5 - p.x, tree.z + 0.5 - p.z); }
+
+  // ---------- Chopping
+  startChopping(tree) {
+    if (tree.stump || !this.game.state.trees.includes(tree)) return;
+    const c = canFell(this.game.state, tree);
+    if (!c.ok) return;
+    this.face(tree);
+    const tool = bestTool(this.game.state);
+    this.chopping = { tree, tool, t: 0, interval: tool.interval, tap: null, resolved: false };
+    this.world.character.startSwing(tool.interval * 0.96);
+  }
+  stopChopping() { this.chopping = null; this.ui?.hideStrike(); }
+  updateChopping(dt) {
+    const ch = this.chopping;
+    if (!ch) { this.ui.hideStrike(); this.ringPos = null; return; }
+    if (ch.tree.stump || !this.game.state.trees.includes(ch.tree)) { this.stopChopping(); return; }
+    ch.t += dt;
+    const impact = ch.interval * (ch.tool.motion === 'saw' ? 0.5 : 0.66);
+    const win = cleanWindow(this.game.state) * ch.interval;
+    // Ring position above the notch
+    const mesh = this.world.forest.meshes.get(ch.tree.id);
+    if (mesh) {
+      const pos = mesh.position.clone(); pos.y += 0.6;
+      this.ringPos = this.world.project(pos);
+      const k = (impact - ch.t) / (impact * 0.9);
+      const inWin = ch.t >= impact - win && ch.t <= impact;
+      this.ui.showStrike(this.ringPos.x, this.ringPos.y, ch.resolved ? -1 : k, inWin || (ch.resolved && ch.wasClean));
+    }
+    if (!ch.resolved && ch.t >= impact) {
+      ch.resolved = true;
+      const clean = ch.tap !== null && ch.tap >= impact - win && ch.tap <= impact + 0.06;
+      ch.wasClean = clean;
+      const res = strike(this.game, ch.tree, clean);
+      if (res.felled) { this.chopping = null; this.ui.hideStrike(); this.world.character.cheer = 0.6; return; }
+    }
+    if (ch.t >= ch.interval) {
+      ch.t = 0; ch.tap = null; ch.resolved = false; ch.wasClean = false;
+      this.face(ch.tree);
+      this.world.character.startSwing(ch.interval * 0.96);
+    }
+  }
+
+  // ---------- Planting
+  startPlanting(spId) {
+    this.exitMode();
+    this.mode = 'plant'; this.plantSp = spId;
+    this.select(null);
+    this.renderPlantBar();
+  }
+  renderPlantBar(msg = '', bad = false) {
+    const sp = SPECIES_BY_ID[this.plantSp];
+    const n = count(this.game.state, `${sp.id}_seed`);
+    this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">Planting ${this.escape(sp.short.toLowerCase())}</span><span class="modebar-h${bad ? ' bad' : ''}">${this.escape(msg || `${n} ${n === 1 ? 'seed' : 'seeds'} left · tap open ground`)}</span></div>
+      <div class="modebar-row"><span class="spacer"></span><button class="pill go" data-m="done">${glyph('check', 16)} Done</button></div>`, (m) => { if (m === 'done') this.exitMode(); });
+  }
+  plantAt(x, z) {
+    const c = canPlant(this.game, x, z);
+    if (!c.ok) { this.renderPlantBar(c.reason, true); return; }
+    this.walkNear(x, z, { type: 'plant', sp: this.plantSp, x, z });
+    if (!this.path && !this.action) this.doPlant(this.plantSp, x, z);
+  }
+  doPlant(sp, x, z) {
+    const r = plant(this.game, sp, x, z);
+    if (!r.ok) { if (this.mode === 'plant') this.renderPlantBar(r.reason, true); return; }
+    this.world.character.targetHeading = Math.atan2(x + 0.5 - this.game.state.player.x, z + 0.5 - this.game.state.player.z);
+    this.world.character.startSwing(0.5);
+    if (this.mode === 'plant') { if (count(this.game.state, `${sp}_seed`) <= 0) this.exitMode(); else this.renderPlantBar(); }
+  }
+
+  // ---------- Placement
+  startPlacement(type, mat) {
+    this.exitMode();
+    this.select(null);
+    const def = BUILDING_BY_ID[type];
+    const p = this.game.state.player;
+    this.mode = 'place';
+    this.placing = { type, mat: def.slot ? (mat || def.slot.options[0]) : null, rot: 0, x: Math.floor(p.x) + 2, z: Math.floor(p.z) + 1 };
+    // Bridges & docks: start the ghost near the closest water.
+    if (def.place) this.placing = { ...this.placing, ...this.findWaterSpot(type) };
+    this.updateGhost();
+  }
+  findWaterSpot(type) {
+    const p = this.game.state.player;
+    let best = null, bd = Infinity;
+    for (let z = 1; z < this.game.terrain.H - 1; z++) for (let x = 1; x < this.game.terrain.W - 1; x++) for (const rot of [0, 1]) {
+      const d = Math.hypot(x - p.x, z - p.z);
+      if (d < bd && canPlace(this.game, type, x, z, rot).ok) { bd = d; best = { x, z, rot }; }
+    }
+    return best || {};
+  }
+  moveGhostTo(cx, cy, hit) {
+    hit = hit || this.world.pick(cx, cy);
+    const def = BUILDING_BY_ID[this.placing.type];
+    const [w, d] = footprint(def, this.placing.rot);
+    this.placing.x = Math.round(hit.point.x - w / 2);
+    this.placing.z = Math.round(hit.point.z - d / 2);
+    this.updateGhost();
+  }
+  placeRotate() { this.placing.rot = (this.placing.rot + 1) % 4; this.updateGhost(); }
+  updateGhost() {
+    const pl = this.placing, def = BUILDING_BY_ID[pl.type];
+    const c = canPlace(this.game, pl.type, pl.x, pl.z, pl.rot);
+    const cost = buildingCost(def, pl.mat);
+    const afford = hasAll(this.game.state, cost);
+    this.world.buildings.showGhost(pl.type, pl.mat, pl.x, pl.z, pl.rot, c.ok && afford);
+    const s = this.game.state;
+    const mats = def.slot ? def.slot.options.filter((sp) => s.seen[`${sp}_log`]).map((sp) => `<button class="mat-chip${sp === pl.mat ? ' on' : ''}${hasAll(s, buildingCost(def, sp)) ? '' : ' short'}" data-m="mat:${sp}"><i style="background:${SPECIES_BY_ID[sp].wood}"></i>${SPECIES_BY_ID[sp].short} <small>${count(s, `${sp}_${def.slot.tag}`)}/${def.slot.count}</small></button>`).join('') : '';
+    const msg = !c.ok ? c.reason : !afford ? 'Not enough materials' : def.place === 'bridge' ? 'Looks sturdy' : 'Tap to move · looks good here';
+    this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">${this.escape(def.name)}</span><span class="modebar-h${c.ok && afford ? '' : ' bad'}">${this.escape(msg)}</span></div>
+      ${mats ? `<div class="modebar-row">${mats}</div>` : ''}
+      <div class="modebar-row"><button class="pill" data-m="cancel">${glyph('close', 15)} Cancel</button><button class="pill" data-m="rot">${glyph('rotate', 15)} Rotate</button><span class="spacer"></span><button class="pill go" data-m="place" ${c.ok && afford ? '' : 'disabled'}>${glyph('check', 15)} Build here</button></div>`,
+    (m) => {
+      if (m === 'cancel') this.exitMode();
+      else if (m === 'rot') this.placeRotate();
+      else if (m.startsWith('mat:')) { pl.mat = m.slice(4); this.updateGhost(); }
+      else if (m === 'place') this.confirmPlace();
+    });
+  }
+  confirmPlace() {
+    const pl = this.placing, def = BUILDING_BY_ID[pl.type];
+    const r = place(this.game, pl.type, pl.x, pl.z, pl.rot, pl.mat);
+    if (!r.ok) { this.updateGhost(); return; }
+    // Paths and fences are often laid in runs; stay in placement for small decor.
+    if (def.category === 'garden' && hasAll(this.game.state, buildingCost(def, pl.mat))) { const [w] = footprint(def, pl.rot); pl.x += pl.rot % 2 ? 0 : w; this.updateGhost(); }
+    else this.exitMode();
+  }
+  rotateBuilding(b) { if (rotateBuilding(this.game, b.id)) { this.ui.showContext('building', b); this.audio.chop(3); } }
+  demolish(b) { demolish(this.game, b.id); this.ui.hideContext(); this.audio.thud(); this.save(); }
+
+  exitMode() {
+    if (this.mode === 'place') this.world.buildings.hideGhost();
+    if (this.mode === 'photo') this.exitPhoto();
+    this.mode = 'normal'; this.placing = null;
+    this.ui.hideModebar();
+  }
+
+  // ---------- Photo mode
+  enterPhoto() {
+    this.ui.close(true); this.exitMode(); this.select(null);
+    this.mode = 'photo';
+    for (const el of $('#ui').children) if (!el.classList.contains('photo-bar')) el.classList.add('photo-hide', 'hidden');
+    const bar = document.createElement('div');
+    bar.className = 'photo-bar';
+    bar.innerHTML = `<button class="icon-btn" data-p="exit" aria-label="Leave photo mode">${glyph('close', 18)}</button>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px">${glyph('sun', 16)}<input type="range" min="0" max="1" step="0.005" value="${this.game.state.time.t}" aria-label="Time of day"></label>
+      <button class="shutter" data-p="snap" aria-label="Take photo"></button>
+      <button class="icon-btn" data-p="rot" aria-label="Rotate">${glyph('rotate', 18)}</button>`;
+    bar.querySelector('input').addEventListener('input', (e) => { this.world.photoTime = +e.target.value; });
+    bar.addEventListener('click', (e) => {
+      const p = e.target.closest('[data-p]')?.dataset.p;
+      if (p === 'exit') this.exitMode();
+      if (p === 'rot') this.world.rotate(1);
+      if (p === 'snap') this.snap();
+    });
+    $('#ui').appendChild(bar);
+    this.photoBar = bar;
+    this.world.zoomTarget = Math.min(this.world.zoomTarget, 1);
+  }
+  snap() {
+    const url = this.world.capture();
+    const a = document.createElement('a');
+    a.href = url; a.download = `${this.game.state.forestName.replace(/[^\w-]+/g, '-')}-day${this.game.state.time.day + 1}.png`;
+    document.body.appendChild(a); a.click(); a.remove();
+    const f = document.createElement('div'); f.className = 'flash'; $('#ui').appendChild(f); setTimeout(() => f.remove(), 600);
+    this.audio.pluck(1400, 0.05, this.audio.sfx, 0.2);
+  }
+  exitPhoto() {
+    this.photoBar?.remove(); this.photoBar = null;
+    this.world.photoTime = null;
+    for (const el of $('#ui').querySelectorAll('.photo-hide')) el.classList.remove('photo-hide', 'hidden');
+    this.ui.refreshGoal();
+  }
+
+  // ---------- Bookmarks
+  addBookmark() {
+    const p = this.game.state.player;
+    const name = prompt('Name this place', `Favourite spot ${this.game.state.bookmarks.length + 1}`);
+    if (!name) return;
+    this.game.state.bookmarks.push({ name: name.slice(0, 40), x: p.x, z: p.z });
+    this.save();
+  }
+  bookmarkGo(i) { const b = this.game.state.bookmarks[i]; if (b) this.walkTo(Math.floor(b.x), Math.floor(b.z)); }
+
+  // ---------- Settings & saves
+  applySettings() {
+    saveSettings(this.settings);
+    this.game.settings = this.settings;
+    this.audio.applyVolumes();
+    if (this.world.quality !== this.settings.quality) this.world.applyQuality(this.settings.quality);
+    this.world.character.setColors(this.settings);
+    document.body.classList.toggle('reduced', !!this.settings.reducedMotion);
+    this.ui.refreshGoal();
+  }
+  save() { if (this.game) saveGame(this.game.state); }
+  importSave(str) {
+    try { const s = parseImport(str); saveGame(s); location.reload(); }
+    catch (e) { this.ui.banner('Import failed', String(e.message || e), ''); }
+  }
+  newWorld() { clearGame(); location.href = location.pathname; }
+
+  // ---------- Loop
+  loop(now) {
+    const dt = Math.min(0.1, (now - this.last) / 1000);
+    this.last = now;
+    try {
+      this.game.update(dt);
+      this.updateMovement(dt);
+      this.updateChopping(dt);
+      const p = this.game.state.player;
+      const t = this.game.terrain;
+      const active = new Set();
+      const slots = {};
+      for (const j of this.game.state.jobs) { const st = RECIPE_BY_ID[j.recipe]?.station; slots[st] = (slots[st] || 0) + 1; active.add(st); }
+      const onBridge = (() => { const b = this.game.buildingAt(Math.floor(p.x), Math.floor(p.z)); if (!b || !BUILDING_BY_ID[b.type].place) return 0; return Math.max(0, this.world.buildings.baseY(BUILDING_BY_ID[b.type], b.x, b.z, b.rot) - this.game.heightAt(p.x, p.z)) + (b.type === 'bridge' ? 0.2 : 0.05); })();
+      this.world.update(dt, { selected: this.selected && !this.selected.stump ? this.selected : this.selected, walkTarget: this.walkTarget, activeStations: active, onBridge });
+      // Audio context
+      const wd = this.waterDist[Math.floor(p.z) * t.W + Math.floor(p.x)] ?? 99;
+      let fire = 0, chimes = 0;
+      for (const b of this.game.state.buildings) {
+        const d = Math.hypot(b.x + 0.5 - p.x, b.z + 0.5 - p.z);
+        if (b.type === 'campfire') fire = Math.max(fire, 1 - d / 7);
+        if (b.type === 'pavilion') chimes = Math.max(chimes, 1 - d / 12);
+      }
+      const wf = this.game.terrain.pois.waterfall;
+      const dfall = Math.hypot(wf.x - p.x, wf.z - p.z);
+      this.audio.update(dt, {
+        night: this.world.night, weather: this.game.state.weather.type, season: this.game.season.id,
+        waterNear: Math.max(Math.max(0, 1 - wd / 6), Math.max(0, 1.6 - dfall / 6)), fireNear: Math.max(0, fire), chimesNear: Math.max(0, chimes),
+        birds: this.game.state.buildings.filter((b) => b.type === 'birdhouse').length,
+        onOwl: () => { if (Math.random() < 0.5) this.game.seeWildlife('owl'); },
+      });
+      this.hudTimer -= dt;
+      if (this.hudTimer <= 0) { this.hudTimer = 1; this.ui.refreshHud(); }
+      this.ui.tick();
+      this.saveTimer += dt;
+      if (this.saveTimer > 15) { this.saveTimer = 0; this.save(); }
+    } catch (e) {
+      console.error(e);
+    }
+    requestAnimationFrame((t) => this.loop(t));
+  }
+}
+
+const app = new App();
+app.boot();

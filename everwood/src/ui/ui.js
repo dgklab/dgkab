@@ -1,0 +1,484 @@
+// The interface: HUD, dock, context card, toasts, banners and the panels
+// (bag, craft, build, plant, journal, settings). Plain DOM, no framework.
+import { ITEM_BY_ID, ITEMS, itemName } from '../data/items.js';
+import { SPECIES, SPECIES_BY_ID, STAGES, RARITY_LABEL } from '../data/species.js';
+import { RECIPES, STATIONS, RECIPE_BY_ID } from '../data/recipes.js';
+import { BUILDINGS, BUILDING_BY_ID, CATEGORIES, buildingCost } from '../data/buildings.js';
+import { POIS, WILDLIFE, SKILLS } from '../data/world.js';
+import { GOALS } from '../data/goals.js';
+import { TOOLS } from '../data/tools.js';
+import { itemIcon, glyph } from './icons.js';
+import { thumbnail } from '../world/world.js';
+import { count, hasAll, levelProgress, isKnown } from '../systems/progress.js';
+import { canCraft, maxCraftable, stationCount, enqueue, cancelJob, scaled } from '../systems/crafting.js';
+import { exportSave } from '../core/state.js';
+
+const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtTime = (t) => { const m = Math.floor(t * 24 * 60); const hh = Math.floor(m / 60), mm = m % 60; return `${String(hh).padStart(2, '0')}:${String(mm - (mm % 10)).padStart(2, '0')}`; };
+
+const BAG_TABS = [
+  { id: 'all', name: 'All', test: () => true },
+  { id: 'timber', name: 'Timber', test: (it) => it.tags.includes('timber') },
+  { id: 'materials', name: 'Materials', test: (it) => it.tags.includes('material') || it.tags.includes('component') || it.tags.includes('relic') },
+  { id: 'seeds', name: 'Seeds', test: (it) => it.tags.includes('seed') },
+  { id: 'crafted', name: 'Crafted', test: (it) => ['furniture', 'carving', 'masterwork', 'figured', 'tool'].some((t) => it.tags.includes(t)) },
+];
+
+export class UI {
+  constructor(root, app) {
+    this.root = root; this.app = app; this.game = app.game;
+    this.panel = null; this.tab = {}; this.selItem = null; this.search = '';
+    this.seenRecipes = new Set(Object.keys(this.game.state.known));
+    this.newRecipes = new Set();
+    this.build();
+    this.bind();
+  }
+
+  build() {
+    const r = this.root;
+    r.innerHTML = '';
+    this.hudTL = h(`<div class="hud-tl"><div class="chip"><div class="place-name serif"></div><div class="place-meta"></div></div></div>`);
+    this.hudTR = h(`<div class="hud-tr">
+      <button class="icon-btn" data-act="journal" aria-label="Journal">${glyph('book')}<span class="dot hidden"></span></button>
+      <button class="icon-btn" data-act="settings" aria-label="Settings">${glyph('gear')}</button></div>`);
+    this.cam = h(`<div class="cam-ctrl">
+      <button class="icon-btn" data-cam="in" aria-label="Zoom in">${glyph('zoomIn', 18)}</button>
+      <button class="icon-btn" data-cam="out" aria-label="Zoom out">${glyph('zoomOut', 18)}</button>
+      <button class="icon-btn" data-cam="rot" aria-label="Rotate view">${glyph('rotate', 18)}</button>
+      <button class="icon-btn" data-cam="home" aria-label="Centre on forester">${glyph('target', 18)}</button></div>`);
+    this.goal = h(`<div class="goal chip" role="button" tabindex="0"><span class="leaf">${glyph('leaf', 18)}</span><div><div class="goal-k">Something to do</div><div class="goal-t"></div><div class="goal-h"></div></div></div>`);
+    this.dock = h(`<nav class="dock" aria-label="Actions">
+      <button data-panel="bag">${glyph('bag')}<span>Bag</span></button>
+      <button data-panel="craft">${glyph('hammer')}<span>Craft</span><span class="badge hidden"></span></button>
+      <button data-panel="build">${glyph('house')}<span>Build</span></button>
+      <button data-panel="plant">${glyph('sprout')}<span>Plant</span></button>
+      <button data-act="photo">${glyph('camera')}<span>Photo</span></button></nav>`);
+    this.toasts = h(`<div class="toasts" aria-live="polite"></div>`);
+    this.strike = h(`<div class="strike hidden"><div class="r-out"></div><div class="r-in"></div></div>`);
+    this.layer = h(`<div class="layer"></div>`);
+    for (const el of [this.strike, this.hudTL, this.hudTR, this.cam, this.goal, this.toasts, this.dock, this.layer]) r.appendChild(el);
+    this.ctx = null; this.modebar = null; this.bannerQ = []; this.bannerBusy = false;
+    this.refreshHud(); this.refreshGoal();
+  }
+
+  bind() {
+    this.root.addEventListener('click', (e) => {
+      const b = e.target.closest('button,[data-act],[role=button]');
+      if (!b) return;
+      if (b.dataset.panel) { this.app.audio.ui(); this.toggle(b.dataset.panel); }
+      else if (b.dataset.act === 'journal') { this.app.audio.ui(); this.toggle('journal'); }
+      else if (b.dataset.act === 'settings') { this.app.audio.ui(); this.toggle('settings'); }
+      else if (b.dataset.act === 'photo') { this.app.audio.ui(); this.app.enterPhoto(); }
+      else if (b.dataset.cam) { const w = this.app.world; ({ in: () => w.zoomBy(1.25), out: () => w.zoomBy(0.8), rot: () => w.rotate(1), home: () => w.recenter() })[b.dataset.cam](); }
+    });
+    this.goal.addEventListener('click', () => { this.goal.classList.toggle('open'); });
+    const g = this.game;
+    g.on('item', (e) => { if (e.source !== 'refund' || true) this.toastItem(e.id, e.n, e.source); if (this.panel) this.rerender(); this.refreshDockBadges(); });
+    g.on('inventory', () => { if (this.panel) this.rerender(); });
+    g.on('unlock', (e) => {
+      if (e.kind === 'recipe') this.newRecipes.add(e.id);
+      this.banner(e.kind === 'recipe' ? 'New recipe' : 'New plans', e.name, e.kind === 'recipe' ? `Find it under ${STATIONS[RECIPE_BY_ID[e.id].station].name}.` : 'Find them in Build.');
+      this.app.audio.discover();
+    });
+    g.on('journal', (e) => {
+      if (['species', 'building', 'season'].includes(e.kind) && e.kind !== 'species') return;
+      const k = { species: 'New species', figured: 'Rare timber', ancient: 'Ancient tree', poi: 'Landmark discovered', wildlife: 'Wildlife spotted' }[e.kind] || 'Journal';
+      const sub = e.kind === 'figured' ? 'A rare grain. A masterwork awaits in a carving studio.' : e.kind === 'poi' ? POIS.find((p) => `poi:${p.id}` === e.key)?.found : e.kind === 'species' ? SPECIES_BY_ID[e.key.split(':')[1]]?.epithet : '';
+      this.banner(k, e.title, sub);
+      this.hudTR.querySelector('.dot').classList.remove('hidden');
+    });
+    g.on('levelup', (e) => { this.banner(`${SKILLS.find((s) => s.id === e.skill).name} · level ${e.level}`, e.perk || 'Your hands grow surer.', ''); this.app.audio.success(); });
+    g.on('goal', (e) => { this.refreshGoal(); this.banner('Done', e.goal.title, e.next ? `Next, perhaps: ${e.next.title.toLowerCase()}.` : 'The vale is yours. Build whatever you dream of.'); this.app.audio.success(); });
+    g.on('crafted', () => { this.refreshDockBadges(); });
+    g.on('jobStarted', () => this.refreshDockBadges());
+    g.on('notice', (e) => this.banner('', e.text, ''));
+    g.on('season', (e) => this.banner('A new season', e.season.name, { spring: 'Buds and birdsong return.', summer: 'Long golden evenings. Fireflies over the water.', autumn: 'The birches and oaks turn to fire.', winter: 'Snow settles on the branches. The forest rests.' }[e.season.id]));
+  }
+
+  // ---------- HUD
+  refreshHud() {
+    const g = this.game, s = g.state;
+    this.hudTL.querySelector('.place-name').textContent = s.forestName;
+    const w = s.weather.type;
+    const night = g.isNight;
+    const wg = w === 'rain' ? 'rain' : w === 'snow' ? 'snow' : w === 'cloudy' ? 'cloud' : night ? 'moon' : 'sun';
+    this.hudTL.querySelector('.place-meta').innerHTML = `${glyph(wg, 15)}<span>${g.season.name} · Day ${s.time.day + 1} · ${fmtTime(s.time.t)}</span>`;
+  }
+  refreshGoal() {
+    const goal = this.game.currentGoal();
+    const show = goal && this.app.settings.showGoals;
+    this.goal.classList.toggle('hidden', !show);
+    if (!goal) return;
+    this.goal.querySelector('.goal-t').textContent = goal.title;
+    this.goal.querySelector('.goal-h').textContent = goal.hint;
+  }
+  refreshDockBadges() {
+    const n = this.game.state.jobs.length;
+    const b = this.dock.querySelector('[data-panel=craft] .badge');
+    b.textContent = n; b.classList.toggle('hidden', !n);
+  }
+
+  // ---------- Toasts
+  toastItem(id, n, source) {
+    const it = ITEM_BY_ID[id];
+    const rare = it.tags.includes('figured') || it.tags.includes('relic') || it.tags.includes('masterwork') || it.tags.includes('tool');
+    const existing = [...this.toasts.children].find((t) => t.dataset.id === id && !t.classList.contains('out'));
+    if (existing) {
+      existing.dataset.n = +existing.dataset.n + n;
+      existing.querySelector('b').textContent = `+${existing.dataset.n}`;
+      clearTimeout(existing._t); existing._t = setTimeout(() => this.dropToast(existing), 2600);
+      return;
+    }
+    const el = h(`<div class="toast${rare ? ' rare' : ''}" data-id="${id}" data-n="${n}"><span class="ti">${itemIcon(id)}</span><span><b>+${n}</b> ${esc(it.name)}</span></div>`);
+    this.toasts.appendChild(el);
+    while (this.toasts.children.length > 5) this.toasts.firstElementChild.remove();
+    el._t = setTimeout(() => this.dropToast(el), rare ? 4200 : 2600);
+    if (rare) this.app.audio.sparkle();
+  }
+  dropToast(el) { el.classList.add('out'); setTimeout(() => el.remove(), 500); }
+
+  banner(k, t, s) {
+    this.bannerQ.push({ k, t, s });
+    if (!this.bannerBusy) this.nextBanner();
+  }
+  nextBanner() {
+    const b = this.bannerQ.shift();
+    if (!b) { this.bannerBusy = false; return; }
+    this.bannerBusy = true;
+    const el = h(`<div class="banner"><div class="banner-k">${esc(b.k)}</div><div class="banner-t">${esc(b.t)}</div>${b.s ? `<div class="banner-s">${esc(b.s)}</div>` : ''}</div>`);
+    this.root.appendChild(el);
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); this.nextBanner(); }, 600); }, b.s ? 3600 : 2600);
+  }
+
+  // ---------- Strike ring
+  showStrike(x, y, k, hit) {
+    this.strike.classList.remove('hidden');
+    this.strike.style.transform = `translate(${x}px, ${y}px)`;
+    this.strike.querySelector('.r-out').style.transform = `translate(-50%, -50%) scale(${1 + Math.max(0, k) * 1.6})`;
+    this.strike.querySelector('.r-out').style.opacity = k < -0.05 ? 0 : 1;
+    this.strike.classList.toggle('hit', !!hit);
+  }
+  hideStrike() { this.strike.classList.add('hidden'); }
+  strikeWord(x, y, text) {
+    const el = h(`<div class="strike" style="transform:translate(${x}px,${y}px)"><div class="strike-word">${esc(text)}</div></div>`);
+    this.root.appendChild(el); setTimeout(() => el.remove(), 1000);
+  }
+
+  // ---------- Context card
+  showContext(kind, obj) {
+    this.hideContext();
+    if (this.app.mode !== 'normal') return;
+    let html = '';
+    const g = this.game;
+    if (kind === 'tree') {
+      const sp = SPECIES_BY_ID[obj.sp];
+      const chop = g.chop.get(obj.id);
+      let status, actions = '';
+      if (obj.stump) { status = 'Stump · rots back into the soil'; actions = `<button class="pill" data-ctx="clear">Clear</button>`; }
+      else if (obj.stage < 3) status = `${STAGES[obj.stage]} · ${Math.round(obj.g * 100)}% grown`;
+      else {
+        const tool = TOOLS.slice().reverse().find((t) => count(g.state, t.id) > 0) || TOOLS[0];
+        status = tool.tier >= sp.tier ? `${STAGES[obj.stage]} · ${sp.uses.toLowerCase()}` : `Needs a ${TOOLS.find((t) => t.tier === sp.tier).name.toLowerCase()}`;
+      }
+      html = `<div class="ctx"><div class="ctx-ico"><img alt="" src="${thumbnail('tree', obj.sp)}"></div><div class="ctx-body">
+        <div class="ctx-t">${obj.stage === 4 && !obj.stump ? 'Ancient ' : ''}${esc(sp.name)}</div><div class="ctx-s">${esc(status)}</div>
+        ${chop ? `<div class="ctx-bar"><i style="width:0%"></i></div>` : ''}</div><div class="ctx-actions">${actions}</div></div>`;
+    } else if (kind === 'building') {
+      const def = BUILDING_BY_ID[obj.type];
+      const sp = obj.mat ? SPECIES_BY_ID[obj.mat] : null;
+      html = `<div class="ctx"><div class="ctx-ico"><img alt="" src="${thumbnail('building', obj.type, obj.mat)}"></div><div class="ctx-body">
+        <div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${sp ? `${esc(sp.short)} · ` : ''}built on day ${obj.day + 1}</div></div>
+        <div class="ctx-actions">${def.station ? `<button class="pill go" data-ctx="craft">Craft</button>` : ''}
+        <button class="pill" data-ctx="rotate" aria-label="Rotate">${glyph('rotate', 16)}</button>
+        <button class="pill warn" data-ctx="demolish" aria-label="Take down">${glyph('trash', 16)}</button></div></div>`;
+    } else if (kind === 'poi') {
+      const def = POIS.find((p) => p.id === obj);
+      const known = g.state.poi[obj];
+      html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${known ? esc(def.name) : 'Something here…'}</div><div class="ctx-s">${known ? esc(def.desc) : 'Walk closer to look around.'}</div></div></div>`;
+    }
+    if (!html) return;
+    this.ctx = h(html);
+    this.ctx.dataset.kind = kind;
+    this.ctxObj = obj;
+    this.ctx.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-ctx]'); if (!b) return;
+      this.app.audio.ui();
+      const a = b.dataset.ctx;
+      if (a === 'clear') this.app.goClear(obj);
+      if (a === 'craft') { this.tab.craft = BUILDING_BY_ID[obj.type].station; this.open('craft'); }
+      if (a === 'rotate') this.app.rotateBuilding(obj);
+      if (a === 'demolish') { if (b.dataset.sure) this.app.demolish(obj); else { b.dataset.sure = 1; b.innerHTML = 'Take down?'; } }
+    });
+    this.root.appendChild(this.ctx);
+  }
+  updateContext() {
+    if (!this.ctx || this.ctx.dataset.kind !== 'tree') return;
+    const tree = this.ctxObj;
+    const bar = this.ctx.querySelector('.ctx-bar i');
+    const chop = this.game.chop.get(tree.id);
+    if (bar && chop) bar.style.width = `${Math.min(100, chop.dmg / this.app.treeHp(tree) * 100)}%`;
+    else if (!bar && chop) this.showContext('tree', tree);
+  }
+  hideContext() { this.ctx?.remove(); this.ctx = null; this.ctxObj = null; }
+
+  // ---------- Mode bar (placement / planting)
+  showModebar(html, onClick) {
+    this.hideModebar();
+    this.modebar = h(`<div class="modebar">${html}</div>`);
+    this.modebar.addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b) { this.app.audio.ui(); onClick(b.dataset.m, b); } });
+    this.root.appendChild(this.modebar);
+    this.dock.classList.add('hidden'); this.goal.classList.add('hidden');
+  }
+  hideModebar() { this.modebar?.remove(); this.modebar = null; this.dock.classList.remove('hidden'); this.refreshGoal(); }
+
+  // ---------- Panels
+  toggle(name) { if (this.panel === name) this.close(); else this.open(name); }
+  open(name) {
+    this.close(true);
+    this.panel = name;
+    if (name === 'journal') this.hudTR.querySelector('.dot').classList.add('hidden');
+    this.dock.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.panel === name));
+    this.scrim = h(`<div class="scrim"></div>`);
+    this.scrim.addEventListener('click', () => this.close());
+    this.sheet = h(`<section class="sheet" role="dialog" aria-label="${name}"><div class="sheet-h"><h2></h2><button class="icon-btn" data-close aria-label="Close">${glyph('close', 18)}</button></div><div class="tabs"></div><div class="sheet-b"></div></section>`);
+    this.sheet.querySelector('[data-close]').addEventListener('click', () => { this.app.audio.ui(); this.close(); });
+    this.sheet.addEventListener('click', (e) => this.onSheetClick(e));
+    this.sheet.addEventListener('input', (e) => this.onSheetInput(e));
+    this.layer.append(this.scrim, this.sheet);
+    this.hideContext();
+    this.rerender();
+  }
+  close(silent) {
+    if (!this.panel) return;
+    this.scrim?.remove(); this.sheet?.remove(); this.panel = null;
+    this.dock.querySelectorAll('button').forEach((b) => b.classList.remove('active'));
+    if (!silent) this.app.onPanelClosed?.();
+  }
+  rerender() {
+    if (!this.panel) return;
+    const body = this.sheet.querySelector('.sheet-b');
+    const scroll = body.scrollTop;
+    const fn = { bag: this.renderBag, craft: this.renderCraft, build: this.renderBuild, plant: this.renderPlant, journal: this.renderJournal, settings: this.renderSettings }[this.panel];
+    const { title, tabs, html } = fn.call(this);
+    this.sheet.querySelector('h2').textContent = title;
+    const tabEl = this.sheet.querySelector('.tabs');
+    tabEl.innerHTML = (tabs || []).map((t) => `<button class="tab${t.on ? ' on' : ''}" data-tab="${t.id}">${esc(t.name)}${t.n !== undefined ? `<span class="n">${t.n}</span>` : ''}</button>`).join('');
+    tabEl.classList.toggle('hidden', !tabs?.length);
+    const active = document.activeElement;
+    const keepSearch = active?.classList?.contains('search');
+    body.innerHTML = html;
+    body.scrollTop = scroll;
+    if (keepSearch) { const s = body.querySelector('.search'); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }
+  }
+  tick() {
+    // Live progress for crafting jobs without rebuilding the whole panel.
+    if (this.panel === 'craft') {
+      for (const job of this.game.state.jobs) {
+        const bar = this.sheet.querySelector(`[data-job="${job.id}"] .job-bar i`);
+        if (bar) bar.style.width = `${(1 - job.left / job.total) * 100}%`;
+      }
+    }
+    this.updateContext();
+  }
+
+  onSheetInput(e) {
+    if (e.target.classList.contains('search')) { this.search = e.target.value; this.rerender(); }
+    if (e.target.dataset.vol) { this.app.settings[e.target.dataset.vol] = +e.target.value; this.app.applySettings(); }
+    if (e.target.dataset.set === 'dayLength') { this.app.settings.dayLength = +e.target.value; this.app.applySettings(); this.rerender(); }
+  }
+  onSheetClick(e) {
+    const t = e.target.closest('[data-tab]');
+    if (t) { this.app.audio.ui(); this.tab[this.panel] = t.dataset.tab; this.selItem = null; this.rerender(); return; }
+    const b = e.target.closest('[data-a]');
+    if (!b) return;
+    const a = b.dataset.a, id = b.dataset.id;
+    this.app.audio.ui();
+    const g = this.game;
+    if (a === 'item') { this.selItem = this.selItem === id ? null : id; this.rerender(); }
+    if (a === 'craft') {
+      const r = enqueue(g, id, +b.dataset.n || 1);
+      if (r.ok) { this.newRecipes.delete(id); this.app.audio.chop(4, 'stone'); this.app.save(); }
+      this.rerender();
+    }
+    if (a === 'cancel') { cancelJob(g, +id); this.rerender(); }
+    if (a === 'place') { this.close(true); this.app.startPlacement(id, b.dataset.mat); }
+    if (a === 'mat') { this.tab.mat = { ...(this.tab.mat || {}), [id]: b.dataset.mat }; this.rerender(); }
+    if (a === 'plant') { this.close(true); this.app.startPlanting(id); }
+    if (a === 'toggle') { this.app.settings[id] = !this.app.settings[id]; this.app.applySettings(); this.rerender(); }
+    if (a === 'quality') { this.app.settings.quality = id; this.app.applySettings(); this.rerender(); }
+    if (a === 'color') { this.app.settings[id] = b.dataset.c; this.app.applySettings(); this.rerender(); }
+    if (a === 'rename') { const v = prompt('Name your forest', g.state.forestName); if (v && v.trim()) { g.state.forestName = v.trim().slice(0, 40); this.refreshHud(); this.app.save(); this.rerender(); } }
+    if (a === 'export') { const box = this.sheet.querySelector('.save-box'); box.value = exportSave(g.state); box.select(); try { navigator.clipboard?.writeText(box.value); } catch { /* ignore */ } }
+    if (a === 'import') { const box = this.sheet.querySelector('.save-box'); this.app.importSave(box.value); }
+    if (a === 'newworld') { if (b.dataset.sure) this.app.newWorld(); else { b.dataset.sure = 1; b.textContent = 'Tap again to start over'; } }
+    if (a === 'goto') { this.close(); this.app.bookmarkGo(+id); }
+    if (a === 'bookmark') { this.app.addBookmark(); this.rerender(); }
+  }
+
+  // --- Bag
+  renderBag() {
+    const s = this.game.state;
+    const tab = this.tab.bag || 'all';
+    const owned = ITEMS.filter((it) => count(s, it.id) > 0);
+    const tabs = BAG_TABS.map((t) => ({ id: t.id, name: t.name, on: t.id === tab, n: owned.filter(t.test).length }));
+    const list = owned.filter(BAG_TABS.find((t) => t.id === tab).test);
+    let html = '';
+    if (this.selItem && count(s, this.selItem)) {
+      const it = ITEM_BY_ID[this.selItem];
+      const uses = RECIPES.filter((r) => r.in[it.id] && isKnown(s, r)).map((r) => r.name);
+      const bUses = BUILDINGS.filter((b) => isKnown(s, b) && (b.cost[it.id] || (b.slot && it.species && it.tags.includes(b.slot.tag) && b.slot.options.includes(it.species)))).map((b) => b.name);
+      html += `<div class="detail"><div class="ico">${itemIcon(it.id)}</div><div><h3>${esc(it.name)} <small style="color:var(--muted);font-family:var(--sans);font-size:13px">× ${count(s, it.id)}</small></h3><p>${esc(it.desc)}</p>
+        ${uses.length || bUses.length ? `<p><b>Used in:</b> ${esc([...uses, ...bUses].slice(0, 6).join(', '))}${uses.length + bUses.length > 6 ? '…' : ''}</p>` : ''}
+        ${it.tags.includes('seed') ? `<p><button class="pill go" data-a="plant" data-id="${it.species}">Plant</button></p>` : ''}</div></div>`;
+    }
+    html += list.length ? `<div class="grid">${list.map((it) => `<button class="slot${it.tags.includes('figured') || it.tags.includes('masterwork') ? ' rare' : ''}${this.selItem === it.id ? ' sel' : ''}" data-a="item" data-id="${it.id}"><div class="ico">${itemIcon(it.id)}</div><div class="nm">${esc(it.name)}</div><div class="ct">${count(s, it.id)}</div></button>`).join('')}</div>`
+      : `<div class="empty">Nothing here yet.<br>Fell a tree to fill your pack.</div>`;
+    return { title: 'Bag', tabs, html };
+  }
+
+  // --- Craft
+  renderCraft() {
+    const s = this.game.state;
+    const stations = Object.keys(STATIONS);
+    const tab = this.tab.craft || (stationCount(s, 'workbench') ? 'workbench' : 'hand');
+    const tabs = stations.map((id) => ({ id, name: STATIONS[id].name, on: id === tab, n: s.jobs.filter((j) => RECIPE_BY_ID[j.recipe]?.station === id).length || undefined }));
+    let html = '';
+    const jobs = s.jobs.filter((j) => RECIPE_BY_ID[j.recipe]?.station === tab);
+    if (jobs.length) {
+      const slots = stationCount(s, tab);
+      html += `<div class="section-t">At work</div><div class="jobs">${jobs.map((j, i) => {
+        const r = RECIPE_BY_ID[j.recipe]; const out = Object.keys(r.out)[0];
+        return `<div class="job${i >= slots ? ' waiting' : ''}" data-job="${j.id}"><div class="ico">${itemIcon(out)}</div><div><div>${esc(r.name)} <span style="color:var(--muted)">× ${j.times}</span>${i >= slots ? ' · <i>waiting</i>' : ''}</div><div class="job-bar"><i style="width:${(1 - j.left / j.total) * 100}%"></i></div></div><button class="pill" data-a="cancel" data-id="${j.id}" aria-label="Cancel">${glyph('close', 14)}</button></div>`;
+      }).join('')}</div>`;
+    }
+    if (tab !== 'hand' && !stationCount(s, tab)) {
+      const def = BUILDINGS.find((b) => b.station === tab);
+      html += `<div class="station-missing"><img alt="" src="${thumbnail('building', def.id, 'pine')}" style="width:72px;height:54px;object-fit:contain">${isKnown(s, def) ? `Build a <b>${esc(def.name)}</b> to work here.` : 'You have not discovered how to build this yet.'}</div>`;
+    }
+    html += `<input class="search" placeholder="Search recipes" value="${esc(this.search)}" aria-label="Search recipes">`;
+    const q = this.search.trim().toLowerCase();
+    const list = RECIPES.filter((r) => r.station === tab && (q ? (r.name + Object.keys(r.out).map(itemName).join(' ')).toLowerCase().includes(q) : true));
+    const known = list.filter((r) => isKnown(s, r));
+    const hidden = list.length - known.length;
+    known.sort((a, b) => (canCraft(s, b).ok - canCraft(s, a).ok));
+    html += known.map((r) => {
+      const ok = canCraft(s, r).ok;
+      const max = maxCraftable(s, r);
+      const out = Object.entries(r.out)[0];
+      const reqs = Object.entries(r.in).map(([id, n]) => { const have = count(s, id); return `<span class="req${have < n ? ' short' : ''}"><span class="mini">${itemIcon(id)}</span><b>${have}</b>/${n} ${esc(itemName(id))}</span>`; }).join('');
+      return `<div class="recipe${ok ? '' : ' locked'}"><div class="ico">${itemIcon(out[0])}</div><div><div class="recipe-t">${esc(r.name)} ${out[1] > 1 ? `<span class="x">→ ${out[1]}</span>` : ''}${this.newRecipes.has(r.id) ? '<span class="new-tag">NEW</span>' : ''}</div>
+        <div class="reqs">${reqs}</div><div class="recipe-m">${r.time}s per batch</div></div>
+        <div class="recipe-a"><button class="pill go" data-a="craft" data-id="${r.id}" data-n="1" ${ok ? '' : 'disabled'}>Make</button>${max >= 3 ? `<button class="pill" data-a="craft" data-id="${r.id}" data-n="${max}">× ${max}</button>` : ''}</div></div>`;
+    }).join('');
+    if (hidden) html += `<div class="empty">${hidden} more ${hidden === 1 ? 'recipe waits' : 'recipes wait'} to be discovered here.</div>`;
+    if (!known.length && !hidden) html += `<div class="empty">No recipes match.</div>`;
+    return { title: 'Craft', tabs, html };
+  }
+
+  // --- Build
+  renderBuild() {
+    const s = this.game.state;
+    const tab = this.tab.build || 'craft';
+    const tabs = CATEGORIES.map((c) => ({ id: c.id, name: c.name, on: c.id === tab }));
+    const list = BUILDINGS.filter((b) => b.category === tab);
+    const known = list.filter((b) => isKnown(s, b));
+    let html = `<div class="bcards">${known.map((b) => {
+      const options = b.slot ? b.slot.options.filter((sp) => s.seen[`${sp}_log`]) : [];
+      let mat = this.tab.mat?.[b.id];
+      if (b.slot && (!mat || !options.includes(mat))) mat = options.find((sp) => hasAll(s, buildingCost(b, sp))) || options[0] || b.slot.options[0];
+      const cost = buildingCost(b, mat);
+      const ok = hasAll(s, cost);
+      const reqs = Object.entries(cost).map(([id, n]) => { const have = count(s, id); return `<span class="req${have < n ? ' short' : ''}"><span class="mini">${itemIcon(id)}</span><b>${have}</b>/${n}</span>`; }).join('');
+      const mats = b.slot ? `<div class="modebar-row">${options.map((sp) => `<button class="mat-chip${sp === mat ? ' on' : ''}${hasAll(s, buildingCost(b, sp)) ? '' : ' short'}" data-a="mat" data-id="${b.id}" data-mat="${sp}" title="${esc(SPECIES_BY_ID[sp].short)}"><i style="background:${SPECIES_BY_ID[sp].wood}"></i>${esc(SPECIES_BY_ID[sp].short)}</button>`).join('')}</div>` : '';
+      const n = s.buildings.filter((x) => x.type === b.id).length;
+      return `<div class="bcard${ok ? '' : ' cant'}"><div class="thumb"><img alt="" loading="lazy" src="${thumbnail('building', b.id, mat)}"></div><div class="bc">
+        <h4>${esc(b.name)}</h4><p>${esc(b.desc)}</p>${mats}<div class="reqs">${reqs}</div>
+        ${n ? `<div class="owned">${n} built</div>` : ''}<button class="pill go" data-a="place" data-id="${b.id}" data-mat="${mat || ''}" ${ok ? '' : 'disabled'}>Place</button></div></div>`;
+    }).join('')}</div>`;
+    const hidden = list.length - known.length;
+    if (hidden) html += `<div class="empty">${hidden} more ${hidden === 1 ? 'design is' : 'designs are'} still out there, waiting to be discovered.</div>`;
+    return { title: 'Build', tabs, html };
+  }
+
+  // --- Plant
+  renderPlant() {
+    const s = this.game.state;
+    const seeds = SPECIES.filter((sp) => count(s, `${sp.id}_seed`) > 0);
+    const html = seeds.length ? `<p style="color:var(--ink-2);font-size:13.5px;line-height:1.5;margin:0 4px 12px">Choose a seed, then tap open ground. Saplings near a nursery or the Elder Oak grow faster. Nothing you plant will ever wither.</p>
+      <div class="grid">${seeds.map((sp) => `<button class="slot" data-a="plant" data-id="${sp.id}"><div class="ico">${itemIcon(`${sp.id}_seed`)}</div><div class="nm">${esc(sp.short)}</div><div class="ct">${count(s, `${sp.id}_seed`)}</div></button>`).join('')}</div>`
+      : `<div class="empty">You have no seeds yet.<br>Felled trees often drop them.</div>`;
+    return { title: 'Plant', tabs: [], html };
+  }
+
+  // --- Journal
+  renderJournal() {
+    const g = this.game, s = g.state, J = s.journal;
+    const tab = this.tab.journal || 'goals';
+    const tabs = [['goals', 'Goals'], ['species', 'Trees'], ['timber', 'Timber'], ['places', 'Places'], ['wildlife', 'Wildlife'], ['mastery', 'Mastery'], ['stats', 'Records']].map(([id, name]) => ({ id, name, on: id === tab }));
+    let html = '';
+    if (tab === 'goals') {
+      const cur = g.currentGoal();
+      html = `<div class="goal-list">${GOALS.map((x) => `<div class="goal-row${s.goalsDone[x.id] ? ' done' : ''}${cur === x ? ' cur' : ''}"><span class="g-c">${s.goalsDone[x.id] ? '✓' : cur === x ? '›' : '·'}</span><div><div>${esc(x.title)}</div>${cur === x ? `<div style="color:var(--ink-2);font-size:12.5px;margin-top:3px">${esc(x.hint)}</div>` : ''}</div></div>`).join('')}</div>
+        <p class="empty" style="padding:20px">Goals are only suggestions. The vale has no clock and no ending.</p>`;
+    } else if (tab === 'species') {
+      html = `<div class="jgrid">${SPECIES.map((sp) => {
+        const k = J[`species:${sp.id}`] !== undefined;
+        return `<div class="jcard${k ? '' : ' unknown'}"><div class="thumb">${sp.inSlice ? `<img alt="" loading="lazy" src="${thumbnail('tree', sp.id)}">` : `<span style="font-family:var(--serif);font-size:34px;color:var(--muted)">?</span>`}</div>
+          <h5>${k ? esc(sp.name) : sp.inSlice ? 'Undiscovered' : esc(sp.name)}</h5><small class="rar ${sp.rarity}">${RARITY_LABEL[sp.rarity]}</small>
+          <small>${k ? `${s.stats.felled[sp.id] || 0} felled` : sp.inSlice ? 'Grows in this vale' : esc(sp.region)}</small></div>`;
+      }).join('')}</div>
+      <div class="section-t">Field notes</div>${SPECIES.filter((sp) => J[`species:${sp.id}`] !== undefined).map((sp) => `<div class="jentry"><div class="ico">${itemIcon(`${sp.id}_log`)}</div><div><h4>${esc(sp.name)}</h4><p class="q">${esc(sp.epithet)}</p><p>${esc(sp.desc)}</p><p><b>Uses:</b> ${esc(sp.uses)}</p></div></div>`).join('') || '<div class="empty">Fell a tree to begin your field notes.</div>'}`;
+    } else if (tab === 'timber') {
+      html = `<div class="section-t">Figured timber</div>` + SPECIES.filter((sp) => sp.inSlice).map((sp) => {
+        const k = J[`figured:${sp.id}`] !== undefined;
+        const mw = ITEMS.find((it) => it.tags.includes('masterwork') && it.species === sp.id);
+        return `<div class="jentry${k ? '' : ' unknown'}"><div class="ico">${k ? itemIcon(`${sp.id}_figured`) : ''}</div><div><h4>${k ? esc(sp.figured.name) : '???'}</h4><p>${k ? esc(sp.figured.desc) : `A rare grain hides in some ${esc(sp.short.toLowerCase())} trees. Clean strikes help you find it.`}</p>
+          ${mw ? `<p><b>Masterwork:</b> ${s.stats.crafted[mw.id] ? `✓ ${esc(mw.name)}` : k ? esc(mw.name) : '???'}</p>` : ''}</div></div>`;
+      }).join('') + `<div class="section-t">Ancient trees</div>` + `<div class="jentry"><div><p>${SPECIES.filter((sp) => J[`ancient:${sp.id}`] !== undefined).map((sp) => `Ancient ${esc(sp.short)}`).join(', ') || 'None found yet. Very old trees sometimes become ancient; they are huge, and always hold figured timber.'}</p></div></div>`;
+    } else if (tab === 'places') {
+      html = POIS.map((p) => { const k = !!s.poi[p.id]; return `<div class="jentry${k ? '' : ' unknown'}"><div><h4>${k ? esc(p.name) : 'Unexplored'}</h4><p>${k ? esc(p.desc) : 'Somewhere in the vale…'}</p>${k ? `<p class="q">${esc(p.found)}</p>` : ''}</div></div>`; }).join('');
+      html += `<div class="section-t">Favourite places</div>${s.bookmarks.map((b, i) => `<div class="goal-row"><span class="g-c">${glyph('pin', 16)}</span><div style="flex:1">${esc(b.name)}</div><button class="pill" data-a="goto" data-id="${i}">Go</button></div>`).join('')}<div class="row-btns"><button class="pill" data-a="bookmark">${glyph('pin', 14)} Save this spot</button></div>`;
+    } else if (tab === 'wildlife') {
+      html = `<div class="jgrid">${WILDLIFE.map((w) => { const k = J[`wildlife:${w.id}`] !== undefined; return `<div class="jcard${k ? '' : ' unknown'}"><h5>${k ? esc(w.name) : '???'}</h5><small>${k ? esc(w.desc) : { day: 'Seen by day', night: 'Seen at night', dusk: 'Seen at dusk', any: 'Seen in the meadows' }[w.when]}</small></div>`; }).join('')}</div>`;
+    } else if (tab === 'mastery') {
+      html = SKILLS.map((k) => {
+        const p = levelProgress(s, k.id);
+        return `<div class="skill"><div class="skill-h"><h4>${esc(k.name)}</h4><span class="skill-lv">Level ${p.level}</span></div><div style="font-size:12.5px;color:var(--ink-2)">${esc(k.desc)}</div>
+          <div class="skill-bar"><i style="width:${Math.round(p.frac * 100)}%"></i></div><div class="perks">${k.perks.slice(1).map((perk, i) => `<span class="${p.level >= i + 2 ? 'got' : ''}">Lv ${i + 2} · ${esc(perk)}</span>`).join('')}</div></div>`;
+      }).join('');
+    } else if (tab === 'stats') {
+      const felled = Object.values(s.stats.felled).reduce((a, b) => a + b, 0);
+      const rows = [['Days in the vale', s.time.day + 1], ['Time spent', `${Math.floor(s.playTime / 3600)}h ${Math.floor(s.playTime / 60) % 60}m`], ['Trees felled', felled], ['Trees planted', s.stats.planted], ['Trees standing', s.trees.filter((t) => !t.stump).length], ['Clean strikes', s.stats.cleanStrikes], ['Figured timber found', s.stats.figured], ['Things crafted', s.stats.craftedTotal], ['Buildings standing', s.buildings.length], ['Journal entries', Object.keys(J).length]];
+      html = `<div class="stats">${rows.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div>`;
+    }
+    return { title: 'Journal', tabs, html };
+  }
+
+  // --- Settings
+  renderSettings() {
+    const st = this.app.settings, s = this.game.state;
+    const slider = (key, label) => `<div class="setting"><label for="v-${key}">${label}</label><input id="v-${key}" type="range" min="0" max="1" step="0.05" value="${st[key]}" data-vol="${key}"></div>`;
+    const toggle = (key, label, hint) => `<div class="setting"><label>${label}${hint ? `<small>${hint}</small>` : ''}</label><button class="toggle${st[key] ? ' on' : ''}" role="switch" aria-checked="${!!st[key]}" data-a="toggle" data-id="${key}" aria-label="${label}"></button></div>`;
+    const hats = ['#b5523b', '#c89b3c', '#4f6b8a', '#6b4f8a', '#e9e2d0'], jackets = ['#4f6b4a', '#7a4a3a', '#3f556b', '#8a7a5a', '#5a5a5a'];
+    const html = `
+      <div class="section-t">Your forest</div>
+      <div class="setting"><label>${esc(s.forestName)}<small>Seed ${s.seed}</small></label><button class="pill" data-a="rename">Rename</button></div>
+      <div class="setting"><label>Hat</label><div class="swatches">${hats.map((c) => `<button class="swatch${st.hat === c ? ' on' : ''}" style="background:${c}" data-a="color" data-id="hat" data-c="${c}" aria-label="Hat colour"></button>`).join('')}</div></div>
+      <div class="setting"><label>Jacket</label><div class="swatches">${jackets.map((c) => `<button class="swatch${st.jacket === c ? ' on' : ''}" style="background:${c}" data-a="color" data-id="jacket" data-c="${c}" aria-label="Jacket colour"></button>`).join('')}</div></div>
+      <div class="section-t">Sound</div>
+      ${slider('master', 'Master')}${slider('music', 'Music')}${slider('ambience', 'Nature')}${slider('sfx', 'Effects')}
+      ${toggle('asmr', 'Close listening', 'ASMR mode: richer chopping, footsteps and fire; quieter music')}
+      <div class="section-t">Comfort</div>
+      ${toggle('reducedMotion', 'Reduced motion', 'Calmer camera, less sway and fewer particles')}
+      ${toggle('showGoals', 'Show suggestions', 'The small card with something to do')}
+      <div class="setting"><label for="v-day">Length of a day<small>${Math.round(st.dayLength / 60)} minutes</small></label><input id="v-day" type="range" min="300" max="1800" step="60" value="${st.dayLength}" data-set="dayLength"></div>
+      <div class="setting"><label>Graphics</label><div class="seg">${['low', 'medium', 'high'].map((q) => `<button class="${st.quality === q ? 'on' : ''}" data-a="quality" data-id="${q}">${q[0].toUpperCase() + q.slice(1)}</button>`).join('')}</div></div>
+      <div class="section-t">Saves</div>
+      <p style="font-size:13px;color:var(--ink-2);margin:4px">Your world saves itself every few seconds on this device. Copy a save string to keep a backup or move to another device.</p>
+      <textarea class="save-box" aria-label="Save string" placeholder="Paste a save string here to import"></textarea>
+      <div class="row-btns"><button class="pill" data-a="export">Copy save</button><button class="pill" data-a="import">Import</button><span style="flex:1"></span><button class="pill warn" data-a="newworld">New world</button></div>
+      <p class="empty" style="padding:24px 10px 6px;font-size:13px">Everwood · vertical slice 0.1</p>`;
+    return { title: 'Settings', tabs: [], html };
+  }
+}

@@ -1,0 +1,320 @@
+// Procedural soundscape: every sound is synthesised with WebAudio, so the
+// game ships no audio files and the ambience never loops audibly.
+//
+// Buses: master → { music, ambience, sfx }. ASMR mode lifts close, detailed
+// sounds (chopping, footsteps, fire, leaves) and lowers the music.
+
+const PENTA = [0, 2, 4, 7, 9]; // major pentatonic degrees
+const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
+
+export class AudioEngine {
+  constructor(settings) {
+    this.settings = settings;
+    this.ctx = null;
+    this.started = false;
+    this.amb = {};
+    this.nextNote = 0; this.nextChord = 0; this.chordIdx = 0;
+    this.lastStep = 0;
+  }
+
+  // Must be called from a user gesture.
+  start() {
+    if (this.started) { this.ctx?.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = new AC();
+    this.ctx = ctx;
+    this.master = ctx.createGain();
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -16; comp.ratio.value = 3;
+    this.master.connect(comp).connect(ctx.destination);
+    this.music = ctx.createGain(); this.ambience = ctx.createGain(); this.sfx = ctx.createGain();
+    this.reverb = this.makeReverb(3.2);
+    this.reverbIn = ctx.createGain(); this.reverbIn.gain.value = 0.5;
+    this.reverbIn.connect(this.reverb).connect(this.master);
+    for (const b of [this.music, this.ambience, this.sfx]) b.connect(this.master);
+    this.music.connect(this.reverbIn);
+    this.noise = this.makeNoise(4);
+    this.brown = this.makeBrown(4);
+    this.setupAmbience();
+    this.applyVolumes();
+    this.started = true;
+  }
+
+  applyVolumes() {
+    if (!this.ctx) return;
+    const s = this.settings, t = this.ctx.currentTime;
+    this.master.gain.setTargetAtTime(s.master, t, 0.1);
+    this.music.gain.setTargetAtTime(s.music * (s.asmr ? 0.4 : 1) * 0.5, t, 0.2);
+    this.ambience.gain.setTargetAtTime(s.ambience * 0.9, t, 0.2);
+    this.sfx.gain.setTargetAtTime(s.sfx * (s.asmr ? 1.25 : 1), t, 0.1);
+  }
+
+  makeNoise(sec) {
+    const b = this.ctx.createBuffer(1, this.ctx.sampleRate * sec, this.ctx.sampleRate);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return b;
+  }
+  makeBrown(sec) {
+    const b = this.ctx.createBuffer(1, this.ctx.sampleRate * sec, this.ctx.sampleRate);
+    const d = b.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < d.length; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5; }
+    return b;
+  }
+  makeReverb(sec) {
+    const ctx = this.ctx, len = ctx.sampleRate * sec;
+    const b = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+    const conv = ctx.createConvolver(); conv.buffer = b; return conv;
+  }
+  loopNoise(buffer, filterType, freq, q, gain, bus) {
+    const src = this.ctx.createBufferSource(); src.buffer = buffer; src.loop = true;
+    src.loopStart = Math.random(); src.loopEnd = buffer.duration;
+    const f = this.ctx.createBiquadFilter(); f.type = filterType; f.frequency.value = freq; f.Q.value = q;
+    const g = this.ctx.createGain(); g.gain.value = gain;
+    src.connect(f).connect(g).connect(bus);
+    src.start();
+    return { src, f, g };
+  }
+
+  setupAmbience() {
+    const a = this.amb;
+    a.wind = this.loopNoise(this.brown, 'lowpass', 500, 0.5, 0.25, this.ambience);
+    a.leaves = this.loopNoise(this.noise, 'bandpass', 3200, 0.7, 0.02, this.ambience);
+    a.stream = this.loopNoise(this.noise, 'bandpass', 1400, 0.4, 0.0, this.ambience);
+    a.stream2 = this.loopNoise(this.brown, 'lowpass', 300, 0.6, 0.0, this.ambience);
+    a.rain = this.loopNoise(this.noise, 'highpass', 2500, 0.3, 0.0, this.ambience);
+    a.rainLow = this.loopNoise(this.brown, 'lowpass', 800, 0.5, 0.0, this.ambience);
+    a.fire = this.loopNoise(this.brown, 'lowpass', 400, 0.7, 0.0, this.ambience);
+    this.birdTimer = 1; this.cricketTimer = 0; this.owlTimer = 20; this.crackleTimer = 0; this.chimeTimer = 5;
+  }
+
+  // Called every frame with the world context.
+  update(dt, ctx) {
+    if (!this.started) return;
+    const now = this.ctx.currentTime;
+    const a = this.amb, s = this.settings;
+    const set = (node, v, tc = 0.8) => node.g.gain.setTargetAtTime(v, now, tc);
+    const windAmt = (ctx.weather === 'rain' ? 1.6 : ctx.weather === 'cloudy' ? 1.2 : 1) * (0.7 + 0.3 * Math.sin(now * 0.13) + 0.2 * Math.sin(now * 0.37));
+    set(a.wind, 0.16 * windAmt);
+    a.wind.f.frequency.setTargetAtTime(350 + 250 * windAmt, now, 1);
+    set(a.leaves, (ctx.season === 'winter' ? 0.004 : 0.018) * windAmt * (s.asmr ? 1.6 : 1));
+    set(a.stream, 0.12 * ctx.waterNear);
+    set(a.stream2, 0.2 * ctx.waterNear);
+    set(a.rain, ctx.weather === 'rain' ? 0.07 : 0, 2);
+    set(a.rainLow, ctx.weather === 'rain' ? 0.16 : 0, 2);
+    set(a.fire, 0.35 * ctx.fireNear * (s.asmr ? 1.4 : 1), 0.5);
+
+    // Birdsong by day, crickets and owls by night.
+    this.birdTimer -= dt;
+    if (this.birdTimer <= 0) {
+      this.birdTimer = ctx.night > 0.5 ? 999 : 1.5 + Math.random() * 5 / (1 + ctx.birds);
+      if (ctx.night < 0.5 && ctx.weather !== 'rain' && ctx.season !== 'winter') this.bird();
+      else if (ctx.season === 'winter' && Math.random() < 0.3) this.bird(true);
+    }
+    if (ctx.night > 0.5) this.birdTimer = Math.min(this.birdTimer, 5);
+    this.cricketTimer -= dt;
+    if (ctx.night > 0.5 && ctx.season !== 'winter' && this.cricketTimer <= 0) { this.cricketTimer = 0.4 + Math.random() * 0.6; this.cricket(); }
+    this.owlTimer -= dt;
+    if (ctx.night > 0.7 && this.owlTimer <= 0) { this.owlTimer = 25 + Math.random() * 40; this.owl(); ctx.onOwl?.(); }
+    this.crackleTimer -= dt;
+    if (ctx.fireNear > 0.05 && this.crackleTimer <= 0) { this.crackleTimer = 0.05 + Math.random() * 0.3; this.crackle(ctx.fireNear); }
+    this.chimeTimer -= dt;
+    if (ctx.chimesNear > 0.05 && this.chimeTimer <= 0) { this.chimeTimer = 2 + Math.random() * 5; this.chime(ctx.chimesNear); }
+
+    this.updateMusic(ctx);
+  }
+
+  // ---------- Music: slow generative pads and a plucked melody.
+  updateMusic(ctx) {
+    const now = this.ctx.currentTime;
+    const root = ctx.night > 0.5 ? 57 : 62; // A at night, D by day
+    const chords = [[0, 4, 7, 11], [5, 9, 12, 16], [-3, 0, 4, 7], [7, 11, 14, 18]];
+    if (now >= this.nextChord) {
+      const c = chords[this.chordIdx++ % chords.length];
+      const dur = 9 + Math.random() * 3;
+      for (const n of c) this.pad(midi(root + n - 12), dur, 0.035);
+      this.nextChord = now + dur * 0.85;
+      this.currentChord = c;
+    }
+    if (now >= this.nextNote) {
+      const density = ctx.night > 0.5 ? 0.35 : 0.6;
+      if (Math.random() < density) {
+        const deg = PENTA[Math.floor(Math.random() * PENTA.length)];
+        const oct = Math.random() < 0.3 ? 12 : 0;
+        this.pluck(midi(root + deg + oct + 12), 0.05, this.music);
+        if (Math.random() < 0.25) setTimeout(() => this.started && this.pluck(midi(root + PENTA[(PENTA.indexOf(deg) + 2) % 5] + 12 + oct), 0.035, this.music), 260);
+      }
+      this.nextNote = now + (ctx.night > 0.5 ? 1.6 : 1.0) + Math.random() * 1.4;
+    }
+  }
+  pad(freq, dur, vol) {
+    const ctx = this.ctx, t = ctx.currentTime;
+    const g = ctx.createGain(); g.gain.value = 0;
+    g.gain.linearRampToValueAtTime(vol, t + dur * 0.35);
+    g.gain.linearRampToValueAtTime(0, t + dur);
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900;
+    for (const det of [-6, 5]) {
+      const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = freq; o.detune.value = det;
+      o.connect(f); o.start(t); o.stop(t + dur + 0.1);
+    }
+    f.connect(g).connect(this.music);
+  }
+  pluck(freq, vol, bus = this.sfx, decay = 1.6) {
+    const ctx = this.ctx, t = ctx.currentTime;
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = freq;
+    const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = freq * 3.01;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    const g2 = ctx.createGain(); g2.gain.setValueAtTime(vol * 0.3, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+    o.connect(g); o2.connect(g2).connect(g); g.connect(bus);
+    if (bus === this.sfx) g.connect(this.reverbIn);
+    o.start(t); o2.start(t); o.stop(t + decay); o2.stop(t + decay);
+  }
+
+  // ---------- Nature
+  bird(winter = false) {
+    const ctx = this.ctx, t0 = ctx.currentTime;
+    const base = winter ? 3200 : 2600 + Math.random() * 1800;
+    const notes = 2 + Math.floor(Math.random() * 5);
+    const pan = ctx.createStereoPanner(); pan.pan.value = Math.random() * 1.6 - 0.8; pan.connect(this.ambience); pan.connect(this.reverbIn);
+    const style = Math.floor(Math.random() * 3);
+    for (let i = 0; i < notes; i++) {
+      const t = t0 + i * (style === 0 ? 0.11 : 0.16) + Math.random() * 0.03;
+      const o = ctx.createOscillator(); o.type = 'sine';
+      const f = base * (style === 1 ? 1 + (i % 2) * 0.25 : 1 + Math.random() * 0.3);
+      o.frequency.setValueAtTime(f, t);
+      o.frequency.exponentialRampToValueAtTime(f * (style === 2 ? 0.6 : 1.35), t + 0.08);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.025, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+      o.connect(g).connect(pan); o.start(t); o.stop(t + 0.12);
+    }
+  }
+  cricket() {
+    const ctx = this.ctx, t0 = ctx.currentTime;
+    const f = 4200 + Math.random() * 600;
+    const pan = ctx.createStereoPanner(); pan.pan.value = Math.random() * 2 - 1; pan.connect(this.ambience);
+    for (let i = 0; i < 3; i++) {
+      const t = t0 + i * 0.06;
+      const o = ctx.createOscillator(); o.frequency.value = f;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.008, t + 0.01); g.gain.linearRampToValueAtTime(0, t + 0.04);
+      o.connect(g).connect(pan); o.start(t); o.stop(t + 0.05);
+    }
+  }
+  owl() {
+    const ctx = this.ctx, t0 = ctx.currentTime;
+    [[0, 0.35], [0.55, 0.15], [0.8, 0.6]].forEach(([dt, len]) => {
+      const t = t0 + dt;
+      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(390, t); o.frequency.linearRampToValueAtTime(350, t + len);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.03, t + 0.05); g.gain.linearRampToValueAtTime(0, t + len);
+      o.connect(g); g.connect(this.ambience); g.connect(this.reverbIn); o.start(t); o.stop(t + len + 0.05);
+    });
+  }
+  crackle(amt) {
+    const ctx = this.ctx, t = ctx.currentTime;
+    const src = ctx.createBufferSource(); src.buffer = this.noise; src.playbackRate.value = 0.5 + Math.random();
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500 + Math.random() * 3000; f.Q.value = 2;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.12 * amt * (this.settings.asmr ? 1.5 : 1), t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+    src.connect(f).connect(g).connect(this.ambience); src.start(t, Math.random() * 3, 0.05);
+  }
+  chime(amt) {
+    const notes = [74, 78, 81, 85, 86, 90];
+    for (let i = 0; i < 3; i++) setTimeout(() => this.started && this.pluck(midi(notes[Math.floor(Math.random() * notes.length)]), 0.025 * amt, this.ambience, 3), i * 180 + Math.random() * 120);
+  }
+
+  // ---------- Effects
+  chop(hardness = 6, tool = 'stone', clean = false) {
+    if (!this.started) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const pitch = 1.25 - Math.min(0.6, hardness / 30);
+    // Thunk: short low sine drop
+    const o = ctx.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(180 * pitch * (tool === 'steel' ? 1.15 : 1), t); o.frequency.exponentialRampToValueAtTime(70 * pitch, t + 0.12);
+    const g = ctx.createGain(); g.gain.setValueAtTime(clean ? 0.6 : 0.42, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    o.connect(g).connect(this.sfx); o.start(t); o.stop(t + 0.2);
+    // Crack: filtered noise burst
+    const src = ctx.createBufferSource(); src.buffer = this.noise;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = (tool === 'steel' ? 2400 : 1600) * pitch; f.Q.value = 1.2;
+    const g2 = ctx.createGain(); g2.gain.setValueAtTime(clean ? 0.5 : 0.32, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    src.connect(f).connect(g2); g2.connect(this.sfx); g2.connect(this.reverbIn); src.start(t, Math.random() * 3, 0.12);
+    if (tool === 'steel' || clean) { // metallic ring
+      const r = ctx.createOscillator(); r.frequency.value = clean ? 1760 : 2350; r.type = 'sine';
+      const rg = ctx.createGain(); rg.gain.setValueAtTime(clean ? 0.03 : 0.012, t); rg.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+      r.connect(rg).connect(this.sfx); r.start(t); r.stop(t + 0.4);
+    }
+  }
+  saw(hardness = 6) {
+    if (!this.started) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    for (let i = 0; i < 2; i++) {
+      const st = t + i * 0.22;
+      const src = ctx.createBufferSource(); src.buffer = this.noise;
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(2200 - hardness * 30, st); f.frequency.linearRampToValueAtTime(i ? 1800 : 2800, st + 0.2); f.Q.value = 3;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(0.22, st + 0.05); g.gain.linearRampToValueAtTime(0, st + 0.21);
+      src.connect(f).connect(g).connect(this.sfx); src.start(st, Math.random() * 3, 0.25);
+    }
+  }
+  creak() {
+    if (!this.started) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const o = ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(70, t); o.frequency.linearRampToValueAtTime(45, t + 1.1);
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 23; const lg = ctx.createGain(); lg.gain.value = 18; lfo.connect(lg).connect(o.frequency);
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 600; f.Q.value = 4;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.1, t + 0.3); g.gain.linearRampToValueAtTime(0, t + 1.2);
+    o.connect(f).connect(g); g.connect(this.sfx); g.connect(this.reverbIn);
+    o.start(t); lfo.start(t); o.stop(t + 1.3); lfo.stop(t + 1.3);
+    // Rustle of the crown
+    const src = ctx.createBufferSource(); src.buffer = this.noise;
+    const nf = ctx.createBiquadFilter(); nf.type = 'highpass'; nf.frequency.value = 2500;
+    const ng = ctx.createGain(); ng.gain.setValueAtTime(0, t + 0.6); ng.gain.linearRampToValueAtTime(0.12, t + 1.3); ng.gain.linearRampToValueAtTime(0, t + 1.8);
+    src.connect(nf).connect(ng).connect(this.sfx); src.start(t, 0, 2);
+  }
+  thud() {
+    if (!this.started) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(35, t + 0.5);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.75, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+    o.connect(g); g.connect(this.sfx); g.connect(this.reverbIn); o.start(t); o.stop(t + 0.8);
+    const src = ctx.createBufferSource(); src.buffer = this.brown;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900;
+    const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.6, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    src.connect(f).connect(g2).connect(this.sfx); src.start(t, Math.random(), 1);
+    // Leaf hiss
+    const s2 = ctx.createBufferSource(); s2.buffer = this.noise;
+    const hf = ctx.createBiquadFilter(); hf.type = 'highpass'; hf.frequency.value = 3000;
+    const g3 = ctx.createGain(); g3.gain.setValueAtTime(0.1, t); g3.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+    s2.connect(hf).connect(g3).connect(this.sfx); s2.start(t, Math.random(), 1.3);
+  }
+  step(surface = 'grass') {
+    if (!this.started) return;
+    const now = this.ctx.currentTime;
+    if (now - this.lastStep < 0.2) return;
+    this.lastStep = now;
+    const src = this.ctx.createBufferSource(); src.buffer = this.noise;
+    const f = this.ctx.createBiquadFilter(); f.type = 'bandpass';
+    f.frequency.value = surface === 'wood' ? 500 : surface === 'snow' ? 1800 : surface === 'sand' ? 2600 : 1100; f.Q.value = surface === 'wood' ? 3 : 0.8;
+    const g = this.ctx.createGain(); const v = (surface === 'wood' ? 0.16 : 0.06) * (this.settings.asmr ? 1.6 : 1);
+    g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.0001, now + (surface === 'snow' ? 0.15 : 0.08));
+    src.connect(f).connect(g).connect(this.sfx); src.start(now, Math.random() * 3, 0.16);
+  }
+  pickup(i = 0) { if (this.started) this.pluck(midi(74 + PENTA[i % 5]), 0.06, this.sfx, 0.5); }
+  ui() { if (this.started) this.pluck(midi(81), 0.025, this.sfx, 0.25); }
+  build() {
+    if (!this.started) return;
+    [0, 0.12, 0.24, 0.36].forEach((d, i) => setTimeout(() => this.chop(4 + i, 'stone'), d * 1000));
+    setTimeout(() => this.chime(1), 500);
+  }
+  success() { if (!this.started) return; [0, 4, 7, 12].forEach((n, i) => setTimeout(() => this.pluck(midi(74 + n), 0.05, this.sfx, 1.4), i * 110)); }
+  discover() { if (!this.started) return; [0, 7, 12, 16, 19].forEach((n, i) => setTimeout(() => this.pluck(midi(69 + n), 0.045, this.sfx, 2), i * 140)); }
+  sparkle() { if (!this.started) return; [0, 4, 7, 11, 14, 19].forEach((n, i) => setTimeout(() => this.pluck(midi(86 + n), 0.025, this.sfx, 1.2), i * 70)); }
+  plant() {
+    if (!this.started) return;
+    const t = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource(); src.buffer = this.brown;
+    const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600;
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+    src.connect(f).connect(g).connect(this.sfx); src.start(t, Math.random(), 0.4);
+    setTimeout(() => this.pluck(midi(79), 0.04, this.sfx, 0.8), 150);
+  }
+}

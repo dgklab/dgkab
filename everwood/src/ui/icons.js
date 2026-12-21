@@ -1,0 +1,131 @@
+// Hand-drawn-style SVG illustrations for every item, generated from data so
+// new species get matching icons automatically.
+import { ITEM_BY_ID } from '../data/items.js';
+import { SPECIES_BY_ID } from '../data/species.js';
+
+const cache = new Map();
+const darken = (hex, k) => {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v) => Math.max(0, Math.min(255, Math.round(v * k)));
+  return `#${[(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => f(v).toString(16).padStart(2, '0')).join('')}`;
+};
+const OUT = '#3a2f26';
+
+const draw = {
+  log: (sp) => `
+    <rect x="10" y="24" width="38" height="20" rx="4" fill="${sp.bark}" stroke="${OUT}" stroke-width="1.6"/>
+    <path d="M14 29h20M18 36h24M13 40h14" stroke="${darken(sp.bark, 0.75)}" stroke-width="1.4" stroke-linecap="round"/>
+    <ellipse cx="48" cy="34" rx="8" ry="10" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.6"/>
+    <ellipse cx="48" cy="34" rx="5" ry="6.5" fill="none" stroke="${darken(sp.wood, 0.8)}" stroke-width="1"/>
+    <ellipse cx="48" cy="34" rx="2" ry="3" fill="none" stroke="${darken(sp.wood, 0.7)}" stroke-width="1"/>`,
+  plank: (sp) => `
+    <g transform="rotate(-18 32 32)">
+      <rect x="6" y="22" width="52" height="9" rx="1.5" fill="${darken(sp.wood, 0.92)}" stroke="${OUT}" stroke-width="1.5"/>
+      <rect x="6" y="33" width="52" height="9" rx="1.5" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.5"/>
+      <path d="M10 26c10-2 20 2 30 0s10-1 14 0M12 37c8 2 18-2 28 0s9 1 14-1" stroke="${darken(sp.wood, 0.75)}" stroke-width="1" fill="none"/>
+    </g>`,
+  beam: (sp) => `
+    <path d="M8 30 L40 18 L56 24 L24 36 Z" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M8 30 L24 36 L24 48 L8 42 Z" fill="${darken(sp.wood, 0.78)}" stroke="${OUT}" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M24 36 L56 24 L56 36 L24 48 Z" fill="${darken(sp.wood, 0.9)}" stroke="${OUT}" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M12 36l8 3M30 38l20-8" stroke="${darken(sp.wood, 0.7)}" stroke-width="1"/>`,
+  seed: (sp) => {
+    if (sp.shape === 'pine' || sp.shape === 'cedar') return `
+      <path d="M32 10c10 6 14 18 10 30-2 6-6 10-10 12-4-2-8-6-10-12-4-12 0-24 10-30z" fill="${darken(sp.bark, 1.1)}" stroke="${OUT}" stroke-width="1.6"/>
+      <path d="M24 24c5 3 11 3 16 0M22 32c6 4 14 4 20 0M24 40c5 3 11 3 16 0" stroke="${darken(sp.bark, 0.7)}" stroke-width="1.5" fill="none"/>`;
+    if (sp.shape === 'oak') return `
+      <path d="M20 26h24c0 14-5 24-12 26-7-2-12-12-12-26z" fill="#b98a4a" stroke="${OUT}" stroke-width="1.6"/>
+      <path d="M17 26c2-8 28-8 30 0z" fill="#7a5a36" stroke="${OUT}" stroke-width="1.6"/>
+      <path d="M32 18v-6" stroke="${OUT}" stroke-width="2" stroke-linecap="round"/>`;
+    return `
+      <path d="M30 36c-8-4-18-2-22 4 8 4 16 2 22-4z" fill="${sp.leaf}" stroke="${OUT}" stroke-width="1.4"/>
+      <path d="M34 36c8-4 18-2 22 4-8 4-16 2-22-4z" fill="${sp.leaf}" stroke="${OUT}" stroke-width="1.4"/>
+      <ellipse cx="32" cy="37" rx="5" ry="6" fill="${sp.id === 'silverwood' ? sp.glow : '#8a6a3a'}" stroke="${OUT}" stroke-width="1.5"/>`;
+  },
+  figured: (sp) => `
+    <ellipse cx="32" cy="34" rx="20" ry="20" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.8"/>
+    <path d="M16 28c6 4 10-4 16 0s10 4 16 0M14 36c6 4 12-4 18 0s12 4 18 0M18 44c6 3 10-3 14 0s10 3 14 0" stroke="${darken(sp.wood, 0.7)}" stroke-width="1.4" fill="none"/>
+    <circle cx="24" cy="24" r="2" fill="${darken(sp.wood, 0.65)}"/><circle cx="40" cy="42" r="1.6" fill="${darken(sp.wood, 0.65)}"/>
+    <path d="M50 10l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffe7a0" stroke="${OUT}" stroke-width="1"/>`,
+  branch: () => `<path d="M10 46 L50 20 M28 34 L36 46 M40 27 L44 14 M20 40 L14 30" stroke="#7a5a3c" stroke-width="4" stroke-linecap="round"/><path d="M10 46 L50 20" stroke="${OUT}" stroke-width="1" opacity=".4"/>
+    <ellipse cx="46" cy="13" rx="5" ry="3" fill="#6f8f4a" transform="rotate(-30 46 13)"/><ellipse cx="13" cy="28" rx="5" ry="3" fill="#6f8f4a" transform="rotate(40 13 28)"/>`,
+  bark: () => `<path d="M14 18c10-4 26-4 36 2-2 10-2 20 0 28-10 4-24 4-36-2 3-10 3-18 0-28z" fill="#7a5a40" stroke="${OUT}" stroke-width="1.6"/>
+    <path d="M20 24c2 6 1 12 2 20M30 22c-1 8 1 16 0 24M40 24c2 6 0 14 2 20" stroke="#5a4030" stroke-width="1.6" fill="none"/>`,
+  resin: () => `<path d="M32 10c8 12 14 20 14 28a14 14 0 0 1-28 0c0-8 6-16 14-28z" fill="#e0a43a" stroke="${OUT}" stroke-width="1.6"/>
+    <path d="M26 34c0-5 3-9 5-12" stroke="#fff3c4" stroke-width="3" stroke-linecap="round" opacity=".8"/>`,
+  cord: () => `<ellipse cx="32" cy="34" rx="18" ry="14" fill="none" stroke="#b08a5a" stroke-width="6"/><ellipse cx="32" cy="34" rx="18" ry="14" fill="none" stroke="${OUT}" stroke-width="1" opacity=".5"/>
+    <ellipse cx="32" cy="34" rx="10" ry="7" fill="none" stroke="#c69c66" stroke-width="5"/><path d="M48 40c6 4 8 10 4 14" stroke="#b08a5a" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+  shingle: (sp) => [0, 1, 2].map((i) => `<path d="M${10 + i * 4} ${18 + i * 10} h${40 - i * 2} l-4 12 h-${32 - i * 2} z" fill="${darken(sp.wood, 0.85 + i * 0.07)}" stroke="${OUT}" stroke-width="1.4"/>`).join(''),
+  veneer: (sp) => [0, 1, 2].map((i) => `<rect x="${12 + i * 3}" y="${16 + i * 9}" width="36" height="22" rx="2" fill="${darken(sp.wood, 1 - i * 0.05)}" stroke="${OUT}" stroke-width="1.2" transform="rotate(${-8 + i * 6} 32 32)"/>`).join(''),
+  varnish: () => `<rect x="18" y="22" width="28" height="30" rx="6" fill="#c98a2a" stroke="${OUT}" stroke-width="1.6"/><rect x="22" y="14" width="20" height="8" rx="2" fill="#7a5a3c" stroke="${OUT}" stroke-width="1.5"/>
+    <rect x="22" y="30" width="20" height="12" rx="2" fill="#f1e3c4" stroke="${OUT}" stroke-width="1"/><path d="M26 26c0 6 0 18 0 22" stroke="#ffe3a0" stroke-width="3" opacity=".6"/>`,
+  window: () => `<rect x="14" y="12" width="36" height="40" rx="2" fill="#a9cfe0" stroke="${OUT}" stroke-width="1.6"/><rect x="14" y="12" width="36" height="40" rx="2" fill="none" stroke="#d7b384" stroke-width="5"/>
+    <path d="M32 14v36M16 32h32" stroke="#d7b384" stroke-width="4"/><path d="M20 20l8 0" stroke="#fff" stroke-width="2" opacity=".7"/>`,
+  door: () => `<rect x="18" y="8" width="28" height="48" rx="3" fill="#b08355" stroke="${OUT}" stroke-width="1.6"/><path d="M25 10v44M32 10v44M39 10v44" stroke="#8a6340" stroke-width="1.4"/>
+    <path d="M18 20h28M18 44h28" stroke="#5a4030" stroke-width="3"/><circle cx="40" cy="32" r="2.2" fill="#3a3a3a"/>`,
+  chair: (sp) => `<path d="M22 8v48M42 8v48" stroke="${darken(sp.wood, 0.85)}" stroke-width="4" stroke-linecap="round"/><path d="M22 14h20M22 22h20" stroke="${sp.wood}" stroke-width="3.5"/>
+    <path d="M14 34h36l-4 6H18z" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.4"/><path d="M18 40v16M46 40v16" stroke="${darken(sp.wood, 0.85)}" stroke-width="4" stroke-linecap="round"/>`,
+  table: (sp) => `<path d="M6 24h52l-6 8H12z" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.6"/><path d="M14 32v22M50 32v22M22 32v16M42 32v16" stroke="${darken(sp.wood, 0.8)}" stroke-width="4" stroke-linecap="round"/>`,
+  bed: (sp) => `<rect x="8" y="30" width="48" height="12" rx="2" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.5"/><rect x="8" y="18" width="8" height="32" rx="2" fill="${darken(sp.wood, 0.85)}" stroke="${OUT}" stroke-width="1.4"/>
+    <rect x="18" y="24" width="12" height="7" rx="3" fill="#f2ecdf" stroke="${OUT}" stroke-width="1.2"/><path d="M30 26h26v6H30z" fill="#7a8f6a" stroke="${OUT}" stroke-width="1.2"/>`,
+  set: (sp) => `<rect x="6" y="14" width="22" height="34" rx="2" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.4"/><path d="M8 26h18M8 37h18" stroke="${OUT}" stroke-width="1.2"/><circle cx="17" cy="20" r="1.4" fill="${OUT}"/><circle cx="17" cy="31" r="1.4" fill="${OUT}"/><circle cx="17" cy="42" r="1.4" fill="${OUT}"/>
+    <path d="M38 14v36M54 14v36" stroke="${darken(sp.wood, 0.85)}" stroke-width="3.5" stroke-linecap="round"/><path d="M34 34h24l-3 5H37z" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.2"/><path d="M38 20h16" stroke="${sp.wood}" stroke-width="3"/>`,
+  owl: (sp) => `<ellipse cx="32" cy="36" rx="15" ry="18" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.6"/><path d="M20 22l4-8 4 6M44 22l-4-8-4 6" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.4"/>
+    <circle cx="26" cy="30" r="5" fill="#fff8e6" stroke="${OUT}" stroke-width="1.2"/><circle cx="38" cy="30" r="5" fill="#fff8e6" stroke="${OUT}" stroke-width="1.2"/><circle cx="26" cy="30" r="2" fill="${OUT}"/><circle cx="38" cy="30" r="2" fill="${OUT}"/>
+    <path d="M30 36l2 4 2-4z" fill="#c98a3a"/><path d="M24 44c4 4 12 4 16 0" stroke="${darken(sp.wood, 0.75)}" stroke-width="1.4" fill="none"/>`,
+  chime: (sp) => `<path d="M12 12h40" stroke="#8a6a4a" stroke-width="4" stroke-linecap="round"/>${[16, 26, 36, 46].map((x, i) => `<path d="M${x} 12v6" stroke="${OUT}" stroke-width="1"/><rect x="${x - 3}" y="18" width="6" height="${20 + i * 6}" rx="3" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.2"/>`).join('')}
+    <circle cx="50" cy="52" r="3" fill="${sp.glow || '#bdf5ea'}"/>`,
+  axehead: () => `<path d="M14 22c10-6 18-6 22 0l0 20c-4 6-12 6-22 0 4-6 4-14 0-20z" fill="#7d8589" stroke="${OUT}" stroke-width="1.6"/><rect x="36" y="26" width="14" height="12" rx="2" fill="#6a7176" stroke="${OUT}" stroke-width="1.4"/>
+    <path d="M18 26c2 4 2 8 0 12" stroke="#a9b0b4" stroke-width="2" fill="none"/><circle cx="28" cy="28" r="1.5" fill="#a45d3a"/><circle cx="24" cy="36" r="1.2" fill="#a45d3a"/>`,
+  blade: () => `<path d="M6 30h52v8H6z" fill="#b7bec2" stroke="${OUT}" stroke-width="1.5"/><path d="M6 38${Array.from({ length: 13 }, (_, i) => `l2 4 2-4`).join('')}" fill="#9aa3a8" stroke="${OUT}" stroke-width="1"/><circle cx="10" cy="34" r="1.6" fill="${OUT}"/><circle cx="54" cy="34" r="1.6" fill="${OUT}"/>`,
+  axe: () => `<path d="M16 54L44 14" stroke="#9a6a40" stroke-width="5" stroke-linecap="round"/><path d="M38 8c8 0 16 6 16 14-6 2-12 0-16-6z" fill="#a9b0b4" stroke="${OUT}" stroke-width="1.6"/><path d="M42 12c4 1 8 4 9 8" stroke="#e8eef0" stroke-width="1.5" fill="none"/>`,
+  hatchet: () => `<path d="M20 54L40 20" stroke="#8a6040" stroke-width="5" stroke-linecap="round"/><path d="M34 12c8-2 14 2 16 10-6 2-12 0-16-4z" fill="#8b8f8a" stroke="${OUT}" stroke-width="1.6"/><path d="M36 20l6 4" stroke="#b08a5a" stroke-width="3"/>`,
+  saw: () => `<path d="M12 46L32 12L52 46" fill="none" stroke="#e9dcc0" stroke-width="4" stroke-linejoin="round"/><path d="M12 46h40" stroke="#b7bec2" stroke-width="4"/><path d="M14 48${Array.from({ length: 9 }, () => 'l2 3 2-3').join('')}" fill="none" stroke="${OUT}" stroke-width="1"/><path d="M12 46L32 12L52 46" fill="none" stroke="${OUT}" stroke-width="1" opacity=".5"/>`,
+  fox: (sp) => `<path d="M14 40c0-12 10-20 22-20l6-8 4 10c6 4 8 10 6 18-8 8-30 8-38 0z" fill="#e0952f" stroke="${OUT}" stroke-width="1.6"/><path d="M50 44c6 0 10 4 8 10-6-2-10-4-8-10z" fill="#e0952f" stroke="${OUT}" stroke-width="1.4"/>
+    <circle cx="40" cy="26" r="1.8" fill="${OUT}"/><path d="M50 10l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#fff0b0"/>`,
+  bowl: (sp) => `<path d="M8 28h48c0 14-10 24-24 24S8 42 8 28z" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.6"/><ellipse cx="32" cy="28" rx="24" ry="6" fill="${darken(sp.wood, 0.85)}" stroke="${OUT}" stroke-width="1.4"/>
+    ${[[18, 38], [28, 44], [40, 40], [46, 34], [24, 34]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="${darken(sp.wood, 0.65)}"/>`).join('')}`,
+  chest: (sp) => `<rect x="10" y="26" width="44" height="26" rx="2" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.6"/><path d="M10 26c0-10 44-10 44 0z" fill="${darken(sp.wood, 0.9)}" stroke="${OUT}" stroke-width="1.6"/>
+    <path d="M14 34l6 0M24 40l10 0M38 34l10 0M16 46l14 0" stroke="${darken(sp.wood, 0.7)}" stroke-width="1.2"/><rect x="29" y="28" width="6" height="8" rx="1" fill="#c9a24a" stroke="${OUT}" stroke-width="1"/>`,
+  box: (sp) => `<path d="M10 26l22-10 22 10-22 10z" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.5"/><path d="M10 26v16l22 10V36z" fill="${darken(sp.wood, 0.8)}" stroke="${OUT}" stroke-width="1.5"/><path d="M54 26v16L32 52V36z" fill="${darken(sp.wood, 0.9)}" stroke="${OUT}" stroke-width="1.5"/>
+    <path d="M18 38l8 4M36 44l10-5" stroke="#8a2f22" stroke-width="1.5"/>`,
+  crown: (sp) => `<path d="M10 44l4-24 10 12 8-18 8 18 10-12 4 24z" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 44h44" stroke="${OUT}" stroke-width="3"/>
+    <circle cx="32" cy="14" r="3" fill="${sp.glow}"/><circle cx="14" cy="20" r="2.4" fill="${sp.glow}"/><circle cx="50" cy="20" r="2.4" fill="${sp.glow}"/>`,
+};
+
+export function itemIcon(id) {
+  if (cache.has(id)) return cache.get(id);
+  const it = ITEM_BY_ID[id];
+  const sp = SPECIES_BY_ID[it?.species] ?? { bark: '#7a5a40', wood: '#d9b98a', leaf: '#6f8f4a', glow: '#bdf5ea', shape: 'oak' };
+  const body = (draw[it?.kind] || draw.log)(sp);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">${body}</svg>`;
+  cache.set(id, svg);
+  return svg;
+}
+
+// Small UI glyphs (stroke icons) for buttons.
+export const GLYPH = {
+  bag: '<path d="M7 9h10l1 11H6z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/>',
+  hammer: '<path d="M14 6l4 4-3 3-4-4z"/><path d="M12 10l-7 7 2 2 7-7"/><path d="M14 6l1-2 4 1-1 3"/>',
+  house: '<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/>',
+  sprout: '<path d="M12 20v-8"/><path d="M12 12c0-4-3-6-7-6 0 4 3 6 7 6z"/><path d="M12 14c0-3 2-5 6-5 0 3-2 5-6 5z"/>',
+  book: '<path d="M5 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H5z"/><path d="M19 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+  camera: '<path d="M4 8h4l2-2h4l2 2h4v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  rotate: '<path d="M19 12a7 7 0 1 1-2-5"/><path d="M19 4v4h-4"/>',
+  check: '<path d="M5 12l5 5 9-10"/>',
+  target: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/>',
+  trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',
+  moon: '<path d="M19 14A8 8 0 1 1 10 5a6 6 0 0 0 9 9z"/>',
+  cloud: '<path d="M7 18h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6-1A4.5 4.5 0 0 0 7 18z"/>',
+  rain: '<path d="M7 14h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6-1A4.5 4.5 0 0 0 7 14z"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/>',
+  snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/>',
+  pin: '<path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>',
+  zoomIn: '<circle cx="11" cy="11" r="6"/><path d="M11 8v6M8 11h6M16 16l4 4"/>',
+  zoomOut: '<circle cx="11" cy="11" r="6"/><path d="M8 11h6M16 16l4 4"/>',
+  leaf: '<path d="M5 19c0-9 6-14 14-14 0 9-5 14-14 14z"/><path d="M5 19L14 10"/>',
+  chevron: '<path d="M9 6l6 6-6 6"/>',
+};
+export const glyph = (name, size = 22) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GLYPH[name] || ''}</svg>`;

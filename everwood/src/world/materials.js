@@ -1,0 +1,124 @@
+// Shared materials and the shader patch that gives the world its life:
+// wind sway, autumn colour, snow cover and the silverwood night glow.
+import * as THREE from 'three';
+
+export const uniforms = {
+  uTime: { value: 0 },
+  uWind: { value: 1 },
+  uAutumn: { value: 0 },
+  uSnow: { value: 0 },
+  uGlow: { value: 0 },
+  uWet: { value: 0 },
+};
+
+// aLeaf attribute codes
+export const LEAF = { WOOD: 0, DECIDUOUS: 1, EVERGREEN: 2, GLOW: 3, GRASS: 4 };
+
+export function patchMaterial(mat, { instanced = false, sway = true, snow = true, autumn = true } = {}) {
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>
+        uniform float uTime; uniform float uWind;
+        attribute float aLeaf; attribute vec3 aAutumn;
+        varying float vLeaf; varying vec3 vAutumn; varying vec3 vWorldNormal; varying float vHeight;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vLeaf = aLeaf; vAutumn = aAutumn; vHeight = position.y;
+        ${instanced ? 'mat4 baseM = modelMatrix * instanceMatrix;' : 'mat4 baseM = modelMatrix;'}
+        vec3 rootW = (baseM * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+        vWorldNormal = normalize(mat3(baseM) * objectNormal);
+        ${sway ? `
+        float hgt = max(position.y, 0.0);
+        float leafy = aLeaf > 0.5 ? 1.0 : 0.3;
+        float k = leafy * hgt * hgt * 0.012 * uWind;
+        float ph = uTime * 1.6 + rootW.x * 0.45 + rootW.z * 0.31;
+        transformed.x += (sin(ph) + 0.35 * sin(ph * 2.7 + 1.3)) * k;
+        transformed.z += (cos(ph * 0.83 + 0.7) * 0.7) * k;
+        if (aLeaf > 0.5) { transformed += normal * sin(uTime * 3.1 + position.y * 4.0 + rootW.x) * 0.012 * uWind; }` : ''}`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform float uAutumn; uniform float uSnow; uniform float uGlow; uniform float uWet;
+        varying float vLeaf; varying vec3 vAutumn; varying vec3 vWorldNormal; varying float vHeight;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        ${autumn ? `if (vLeaf > 0.5 && vLeaf < 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, vAutumn, uAutumn);` : ''}
+        ${snow ? `float up = smoothstep(0.45, 0.85, vWorldNormal.y);
+        float snowAmt = uSnow * up * (vLeaf > 3.5 ? 0.7 : 1.0);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 0.98), snowAmt);` : ''}
+        diffuseColor.rgb *= 1.0 - uWet * 0.12;`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        if (vLeaf > 2.5 && vLeaf < 3.5) totalEmissiveRadiance += diffuseColor.rgb * (0.12 + uGlow * 0.9);`);
+  };
+  mat.customProgramCacheKey = () => `ew-${instanced}-${sway}-${snow}-${autumn}`;
+  return mat;
+}
+
+export const treeMaterial = patchMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92, metalness: 0 }));
+export const treeMaterialInstanced = patchMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92 }), { instanced: true });
+export const staticMaterial = patchMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 }), { sway: false });
+export const staticMaterialInstanced = patchMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 }), { sway: false, instanced: true });
+
+// Simple coloured materials for buildings, cached by colour.
+const cache = new Map();
+export function mat(color, opts = {}) {
+  const key = `${color}|${opts.emissive || ''}|${opts.emissiveIntensity || 0}|${opts.rough ?? 0.85}|${opts.metal ?? 0}|${opts.opacity ?? 1}|${opts.side || ''}`;
+  if (!cache.has(key)) {
+    const m = new THREE.MeshStandardMaterial({
+      color, roughness: opts.rough ?? 0.85, metalness: opts.metal ?? 0, flatShading: true,
+      emissive: opts.emissive ? new THREE.Color(opts.emissive) : new THREE.Color(0),
+      emissiveIntensity: opts.emissiveIntensity ?? 0,
+      transparent: (opts.opacity ?? 1) < 1, opacity: opts.opacity ?? 1,
+      side: opts.side === 'double' ? THREE.DoubleSide : THREE.FrontSide,
+    });
+    patchMaterial(m, { sway: false, autumn: false });
+    cache.set(key, m);
+  }
+  return cache.get(key);
+}
+
+// Windows and lanterns: their glow is driven from the atmosphere each frame.
+export const glowMaterials = new Set();
+export function glowMat(color) {
+  const m = new THREE.MeshStandardMaterial({ color: '#3a3328', emissive: new THREE.Color(color), emissiveIntensity: 0.2, roughness: 0.6 });
+  glowMaterials.add(m);
+  return m;
+}
+
+// Geometry helpers: attach the custom attributes every patched material expects.
+export function tag(geo, color, leaf = LEAF.WOOD, autumn = null) {
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  const n = g.attributes.position.count;
+  const c = new THREE.Color(color), a = new THREE.Color(autumn ?? color);
+  const cols = new Float32Array(n * 3), aut = new Float32Array(n * 3), lf = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b;
+    aut[i * 3] = a.r; aut[i * 3 + 1] = a.g; aut[i * 3 + 2] = a.b;
+    lf[i] = leaf;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  g.setAttribute('aAutumn', new THREE.BufferAttribute(aut, 3));
+  g.setAttribute('aLeaf', new THREE.BufferAttribute(lf, 1));
+  if (g.attributes.uv) g.deleteAttribute('uv');
+  return g;
+}
+
+// Ensure a geometry used with a patched material has the custom attributes.
+export function ensureAttrs(geo) {
+  const n = geo.attributes.position.count;
+  if (!geo.attributes.aLeaf) geo.setAttribute('aLeaf', new THREE.BufferAttribute(new Float32Array(n), 1));
+  if (!geo.attributes.aAutumn) geo.setAttribute('aAutumn', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  return geo;
+}
+
+// Slight per-vertex colour jitter gives faceted surfaces a hand-painted feel.
+export function jitterColors(geo, amount = 0.06, seed = 1) {
+  const c = geo.attributes.color;
+  let s = seed;
+  const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  for (let i = 0; i < c.count; i += 3) {
+    const k = 1 + (r() - 0.5) * amount * 2;
+    for (let j = 0; j < 3 && i + j < c.count; j++) {
+      c.setXYZ(i + j, c.getX(i + j) * k, c.getY(i + j) * k, c.getZ(i + j) * k);
+    }
+  }
+  return geo;
+}

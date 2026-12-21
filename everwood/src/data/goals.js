@@ -1,0 +1,27 @@
+// Guided goals. They are gentle suggestions shown one at a time; they carry no
+// timers or rewards beyond a little mastery XP. `check(state)` is pure.
+const has = (s, id, n = 1) => (s.inventory[id] || 0) >= n;
+const built = (s, type) => s.buildings.some((b) => b.type === type);
+const felled = (s, sp) => (s.stats.felled?.[sp] || 0) > 0;
+const crafted = (s, id) => (s.stats.crafted?.[id] || 0) > 0;
+
+export const GOALS = [
+  { id: 'g_fell_pine', title: 'Fell a pine', hint: 'Tap a tall pine to walk over and start chopping. Tap again as the ring closes for a clean strike.', check: (s) => felled(s, 'pine') },
+  { id: 'g_workbench', title: 'Build a workbench', hint: 'Open Build and place a workbench. It needs 4 pine logs.', check: (s) => built(s, 'workbench') },
+  { id: 'g_planks', title: 'Saw some planks', hint: 'Open Craft and hand-saw pine or birch planks at your workbench.', check: (s) => (s.stats.craftedTotal || 0) > 0 },
+  { id: 'g_plant', title: 'Plant a seed', hint: 'Felled trees drop seeds. Open Plant, choose a seed, and tap open ground.', check: (s) => (s.stats.planted || 0) > 0 },
+  { id: 'g_cabin_ruin', title: 'Explore the abandoned cabin', hint: 'Somewhere in the woods stands an old forester’s cabin. Walk to it to look inside.', check: (s) => !!s.poi.old_cabin },
+  { id: 'g_axe', title: 'Make a felling axe', hint: 'At the workbench: the old axe head, two birch planks and some bark cord.', check: (s) => has(s, 'felling_axe') },
+  { id: 'g_oak', title: 'Fell an oak', hint: 'Oaks grow in the meadows. They need the felling axe.', check: (s) => felled(s, 'oak') },
+  { id: 'g_sawmill', title: 'Raise a sawmill', hint: 'Pine planks, oak logs and cord. It doubles plank yield and squares beams.', check: (s) => built(s, 'sawmill') },
+  { id: 'g_beams', title: 'Square some beams', hint: 'Use the sawmill to make pine and oak beams.', check: (s) => crafted(s, 'sm_oak_beam') || crafted(s, 'sm_pine_beam') },
+  { id: 'g_carpentry', title: 'Open a carpenter’s workshop', hint: 'Pine beams, cedar shingles and walls of any timber.', check: (s) => built(s, 'carpentry') },
+  { id: 'g_furniture', title: 'Furnish a home', hint: 'Make two birch chairs and veneer, then a birch furniture set.', check: (s) => crafted(s, 'furniture_set') || built(s, 'cabin') },
+  { id: 'g_cabin', title: 'Build your forest cabin', hint: 'Oak beams, cedar shingles, windows, a door, birch furniture – and walls of your choosing.', check: (s) => built(s, 'cabin') },
+  { id: 'g_bridge', title: 'Bridge the stream', hint: 'A footbridge must span the water with land at both ends.', check: (s) => built(s, 'bridge') },
+  { id: 'g_workshop_ruin', title: 'Find the forgotten workshop', hint: 'Somewhere in the misty grove across the stream.', check: (s) => !!s.poi.workshop_ruin },
+  { id: 'g_saw', title: 'Make a bow saw', hint: 'The saw blade, birch planks and cord, at the workbench.', check: (s) => has(s, 'bow_saw') },
+  { id: 'g_silverwood', title: 'Fell a silverwood', hint: 'The pale trees of the misty grove need a bow saw. Plant their seeds to keep them thriving.', check: (s) => felled(s, 'silverwood') },
+  { id: 'g_carving', title: 'Open a carving studio', hint: 'Rare figured timber deserves a proper studio.', check: (s) => built(s, 'carving') },
+  { id: 'g_pavilion', title: 'Raise the Moon Pavilion', hint: 'Silverwood planks, oak beams, cedar shingles and two silverwood chimes.', check: (s) => built(s, 'pavilion') },
+];

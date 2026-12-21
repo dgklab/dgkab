@@ -1,0 +1,107 @@
+// Persistent game state: creation, versioned migration and (de)serialisation.
+//
+// Rules for changing the save format:
+//   1. Bump SAVE_VERSION.
+//   2. Add a migration from the previous version to MIGRATIONS.
+//   3. Add a test in tests/save.test.js with an old save fixture.
+// Never remove a migration; old saves must always load.
+import { generateTerrain, generateTrees } from './worldgen.js';
+
+export const SAVE_VERSION = 2;
+
+export const DEFAULT_SETTINGS = {
+  master: 0.8, music: 0.55, ambience: 0.8, sfx: 0.85,
+  asmr: false, haptics: true, reducedMotion: false, quality: 'high',
+  dayLength: 720, showGoals: true,
+  hat: '#b5523b', jacket: '#4f6b4a',
+};
+
+export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestName = 'Everwood' } = {}) {
+  const terrain = generateTerrain(seed);
+  const { trees, nextId } = generateTrees(terrain, seed);
+  const now = Date.now();
+  return {
+    version: SAVE_VERSION,
+    seed,
+    forestName,
+    createdAt: now,
+    savedAt: now,
+    playTime: 0,
+    time: { day: 0, t: 0.3 }, // t: fraction of the current day (0.3 ≈ morning)
+    weather: { type: 'clear', left: 240 },
+    player: { x: terrain.start.x + 0.5, z: terrain.start.z + 0.5 },
+    inventory: { hatchet: 1 },
+    seen: { hatchet: true },
+    trees,
+    nextId,
+    buildings: [],
+    jobs: [],
+    known: {},        // discovered recipe / building ids (only for hidden ones)
+    journal: {},      // journal entry key -> day discovered
+    poi: {},          // poi id -> { day }
+    mastery: { forestry: 0, carpentry: 0, architecture: 0, cultivation: 0, exploration: 0 },
+    stats: { felled: {}, crafted: {}, built: {}, planted: 0, craftedTotal: 0, cleanStrikes: 0, figured: 0, ancientFelled: 0 },
+    goalsDone: {},
+    bookmarks: [],
+  };
+}
+
+// --- Migrations: each takes a save of version v and returns version v + 1.
+export const MIGRATIONS = {
+  // v1 had no bookmarks and stored weather as a string.
+  1: (s) => {
+    s.bookmarks = s.bookmarks ?? [];
+    if (typeof s.weather === 'string') s.weather = { type: s.weather, left: 120 };
+    s.weather = s.weather ?? { type: 'clear', left: 120 };
+    s.stats = { felled: {}, crafted: {}, built: {}, planted: 0, craftedTotal: 0, cleanStrikes: 0, figured: 0, ancientFelled: 0, ...s.stats };
+    s.version = 2;
+    return s;
+  },
+};
+
+export function migrate(save) {
+  if (!save || typeof save !== 'object') throw new Error('Save is not an object');
+  let s = save;
+  if (typeof s.version !== 'number') s.version = 1;
+  if (s.version > SAVE_VERSION) throw new Error(`Save is from a newer version (${s.version})`);
+  while (s.version < SAVE_VERSION) {
+    const m = MIGRATIONS[s.version];
+    if (!m) throw new Error(`No migration from version ${s.version}`);
+    s = m(s);
+  }
+  return s;
+}
+
+export function validate(s) {
+  const problems = [];
+  if (!Number.isFinite(s.seed)) problems.push('seed');
+  if (!Array.isArray(s.trees)) problems.push('trees');
+  if (!Array.isArray(s.buildings)) problems.push('buildings');
+  if (typeof s.inventory !== 'object' || s.inventory === null) problems.push('inventory');
+  if (!s.player || !Number.isFinite(s.player.x)) problems.push('player');
+  if (problems.length) throw new Error(`Save is damaged (${problems.join(', ')})`);
+  // Gentle repairs.
+  for (const k of Object.keys(s.inventory)) if (!(s.inventory[k] > 0)) delete s.inventory[k];
+  s.jobs = Array.isArray(s.jobs) ? s.jobs : [];
+  s.known = s.known ?? {}; s.journal = s.journal ?? {}; s.poi = s.poi ?? {}; s.goalsDone = s.goalsDone ?? {};
+  s.mastery = { forestry: 0, carpentry: 0, architecture: 0, cultivation: 0, exploration: 0, ...s.mastery };
+  return s;
+}
+
+export function serialize(state) {
+  return JSON.stringify({ ...state, savedAt: Date.now() });
+}
+
+export function deserialize(text) {
+  return validate(migrate(JSON.parse(text)));
+}
+
+// Portable save string for export/import (base64 of the JSON).
+export function exportSave(state) {
+  const json = serialize(state);
+  return typeof btoa === 'function' ? btoa(unescape(encodeURIComponent(json))) : Buffer.from(json, 'utf8').toString('base64');
+}
+export function importSave(str) {
+  const json = typeof atob === 'function' ? decodeURIComponent(escape(atob(str.trim()))) : Buffer.from(str.trim(), 'base64').toString('utf8');
+  return deserialize(json);
+}

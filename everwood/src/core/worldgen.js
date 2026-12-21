@@ -1,0 +1,247 @@
+// Procedural generation of Everwood Vale.
+//
+// The layout is "handcrafted skeleton, procedural flesh": landmarks, the
+// stream and the lake follow a fixed composition (so the vale always reads
+// well and progression gates always exist), while terrain, shorelines, tree
+// distribution and details come from the seed.
+//
+// Static terrain is regenerated from the seed on every load; only the living
+// parts (trees, buildings, ...) are stored in the save file.
+import { mulberry32, makeNoise } from './rng.js';
+import { SLICE_SPECIES, SPECIES_BY_ID, STAGE_MATURE, STAGE_YOUNG, STAGE_SAPLING, STAGE_ANCIENT } from '../data/species.js';
+
+export const W = 64, H = 64;
+export const TILE = { GRASS: 0, WATER: 1, SAND: 2, ROCK: 3 };
+export const WATER_LEVEL = 0;
+
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+function distToSegment(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az;
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz)));
+  const x = ax + t * dx, z = az + t * dz;
+  return Math.hypot(px - x, pz - z);
+}
+function distToPolyline(px, pz, pts) {
+  let d = Infinity;
+  for (let i = 0; i < pts.length - 1; i++) d = Math.min(d, distToSegment(px, pz, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]));
+  return d;
+}
+
+export function generateTerrain(seed) {
+  const rnd = mulberry32(seed);
+  const noise = makeNoise(seed ^ 0x9e3779b9);
+  const noise2 = makeNoise(seed ^ 0x51ed270b);
+  const j = (v, a) => v + rnd.range(-a, a);
+
+  // --- Composition anchors (tile coordinates)
+  const start = { x: 22, z: 37 };
+  const stream = [
+    [41, -4], [j(40, 0.5), 7], [j(43, 1), 14], [j(41, 1), 22], [j(44, 1), 30], [j(42, 1), 38], [j(40, 1), 45], [37, 51],
+  ];
+  const lake = { x: 36, z: 52.5, r: 5.6 };
+  const outlet = [[37, 52], [j(40, 1), 59], [41, 70]];
+  const pois = {
+    elder_oak: { x: 27, z: 31 },
+    old_cabin: { x: Math.round(j(11, 1.5)), z: Math.round(j(19, 1.5)) },
+    waterfall: { x: Math.round(stream[1][0]) - 2, z: 7 },
+    lookout: { x: Math.round(j(29, 2)), z: Math.round(j(10, 1)) },
+    workshop_ruin: { x: Math.round(j(53, 1.5)), z: Math.round(j(18, 1.5)) },
+    mist_pool: { x: Math.round(j(52, 1)), z: Math.round(j(38, 1)) },
+  };
+
+  const tiles = new Uint8Array(W * H);
+  const isWater = new Uint8Array(W * H);
+  const moisture = new Float32Array(W * H);
+  const elevTile = new Float32Array(W * H);
+
+  const baseHeight = (x, z) => {
+    const n = noise.fbm(x * 0.07, z * 0.07, 4);
+    const hills = 1.9 * smooth(26, 2, z) * (0.6 + 0.8 * noise2.fbm(x * 0.09 + 10, z * 0.09, 3));
+    const westRise = 0.9 * smooth(16, 0, x) * noise.fbm(x * 0.12 + 3, z * 0.12 + 7, 2);
+    let h = 0.55 + n * 0.9 + hills + westRise;
+    // Flatten the start meadow and the elder oak glade.
+    const dm = Math.hypot(x - start.x, z - start.z);
+    h = h * smooth(3, 9, dm) + 0.75 * (1 - smooth(3, 9, dm));
+    return h;
+  };
+  const islandMask = (x, z) => {
+    const dx = (x - 32) / 31, dz = (z - 32.5) / 31;
+    const d = Math.hypot(dx, dz) + (noise2(x * 0.15, z * 0.15) - 0.5) * 0.18;
+    return d; // > 1 is sea
+  };
+
+  // --- Tile classification
+  for (let z = 0; z < H; z++) {
+    for (let x = 0; x < W; x++) {
+      const cx = x + 0.5, cz = z + 0.5, i = z * W + x;
+      let water = false;
+      if (islandMask(cx, cz) > 0.97) water = true;
+      if (distToPolyline(cx, cz, stream) < 0.62 + 0.2 * noise(cx * 0.3, cz * 0.3)) water = true;
+      if (distToPolyline(cx, cz, outlet) < 1.0) water = true;
+      if (Math.hypot(cx - lake.x, (cz - lake.z) * 1.15) < lake.r + (noise(cx * 0.25, cz * 0.25) - 0.5) * 2.2) water = true;
+      if (Math.hypot(cx - pois.mist_pool.x - 2.5, cz - pois.mist_pool.z - 0.5) < 1.6) water = true;
+      isWater[i] = water ? 1 : 0;
+      const ds = distToPolyline(cx, cz, stream);
+      moisture[i] = Math.min(1, Math.max(0, 0.25 + noise2.fbm(cx * 0.08 + 40, cz * 0.08, 3) * 0.6 + 0.5 * smooth(8, 1, ds) + 0.4 * smooth(10, 3, Math.hypot(cx - lake.x, cz - lake.z) - lake.r)));
+      elevTile[i] = baseHeight(cx, cz);
+    }
+  }
+
+  // --- Vertex heights: base height, pulled down beside water to form banks.
+  const VW = W + 1;
+  const heights = new Float32Array(VW * (H + 1));
+  const waterAt = (x, z) => (x < 0 || z < 0 || x >= W || z >= H) ? 1 : isWater[z * W + x];
+  for (let z = 0; z <= H; z++) {
+    for (let x = 0; x <= VW - 1; x++) {
+      const adj = waterAt(x - 1, z - 1) + waterAt(x, z - 1) + waterAt(x - 1, z) + waterAt(x, z);
+      let h = baseHeight(x, z);
+      if (adj === 4) h = -0.7 - 0.4 * noise(x * 0.4, z * 0.4);
+      else if (adj > 0) h = -0.28 + 0.08 * (4 - adj);
+      heights[z * VW + x] = h;
+    }
+  }
+
+  // --- Surface type
+  for (let z = 0; z < H; z++) {
+    for (let x = 0; x < W; x++) {
+      const i = z * W + x;
+      if (isWater[i]) { tiles[i] = TILE.WATER; continue; }
+      let nearWater = false;
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (waterAt(x + dx, z + dz)) nearWater = true;
+      const hs = [heights[z * VW + x], heights[z * VW + x + 1], heights[(z + 1) * VW + x], heights[(z + 1) * VW + x + 1]];
+      const slope = Math.max(...hs) - Math.min(...hs);
+      if (nearWater && elevTile[i] < 1.6) tiles[i] = TILE.SAND;
+      else if (slope > 0.95 || (elevTile[i] > 2.6 && noise(x * 0.3, z * 0.3) > 0.55)) tiles[i] = TILE.ROCK;
+      else tiles[i] = TILE.GRASS;
+    }
+  }
+
+  // --- Regions: flood fill over land from the start meadow. Everything that
+  // cannot be reached on foot is the Misty Grove (reached by bridge).
+  const region = new Uint8Array(W * H).fill(1);
+  const queue = [start.z * W + start.x];
+  region[queue[0]] = 0;
+  while (queue.length) {
+    const i = queue.pop();
+    const x = i % W, z = (i / W) | 0;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, nz = z + dz;
+      if (nx < 0 || nz < 0 || nx >= W || nz >= H) continue;
+      const ni = nz * W + nx;
+      if (region[ni] === 0 || isWater[ni]) continue;
+      region[ni] = 0; queue.push(ni);
+    }
+  }
+  for (let i = 0; i < W * H; i++) if (isWater[i]) region[i] = 2;
+
+  // Make sure every point of interest stands on dry land.
+  for (const p of Object.values(pois)) {
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      const i = (p.z + dz) * W + (p.x + dx);
+      if (tiles[i] === TILE.WATER || tiles[i] === TILE.ROCK) { if (!(dx === 0 && dz === 0) && tiles[i] === TILE.WATER) continue; tiles[i] = TILE.GRASS; isWater[i] = 0; }
+    }
+  }
+
+  return { W, H, seed, heights, tiles, region, moisture, elevTile, start, stream, lake, pois };
+}
+
+// Height at any world position (bilinear over vertex heights).
+export function heightAt(terrain, x, z) {
+  const VW = terrain.W + 1;
+  const cx = Math.min(terrain.W - 0.001, Math.max(0, x));
+  const cz = Math.min(terrain.H - 0.001, Math.max(0, z));
+  const x0 = Math.floor(cx), z0 = Math.floor(cz);
+  const fx = cx - x0, fz = cz - z0;
+  const h = terrain.heights;
+  const a = h[z0 * VW + x0], b = h[z0 * VW + x0 + 1], c = h[(z0 + 1) * VW + x0], d = h[(z0 + 1) * VW + x0 + 1];
+  return (a * (1 - fx) + b * fx) * (1 - fz) + (c * (1 - fx) + d * fx) * fz;
+}
+
+// Tiles reserved for landmarks (no trees, no building).
+export function poiTiles(terrain) {
+  const set = new Set();
+  for (const [id, p] of Object.entries(terrain.pois)) {
+    const r = id === 'elder_oak' ? 1 : id === 'mist_pool' ? 1 : 1;
+    for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) set.add((p.z + dz) * terrain.W + (p.x + dx));
+  }
+  return set;
+}
+
+// Initial forest population for a new world.
+export function generateTrees(terrain, seed) {
+  const rnd = mulberry32(seed ^ 0x2545f491);
+  const noise = makeNoise(seed ^ 0x7f4a7c15);
+  const { W, H, tiles, region, moisture, elevTile, start } = terrain;
+  const reserved = poiTiles(terrain);
+  const trees = [];
+  let id = 1;
+  const maxElev = 3.6;
+
+  for (let z = 1; z < H - 1; z++) {
+    for (let x = 1; x < W - 1; x++) {
+      const i = z * W + x;
+      if (tiles[i] !== TILE.GRASS && tiles[i] !== TILE.SAND) continue;
+      if (reserved.has(i)) continue;
+      if (Math.hypot(x - start.x, z - start.z) < 4.2) continue;
+      const grove = region[i] === 1;
+      const density = noise.fbm(x * 0.11, z * 0.11, 3);
+      const meadow = Math.hypot(x - 26, z - 34) < 9 ? 0.55 : 1; // open meadow around the elder oak
+      const p = (grove ? 0.34 : 0.25) * smooth(0.3, 0.62, density) * meadow * (tiles[i] === TILE.SAND ? 0.35 : 1);
+      if (!rnd.chance(p)) continue;
+
+      const elev = Math.min(1, elevTile[i] / maxElev), moist = moisture[i];
+      // Weighted pick: regional base weight x habitat fit.
+      const base = grove ? { birch: 0.8, cedar: 0.6, silverwood: 0.32, pine: 0.2, oak: 0.1 } : { pine: 1.0, birch: 0.6, oak: 0.5 * (meadow < 1 ? 2 : 1), cedar: 0.35 };
+      const fit = (lo, hi, v) => (v >= lo && v <= hi ? 1 : Math.max(0.08, 1 - Math.min(Math.abs(v - lo), Math.abs(v - hi)) * 3));
+      const weights = SLICE_SPECIES.map((s) => (base[s.id] || 0) * fit(...s.habitat.elev, elev) * fit(...s.habitat.moist, moist));
+      const total = weights.reduce((a, b) => a + b, 0);
+      let pick = rnd() * total, best = null, bestScore = total;
+      for (let k = 0; k < weights.length; k++) { pick -= weights[k]; if (pick <= 0) { best = SLICE_SPECIES[k]; break; } }
+      if (!best || bestScore <= 0.02) continue;
+      const roll = rnd();
+      const stage = roll < 0.84 ? STAGE_MATURE : roll < 0.95 ? STAGE_YOUNG : STAGE_SAPLING;
+      const ancient = stage === STAGE_MATURE && rnd.chance(best.id === 'silverwood' ? 0.06 : 0.018);
+      trees.push(makeTree(id++, best.id, x, z, ancient ? STAGE_ANCIENT : stage, rnd));
+    }
+  }
+
+  // Guarantee a healthy presence of each slice species.
+  const ensure = (sp, n, inGrove) => {
+    let have = trees.filter((t) => t.sp === sp && (region[t.z * W + t.x] === 1) === inGrove).length;
+    let guard = 0;
+    while (have < n && guard++ < 4000) {
+      const x = rnd.int(2, W - 3), z = rnd.int(2, H - 3), i = z * W + x;
+      if (tiles[i] !== TILE.GRASS || reserved.has(i) || (region[i] === 1) !== inGrove) continue;
+      if (Math.hypot(x - start.x, z - start.z) < 4.2) continue;
+      if (trees.some((t) => t.x === x && t.z === z)) continue;
+      trees.push(makeTree(id++, sp, x, z, STAGE_MATURE, rnd)); have++;
+    }
+  };
+  ensure('pine', 22, false); ensure('birch', 16, false); ensure('oak', 10, false); ensure('cedar', 8, false);
+  ensure('silverwood', 8, true); ensure('birch', 6, true); ensure('cedar', 5, true);
+
+  // A few pines and birches close to the start so the first minute is generous.
+  const near = [[-5, -1], [-4, 3], [5, 2], [4, -3], [-2, 5], [1, -5], [6, -1]];
+  near.forEach(([dx, dz], k) => {
+    const x = start.x + dx, z = start.z + dz, i = z * W + x;
+    if (tiles[i] === TILE.WATER || trees.some((t) => t.x === x && t.z === z)) return;
+    trees.push(makeTree(id++, k % 3 === 2 ? 'birch' : 'pine', x, z, STAGE_MATURE, rnd));
+  });
+  return { trees, nextId: id };
+}
+
+export function makeTree(id, sp, x, z, stage, rnd = Math.random) {
+  const r = typeof rnd === 'function' ? rnd : Math.random;
+  const s = SPECIES_BY_ID[sp];
+  return {
+    id, sp, x, z, stage,
+    g: stage >= STAGE_MATURE ? 1 : r() * 0.8, // progress within the current stage
+    age: stage >= STAGE_MATURE ? s.growSec * (1 + r()) : 0,
+    scale: +(0.85 + r() * 0.32).toFixed(3),
+    rot: +(r() * Math.PI * 2).toFixed(3),
+    variant: Math.floor(r() * 3),
+    planted: false,
+    stump: 0,
+  };
+}

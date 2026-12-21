@@ -1,0 +1,167 @@
+// Game model: owns the state, the regenerated terrain, spatial indexes and the
+// systems. It has no DOM or WebGL dependencies, so it runs in Node for tests.
+import { Emitter } from './events.js';
+import { mulberry32 } from './rng.js';
+import { generateTerrain, heightAt, poiTiles, TILE } from './worldgen.js';
+import { BUILDING_BY_ID } from '../data/buildings.js';
+import { POIS, POI_BY_ID, DAYS_PER_SEASON, SEASONS, WILDLIFE_BY_ID } from '../data/world.js';
+import { GOALS } from '../data/goals.js';
+import { updateForest } from '../systems/forest.js';
+import { updateCrafting } from '../systems/crafting.js';
+import { tilesOf } from '../systems/construction.js';
+import { addItem, addXp, discover, checkUnlocks } from '../systems/progress.js';
+import { findPath, simplify } from './path.js';
+
+export class Game extends Emitter {
+  constructor(state, settings = {}) {
+    super();
+    this.state = state;
+    this.settings = settings;
+    this.terrain = generateTerrain(state.seed);
+    this.rnd = mulberry32((state.seed ^ Date.now()) >>> 0);
+    this.reserved = poiTiles(this.terrain);
+    // Landmark centres are solid (the elder oak's trunk, the boulders...).
+    this.blockedPoi = new Set(Object.entries(this.terrain.pois).filter(([id]) => id !== 'mist_pool' && id !== 'waterfall').map(([, p]) => p.z * this.terrain.W + p.x));
+    this.chop = new Map();            // transient chopping progress per tree id
+    this.index = { trees: new Map(), buildings: new Map() };
+    for (const t of state.trees) this.index.trees.set(t.z * this.terrain.W + t.x, t);
+    for (const b of state.buildings) this.indexBuilding(b);
+    this.goalTimer = 0;
+    checkUnlocks(this);
+  }
+
+  // ---------- Spatial queries
+  heightAt(x, z) { return heightAt(this.terrain, x, z); }
+  tileAt(x, z) { const t = this.terrain; return (x < 0 || z < 0 || x >= t.W || z >= t.H) ? TILE.WATER : t.tiles[z * t.W + x]; }
+  treeAt(x, z) { return this.index.trees.get(z * this.terrain.W + x) ?? null; }
+  buildingAt(x, z) { return this.index.buildings.get(z * this.terrain.W + x) ?? null; }
+  indexBuilding(b) { for (const [x, z] of tilesOf(BUILDING_BY_ID[b.type], b.x, b.z, b.rot)) this.index.buildings.set(z * this.terrain.W + x, b); }
+  unindexBuilding(b) { for (const [x, z] of tilesOf(BUILDING_BY_ID[b.type], b.x, b.z, b.rot)) if (this.index.buildings.get(z * this.terrain.W + x) === b) this.index.buildings.delete(z * this.terrain.W + x); }
+  isOccupied(x, z) {
+    const i = z * this.terrain.W + x;
+    return this.index.trees.has(i) || this.index.buildings.has(i) || this.reserved.has(i);
+  }
+  nearBuilding(x, z, r) {
+    for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (this.buildingAt(x + dx, z + dz)) return true;
+    return false;
+  }
+  walkable(x, z) {
+    const t = this.terrain;
+    if (x < 0 || z < 0 || x >= t.W || z >= t.H) return false;
+    const i = z * t.W + x;
+    const b = this.index.buildings.get(i);
+    if (b) return !!BUILDING_BY_ID[b.type].walkable;
+    if (t.tiles[i] === TILE.WATER) return false;
+    if (this.blockedPoi.has(i)) return false;
+    const tree = this.index.trees.get(i);
+    if (tree && !tree.stump && tree.stage >= 2) return false;
+    return true;
+  }
+  regionAt(x, z) { const t = this.terrain; return t.region[Math.floor(z) * t.W + Math.floor(x)]; }
+
+  path(fromX, fromZ, goals) {
+    const t = this.terrain;
+    const sx = Math.floor(fromX), sz = Math.floor(fromZ);
+    const p = findPath(t.W, t.H, (x, z) => this.walkable(x, z) || (x === sx && z === sz), sx, sz, goals);
+    return simplify(p);
+  }
+
+  // ---------- Time, seasons, weather
+  get season() { return SEASONS[Math.floor(this.state.time.day / DAYS_PER_SEASON) % 4]; }
+  get seasonProgress() { return (this.state.time.day % DAYS_PER_SEASON + this.state.time.t) / DAYS_PER_SEASON; }
+  get daylight() { const t = this.state.time.t; return Math.max(0, Math.sin((t - 0.22) / 0.62 * Math.PI)); }
+  get isNight() { const t = this.state.time.t; return t < 0.2 || t > 0.86; }
+
+  updateTime(dt) {
+    const s = this.state;
+    const len = this.settings.dayLength || 720;
+    s.time.t += dt / len;
+    while (s.time.t >= 1) {
+      s.time.t -= 1; s.time.day++;
+      const before = SEASONS[Math.floor((s.time.day - 1) / DAYS_PER_SEASON) % 4];
+      this.emit('newDay', { day: s.time.day });
+      if (before.id !== this.season.id) { this.emit('season', { season: this.season }); discover(this, `season:${this.season.id}`, { title: this.season.name, kind: 'season', xp: 4 }); }
+    }
+    s.weather.left -= dt;
+    if (s.weather.left <= 0) {
+      const winter = this.season.id === 'winter';
+      const r = this.rnd();
+      const type = r < 0.55 ? 'clear' : r < 0.8 ? 'cloudy' : winter ? 'snow' : 'rain';
+      s.weather = { type, left: 120 + this.rnd() * 260 };
+      this.emit('weather', { type });
+    }
+  }
+
+  // ---------- Discovery
+  checkPois() {
+    const p = this.state.player;
+    for (const def of POIS) {
+      if (this.state.poi[def.id]) continue;
+      const at = this.terrain.pois[def.id];
+      if (Math.hypot(at.x + 0.5 - p.x, at.z + 0.5 - p.z) <= def.radius + 0.4) this.visitPoi(def.id);
+    }
+  }
+  visitPoi(id) {
+    const def = POI_BY_ID[id];
+    if (!def || this.state.poi[id]) return false;
+    this.state.poi[id] = { day: this.state.time.day };
+    if (def.loot) for (const [item, n] of Object.entries(def.loot)) addItem(this, item, n, 'poi');
+    discover(this, `poi:${id}`, { title: def.name, kind: 'poi', xp: 25 });
+    this.emit('poi', { def });
+    checkUnlocks(this);
+    return true;
+  }
+  seeWildlife(id) {
+    if (!WILDLIFE_BY_ID[id]) return;
+    discover(this, `wildlife:${id}`, { title: WILDLIFE_BY_ID[id].name, kind: 'wildlife', xp: 8 });
+  }
+
+  // ---------- Goals
+  currentGoal() { return GOALS.find((g) => !this.state.goalsDone[g.id]) ?? null; }
+  checkGoals() {
+    for (const g of GOALS) {
+      if (this.state.goalsDone[g.id]) continue;
+      if (g.check(this.state)) {
+        this.state.goalsDone[g.id] = this.state.time.day + 1;
+        this.emit('goal', { goal: g, next: this.currentGoal() });
+        addXp(this, 'exploration', 3);
+      }
+    }
+  }
+
+  // ---------- Main update
+  update(dt) {
+    this.state.playTime += dt;
+    this.updateTime(dt);
+    updateForest(this, dt);
+    updateCrafting(this, dt);
+    this.goalTimer += dt;
+    if (this.goalTimer > 0.5) { this.goalTimer = 0; this.checkGoals(); this.checkPois(); }
+  }
+
+  // Simulate time that passed while the game was closed. Nothing is ever lost
+  // by being away: trees grow, stations finish their work.
+  catchUp(seconds) {
+    const capped = Math.min(seconds, 6 * 3600);
+    if (capped < 5) return null;
+    const before = { trees: this.state.trees.filter((t) => t.stage >= 3).length, jobs: this.state.jobs.length, sprouts: this.state.trees.length };
+    const collected = {};
+    const off = this.on('item', ({ id, n }) => { collected[id] = (collected[id] || 0) + n; });
+    const step = 5;
+    for (let t = 0; t < capped; t += step) {
+      updateForest(this, step);
+      updateCrafting(this, step);
+    }
+    off();
+    // Time of day moves on, but only a little: you come back to roughly the
+    // same light you left, which feels kinder than a sudden midnight.
+    this.updateTime(Math.min(capped, 120));
+    return {
+      seconds: capped,
+      matured: this.state.trees.filter((t) => t.stage >= 3).length - before.trees,
+      newTrees: Math.max(0, this.state.trees.length - before.sprouts),
+      jobsDone: before.jobs - this.state.jobs.length,
+      collected,
+    };
+  }
+}

@@ -1,0 +1,88 @@
+// A scripted player works through every guided goal using only the public
+// game API and real game time. If content changes break progression (an
+// unobtainable item, an impossible placement), this test fails.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { newGame, fellOne, build, findSpot, run } from './helpers.js';
+import { enqueue, stationCount } from '../src/systems/crafting.js';
+import { place } from '../src/systems/construction.js';
+import { plant } from '../src/systems/forest.js';
+import { RECIPES } from '../src/data/recipes.js';
+import { BUILDING_BY_ID, buildingCost } from '../src/data/buildings.js';
+import { GOALS } from '../src/data/goals.js';
+import { isKnown } from '../src/systems/progress.js';
+
+function obtain(g, id, n) {
+  const inv = g.state.inventory;
+  let guard = 0;
+  while ((inv[id] || 0) < n) {
+    if (guard++ > 300) throw new Error(`stuck obtaining ${id}`);
+    const m = id.match(/^(\w+)_log$/);
+    if (m) { if (!fellOne(g, m[1])) run(g, 300, 5); continue; }
+    if (id === 'bark' || id === 'branch') { fellOne(g, 'birch'); continue; }
+    if (id === 'resin') { fellOne(g, 'pine'); continue; }
+    const recipes = RECIPES.filter((r) => r.out[id] && isKnown(g.state, r) && stationCount(g.state, r.station) > 0)
+      .sort((a, b) => b.out[id] - a.out[id]);
+    if (!recipes.length) {
+      const hidden = RECIPES.find((r) => r.out[id] && r.unlock?.item && !g.state.seen[r.unlock.item]);
+      if (hidden) { obtain(g, hidden.unlock.item, 1); continue; }
+      throw new Error(`no way to make ${id}`);
+    }
+    const r = recipes[0];
+    const times = Math.min(10, Math.ceil((n - (inv[id] || 0)) / r.out[id]));
+    for (const [k, v] of Object.entries(r.in)) obtain(g, k, v * times);
+    const res = enqueue(g, r.id, times);
+    if (!res.ok) throw new Error(`craft ${r.id}: ${res.reason}`);
+    run(g, r.time * times + 2, 1);
+  }
+}
+
+function construct(g, type, mat) {
+  const cost = buildingCost(BUILDING_BY_ID[type], mat);
+  // Gathering one item can consume another (chimes eat planks), so loop.
+  for (let pass = 0; pass < 6 && !Object.entries(cost).every(([k, v]) => (g.state.inventory[k] || 0) >= v); pass++) {
+    for (const [k, v] of Object.entries(cost)) obtain(g, k, v);
+  }
+  return build(g, type, mat);
+}
+
+test('a player can complete every guided goal', { timeout: 120000 }, () => {
+  const g = newGame(12345);
+  const order = [];
+  g.on('goal', ({ goal }) => order.push(goal.id));
+
+  obtain(g, 'pine_log', 4);
+  construct(g, 'workbench');
+  obtain(g, 'pine_plank', 2);
+  const seed = Object.keys(g.state.inventory).find((k) => k.endsWith('_seed'));
+  const { x, z } = g.terrain.start;
+  for (const [dx, dz] of [[2, 2], [-2, 2], [2, -2], [3, 0]]) if (plant(g, seed.replace('_seed', ''), x + dx, z + dz).ok) break;
+  g.visitPoi('old_cabin');
+  obtain(g, 'felling_axe', 1);
+  obtain(g, 'oak_log', 1);
+  construct(g, 'sawmill');
+  obtain(g, 'oak_beam', 1);
+  construct(g, 'carpentry', 'birch');
+  obtain(g, 'furniture_set', 1);
+  construct(g, 'cabin', 'oak');
+
+  const mat = 'pine';
+  for (const [k, v] of Object.entries(buildingCost(BUILDING_BY_ID.bridge, mat))) obtain(g, k, v);
+  let spot = null, rot = 0;
+  for (rot of [1, 0]) { spot = findSpot(g, 'bridge', rot); if (spot) break; }
+  assert.ok(place(g, 'bridge', spot[0], spot[1], rot, mat).ok);
+
+  g.visitPoi('workshop_ruin');
+  obtain(g, 'bow_saw', 1);
+  obtain(g, 'silverwood_log', 1);
+  construct(g, 'carving', 'cedar');
+  construct(g, 'pavilion');
+  run(g, 2, 1);
+
+  const missing = GOALS.filter((x) => !g.state.goalsDone[x.id]).map((x) => x.id);
+  assert.deepEqual(missing, [], `unfinished goals: ${missing}`);
+  assert.ok(g.state.trees.length > 150, 'the forest is still standing');
+  const felled = Object.values(g.state.stats.felled).reduce((a, b) => a + b, 0);
+  console.log(`# playthrough: ${felled} trees felled, ${Math.round(g.state.playTime / 60)} game-minutes, goals in order: ${order.length}`);
+  console.log('# mastery', JSON.stringify(g.state.mastery));
+});

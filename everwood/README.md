@@ -1,0 +1,57 @@
+# Everwood – A World to Build
+
+A cozy forestry and crafting game. You start in an untouched vale with a stone hatchet and slowly turn it into a place of your own: felling and replanting trees, milling timber, raising cabins, bridges and landmarks, and filling a journal with what you find.
+
+This folder holds the first playable vertical slice. The release target is **iOS** (iPhone and iPad). The game runs in the browser during development, and the same build is what ships inside the iOS app shell (see `docs/ARCHITECTURE.md`).
+
+## Play it
+
+No build step. Serve this folder with any static server and open it in a browser:
+
+```
+cd everwood
+python3 -m http.server 8080
+# open http://localhost:8080
+```
+
+Controls:
+
+- **Tap a tree** to walk over and chop. A ring closes over the notch; tap as it closes for a *clean strike* (double progress and better odds of rare figured timber). Missing a beat never costs anything.
+- **Tap the ground** to walk. **Drag** to look around. **Pinch** or scroll to zoom.
+- The dock opens **Bag**, **Craft**, **Build**, **Plant** and **Photo** mode. The book icon opens the **Journal**.
+- Keyboard (desktop): WASD/arrows pan, Q/E rotate, +/− zoom, Space recentres, I/C/B/P/J open panels, R rotates while placing, Esc closes.
+
+Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh world (for testing).
+
+## What is in the slice
+
+- One hand-composed, procedurally detailed vale (64×64 tiles, about 350 trees) with a stream, a lake, hills and a misty grove reached only by building a bridge.
+- Five tree species in the world (pine, birch, oak, cedar, silverwood), 15 described in data. Each has its own model, bark, grain, growth rate, tool tier, habitat and rare figured variant.
+- Tactile felling: wind-up, strike, chips, notch that deepens, shake, creak, fall, thud, leaves, logs bouncing home.
+- A living forest: growth stages, natural seeding, stumps that rot and resprout, ancient trees, a nursery and the Elder Oak speeding growth.
+- Three felling tools (stone hatchet, felling axe, bow saw), five stations, 33 recipes, 18 buildings, 5 masterworks.
+- Construction with ghost preview, rotation, and a material choice that visibly changes the building (an oak cabin looks different from a birch one).
+- Day and night, four seasons (autumn colour, winter snow), rain, snow and cloud.
+- Wildlife (deer, fox, birds, butterflies, fireflies, an owl you only hear).
+- A fully procedural soundscape and generative music, with an ASMR "close listening" mode.
+- Journal, mastery in five disciplines, gentle suggested goals, photo mode, favourite places.
+- Local saves with a rolling backup, versioned migrations, offline growth, and export/import strings.
+
+## Tests
+
+```
+npm test
+```
+
+Runs Node's built-in test runner over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, and a scripted player that completes every guided goal.
+
+## Folders
+
+- `src/data/` – species, items, tools, recipes, buildings, landmarks, goals. Content lives here.
+- `src/core/` – state and saves, world generation, path finding, the `Game` model.
+- `src/systems/` – forest, crafting, construction, progress (inventory, mastery, unlocks, journal).
+- `src/world/` – Three.js rendering: terrain, water, trees, buildings, character, particles, wildlife, atmosphere.
+- `src/audio/` – the WebAudio soundscape.
+- `src/ui/` – interface and SVG item illustrations.
+- `docs/` – design, architecture, backlog.
+- `vendor/` – Three.js r188 (MIT).

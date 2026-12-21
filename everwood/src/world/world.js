@@ -1,0 +1,342 @@
+// The rendered world: renderer, camera rig, atmosphere (sun, sky, fog,
+// seasons, weather) and the views that mirror the simulation.
+import * as THREE from 'three';
+import { buildTerrain, buildWater, buildDecor, waterSky } from './terrainView.js';
+import { ForestView } from './forestView.js';
+import { BuildingView } from './buildingView.js';
+import { Character } from './character.js';
+import { Particles } from './particles.js';
+import { Wildlife } from './wildlife.js';
+import { uniforms } from './materials.js';
+import { buildModel } from './buildingModels.js';
+import { treeGeometry } from './treeModels.js';
+import { treeMaterial } from './materials.js';
+
+// Sky keyframes over the day (t in 0..1).
+const KEYS = [
+  { t: 0.0, top: '#0d1526', hor: '#263250', sun: '#8ea4d4', si: 0.45, hs: '#3b4a6c', hg: '#151a22', hi: 0.55 },
+  { t: 0.17, top: '#1d2944', hor: '#4b4f6c', sun: '#9aa8d0', si: 0.45, hs: '#46506e', hg: '#1c1f26', hi: 0.6 },
+  { t: 0.23, top: '#6f86ad', hor: '#f2b38a', sun: '#ffb07a', si: 1.3, hs: '#c4b4b4', hg: '#4a4038', hi: 0.9 },
+  { t: 0.31, top: '#89aed2', hor: '#ece0c8', sun: '#fff0d6', si: 2.5, hs: '#c9dbe6', hg: '#5a5140', hi: 1.05 },
+  { t: 0.5, top: '#86b4da', hor: '#dde9ea', sun: '#fffaf0', si: 2.9, hs: '#d2e3ee', hg: '#5f5a45', hi: 1.1 },
+  { t: 0.72, top: '#93abcb', hor: '#f0d2a8', sun: '#ffdcb0', si: 2.3, hs: '#d4d8d4', hg: '#5a5040', hi: 1.0 },
+  { t: 0.81, top: '#5a6690', hor: '#e8a080', sun: '#ffa07a', si: 1.1, hs: '#a8a2b4', hg: '#353036', hi: 0.8 },
+  { t: 0.88, top: '#1f2a48', hor: '#5a4a68', sun: '#9aa8d0', si: 0.5, hs: '#4a4f6e', hg: '#1a1c24', hi: 0.6 },
+  { t: 1.0, top: '#0d1526', hor: '#263250', sun: '#8ea4d4', si: 0.45, hs: '#3b4a6c', hg: '#151a22', hi: 0.55 },
+];
+const tmpA = new THREE.Color(), tmpB = new THREE.Color();
+function sample(t) {
+  let i = 0;
+  while (i < KEYS.length - 2 && KEYS[i + 1].t <= t) i++;
+  const a = KEYS[i], b = KEYS[i + 1];
+  const k = (t - a.t) / (b.t - a.t);
+  const mix = (x, y) => '#' + tmpA.set(x).lerp(tmpB.set(y), k).getHexString();
+  return { top: mix(a.top, b.top), hor: mix(a.hor, b.hor), sun: mix(a.sun, b.sun), si: a.si + (b.si - a.si) * k, hs: mix(a.hs, b.hs), hg: mix(a.hg, b.hg), hi: a.hi + (b.hi - a.hi) * k };
+}
+
+export class World {
+  constructor(game, container, settings) {
+    this.game = game; this.settings = settings; this.container = container;
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
+    renderer.setClearColor(0x000000, 0);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 0.95;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    container.appendChild(renderer.domElement);
+    this.renderer = renderer;
+
+    const scene = new THREE.Scene();
+    this.scene = scene;
+    scene.fog = new THREE.Fog('#dde9ea', 60, 120);
+
+    // Camera rig: orthographic "miniature" view.
+    this.camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 300);
+    this.zoom = 0.7; this.zoomTarget = 0.7;
+    this.target = new THREE.Vector3(game.state.player.x, 0, game.state.player.z);
+    this.targetGoal = this.target.clone();
+    this.azimuth = Math.PI / 4; this.azimuthTarget = this.azimuth;
+    this.elev = 0.62;
+    this.follow = true;
+
+    // Lights
+    this.hemi = new THREE.HemisphereLight('#d2e3ee', '#5f5a45', 1.1);
+    scene.add(this.hemi);
+    this.sun = new THREE.DirectionalLight('#fffaf0', 2.8);
+    this.sun.castShadow = true;
+    this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.03;
+    const sc = this.sun.shadow.camera; sc.left = -20; sc.right = 20; sc.top = 20; sc.bottom = -20; sc.near = 1; sc.far = 120;
+    scene.add(this.sun, this.sun.target);
+    this.pointLights = [];
+    for (let i = 0; i < 6; i++) { const l = new THREE.PointLight('#ffb766', 0, 5, 1.6); scene.add(l); this.pointLights.push(l); }
+    this.applyQuality(settings.quality);
+
+    // Content
+    const heightAt = (x, z) => game.heightAt(x, z);
+    this.heightAt = heightAt;
+    this.terrainMesh = buildTerrain(game.terrain, scene);
+    this.water = buildWater(game.terrain, scene);
+    this.particles = new Particles(scene);
+    this.decor = buildDecor(game.terrain, scene, (x, z) => !game.isOccupied(x, z));
+    for (const b of game.state.buildings) {
+      // decor under existing buildings is hidden by BuildingView
+    }
+    this.forest = new ForestView(game, scene, this.particles, heightAt);
+    this.buildings = new BuildingView(game, scene, this.particles, heightAt, this.decor);
+    this.character = new Character(settings);
+    scene.add(this.character.group);
+    this.wildlife = new Wildlife(game, scene, heightAt, this.particles);
+
+    // Selection ring
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 32), new THREE.MeshBasicMaterial({ color: '#fff6dc', transparent: true, opacity: 0.8, depthWrite: false }));
+    this.ring.rotation.x = -Math.PI / 2; this.ring.visible = false; this.ring.renderOrder = 4;
+    scene.add(this.ring);
+    // Path marker
+    this.marker = new THREE.Mesh(new THREE.CircleGeometry(0.18, 20), new THREE.MeshBasicMaterial({ color: '#fff6dc', transparent: true, opacity: 0.0, depthWrite: false }));
+    this.marker.rotation.x = -Math.PI / 2; this.marker.renderOrder = 4;
+    scene.add(this.marker);
+
+    this.raycaster = new THREE.Raycaster();
+    this.clock = 0;
+    this.seasonVals = { autumn: 0, snow: 0 };
+    this.weatherFx = { dim: 0, wet: 0 };
+    this.photoTime = null;
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+    this.lightTimer = 0;
+  }
+
+  applyQuality(q) {
+    const r = this.renderer;
+    const dpr = Math.min(window.devicePixelRatio || 1, q === 'high' ? 2 : q === 'medium' ? 1.5 : 1);
+    r.setPixelRatio(dpr);
+    r.shadowMap.enabled = q !== 'low';
+    const size = q === 'high' ? 2048 : 1024;
+    if (this.sun.shadow.mapSize.x !== size) { this.sun.shadow.mapSize.set(size, size); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; }
+    this.scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; });
+    this.quality = q;
+  }
+
+  resize() {
+    const w = this.container.clientWidth, h = this.container.clientHeight;
+    this.renderer.setSize(w, h);
+    this.aspect = w / h;
+    this.updateCamera();
+  }
+
+  updateCamera() {
+    const portrait = this.aspect < 0.9;
+    const viewH = (portrait ? 19 : 15) / this.zoom;
+    const cam = this.camera;
+    cam.top = viewH / 2; cam.bottom = -viewH / 2;
+    cam.left = -viewH * this.aspect / 2; cam.right = viewH * this.aspect / 2;
+    const dist = 60;
+    const ty = this.heightAt(this.target.x, this.target.z);
+    const off = new THREE.Vector3(Math.sin(this.azimuth) * Math.cos(this.elev), Math.sin(this.elev), Math.cos(this.azimuth) * Math.cos(this.elev)).multiplyScalar(dist);
+    cam.position.set(this.target.x, ty, this.target.z).add(off);
+    cam.lookAt(this.target.x, ty, this.target.z);
+    cam.updateProjectionMatrix();
+  }
+
+  // Convert a screen drag (pixels) to a world-space pan of the camera target.
+  pan(dx, dy) {
+    const h = this.container.clientHeight;
+    const unitsPerPx = (this.camera.top - this.camera.bottom) / h;
+    const right = new THREE.Vector3(Math.cos(this.azimuth), 0, -Math.sin(this.azimuth));
+    const fwd = new THREE.Vector3(-Math.sin(this.azimuth), 0, -Math.cos(this.azimuth));
+    this.targetGoal.addScaledVector(right, -dx * unitsPerPx).addScaledVector(fwd, dy * unitsPerPx / Math.sin(this.elev));
+    const t = this.game.terrain;
+    this.targetGoal.x = THREE.MathUtils.clamp(this.targetGoal.x, 2, t.W - 2);
+    this.targetGoal.z = THREE.MathUtils.clamp(this.targetGoal.z, 2, t.H - 2);
+    this.follow = false;
+  }
+  zoomBy(f) { this.zoomTarget = THREE.MathUtils.clamp(this.zoomTarget * f, 0.45, 2.6); }
+  rotate(dir) { this.azimuthTarget += dir * Math.PI / 2; }
+  recenter() { this.follow = true; }
+
+  // Ray-cast a screen point. Returns { kind, tree?, building?, poi?, point, tile }.
+  pick(clientX, clientY) {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const hits = this.raycaster.intersectObjects([...this.forest.meshList(), ...this.buildings.pickables()], true);
+    const ground = this.raycaster.intersectObject(this.terrainMesh, false)[0];
+    let point = ground?.point;
+    if (!point) { const p = new THREE.Vector3(); this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p); point = p; }
+    const tile = [Math.floor(point.x), Math.floor(point.z)];
+    for (const h of hits) {
+      let o = h.object;
+      while (o) {
+        if (o.userData.tree) return { kind: 'tree', tree: o.userData.tree, point, tile };
+        if (o.userData.building) return { kind: 'building', building: o.userData.building, point, tile };
+        if (o.userData.poi) return { kind: 'poi', poi: o.userData.poi, point, tile };
+        o = o.parent;
+      }
+    }
+    // Forgiving touch: a tap on a tree's tile, or right beside its trunk, selects it.
+    const tr = this.game.treeAt(tile[0], tile[1]);
+    if (tr) return { kind: 'tree', tree: tr, point, tile };
+    const b = this.game.buildingAt(tile[0], tile[1]);
+    if (b) return { kind: 'building', building: b, point, tile };
+    return { kind: 'ground', point, tile };
+  }
+
+  // Screen position of a world point (for floating UI).
+  project(v) {
+    const p = v.clone().project(this.camera);
+    return { x: (p.x + 1) / 2 * this.container.clientWidth, y: (1 - p.y) / 2 * this.container.clientHeight };
+  }
+
+  updateAtmosphere(dt) {
+    const g = this.game;
+    const t = this.photoTime ?? g.state.time.t;
+    const k = sample(t);
+    const weather = g.state.weather.type;
+    const dimT = weather === 'rain' ? 0.5 : weather === 'snow' ? 0.35 : weather === 'cloudy' ? 0.3 : 0;
+    const wetT = weather === 'rain' ? 1 : 0;
+    this.weatherFx.dim += (dimT - this.weatherFx.dim) * Math.min(1, dt * 0.3);
+    this.weatherFx.wet += (wetT - this.weatherFx.wet) * Math.min(1, dt * 0.15);
+    const dim = this.weatherFx.dim;
+    const grey = new THREE.Color('#9aa3a8');
+    const top = new THREE.Color(k.top).lerp(grey, dim * 0.6), hor = new THREE.Color(k.hor).lerp(grey, dim * 0.5);
+    this.container.style.background = `linear-gradient(to bottom, #${top.getHexString()} 0%, #${hor.getHexString()} 75%)`;
+    this.scene.fog.color.copy(hor);
+    this.scene.fog.near = 55 - dim * 20; this.scene.fog.far = 110 - dim * 35;
+    waterSky.value.copy(hor).lerp(top, 0.4);
+    this.sun.color.set(k.sun).lerp(grey, dim * 0.5);
+    this.sun.intensity = k.si * (1 - dim * 0.55);
+    this.hemi.color.set(k.hs); this.hemi.groundColor.set(k.hg); this.hemi.intensity = k.hi * (1 - dim * 0.15);
+    // Sun arcs across the sky; at night the moon takes over from the opposite side.
+    const day = t > 0.2 && t < 0.86;
+    const phase = day ? (t - 0.2) / 0.66 : ((t + 0.14) % 1) / 0.34;
+    const ang = phase * Math.PI;
+    const elev = 0.45 + Math.sin(ang) * 0.6;
+    const dir = new THREE.Vector3(Math.cos(ang) * 0.9, 0, -0.5 + Math.sin(ang) * 0.2).normalize();
+    const tgt = new THREE.Vector3(this.target.x, 0, this.target.z);
+    this.sun.position.copy(tgt).add(new THREE.Vector3(dir.x * Math.cos(elev) * 40, Math.sin(elev) * 40, dir.z * Math.cos(elev) * 40));
+    this.sun.target.position.copy(tgt);
+    // Night factor for windows, lanterns and glow.
+    const night = t < 0.2 ? 1 : t < 0.27 ? 1 - (t - 0.2) / 0.07 : t > 0.86 ? 1 : t > 0.76 ? (t - 0.76) / 0.1 : 0;
+    this.night = Math.min(1, night + dim * 0.35);
+    uniforms.uGlow.value = this.night;
+    uniforms.uWet.value = this.weatherFx.wet;
+    this.renderer.toneMappingExposure = 0.95 + this.night * 0.25;
+
+    // Seasons blend over the first part of each season.
+    const season = g.season.id, sp = g.seasonProgress;
+    const autumnT = season === 'autumn' ? Math.min(1, sp * 2.5) : season === 'winter' ? 0.7 : season === 'spring' ? Math.max(0, 0.7 - sp * 4) : 0;
+    const snowT = season === 'winter' ? Math.min(0.85, sp * 3) : season === 'spring' ? Math.max(0, 0.85 - sp * 6) : 0;
+    this.seasonVals.autumn += (autumnT - this.seasonVals.autumn) * Math.min(1, dt * 0.5);
+    this.seasonVals.snow += (snowT - this.seasonVals.snow) * Math.min(1, dt * 0.5);
+    uniforms.uAutumn.value = this.seasonVals.autumn;
+    uniforms.uSnow.value = this.seasonVals.snow;
+    const windT = weather === 'rain' ? 1.8 : weather === 'cloudy' ? 1.3 : 1;
+    uniforms.uWind.value += (windT * (this.settings.reducedMotion ? 0.4 : 1) - uniforms.uWind.value) * Math.min(1, dt * 0.3);
+    this.particles.wind = uniforms.uWind.value;
+    return { daylight: this.night < 0.5 ? 1 - this.night : 0, night: this.night };
+  }
+
+  assignLights() {
+    const src = this.buildings.lightSources().filter((l) => l.intensity > 0.05);
+    src.sort((a, b) => a.pos.distanceToSquared(this.target) - b.pos.distanceToSquared(this.target));
+    this.pointLights.forEach((L, i) => {
+      const s = src[i];
+      if (!s) { L.intensity = 0; return; }
+      L.position.copy(s.pos); L.color.copy(s.color); L.distance = s.distance; L.intensity = s.intensity;
+    });
+  }
+
+  update(dt, ctx) {
+    this.clock += dt;
+    uniforms.uTime.value = this.clock;
+    const reduced = this.settings.reducedMotion;
+    // Camera easing
+    const p = this.game.state.player;
+    if (this.follow) this.targetGoal.set(p.x, 0, p.z);
+    this.target.lerp(this.targetGoal, Math.min(1, dt * (this.follow ? 4 : 10)));
+    this.zoom += (this.zoomTarget - this.zoom) * Math.min(1, dt * 8);
+    this.azimuth += (this.azimuthTarget - this.azimuth) * Math.min(1, dt * 6);
+    this.updateCamera();
+
+    const { daylight, night } = this.updateAtmosphere(dt);
+    // Character
+    const c = this.character;
+    c.group.position.set(p.x, this.heightAt(p.x, p.z) + (ctx.onBridge || 0), p.z);
+    c.update(dt, reduced);
+    const playerPos = c.group.position;
+    this.forest.update(dt, playerPos, reduced);
+    this.buildings.update(dt, this.clock, night, this.night, reduced, ctx.activeStations);
+    this.lightTimer -= dt;
+    this.assignLights();
+    this.wildlife.update(dt, playerPos, daylight, night, this.game.season.id, reduced);
+    // Weather particles
+    const w = this.game.state.weather.type;
+    if (w === 'rain') this.particles.rainAround(this.target, Math.round(dt * 260));
+    if (w === 'snow' || (this.game.season.id === 'winter' && w === 'cloudy')) this.particles.snowAround(this.target, Math.round(dt * (w === 'snow' ? 70 : 15)));
+    // Gentle leaf fall in autumn
+    if (this.seasonVals.autumn > 0.4 && Math.random() < dt * 2.5 && !reduced) {
+      const trees = this.forest.meshList();
+      const m = trees[Math.floor(Math.random() * trees.length)];
+      if (m && m.position.distanceTo(this.target) < 14) this.particles.fallingLeaf(m.position.clone().add(new THREE.Vector3(0, 2 * m.scale.y, 0)), '#d08a3a');
+    }
+    this.particles.update(dt, this.heightAt);
+    // Selection ring & marker
+    if (ctx.selected) {
+      const tr = ctx.selected;
+      this.ring.visible = true;
+      this.ring.position.set(tr.x + 0.5, this.heightAt(tr.x + 0.5, tr.z + 0.5) + 0.05, tr.z + 0.5);
+      const s = 1 + Math.sin(this.clock * 4) * 0.05;
+      this.ring.scale.setScalar(s * (tr.stage === 4 ? 1.6 : 1));
+    } else this.ring.visible = false;
+    if (ctx.walkTarget) {
+      this.marker.position.set(ctx.walkTarget[0], this.heightAt(ctx.walkTarget[0], ctx.walkTarget[1]) + 0.05, ctx.walkTarget[1]);
+      this.marker.material.opacity = 0.5 + Math.sin(this.clock * 5) * 0.2;
+    } else this.marker.material.opacity *= 0.9;
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  // Capture the current frame (for photo mode).
+  capture() {
+    this.renderer.render(this.scene, this.camera);
+    return this.renderer.domElement.toDataURL('image/png');
+  }
+}
+
+// ---- Offscreen thumbnails for the build menu and journal.
+let thumbRenderer = null, thumbScene = null, thumbCam = null;
+const thumbCache = new Map();
+function thumbSetup() {
+  if (thumbRenderer) return;
+  thumbRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  thumbRenderer.setSize(192, 144);
+  thumbRenderer.setPixelRatio(1.5);
+  thumbRenderer.outputColorSpace = THREE.SRGBColorSpace;
+  thumbRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+  thumbScene = new THREE.Scene();
+  thumbScene.add(new THREE.HemisphereLight('#e8f0f4', '#6a604c', 1.6));
+  const d = new THREE.DirectionalLight('#fff4e0', 2.6); d.position.set(4, 8, 6); thumbScene.add(d);
+  thumbCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
+}
+export function thumbnail(kind, id, material) {
+  const key = `${kind}|${id}|${material || ''}`;
+  if (thumbCache.has(key)) return thumbCache.get(key);
+  thumbSetup();
+  let obj;
+  if (kind === 'building') obj = buildModel(id, material).group;
+  else obj = new THREE.Mesh(treeGeometry(id, 1, 3), treeMaterial);
+  const holder = new THREE.Group(); holder.add(obj); thumbScene.add(holder);
+  const box = new THREE.Box3().setFromObject(holder);
+  const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
+  const r = Math.max(size.x, size.y, size.z) * 0.62;
+  const aspect = 192 / 144;
+  thumbCam.left = -r * aspect; thumbCam.right = r * aspect; thumbCam.top = r; thumbCam.bottom = -r;
+  thumbCam.position.copy(center).add(new THREE.Vector3(1, 0.8, 1).normalize().multiplyScalar(20));
+  thumbCam.lookAt(center);
+  thumbCam.updateProjectionMatrix();
+  thumbRenderer.render(thumbScene, thumbCam);
+  const url = thumbRenderer.domElement.toDataURL('image/png');
+  thumbScene.remove(holder);
+  thumbCache.set(key, url);
+  return url;
+}

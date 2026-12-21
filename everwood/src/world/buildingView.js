@@ -1,0 +1,146 @@
+// Buildings, landmarks, construction ghosts and the "raise" animation.
+import * as THREE from 'three';
+import { BUILDING_BY_ID, footprint } from '../data/buildings.js';
+import { buildModel } from './buildingModels.js';
+import { tilesOf } from '../systems/construction.js';
+
+const KIND_OF_POI = { elder_oak: 'elderOak', old_cabin: 'ruinCabin', workshop_ruin: 'ruinWorkshop', waterfall: 'waterfall', lookout: 'lookout', mist_pool: 'pool' };
+
+export class BuildingView {
+  constructor(game, scene, particles, heightAt, decor) {
+    this.game = game; this.scene = scene; this.particles = particles; this.heightAt = heightAt; this.decor = decor;
+    this.root = new THREE.Group(); scene.add(this.root);
+    this.items = new Map(); // building id -> { group, kit, building }
+    this.pois = [];
+    this.lights = [];
+    for (const b of game.state.buildings) this.add(b, false);
+    for (const [id, p] of Object.entries(game.terrain.pois)) this.addPoi(id, p);
+    game.on('built', ({ building }) => this.add(building, true));
+    game.on('demolished', ({ building }) => this.remove(building));
+    game.on('rebuilt', ({ building }) => { this.remove(building, true); this.add(building, false); });
+    this.ghost = null;
+  }
+
+  baseY(def, x, z, rot) {
+    const tiles = tilesOf(def, x, z, rot);
+    if (def.place === 'bridge' || def.place === 'dock') {
+      const land = tiles.map(([tx, tz]) => this.heightAt(tx + 0.5, tz + 0.5)).filter((h) => h > -0.1);
+      return Math.max(0.15, ...land) + (def.place === 'dock' ? 0.05 : 0);
+    }
+    let hmax = -Infinity, hsum = 0, n = 0;
+    for (const [tx, tz] of tiles) for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [1, 1], [0.5, 0.5]]) { const h = this.heightAt(tx + dx, tz + dz); hmax = Math.max(hmax, h); hsum += h; n++; }
+    return Math.max(hsum / n + 0.04, hmax - 0.12);
+  }
+
+  placeGroup(group, def, x, z, rot) {
+    const [w, d] = footprint(def, rot);
+    group.position.set(x + w / 2, this.baseY(def, x, z, rot), z + d / 2);
+    group.rotation.y = -rot * Math.PI / 2;
+  }
+
+  add(b, animate) {
+    const def = BUILDING_BY_ID[b.type];
+    const kit = buildModel(b.type, b.mat);
+    const group = new THREE.Group();
+    group.add(kit.group);
+    this.placeGroup(group, def, b.x, b.z, b.rot);
+    group.userData.building = b;
+    this.root.add(group);
+    const item = { group, kit, building: b, def, raise: animate ? 0 : 1 };
+    if (def.light) {
+      // Lights are served from a small fixed pool (see World) to keep mobile
+      // shaders stable; here we only record where the light comes from.
+      const at = new THREE.Vector3(...(kit.lightAt || [0, def.light.height, 0]));
+      group.updateMatrixWorld(true);
+      item.light = { pos: at.applyMatrix4(group.matrixWorld), color: new THREE.Color(def.light.color), distance: def.light.windows ? 5.5 : 4.5, intensity: 0 };
+    }
+    this.items.set(b.id, item);
+    if (!def.walkable) for (const [tx, tz] of tilesOf(def, b.x, b.z, b.rot)) this.decor?.hideTile(tx, tz);
+    if (animate) {
+      kit.group.scale.set(1, 0.01, 1);
+      this.particles.dustPuff(group.position.clone(), '#d8cdb8', 18, 0.35);
+    }
+  }
+
+  remove(b, silent = false) {
+    const it = this.items.get(b.id);
+    if (!it) return;
+    this.items.delete(b.id);
+    it.group.removeFromParent();
+    for (const [tx, tz] of tilesOf(it.def, b.x, b.z, b.rot)) this.decor?.showTile(tx, tz);
+    if (!silent) this.particles.dustPuff(it.group.position.clone(), '#d8cdb8', 14, 0.3);
+  }
+
+  addPoi(id, p) {
+    const kit = buildModel(KIND_OF_POI[id]);
+    const group = new THREE.Group(); group.add(kit.group);
+    group.position.set(p.x + 0.5, this.heightAt(p.x + 0.5, p.z + 0.5) - 0.02, p.z + 0.5);
+    group.userData.poi = id;
+    this.root.add(group);
+    this.pois.push({ id, group, kit });
+  }
+
+  // --- Ghost preview for placement
+  showGhost(type, mat, x, z, rot, ok) {
+    const key = `${type}|${mat}|${rot}`;
+    if (!this.ghost || this.ghost.key !== key) {
+      this.hideGhost();
+      const kit = buildModel(type, mat);
+      const group = new THREE.Group(); group.add(kit.group);
+      group.traverse((o) => {
+        if (o.isMesh) {
+          o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.72; o.castShadow = false; o.material.depthWrite = true;
+          o.userData.baseColor = o.material.color.clone();
+        }
+      });
+      // Footprint marker
+      const def = BUILDING_BY_ID[type];
+      const [w, d] = footprint(def, 0);
+      const marker = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.06, d - 0.06), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.35, depthWrite: false }));
+      marker.rotation.x = -Math.PI / 2; marker.position.y = 0.04; marker.renderOrder = 3;
+      group.add(marker);
+      this.ghost = { key, group, marker };
+      this.scene.add(group);
+    }
+    const def = BUILDING_BY_ID[type];
+    this.placeGroup(this.ghost.group, def, x, z, rot);
+    this.ghost.ok = ok;
+    this.ghost.marker.material.color.set(ok ? '#bfe8a8' : '#f0a08a');
+    this.ghost.group.traverse((o) => { if (o.isMesh && o.userData.baseColor) o.material.color.copy(o.userData.baseColor).lerp(new THREE.Color(ok ? '#ffffff' : '#ff8a70'), ok ? 0 : 0.45); });
+  }
+  hideGhost() { if (this.ghost) { this.ghost.group.removeFromParent(); this.ghost = null; } }
+
+  update(dt, time, night, glow, reduced, activeStations) {
+    for (const it of this.items.values()) {
+      if (it.raise < 1) {
+        it.raise = Math.min(1, it.raise + dt * (reduced ? 4 : 1.4));
+        const t = it.raise;
+        const e = reduced ? 1 : 1 - Math.pow(1 - t, 3) + Math.sin(t * Math.PI) * 0.08;
+        it.kit.group.scale.set(1, Math.max(0.01, e), 1);
+      }
+      const active = activeStations.has(it.def.station);
+      for (const f of it.kit.anim) f(time, active);
+      if (it.light) {
+        const flick = it.kit.fire ? 0.85 + Math.sin(time * 13) * 0.1 + Math.sin(time * 5.3) * 0.08 : 1;
+        it.light.intensity = (it.def.light.intensity * night * flick * (it.kit.fire ? 1 : 0.8) + (it.kit.fire ? 1.2 * flick : 0)) * Math.min(1, it.raise * 1.5);
+      }
+      for (const g of it.kit.glows) g.emissiveIntensity = (it.kit.fire ? 2.2 : 0.25 + night * 2.4) * (it.kit.fire ? 0.9 + Math.sin(time * 11) * 0.15 : 1);
+      if (it.kit.fire && Math.random() < dt * 6) this.particles.ember(it.group.position.clone().add(new THREE.Vector3(0, 0.35, 0)));
+      if (it.kit.chimney && night > 0.2 && Math.random() < dt * 1.2) {
+        const c = it.kit.chimney;
+        const v = new THREE.Vector3(...c).applyAxisAngle(new THREE.Vector3(0, 1, 0), it.group.rotation.y).add(it.group.position);
+        this.particles.smoke(v);
+      }
+      if (active && it.def.station === 'sawmill' && Math.random() < dt * 8) this.particles.chipsBurst(it.group.position.clone().add(new THREE.Vector3(0, 0.7, 0)), '#e8d2a0', 1, null, 0.5);
+    }
+    for (const p of this.pois) {
+      for (const f of p.kit.anim) f(time, false);
+      for (const g of p.kit.glows) g.emissiveIntensity = 0.4 + glow * 2.5;
+      if (p.kit.mist && Math.random() < dt * 3) this.particles.mist(p.group.position.clone().add(new THREE.Vector3(...p.kit.mist)));
+    }
+  }
+
+  lightSources() { const out = []; for (const it of this.items.values()) if (it.light) out.push(it.light); return out; }
+
+  pickables() { return [...[...this.items.values()].map((i) => i.group), ...this.pois.map((p) => p.group)]; }
+}

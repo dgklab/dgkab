@@ -1,0 +1,94 @@
+// Construction: placement rules, costs, building and demolishing.
+import { BUILDING_BY_ID, BUILDINGS, buildingCost, footprint } from '../data/buildings.js';
+import { TILE } from '../core/worldgen.js';
+import { hasAll, removeItems, addItem, addXp, isKnown, discover } from './progress.js';
+
+export function visibleBuildings(state) { return BUILDINGS.filter((b) => isKnown(state, b)); }
+
+// Tiles covered by a building whose min corner is (x, z).
+export function tilesOf(def, x, z, rot) {
+  const [w, d] = footprint(def, rot);
+  const out = [];
+  for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) out.push([x + dx, z + dz]);
+  return out;
+}
+
+export function canPlace(game, defId, x, z, rot = 0, ignoreId = null) {
+  const def = BUILDING_BY_ID[defId];
+  const t = game.terrain;
+  const tiles = tilesOf(def, x, z, rot);
+  const mode = def.place || 'land';
+  let water = 0;
+  for (const [tx, tz] of tiles) {
+    if (tx < 1 || tz < 1 || tx >= t.W - 1 || tz >= t.H - 1) return { ok: false, reason: 'Too close to the edge of the vale' };
+    const tile = t.tiles[tz * t.W + tx];
+    if (tile === TILE.WATER) water++;
+    if (game.reserved.has(tz * t.W + tx)) return { ok: false, reason: 'A landmark stands here' };
+    if (game.index.trees.has(tz * t.W + tx)) return { ok: false, reason: 'A tree is in the way' };
+    const b = game.buildingAt(tx, tz);
+    if (b && b.id !== ignoreId) return { ok: false, reason: 'Something is already built here' };
+  }
+  if (mode === 'land') {
+    if (water) return { ok: false, reason: 'Needs dry ground' };
+    for (const [tx, tz] of tiles) if (t.tiles[tz * t.W + tx] === TILE.ROCK && def.size[0] * def.size[1] > 1) return { ok: false, reason: 'Too rocky to build on' };
+    const hs = tiles.flatMap(([tx, tz]) => [game.heightAt(tx, tz), game.heightAt(tx + 1, tz + 1), game.heightAt(tx + 1, tz), game.heightAt(tx, tz + 1)]);
+    if (Math.max(...hs) - Math.min(...hs) > 1.4) return { ok: false, reason: 'The ground is too steep' };
+  } else if (mode === 'bridge') {
+    const ends = [tiles[0], tiles[tiles.length - 1]];
+    if (ends.some(([tx, tz]) => t.tiles[tz * t.W + tx] === TILE.WATER)) return { ok: false, reason: 'Both ends must rest on land' };
+    if (!water) return { ok: false, reason: 'A bridge must cross water' };
+  } else if (mode === 'dock') {
+    const [fx, fz] = tiles[0];
+    if (t.tiles[fz * t.W + fx] === TILE.WATER) return { ok: false, reason: 'The dock must start on the shore' };
+    if (water < 2) return { ok: false, reason: 'A dock must reach out over the water' };
+  }
+  return { ok: true };
+}
+
+export function place(game, defId, x, z, rot = 0, slotSpecies = null) {
+  const def = BUILDING_BY_ID[defId];
+  if (!def) throw new Error(`Unknown building ${defId}`);
+  if (!isKnown(game.state, def)) return { ok: false, reason: 'Not yet discovered' };
+  const sp = def.slot ? (slotSpecies || def.slot.options[0]) : null;
+  const cost = buildingCost(def, sp);
+  if (!hasAll(game.state, cost)) return { ok: false, reason: 'Not enough materials' };
+  const c = canPlace(game, defId, x, z, rot);
+  if (!c.ok) return c;
+  removeItems(game, cost);
+  const s = game.state;
+  const b = { id: s.nextId++, type: defId, x, z, rot, mat: sp, day: s.time.day };
+  s.buildings.push(b);
+  game.indexBuilding(b);
+  const n = (s.stats.built[defId] || 0);
+  s.stats.built[defId] = n + 1;
+  // Full mastery for the first few of each kind, then a trickle – rewards
+  // variety and beautiful layouts rather than spamming one object.
+  addXp(game, 'architecture', n < 3 ? def.xp : Math.ceil(def.xp * 0.1));
+  discover(game, `building:${defId}`, { title: def.name, kind: 'building', xp: 3 });
+  game.emit('built', { building: b, def });
+  return { ok: true, building: b };
+}
+
+export function demolish(game, buildingId) {
+  const s = game.state;
+  const i = s.buildings.findIndex((b) => b.id === buildingId);
+  if (i < 0) return false;
+  const b = s.buildings[i];
+  const def = BUILDING_BY_ID[b.type];
+  s.buildings.splice(i, 1);
+  game.unindexBuilding(b);
+  for (const [id, n] of Object.entries(buildingCost(def, b.mat))) addItem(game, id, n, 'refund');
+  game.emit('demolished', { building: b, def });
+  return true;
+}
+
+export function rotateBuilding(game, buildingId) {
+  const b = game.state.buildings.find((x) => x.id === buildingId);
+  if (!b) return false;
+  const def = BUILDING_BY_ID[b.type];
+  const rot = (b.rot + 1) % 4;
+  if (!canPlace(game, b.type, b.x, b.z, rot, b.id).ok && def.size[0] !== def.size[1]) return false;
+  game.unindexBuilding(b); b.rot = rot; game.indexBuilding(b);
+  game.emit('rebuilt', { building: b, def });
+  return true;
+}

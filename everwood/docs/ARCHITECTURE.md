@@ -1,0 +1,66 @@
+# Everwood – Technical architecture
+
+## Technology choice
+
+| Option | For | Against |
+|---|---|---|
+| **Three.js + WebGL in a native iOS shell (chosen for now)** | Fast iteration, no build step, runs everywhere for testing, tiny download (no audio or texture assets), testable game model in Node | Lower ceiling than a native engine for heavy effects |
+| Unity | Mature mobile pipeline, profiler, asset store | Heavy for a stylised procedural game; slower iteration from this environment |
+| Godot | Open source, good 3D, small runtime | iOS export path less battle-tested |
+
+The slice proves the game in Three.js. The **game model is engine-independent**: `src/core`, `src/systems` and `src/data` have no DOM or WebGL code, so they could be ported to an engine later without redesign.
+
+### iOS release path
+
+1. Wrap the web build in a WKWebView app (Capacitor or a small Swift shell). WebGL2 and WebAudio work in WKWebView on iOS 15+.
+2. Native bridges, already stubbed in the code:
+   - **Haptics**: `App.haptic(style)` posts `light | medium | heavy` to `window.webkit.messageHandlers.haptic`; the shell maps these to `UIImpactFeedbackGenerator`.
+   - **Saves**: `core/storage.js` is the only persistence module; swap `localStorage` for files in the app container, then iCloud key-value or CloudKit for cross-device sync.
+   - **Audio session**: set `AVAudioSession` to `.ambient` so the game mixes politely with the player's music.
+3. Safe areas are handled in CSS (`env(safe-area-inset-*)`); the UI is designed for portrait iPhone first, landscape iPad second.
+
+Android is out of scope.
+
+## Module map
+
+```
+src/
+  data/       content (pure data)
+  core/       rng, events, worldgen, path, state (save format), storage, Game
+  systems/    progress, forest, crafting, construction
+  world/      materials (shader patch), terrainView, treeModels, buildingModels,
+              forestView, buildingView, character, particles, wildlife, world
+  audio/      audio.js (procedural)
+  ui/         icons.js (SVG), ui.js (panels, HUD)
+  main.js     controller: input, player actions, modes, loop
+```
+
+Data flow: input → `main.js` → systems mutate `game.state` → systems `emit` events → views, audio and UI react. Views never mutate the state.
+
+## Extending content
+
+- **A species**: add an entry in `data/species.js`. Items (log, plank, beam, seed, figured) and icons are generated. Give it a `shape` (`pine`, `cedar`, `birch`, `oak`, `silverwood`) or add a builder in `world/treeModels.js`. Set `inSlice` or a region.
+- **A recipe**: one line in `data/recipes.js`. Use `unlock` to make it discoverable.
+- **A building**: an entry in `data/buildings.js` plus a model function in `world/buildingModels.js` (`MODELS[id]`).
+- **A region/biome (future)**: a new composition in `core/worldgen.js` keyed by region id; species already carry `region` and `habitat`.
+
+`tests/data.test.js` checks every item reference and that every required item is obtainable, so content mistakes fail CI.
+
+## Save format
+
+- `state.version` (currently 2) with a `MIGRATIONS` table; never delete a migration. Test fixtures cover v1 → v2.
+- Only living state is stored (trees, buildings, inventory, jobs, journal, mastery...). Terrain is regenerated from the seed.
+- `storage.js` keeps a rolling backup slot and falls back to it if the main slot is unreadable. Saves happen every 15 s, on hiding the app, and after significant events.
+- Offline time (capped at 6 h) is simulated on load: trees grow, jobs finish. Nothing is ever lost by being away.
+
+## Performance budget (iPhone 12 class)
+
+- Trees: one merged, shared geometry per species/variant/stage; one draw call per tree (~350). Ground detail is instanced (9 draw calls).
+- Lights: one shadowed sun, one hemisphere light and a fixed pool of 6 point lights assigned to the nearest lit buildings, so shaders never recompile when you build a lantern.
+- Wind, seasons, snow and glow are one shared shader patch driven by uniforms.
+- Quality setting: Low (no shadows, 1× pixel ratio), Medium (1024 shadows, 1.5×), High (2048, 2×).
+- Next steps if needed: instanced trees per species, shadow-camera tightening, pausing rendering when idle and hidden.
+
+## Testing
+
+`npm test` (Node 20+). Visual and interaction checks are done with Playwright against `?autostart&fresh&seed=…` using `window.__everwood` for setup.

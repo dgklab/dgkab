@@ -1,0 +1,190 @@
+// Procedural low-poly tree models. Each species shape has three variants;
+// geometry is merged into one draw call per tree and shared between trees.
+import * as THREE from 'three';
+import { mergeGeometries } from '../../vendor/addons/BufferGeometryUtils.js';
+import { SPECIES_BY_ID } from '../data/species.js';
+import { tag, LEAF, jitterColors } from './materials.js';
+import { mulberry32 } from '../core/rng.js';
+
+const cache = new Map();
+
+function place(geo, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1 } = {}) {
+  const m = new THREE.Matrix4().compose(
+    new THREE.Vector3(x, y, z),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)),
+    new THREE.Vector3(sx, sy, sz));
+  geo.applyMatrix4(m);
+  return geo;
+}
+const cyl = (rt, rb, h, seg = 7) => place(new THREE.CylinderGeometry(rt, rb, h, seg, 1), { y: h / 2 });
+const leafColor = (hex, r, amt = 0.08) => new THREE.Color(hex).offsetHSL((r() - 0.5) * 0.03, (r() - 0.5) * 0.08, (r() - 0.5) * amt).getStyle();
+
+// Lighten a colour slightly for top-lit crowns.
+const lighten = (hex, l) => new THREE.Color(hex).offsetHSL(0, 0, l).getStyle();
+
+const builders = {
+  pine(sp, r) {
+    const parts = [];
+    const h = 2.7 + r() * 0.5;
+    parts.push(tag(cyl(0.1, 0.15, h * 0.55), sp.bark));
+    parts.push(tag(place(cyl(0.07, 0.1, h * 0.5), { y: h * 0.5 }), sp.barkUpper));
+    // A few bare stubs low on the trunk.
+    for (let i = 0; i < 2; i++) parts.push(tag(place(new THREE.CylinderGeometry(0.015, 0.03, 0.35, 4), { y: 1 + i * 0.4, rz: 1.2, ry: r() * 6, x: 0.12 }), sp.barkUpper));
+    const n = 4 + Math.floor(r() * 3);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + r();
+      const y = h * 0.72 + r() * h * 0.32;
+      const d = i === 0 ? 0 : 0.25 + r() * 0.3;
+      const rad = 0.42 + r() * 0.2;
+      parts.push(tag(place(new THREE.IcosahedronGeometry(rad, 0), { x: Math.cos(a) * d, y, z: Math.sin(a) * d, sy: 0.55, ry: r() * 3 }), leafColor(sp.leaf, r), LEAF.EVERGREEN));
+      if (d > 0) parts.push(tag(place(new THREE.CylinderGeometry(0.02, 0.035, d, 4), { x: Math.cos(a) * d / 2, y: y - 0.12, z: Math.sin(a) * d / 2, rz: Math.PI / 2, ry: -a }), sp.barkUpper));
+    }
+    parts.push(tag(place(new THREE.IcosahedronGeometry(0.36, 0), { y: h + 0.12, sy: 0.6 }), lighten(sp.leaf, 0.04), LEAF.EVERGREEN));
+    return parts;
+  },
+  cedar(sp, r) {
+    const parts = [tag(cyl(0.1, 0.17, 0.9), sp.bark)];
+    const tiers = 5 + Math.floor(r() * 2);
+    for (let i = 0; i < tiers; i++) {
+      const t = i / (tiers - 1);
+      const rad = 1.0 - t * 0.72 + (r() - 0.5) * 0.08;
+      const y = 0.55 + t * 2.4;
+      parts.push(tag(place(new THREE.ConeGeometry(rad, 0.95, 8, 1), { y: y + 0.45, ry: r() * 3, rz: (r() - 0.5) * 0.06 }), leafColor(i % 2 ? lighten(sp.leaf, 0.03) : sp.leaf, r), LEAF.EVERGREEN));
+    }
+    parts.push(tag(place(new THREE.ConeGeometry(0.18, 0.6, 6), { y: 3.45 }), lighten(sp.leaf, 0.05), LEAF.EVERGREEN));
+    return parts;
+  },
+  birch(sp, r) {
+    const parts = [];
+    const lean = (r() - 0.5) * 0.12;
+    const segs = 6, h = 2.6 + r() * 0.5;
+    for (let i = 0; i < segs; i++) {
+      const y0 = (i / segs) * h, sh = h / segs;
+      const rr = 0.085 - i * 0.008;
+      parts.push(tag(place(new THREE.CylinderGeometry(rr * 0.92, rr, sh, 6), { y: y0 + sh / 2, x: lean * y0 }), sp.bark));
+      if (r() < 0.75) parts.push(tag(place(new THREE.CylinderGeometry(rr * 1.02, rr * 1.03, 0.035 + r() * 0.03, 6), { y: y0 + sh * (0.3 + r() * 0.4), x: lean * y0 }), '#3b3631'));
+    }
+    const n = 6 + Math.floor(r() * 3);
+    for (let i = 0; i < n; i++) {
+      const a = r() * Math.PI * 2;
+      const d = 0.12 + r() * 0.42;
+      const y = h * 0.55 + r() * h * 0.5;
+      parts.push(tag(place(new THREE.IcosahedronGeometry(0.28 + r() * 0.16, 0), { x: Math.cos(a) * d + lean * y, y, z: Math.sin(a) * d, sy: 1.15 }), leafColor(sp.leaf, r, 0.12), LEAF.DECIDUOUS, leafColor(sp.leafAutumn, r, 0.1)));
+    }
+    return parts;
+  },
+  oak(sp, r) {
+    const parts = [tag(cyl(0.2, 0.3, 1.3, 8), sp.bark)];
+    // Roots flare
+    for (let i = 0; i < 4; i++) parts.push(tag(place(new THREE.ConeGeometry(0.1, 0.45, 4), { x: Math.cos(i * 1.6) * 0.25, z: Math.sin(i * 1.6) * 0.25, y: 0.1, rx: Math.sin(i * 1.6) * 1.2, rz: -Math.cos(i * 1.6) * 1.2 }), sp.bark));
+    const branches = 3;
+    for (let i = 0; i < branches; i++) {
+      const a = (i / branches) * Math.PI * 2 + r();
+      parts.push(tag(place(new THREE.CylinderGeometry(0.06, 0.12, 0.9, 5), { x: Math.cos(a) * 0.3, y: 1.55, z: Math.sin(a) * 0.3, rx: Math.sin(a) * 0.7, rz: -Math.cos(a) * 0.7 }), sp.bark));
+    }
+    const n = 6 + Math.floor(r() * 3);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + r() * 0.6;
+      const d = i === 0 ? 0 : 0.55 + r() * 0.35;
+      const y = i === 0 ? 2.45 : 1.85 + r() * 0.6;
+      const rad = (i === 0 ? 0.85 : 0.55 + r() * 0.25);
+      parts.push(tag(place(new THREE.IcosahedronGeometry(rad, 1), { x: Math.cos(a) * d, y, z: Math.sin(a) * d, sy: 0.82 }), leafColor(sp.leaf, r, 0.1), LEAF.DECIDUOUS, leafColor(sp.leafAutumn, r, 0.12)));
+    }
+    return parts;
+  },
+  silverwood(sp, r) {
+    const parts = [];
+    const segs = 5, h = 2.4 + r() * 0.4;
+    let x = 0, z = 0;
+    for (let i = 0; i < segs; i++) {
+      const sh = h / segs, rr = 0.13 - i * 0.017;
+      parts.push(tag(place(new THREE.CylinderGeometry(rr * 0.85, rr, sh * 1.05, 6), { x, z, y: i * sh + sh / 2, ry: i * 0.6, rz: (r() - 0.5) * 0.12 }), i % 2 ? sp.bark : lighten(sp.bark, 0.05)));
+      x += (r() - 0.5) * 0.08; z += (r() - 0.5) * 0.08;
+    }
+    const n = 5 + Math.floor(r() * 2);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + r();
+      const d = i === 0 ? 0 : 0.4 + r() * 0.3;
+      const y = h * 0.78 + r() * 0.7;
+      parts.push(tag(place(new THREE.DodecahedronGeometry(0.38 + r() * 0.18, 0), { x: x + Math.cos(a) * d, y, z: z + Math.sin(a) * d, sy: 0.9 }), leafColor(sp.leaf, r, 0.1), LEAF.GLOW));
+    }
+    // Hanging seed-lanterns
+    for (let i = 0; i < 4; i++) {
+      const a = r() * Math.PI * 2, d = 0.45 + r() * 0.35;
+      parts.push(tag(place(new THREE.OctahedronGeometry(0.06, 0), { x: x + Math.cos(a) * d, y: h * 0.7 + r() * 0.3, z: z + Math.sin(a) * d }), sp.glow, LEAF.GLOW));
+    }
+    return parts;
+  },
+};
+
+function sproutParts(sp, stage, r) {
+  const conifer = sp.shape === 'pine' || sp.shape === 'cedar';
+  const parts = [];
+  if (stage === 0) {
+    parts.push(tag(cyl(0.012, 0.018, 0.16, 4), '#7c8c4a'));
+    for (let i = 0; i < 2; i++) parts.push(tag(place(new THREE.TetrahedronGeometry(0.07, 0), { x: i ? 0.05 : -0.05, y: 0.17, sy: 0.5, ry: i * 2 }), sp.leaf, LEAF.DECIDUOUS, sp.leafAutumn));
+    // Little mound of soil
+    parts.push(tag(place(new THREE.SphereGeometry(0.14, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2), { sy: 0.35 }), '#6b5137'));
+    return parts;
+  }
+  parts.push(tag(cyl(0.025, 0.04, 0.7, 5), sp.shape === 'birch' ? sp.bark : sp.barkUpper || sp.bark));
+  if (conifer) {
+    parts.push(tag(place(new THREE.ConeGeometry(0.28, 0.5, 7), { y: 0.55 }), sp.leaf, LEAF.EVERGREEN));
+    parts.push(tag(place(new THREE.ConeGeometry(0.2, 0.4, 7), { y: 0.85 }), lighten(sp.leaf, 0.03), LEAF.EVERGREEN));
+  } else {
+    for (let i = 0; i < 3; i++) parts.push(tag(place(new THREE.IcosahedronGeometry(0.17, 0), { x: (r() - 0.5) * 0.2, y: 0.65 + i * 0.12, z: (r() - 0.5) * 0.2 }), leafColor(sp.leaf, r), sp.id === 'silverwood' ? LEAF.GLOW : LEAF.DECIDUOUS, sp.leafAutumn));
+  }
+  return parts;
+}
+
+// Geometry for a species at a stage: 0 sprout, 1 sapling, 2+ full model.
+export function treeGeometry(spId, variant = 0, stage = 3) {
+  const key = `${spId}|${variant}|${Math.min(stage, 2)}`;
+  if (cache.has(key)) return cache.get(key);
+  const sp = SPECIES_BY_ID[spId];
+  const r = mulberry32(variant * 7919 + spId.length * 31 + 17);
+  const parts = stage <= 1 ? sproutParts(sp, stage, r) : (builders[sp.shape] || builders.oak)(sp, r);
+  const geo = mergeGeometries(parts, false);
+  jitterColors(geo, 0.05, variant + 3);
+  geo.computeBoundingSphere();
+  geo.computeBoundingBox();
+  cache.set(key, geo);
+  return geo;
+}
+
+export function stumpGeometry(spId) {
+  const key = `stump|${spId}`;
+  if (cache.has(key)) return cache.get(key);
+  const sp = SPECIES_BY_ID[spId];
+  const r = sp.shape === 'oak' ? 0.27 : sp.shape === 'silverwood' ? 0.14 : sp.shape === 'birch' ? 0.1 : 0.15;
+  const parts = [
+    tag(cyl(r * 0.95, r * 1.1, 0.26, 8), sp.bark),
+    tag(place(new THREE.CylinderGeometry(r * 0.88, r * 0.88, 0.02, 10), { y: 0.265 }), sp.wood),
+    tag(place(new THREE.CylinderGeometry(r * 0.5, r * 0.5, 0.022, 10), { y: 0.268 }), new THREE.Color(sp.wood).offsetHSL(0, 0, -0.08).getStyle()),
+    tag(place(new THREE.CylinderGeometry(r * 0.12, r * 0.12, 0.024, 6), { y: 0.27 }), new THREE.Color(sp.wood).offsetHSL(0, 0, -0.15).getStyle()),
+  ];
+  const geo = mergeGeometries(parts, false);
+  cache.set(key, geo);
+  return geo;
+}
+
+export function logGeometry(spId) {
+  const key = `log|${spId}`;
+  if (cache.has(key)) return cache.get(key);
+  const sp = SPECIES_BY_ID[spId];
+  const len = 0.8, r = 0.12;
+  const parts = [
+    tag(place(new THREE.CylinderGeometry(r, r, len, 8), { rz: Math.PI / 2 }), sp.bark),
+    tag(place(new THREE.CylinderGeometry(r * 0.88, r * 0.88, 0.02, 8), { rz: Math.PI / 2, x: len / 2 }), sp.wood),
+    tag(place(new THREE.CylinderGeometry(r * 0.88, r * 0.88, 0.02, 8), { rz: Math.PI / 2, x: -len / 2 }), sp.wood),
+  ];
+  const geo = mergeGeometries(parts, false);
+  cache.set(key, geo);
+  return geo;
+}
+
+// Height of the full mature model (for notch / effects placement).
+export function trunkRadius(spId) {
+  const s = SPECIES_BY_ID[spId].shape;
+  return s === 'oak' ? 0.28 : s === 'birch' ? 0.09 : s === 'silverwood' ? 0.13 : 0.15;
+}
