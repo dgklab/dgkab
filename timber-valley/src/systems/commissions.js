@@ -5,7 +5,7 @@
 // also sends a piece of figured timber, which leads on to a masterwork.
 import { mulberry32, hashString } from '../core/rng.js';
 import { TEMPLATES, TEMPLATE_BY_ID, PATRONS, BOARD_SIZE, NOTE_EVERY, GIFT_EVERY } from '../data/commissions.js';
-import { hasAll, removeItems, addItem, addXp } from './progress.js';
+import { hasAll, removeItems, addItem, addXp, checkUnlocks } from './progress.js';
 
 export const hasBoard = (s) => s.buildings.some((b) => b.type === 'notice_board');
 
@@ -77,6 +77,7 @@ export function fulfil(game, id) {
     addItem(game, rare, 1, 'gift');
   }
   s.stats.commissions = b.done;
+  checkUnlocks(game); // a keepsake, perhaps
   game.emit('commission', { note: c, patron: PATRONS[c.patron], rare, done: b.done });
   return { ok: true, rare };
 }

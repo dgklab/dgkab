@@ -103,3 +103,32 @@ test('every patron is written and dressed', () => {
     for (const l of p.thanks) assert.match(l, /\{item\}/);
   }
 });
+
+test('after three commissions a patron leaves you the plans for a keepsake', async () => {
+  const { BUILDINGS } = await import('../src/data/buildings.js');
+  const { isKnown } = await import('../src/systems/progress.js');
+  const { canPlace, place } = await import('../src/systems/construction.js');
+  const [g] = village();
+  const gifts = BUILDINGS.filter((b) => b.from);
+  assert.deepEqual(gifts.map((b) => b.from).sort(), Object.keys(PATRONS).sort(), 'one from each');
+  const unlocked = [];
+  g.on('unlock', (e) => { if (e.from) unlocked.push(e); });
+  const note = boardOf(g.state).open[0], def = gifts.find((b) => b.from === note.patron);
+  for (const [k, n] of Object.entries(note.wants)) g.state.inventory[k] = n;
+  if (note.graded) g.state.graded[note.graded[0]] = [1, 1];
+  boardOf(g.state).by = { [note.patron]: 1 };
+  fulfil(g, note.id);
+  assert.ok(!isKnown(g.state, def)); assert.equal(unlocked.length, 0);
+  boardOf(g.state).open.push({ ...note, id: 500 });
+  for (const [k, n] of Object.entries(note.wants)) g.state.inventory[k] = n;
+  if (note.graded) g.state.graded[note.graded[0]] = [1, 1];
+  fulfil(g, 500);
+  assert.ok(isKnown(g.state, def)); assert.deepEqual(unlocked.map((e) => e.id), [def.id]);
+  // All six can be built and stay after a save.
+  for (const b of gifts) g.state.known[b.id] = true;
+  Object.assign(g.state.inventory, { branch: 40, bark: 40, cord: 20, resin: 9, varnish: 9, oak_seed: 3, pine_plank: 60 });
+  const s = g.terrain.start; let built = 0;
+  for (const b of gifts) search: for (let r = 2; r < 14; r++) for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) if (canPlace(g, b.id, s.x + dx, s.z + dz, 0).ok) { assert.ok(place(g, b.id, s.x + dx, s.z + dz, 0, 'pine').ok); built++; break search; }
+  assert.equal(built, 6);
+  assert.equal(deserialize(serialize(g.state)).buildings.length, g.state.buildings.length);
+});

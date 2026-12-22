@@ -152,6 +152,7 @@ export class BuildingView {
       // Exquisite timber catches the light now and then.
       if (it.kit.lustre && !reduced && Math.random() < dt * 0.5) { const p = it.group.position; this.particles.mote(new THREE.Vector3(p.x + (Math.random() - 0.5) * 1.6, p.y + 0.3 + Math.random() * 1.4, p.z + (Math.random() - 0.5) * 1.6)); }
       if (it.kit.fire && Math.random() < dt * 6) this.particles.ember(it.group.position.clone().add(new THREE.Vector3(0, 0.35, 0)));
+      if (it.kit.smoking && Math.random() < dt * (reduced ? 0.4 : 0.9)) this.particles.smoke(new THREE.Vector3(...it.kit.smoking).add(it.group.position));
       if (it.kit.chimney && night > 0.2 && Math.random() < dt * 1.2) {
         const c = it.kit.chimney;
         const v = new THREE.Vector3(...c).applyAxisAngle(new THREE.Vector3(0, 1, 0), it.group.rotation.y).add(it.group.position);

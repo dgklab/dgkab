@@ -98,6 +98,7 @@ export class UI {
         this.app.audio.discover();
         return;
       }
+      if (e.from) { this.banner('A keepsake', e.name, `${PATRONS[e.from].name} leaves you the plans. Find them in Build › Garden.`); this.app.audio.discover(); return; }
       if (this.banner(e.kind === 'recipe' ? 'New recipe' : 'New plans', e.name, e.kind === 'recipe' ? `Find it under ${STATIONS[RECIPE_BY_ID[e.id].station].name}.` : 'Find them in Build.', UNLOCK_FOLD)) this.app.audio.discover();
     });
     g.on('journal', (e) => {
@@ -575,7 +576,7 @@ export class UI {
       html = Object.entries(PEOPLE).map(([id, who]) => {
         const n = by[id] || 0, p = PATRONS[id];
         if (!n) return `<div class="jentry unknown"><div><h4>Someone beyond the vale</h4><p>You have not done anything for them yet.</p></div></div>`;
-        return `<div class="jentry"><div class="ico who"><img alt="" src="${portraitOf(who.look)}"></div><div><h4>${esc(p.name)}</h4><p class="q">${esc(p.role)} · ${esc(TIER_NAMES[tierOf(s, id)].toLowerCase())}</p><p>${esc(who.about)}</p><p>${n} ${n === 1 ? 'commission' : 'commissions'} fulfilled.</p></div></div>`;
+        return `<div class="jentry"><div class="ico who"><img alt="" src="${portraitOf(who.look)}"></div><div><h4>${esc(p.name)}</h4><p class="q">${esc(p.role)} · ${esc(TIER_NAMES[tierOf(s, id)].toLowerCase())}</p><p>${esc(who.about)}</p><p>${n} ${n === 1 ? 'commission' : 'commissions'} fulfilled${n >= 3 ? ` · gave you the plans for: ${esc(BUILDINGS.find((b) => b.from === id).name)}` : ''}.</p></div></div>`;
       }).join('');
     } else if (tab === 'wildlife') {
       html = `<div class="jgrid">${WILDLIFE.map((w) => { const k = J[`wildlife:${w.id}`] !== undefined; return `<div class="jcard${k ? '' : ' unknown'}"><h5>${k ? esc(w.name) : '???'}</h5><small>${k ? esc(w.desc) : { day: 'Seen by day', night: 'Seen at night', dusk: 'Seen at dusk', any: 'Seen in the meadows' }[w.when]}</small></div>`; }).join('')}</div>`;

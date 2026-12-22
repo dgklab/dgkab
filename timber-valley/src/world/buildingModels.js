@@ -258,6 +258,96 @@ export const MODELS = {
     for (const x of [-0.42, 0.42]) k.box(0.05, 0.55, 0.05, shade(woodOf('pine'), -0.2), x, 0, 0);
     k.box(0.92, 0.04, 0.82, shade(barkOf('pine'), -0.15), 0, 0.5, 0, { rz: 0.06 });
   },
+  // ---- Keepsakes from the patrons
+  kiln(k) {
+    k.add(new THREE.SphereGeometry(0.4, 9, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat('#5f6b45'), 0, 0.02, 0, { sy: 1.25 });
+    for (let i = 0; i < 9; i++) k.rock(0.085, Math.cos(i * 0.7) * 0.41, -0.02, Math.sin(i * 0.7) * 0.41, i % 2 ? STONE : STONE_D);
+    // The fire mouth, and the cap of the flue.
+    k.box(0.2, 0.2, 0.1, STONE_D, 0, 0, 0.36);
+    k.glow(new THREE.BoxGeometry(0.11, 0.1, 0.02), '#ff8a3a', 0, 0.08, 0.415);
+    k.cyl(0.08, 0.1, 0.12, STONE_D, 0, 0.47, 0);
+    for (let i = 0; i < 5; i++) k.cyl(0.028, 0.03, 0.5, barkOf(i % 2 ? 'pine' : 'birch'), 0.36 + (i % 2) * 0.05, 0.02 + (i >> 1) * 0.05 - 0.25, 0.06 * (i % 2) - 0.02, { rx: Math.PI / 2, seg: 5 });
+    k.smoking = [0, 0.62, 0];
+  },
+  beehive(k, m) {
+    const wood = plankOf(m), leg = shade(woodOf(m), -0.16), straw = '#d9b25f';
+    k.box(0.92, 0.05, 0.42, wood, 0, 0.3, 0);
+    for (const x of [-0.38, 0.38]) for (const z of [-0.14, 0.14]) k.box(0.06, 0.3, 0.06, leg, x, 0, z);
+    for (const [x, s] of [[-0.23, 1], [0.23, 0.88]]) {
+      // Coils of straw, each a little narrower.
+      for (let i = 0; i < 6; i++) { const r = 0.19 * s * Math.sqrt(1 - (i / 6.2) ** 2); k.cyl(r * 0.96, r, 0.065 * s, shade(straw, i % 2 ? -0.07 : 0), x, 0.35 + i * 0.062 * s, 0, { seg: 10 }); }
+      k.box(0.07, 0.05, 0.03, '#4a3826', x, 0.36, 0.185 * s, { shadow: false });
+    }
+    // The bees: one mesh of small dots that circles the skeps.
+    const dots = [];
+    for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.3 + (i % 4) * 0.08, g = new THREE.BoxGeometry(0.028, 0.02, 0.02); g.translate(Math.cos(a) * r, 0.52 + (i % 5) * 0.09, Math.sin(a) * r); dots.push(g); }
+    const bees = k.add(mergeGeometries(dots), mat('#f0b830'), 0, 0, 0, { shadow: false });
+    k.live(bees);
+    k.anim.push((t) => { bees.rotation.y = t * 0.8; bees.position.y = Math.sin(t * 2.3) * 0.04; });
+  },
+  cairn(k) {
+    for (const [s, x, y, z] of [[0.27, -0.16, 0, 0.06], [0.24, 0.2, 0, 0.1], [0.23, 0.04, 0, -0.2], [0.2, 0.03, 0.2, 0.02], [0.14, -0.08, 0.38, 0.02]]) k.rock(s, x, y, z, y > 0.3 ? '#a8a294' : '#7a746a');
+    k.rock(0.09, 0.32, 0, 0.3, STONE); k.rock(0.07, -0.36, 0, 0.26, '#7a746a');
+    k.add(new THREE.DodecahedronGeometry(0.1, 0), mat(MOSS), -0.26, 0.26, 0.12, { sy: 0.35 });
+    // The sapling.
+    k.cyl(0.014, 0.024, 0.52, barkOf('oak'), 0.12, 0.3, 0.04, { rz: -0.1, seg: 5 });
+    for (const [x, y, z, s] of [[0.15, 0.86, 0.04, 0.15], [0.05, 0.74, 0.08, 0.1], [0.26, 0.74, 0, 0.1]]) k.add(new THREE.IcosahedronGeometry(s, 0), mat('#8fb04e'), x, y, z);
+  },
+  rowboat(k, m) {
+    const wood = plankOf(m), dark = shade(woodOf(m), -0.2), trim = '#5d8fb8';
+    // Strakes: each side in three straight runs that close at bow and stern.
+    const runs = [[-0.86, 0.04, -0.5, 0.3], [-0.5, 0.3, 0.42, 0.33], [0.42, 0.33, 0.84, 0.2]];
+    for (const side of [-1, 1]) for (const [z0, x0, z1, x1] of runs) for (let i = 0; i < 3; i++) {
+      const f = 0.7 + i * 0.15, len = Math.hypot(z1 - z0, (x1 - x0) * f);
+      k.box(0.045, 0.13, len + 0.03, i === 2 ? trim : shade(wood, i ? 0 : -0.05), side * (x0 + x1) / 2 * f, 0.06 + i * 0.115, (z0 + z1) / 2, { ry: side * Math.atan2((x1 - x0) * f, z1 - z0) });
+    }
+    k.box(0.36, 0.34, 0.05, dark, 0, 0.06, 0.84);
+    k.box(0.44, 0.04, 1.2, dark, 0, 0.06, 0.02);
+    for (const z of [-0.34, 0.36]) k.box(0.58, 0.04, 0.15, wood, 0, 0.3, z);
+    // Earth and flowers between the seats.
+    k.box(0.5, 0.18, 0.5, '#5a4432', 0, 0.09, 0.01);
+    const petals = ['#e98a8a', '#f3e3a0', '#e9eef6', '#c79ad6'];
+    for (let i = 0; i < 12; i++) { const x = Math.sin(i * 2.1) * 0.2, z = Math.cos(i * 3.7) * 0.2, h = 0.12 + (i % 3) * 0.05; k.box(0.015, h, 0.015, MOSS, x, 0.26, z, { shadow: false }); k.add(new THREE.IcosahedronGeometry(0.05, 0), mat(petals[i % 4]), x, 0.28 + h, z, { shadow: false }); }
+    // One oar, and the lantern in the bow.
+    k.cyl(0.018, 0.018, 1.3, shade(woodOf('pine'), -0.06), 0.36, -0.2, 0.12, { rx: Math.PI / 2 - 0.12, seg: 5 });
+    k.box(0.03, 0.62, 0.03, IRON, 0, 0.2, -0.76);
+    k.glow(new THREE.BoxGeometry(0.11, 0.15, 0.11), '#ffc46b', 0, 0.86, -0.76);
+    k.cone(0.11, 0.07, IRON, 0, 0.94, -0.76, { seg: 4, ry: Math.PI / 4 });
+    k.lightAt = [0, 0.86, -0.76];
+  },
+  ship_vane(k, m) {
+    const pole = shade(woodOf(m), -0.14), hull = woodOf(m);
+    k.cyl(0.035, 0.055, 1.75, pole, 0, 0, 0);
+    for (let i = 0; i < 5; i++) k.rock(0.08, Math.cos(i * 1.26) * 0.12, -0.02, Math.sin(i * 1.26) * 0.12, i % 2 ? STONE : STONE_D);
+    for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) k.box(x ? 0.3 : 0.02, 0.02, z ? 0.3 : 0.02, IRON, x * 0.15, 1.42, z * 0.15, { shadow: false });
+    // The ship is one mesh, so the whole vane turns for a single draw call.
+    const parts = [], part = (g, c, x, y, z) => { g = g.index ? g.toNonIndexed() : g; g.translate(x, y, z); g.deleteAttribute('uv'); const col = new THREE.Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([col.r, col.g, col.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); parts.push(g); };
+    const sail = (w, h) => new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(w, 0.02), new THREE.Vector2(0, h)]), { depth: 0.015, bevelEnabled: false });
+    part(new THREE.BoxGeometry(0.44, 0.1, 0.12), hull, 0, 1.83, 0);
+    part(new THREE.BoxGeometry(0.16, 0.07, 0.08), hull, 0.27, 1.86, 0); part(new THREE.BoxGeometry(0.1, 0.09, 0.1), shade(hull, -0.1), -0.25, 1.88, 0);
+    part(new THREE.BoxGeometry(0.02, 0.48, 0.02), pole, 0.02, 2.1, 0);
+    part(sail(0.24, 0.36), '#f1e9d6', 0.04, 1.92, -0.008); part(sail(-0.2, 0.38), '#d8694a', 0, 1.92, -0.008);
+    const ship = k.add(mergeGeometries(parts), vertexColorMaterial);
+    k.live(ship);
+    k.anim.push((t) => { ship.rotation.y = 0.6 + Math.sin(t * 0.23) * 0.7 + Math.sin(t * 1.1) * 0.08; });
+  },
+  owl_shelf(k, m) {
+    const wood = plankOf(m), post = shade(woodOf(m), -0.16);
+    for (const x of [-0.42, 0.42]) k.box(0.06, 1.12, 0.26, post, x, 0, 0);
+    for (const y of [0.1, 0.44, 0.78]) k.box(0.8, 0.04, 0.24, wood, 0, y, 0);
+    for (const s of [-1, 1]) k.box(1.0, 0.035, 0.24, shade(woodOf('cedar'), s * 0.02 - 0.08), 0, 1.14, s * 0.1, { rx: s * 0.45 });
+    const tones = ['pine', 'birch', 'oak', 'cedar'].map(woodOf);
+    let n = 0;
+    for (const [y, count] of [[0.14, 4], [0.48, 4], [0.82, 3]]) for (let i = 0; i < count; i++, n++) {
+      const x = (i - (count - 1) / 2) * 0.19, c = tones[n % 4], good = n >= 9, lump = 0.8 + ((n * 37) % 10) / 22;
+      k.add(new THREE.DodecahedronGeometry(0.075, 0), mat(c), x, y + 0.085, 0.02, { sx: good ? 0.9 : lump, sy: good ? 1.35 : 1.5 - lump * 0.4, ry: n, rz: good ? 0 : (n % 3 - 1) * 0.16 });
+      for (const s of [-1, 1]) {
+        k.box(good ? 0.03 : 0.022, good ? 0.03 : 0.022, 0.02, '#2e2620', x + s * 0.027, y + 0.105 + (good ? 0 : (n * s % 3) * 0.007), 0.085, { shadow: false });
+        if (good) k.cone(0.02, 0.05, shade(c, -0.1), x + s * 0.045, y + 0.155, 0.02, { seg: 4 });
+      }
+      k.box(0.016, 0.02, 0.02, '#d99a3a', x, y + 0.075, 0.09, { shadow: false });
+    }
+  },
   notice_board(k) {
     const post = shade(woodOf('pine'), -0.18), board = plankOf('pine');
     for (const x of [-0.32, 0.32]) k.box(0.08, 1.55, 0.08, post, x, 0, 0);

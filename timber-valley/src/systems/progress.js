@@ -72,6 +72,7 @@ export function conditionMet(state, u) {
   if (u.anyItem) return u.anyItem.some((id) => state.seen[id]);
   if (u.poi) return !!state.poi[u.poi];
   if (u.mastery) return level(state, u.mastery[0]) >= u.mastery[1];
+  if (u.friend) return (state.commissions?.by?.[u.friend[0]] || 0) >= u.friend[1];
   if (u.built) return state.buildings.some((b) => b.type === u.built);
   return false;
 }
@@ -85,7 +86,7 @@ export function checkUnlocks(game) {
       if (!def.unlock || s.known[def.id]) continue;
       if (conditionMet(s, def.unlock)) {
         s.known[def.id] = true;
-        game.emit('unlock', { kind: list === RECIPES ? 'recipe' : 'building', id: def.id, name: def.name });
+        game.emit('unlock', { kind: list === RECIPES ? 'recipe' : 'building', id: def.id, name: def.name, from: def.from });
       }
     }
   }
