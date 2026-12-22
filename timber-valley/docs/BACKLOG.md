@@ -31,6 +31,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
    - Bot after six commissions: 53 branches, 26 bark, 19 oak and 4 pine seeds left (goal-18 bot: 72 / 36 / 19 / 11). The surplus no longer grows over 15 commissions, but the audit target (≤ 15 branches) is not met yet.
    - Patrons come in person and remember you – *done (1.0)*: they walk from the shore to the board, and speak of what you last made for them.
    - Keepsakes – *done (1.1)*: each patron leaves the plans for a building of their own after three commissions.
+   - Second errands from the six regulars, and fewer repeats – *done (1.29)*.
    - Open: balance with real players.
 7. **Unlock notification queue (B04)** – *done (0.4)*: unlocks, goals and level-ups that arrive together fold into one banner each.
 8. **Masterworks you can see (B07)** – *done (0.4)*: owned masterworks stand on plinths in the Moon Pavilion.

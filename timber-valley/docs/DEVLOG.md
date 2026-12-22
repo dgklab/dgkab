@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.29.0 · More to write about
+
+- **Why:** six regulars shared seven kinds of notes, so the board repeated itself within an evening. Commissions are what there is to do after the goals.
+- **How:** a second template for each of the six, with three or four errands each, opened by one finished commission. `commissions.recent` remembers the last six errands and a new note avoids them. A test plays 360 notes in a filling valley: at least 30 different errands, under 2% the same as the one before, and never a timber or workshop you have not met.
+- **Fixed:** the river in the meadows could step from corner to corner. In 1500 worlds, 35 could be walked through before; now none. The High Valley was checked the same way: none of 1500.
+- **Tests:** 174/174 pass. **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.28.0 · The Water Meadows
 
 - **Why:** the largest open wish in the backlog, a third place to sail to. Willow and cherry had been described since 0.1 but grew nowhere.

@@ -25,6 +25,13 @@ const seen = (s, id) => !!s.seen[id];
 const built = (s, type) => s.buildings.some((b) => b.type === type);
 const woods = (s, list) => list.filter((sp) => seen(s, `${sp}_log`));
 
+const friends = (s, who, n) => (s.commissions?.by?.[who] || 0) >= n; // commissions done for them
+// One of several errands: [possible now, (a small number) => [wants, text, graded?]].
+const pickOf = (r, s, skill, xp, gift, list) => {
+  const [wants, text, graded] = r.pick(list.filter((e) => e[0]))[1](r.int(2, 4));
+  return { wants, text, ...(graded ? { graded } : {}), skill, xp, gift };
+};
+
 export const TEMPLATES = [
   { id: 'kindling', patron: 'tobben', needs: () => true,
     make: (r) => { const n = r.int(3, 6); return { wants: { kindling: n }, text: `My kilns are hungry. ${n} bundles of dry kindling would see me through the week.`, skill: 'forestry', xp: 18, gift: { resin: 2 } }; } },
@@ -78,6 +85,48 @@ export const TEMPLATES = [
       ]);
       return { wants, text, skill: 'carpentry', xp: 24, gift: r.pick([{ willow_seed: 2, cord: 2 }, { cherry_seed: 1, cord: 2 }]) };
     } },
+  // Each of the regulars has other things on their mind too.
+  { id: 'tobben2', patron: 'tobben', needs: (s) => friends(s, 'tobben', 1) && woods(s, ['birch', 'oak']).length > 0,
+    make: (r, s) => pickOf(r, s, 'forestry', 22, { resin: 2, cord: 1 }, [
+      [seen(s, 'oak_log'), (n) => [{ oak_log: n }, `Oak burns slow and thinks deep. ${n} logs for the long kiln, the one that takes a week?`]],
+      [seen(s, 'birch_log'), (n) => [{ birch_log: n, bark: n }, `I am building a kiln for my sister’s girl. A small one. ${n} birch logs and ${n} pieces of bark for the lid.`]],
+      [built(s, 'carpentry'), () => [{ door: 1 }, 'I leaned on my door and now it is a floor. Could you make me another?']],
+    ]) },
+  { id: 'isa2', patron: 'isa', needs: (s) => friends(s, 'isa', 1) && built(s, 'workbench'),
+    make: (r, s) => pickOf(r, s, 'carpentry', 22, { varnish: 1, cord: 1 }, [
+      [seen(s, 'pine_log'), (n) => [{ pine_plank: n * 2 }, `The bees have voted for a bigger house. ${n * 2} pine planks, and they do not mind knots.`]],
+      [seen(s, 'cedar_log'), () => [{ cedar_plank: 4 }, 'Moths in the winter blankets! Four cedar planks for a chest and they will move out by themselves.']],
+      [seen(s, 'cherry_log'), () => [{ cherry_seed: 2 }, 'You have seen the cherries flower? Two seeds, please. I have eighty thousand friends who would be so glad.']],
+      [seen(s, 'withy'), () => [{ willow_basket: 1 }, 'I dropped a comb of honey, and then I sat on it. One willow basket, so that I carry things like other people do?']],
+    ]) },
+  { id: 'raskin2', patron: 'raskin', needs: (s) => friends(s, 'raskin', 1) && seen(s, 'pine_log'),
+    make: (r, s) => pickOf(r, s, 'cultivation', 22, { cord: 1, resin: 2 }, [
+      [true, (n) => [{ branch: n * 4 }, `The deer eat my seedlings as fast as I plant them. ${n * 4} branches for a fence, a low one. I still want to see the deer.`]],
+      [true, (n) => [{ bark: n * 2 }, `I am marking the paths, so the young trees are not stepped on. ${n * 2} pieces of bark for signs. I will do the spelling.`]],
+      [seen(s, 'spruce_log'), (n) => [{ spruce_seed: n }, `You have been to the High Valley! ${n} spruce seeds, for the cold side of the ridge?`]],
+      [seen(s, 'willow_log'), (n) => [{ willow_seed: n }, `My spring has nobody to lean over it. ${n} willow seeds would see to that.`]],
+    ]) },
+  { id: 'maren2', patron: 'maren', needs: (s) => friends(s, 'maren', 1) && built(s, 'workbench'),
+    make: (r, s) => pickOf(r, s, 'carpentry', 22, { cord: 2, varnish: 1 }, [
+      [true, (n) => [{ cord: n }, `The mooring rope has been mended until there is no rope left in it. ${n} lengths of cord?`]],
+      [built(s, 'carpentry') && seen(s, 'birch_log'), () => [{ birch_chair: 1 }, 'A passenger asked if they could sit down. In thirty years nobody asked! One birch chair.']],
+      [built(s, 'carpentry'), () => [{ window_frame: 1 }, 'I want to see the river from bed on my day off. One window frame, facing the river. I will do the facing.']],
+      [seen(s, 'resin'), (n) => [{ resin: n }, `She leaks. Only a little, and only when it rains, and only under me. ${n} lumps of resin.`]],
+    ]) },
+  { id: 'halvard2', patron: 'halvard', needs: (s) => friends(s, 'halvard', 1) && seen(s, 'pine_log'),
+    make: (r, s) => pickOf(r, s, 'architecture', 26, { varnish: 1, cord: 2 }, [
+      [true, () => [{ pine_log: 1 }, 'A mast. One tall, straight pine that has never been in a hurry. I would like Fine timber for it.', ['pine', 1]]],
+      [built(s, 'sawmill') && seen(s, 'oak_log'), () => [{ oak_beam: 2 }, 'Two oak beams for the ribs. I bend them myself. It is mostly a matter of being more stubborn than the oak.']],
+      [seen(s, 'willow_log') && built(s, 'workbench'), () => [{ withy: 8 }, 'My grandfather wove his boats. I said it could not be done. Eight withies, and do not tell anybody I was wrong.']],
+      [seen(s, 'cherry_log'), () => [{ cherry_plank: 3 }, 'A rowing boat with a cherry seat. It makes no sense at all. Three planks, please.']],
+    ]) },
+  { id: 'solve2', patron: 'solve', needs: (s) => friends(s, 'solve', 1) && built(s, 'workbench'),
+    make: (r, s) => pickOf(r, s, 'carpentry', 22, { resin: 1, varnish: 1 }, [
+      [seen(s, 'birch_log'), (n) => [{ birch_plank: n }, `I am carving a spoon. I have carved ${n * 3} of them and they are all left-handed. ${n} birch planks to go on with?`]],
+      [seen(s, 'cedar_log'), () => [{ cedar_log: 1 }, 'Master carved a bear out of one cedar log. I think there is a smaller bear in the next one.']],
+      [built(s, 'carving') && seen(s, 'silverwood_log'), () => [{ silver_chime: 1 }, 'Somebody told me a chime sounds different to everybody. I would like to check. One silverwood chime?']],
+      [built(s, 'carpentry') && seen(s, 'oak_log'), () => [{ oak_table: 1 }, 'I sawed through the workbench. It was a very good cut. Could you make an oak table before Master comes home?']],
+    ]) },
 ];
 
 export const TEMPLATE_BY_ID = Object.fromEntries(TEMPLATES.map((t) => [t.id, t]));

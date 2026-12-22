@@ -41,6 +41,7 @@ test('notes are deterministic per seed and every template can be made', () => {
   assert.deepEqual(boardOf(a.state).open, boardOf(b.state).open);
   const g = withBoard();
   Object.assign(g.state.seen, { pine_log: true, birch_log: true, oak_log: true, cedar_log: true, spruce_log: true, willow_log: true, anemone: true });
+  boardOf(g.state).by = { tobben: 1, isa: 1, raskin: 1, maren: 1, halvard: 1, solve: 1 };
   g.state.poi.mountain_hut = { day: 0 }; // where Ylva lives
   g.state.poi.weaver_hut = { day: 0 }; // where Linnea lives
   for (const type of ['workbench', 'sawmill', 'carving', 'carpentry']) g.state.buildings.push({ id: 900 + type.length, type, x: 0, z: 0, rot: 0, day: 0 });
@@ -127,4 +128,31 @@ test('forests saved under the old default name take the new name', () => {
   assert.equal(deserialize(serialize(s)).forestName, 'Timber Valley');
   const mine = createNewState({ seed: 4, forestName: 'Mossy Hollow' });
   assert.equal(deserialize(serialize(mine)).forestName, 'Mossy Hollow');
+});
+
+test('notes vary, and only ever ask for what can be had', () => {
+  let same = 0, all = 0; const errands = new Set();
+  for (const seed of [1, 7, 42, 12345]) {
+    const g = withBoard(seed), s = g.state;
+    // The way a valley fills up: a little more to ask for every few notes.
+    const later = [['seen', 'oak_log'], ['seen', 'birch_log'], ['b', 'sawmill'], ['seen', 'resin'], ['seen', 'cedar_log'], ['b', 'carpentry'], ['seen', 'silverwood_log'], ['b', 'carving'], ['seen', 'spruce_log'], ['seen', 'willow_log'], ['seen', 'cherry_log'], ['seen', 'withy']];
+    s.seen.pine_log = true; s.buildings.push({ id: 600, type: 'workbench', x: 0, z: 0, rot: 0, day: 0 }); // the board itself takes planks
+    for (let i = 0; i < 90; i++) {
+      if (i % 4 === 3 && later.length) { const [k, id] = later.shift(); if (k === 'seen') { s.seen[id] = true; } else s.buildings.push({ id: 700 + i, type: id, x: 0, z: 0, rot: 0, day: 0 }); }
+      const c = pinNote(g); assert.ok(c.text.length <= 150, c.text);
+      const e = `${c.patron}:${Object.keys(c.wants)}`; all++; if (s.last === e) same++; s.last = e; errands.add(e);
+      for (const id of Object.keys(c.wants)) {
+        const wood = /^(pine|birch|oak|cedar|silverwood|spruce|willow|cherry)_/.exec(id)?.[1];
+        if (wood && !['birch_chair', 'oak_table'].includes(id)) assert.ok(s.seen[`${wood}_log`], `${id} before the tree`);
+        const makers = Object.values(RECIPE_BY_ID).filter((q) => q.out[id]);
+        if (makers.length) assert.ok(makers.some((q) => q.station === 'hand' || s.buildings.some((b) => b.type === q.station)), `${id} before its workshop, from ${c.t}`);
+      }
+      give(g, c.wants); if (c.graded) s.graded[c.graded[0]] = [1, 0];
+      assert.ok(fulfil(g, c.id).ok);
+    }
+  }
+  assert.ok(same / all < 0.02, `${same} of ${all} the same as the one before`);
+  assert.ok(errands.size >= 30, `${errands.size} different errands`);
+  const s = newGame().state; s.commissions = { open: [], done: 1, seq: 1, wait: 0, recent: ['isa:cord'] };
+  assert.deepEqual(deserialize(serialize(s)).commissions.recent, ['isa:cord']);
 });

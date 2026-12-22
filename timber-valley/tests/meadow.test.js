@@ -21,7 +21,7 @@ const beside = (g, at) => [[at.x + 1, at.z], [at.x - 1, at.z], [at.x, at.z + 1],
 
 test('the Water Meadows are whole in many worlds', () => {
   let trodden = 0, dry = 0;
-  const seeds = [1, 2, 3, 7, 42, 99, 12345, 777777];
+  const seeds = [1, 2, 3, 7, 13, 42, 99, 12345, 777777, 11101287];
   for (const seed of seeds) {
     const g = low(seed), t = g.terrain;
     for (const def of POIS.filter((p) => p.place === 'meadow')) {

@@ -15,6 +15,9 @@ export function boardOf(s) {
 
 function rngFor(s, seq) { return mulberry32(hashString(`${s.seed}:note:${seq}`)); }
 
+export const REMEMBER = 6; // how many errands back a note avoids repeating
+const errandOf = (c) => `${c.patron}:${Object.keys(c.wants).join('+')}`;
+
 // Write the next note, from a patron who has none on the board already. It is
 // not on the board until pinned.
 export function draftNote(game) {
@@ -25,8 +28,14 @@ export function draftNote(game) {
   let pool = TEMPLATES.filter((t) => t.needs(s) && !busy.has(t.patron));
   if (!pool.length) pool = TEMPLATES.filter((t) => t.needs(s));
   if (!pool.length) return null;
-  const t = r.pick(pool);
-  return { t: t.id, patron: t.patron, ...t.make(r, s) };
+  // Nobody asks for the same thing twice in a short while, if it can be helped.
+  let draft = null;
+  for (let i = 0; i < 6; i++) {
+    const t = r.pick(pool);
+    draft = { t: t.id, patron: t.patron, ...t.make(r, s) };
+    if (!(b.recent ?? []).includes(errandOf(draft))) break;
+  }
+  return draft;
 }
 
 export function pinNote(game, draft = draftNote(game)) {
@@ -34,6 +43,7 @@ export function pinNote(game, draft = draftNote(game)) {
   if (!draft || b.open.length >= BOARD_SIZE) return null;
   const note = { ...draft, id: ++b.seq, day: s.time.day };
   b.open.push(note);
+  b.recent = [...(b.recent ?? []), errandOf(note)].slice(-REMEMBER);
   b.wait = 0;
   game.emit('note', { note });
   return note;

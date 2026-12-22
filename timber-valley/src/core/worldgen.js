@@ -105,9 +105,9 @@ function alpine(noise, noise2, j) {
 // river that has stopped hurrying. One hill, with stones on it.
 function meadow(noise, noise2, j) {
   const start = { x: 21, z: 51 };
-  const stream = [[37, -4], [j(36, 1), 5], [j(33, 1.5), 13], [j(37, 1.5), 20], [35, 27]];
+  const stream = [[37, -4], [j(36, 1), 5], [j(33, 1.5), 13], [j(37, 1.5), 20], [35, 27], [34, 31]];
   const lake = { x: 34, z: 31, r: 4.6, long: 1.5 };
-  const outlet = [[35, 35], [j(31, 1), 41], [j(37, 1.5), 48], [j(35, 1), 55], [36, 70]];
+  const outlet = [[34, 32], [35, 35], [j(31, 1), 41], [j(37, 1.5), 48], [j(35, 1), 55], [36, 70]];
   const pois = {
     meadow_landing: { x: 21, z: 53 },
     weaver_hut: { x: Math.round(j(13, 1)), z: Math.round(j(38, 1)) },
@@ -155,6 +155,14 @@ function carve({ seed, place, noise, noise2, start, stream, outlet, lake, pois, 
       moisture[i] = Math.min(1, Math.max(0, 0.25 + noise2.fbm(cx * 0.08 + 40, cz * 0.08, 3) * 0.6 + 0.5 * smooth(8, 1, ds) + 0.4 * smooth(10, 3, Math.hypot(cx - lake.x, cz - lake.z) - lake.r)));
       elevTile[i] = baseHeight(cx, cz);
     }
+  }
+  // A narrow river can step from corner to corner, and then it is no river at
+  // all: you could walk through. (The first two places keep the ground they
+  // have, so that saved worlds stay as they are.)
+  if (soft) for (let z = 1; z < H - 1; z++) for (let x = 1; x < W - 1; x++) {
+    const i = z * W + x;
+    if (isWater[i] && isWater[i + W + 1] && !isWater[i + 1] && !isWater[i + W]) isWater[i + 1] = 1;
+    if (isWater[i] && isWater[i + W - 1] && !isWater[i - 1] && !isWater[i + W]) isWater[i - 1] = 1;
   }
 
   // --- Vertex heights: base height, pulled down beside water to form banks.

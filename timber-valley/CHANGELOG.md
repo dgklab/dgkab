@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.29.0 – More to write about
+
+- **Twenty-three new errands** on the notice board. Once you have done somebody a favour, they start to ask for other things too: a mast, a cherry seat for a rowing boat, a chair for a ferry passenger, seeds for the cold side of the ridge.
+- **Fewer repeats:** nobody asks for the same thing twice in a short while.
+- **Fixed:** in a few worlds you could walk through the river in the Water Meadows where it was one step wide.
+
 ## 1.28.0 – The Water Meadows
 
 - **A third place to sail to.** Once you have seen the High Valley, the boat can also take you to the Water Meadows: low green land, a slow river, a mere, and ponds with lilies.
