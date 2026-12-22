@@ -247,6 +247,9 @@ export class UI {
     if (!b) { this.bannerBusy = false; return; }
     this.bannerBusy = true;
     const el = h(`<div class="banner"><div class="banner-k">${esc(b.k)}</div><div class="banner-t">${esc(b.t)}</div>${b.s ? `<div class="banner-s">${esc(b.s)}</div>` : ''}</div>`);
+    // On wide screens the open suggestion card hangs from the top: stay below it.
+    const card = this.goal.getBoundingClientRect();
+    if (this.goal.matches('.open:not(.hidden)') && card.top < innerHeight / 3) el.style.top = `${card.bottom + 10}px`;
     this.root.appendChild(el);
     this.say([b.k, b.t, b.s].filter(Boolean).join('. '));
     // A longer queue moves along a little faster.

@@ -651,7 +651,7 @@ class App {
     const msg = !site.ok ? `${site.reason} · tap the ground to move it` : !afford ? 'It fits here · build it bit by bit' : 'Tap to move · looks good here';
     this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">${this.escape(pl.plan.name)}</span><span class="modebar-h${site.ok ? '' : ' bad'}">${this.escape(msg)}</span></div>
       <div class="modebar-row scrollrow">${chip('', 'As drawn')}${woods.map((sp) => chip(sp, SPECIES_BY_ID[sp].short, `<i style="background:${SPECIES_BY_ID[sp].wood}"></i>`)).join('')}</div>
-      <div class="modebar-row scrollrow">${this.ui.costChips(cost)}</div>
+      <div class="reqs">${this.ui.costChips(cost)}</div>
       <div class="modebar-row"><button class="pill" data-m="cancel">${glyph('close', 15)} Cancel</button><button class="pill" data-m="rot">${glyph('rotate', 15)} Turn</button><span class="spacer"></span>${!site.ok ? `<button class="pill go" data-m="spot">${glyph('pin', 15)} Find a place</button>` : !afford ? `<button class="pill go" data-m="mark">${glyph('pin', 15)} Mark it out</button>` : `<button class="pill go" data-m="place" ${ok ? '' : 'disabled'}>${glyph('check', 15)} Build here</button>`}</div>`,
     (m) => {
       if (m === 'cancel') this.exitMode();
