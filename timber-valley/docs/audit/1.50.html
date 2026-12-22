@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timber Valley 1.50 – audit</title>
+<meta name="claude:search" content="En svensk kvalitetsgranskning av skogs- och hantverksspelet Timber Valley, version 1.50. Visar vad som är bra, nio prioriterade brister med mätvärden, poäng för 20 områden jämfört med version 0.3, vad som återstår före App Store och ett förslag till nästa iteration. Game audit i grangrönt med guldaccent.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf8,#0f1712);--ink:light-dark(#17211b,#e6ece7);--mut:light-dark(#4c5a51,#a3b2a8);--sp:light-dark(#1f4a35,#2f6b4e);--spd:#122c20;--gold:#d9a33a;--red:light-dark(#b0322c,#e0675f);--line:light-dark(#dde3de,#24332a);--card:light-dark(#ffffff,#152019)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+h1,h2,h3{font-family:Spectral,Georgia,serif;line-height:1.08;margin:0 0 .5em}
+h1{font-size:clamp(34px,5.2vw,52px)}h2{font-size:clamp(26px,3.4vw,36px);margin-top:.2em}h3{font-size:21px;margin-top:1.2em}
+p,li{max-width:70ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:56px 0;border-top:1px solid var(--line)}
+.hero{background:var(--spd);color:#eef3ef;padding:40px 0 48px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:36px;align-items:center}
+.hero p{color:#c9d6cd}.hero .lead{font-size:19px;color:#eef3ef}
+.gqi{display:flex;gap:28px;flex-wrap:wrap;margin:22px 0}
+.gqi div{display:grid}.gqi b{font:700 64px/1 Spectral,serif;color:var(--gold)}.gqi b.t{color:#eef3ef}.gqi span{font-size:14px;color:#a9bcb0}
+.do{background:rgba(255,255,255,.07);border-left:3px solid var(--gold);padding:14px 18px;margin-top:18px}
+.do strong{color:var(--gold)}
+#radar{width:100%;height:auto;display:block}
+nav.scroll{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;white-space:nowrap;padding:6px 12px}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:10px 10px;border-radius:6px}
+nav a:hover,nav a:focus-visible{background:var(--line);outline:none}
+@media(max-width:900px){nav.scroll{position:static}.hero .wrap{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:700;font-size:13.5px;color:var(--mut)}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:10px;background:var(--line);border-radius:5px;position:relative;min-width:90px}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--sp);border-radius:5px}
+.bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--gold)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.card h3{margin-top:0;font-size:19px}
+.card .k{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin-bottom:8px}
+.card .k b{color:var(--ink)}
+.card ul{margin:.3em 0 .6em;padding-left:1.1em}.card li{margin:.15em 0}
+.lbl{font-weight:700;font-size:14px;margin-top:8px}
+.obs{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--sp);color:#fff}
+.proj{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 8px;border-radius:20px;border:1px solid var(--gold);color:light-dark(#7a5a12,var(--gold))}
+.p0{color:var(--red);font-weight:700}.p1{color:light-dark(#8a5e0c,var(--gold));font-weight:700}
+.big{font:700 38px/1 Spectral,serif;color:var(--sp)}
+.phase{display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;padding:20px 0;border-bottom:1px solid var(--line)}
+.phase .num{font:700 44px/1 Spectral,serif;color:var(--gold)}
+dl{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:4px 14px;margin:.6em 0}
+dt{font-weight:700;font-size:14.5px}dd{margin:0}
+@media(max-width:600px){dl{grid-template-columns:1fr}dd{margin-bottom:8px}.phase{grid-template-columns:1fr}}
+.rm{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.rm .card h3{color:var(--sp)}
+.ok{color:light-dark(#1f6b3a,#6fcf8f);font-weight:700}.warn{color:light-dark(#8a5e0c,var(--gold));font-weight:700}.bad{color:var(--red);font-weight:700}
+footer{padding:36px 0 60px;color:var(--mut);font-size:14px}
+@media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){#radar .cur{animation:grow .9s ease-out both;transform-origin:center}@keyframes grow{from{transform:scale(.2);opacity:0}}}
+.time{display:flex;height:64px;border-radius:8px;overflow:hidden;margin:6px 0 10px}.time i{display:grid;place-items:center;font:700 clamp(12px,1.8vw,19px)/1 Figtree,sans-serif;white-space:nowrap;color:#10261b}
+.key{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;color:#eef3ef;font-size:15px}.key b{font-variant-numeric:tabular-nums}
+.shots{width:100%;height:auto;border-radius:10px;display:block}
+.two{position:relative;height:10px;background:var(--line);border-radius:5px;min-width:90px}.two i{position:absolute;inset:0 auto 0 0;background:var(--sp);border-radius:5px}.two u{position:absolute;top:-3px;bottom:-3px;width:3px;background:var(--gold)}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+<div><h1>Spelet är stabilt och rikt, men ingen vet ännu om det är roligt</h1>
+<p class="lead">Version 1.50 har löst den förra granskningens största problem: nu finns mycket att göra efter målen. Tekniken håller. Det som saknas är människor som provar, och en lugnare väg genom början.</p>
+<div class="gqi"><div><b>51</b><span>Game Quality Index, fastställt</span></div><div><b class="t">61</b><span>min uppskattning, obekräftad</span></div></div>
+<div class="do"><strong>Viktigast nu:</strong> låt tre personer spela i 15 minuter innan mer innehåll byggs.</div></div>
+<div><h2>Så går de 21 minuterna genom målen</h2>
+<div class="time" role="img" aria-label="Väntan 41 procent, välja 38, hugga 11, gå 10"><i style="width:41%;background:#d9a33a">41 %</i><i style="width:38%;background:#a9c9b5">38 %</i><i style="width:11%;background:#fff">11 %</i><i style="width:10%;background:#6fa287">10 %</i></div>
+<div class="key"><b>41 %</b><span>väntan på verkstäder och växande skog</span><b>38 %</b><span>välja och läsa i paneler</span><b>11 %</b><span>hugga träd</span><b>10 %</b><span>gå</span></div>
+<p style="font-size:14px">Simulerad spelare, medel av tre världar. Tiden för att välja är ett antagande: 1,5 sekunder per tryck och 6 per panel.</p></div>
+</div></header>
+<main>
+<section><div class="wrap"><h2>Nio brister, viktigast först</h2><table class="stack"><thead><tr><th>Prio</th><th>Brist</th><th>Bevis</th><th>Åtgärd</th><th>Klar när</th></tr></thead><tbody><tr><td><span class="p0">P0</span></td><td><b>Ingen har speltestat spelet på ett dokumenterat sätt</b></td><td>Speltestprotokollet finns, men inga resultat. Omkring femtio versioner har byggts på simuleringar och din egen återkoppling.</td><td>Låt tre till fem personer spela 15 minuter var</td><td>Tre ifyllda protokoll</td></tr><tr><td><span class="p0">P0</span></td><td><b>Aldrig mätt på en iPhone</b></td><td>Bildfrekvens, värme, batteri, ljud och VoiceOver är okända. Alla mått kommer från Chromium med grafik i mjukvara.</td><td>Lägg spelet på en adress och prova på en riktig telefon</td><td>Bildfrekvens och batteri noterade efter 15 minuter</td></tr><tr><td><span class="p1">P1</span></td><td><b>41 % av vägen genom målen är väntan</b></td><td>Simulerad spelare i tre världar: 8,6 av 21 minuter väntan, 2,3 minuter huggning. Mest väntan vid återställd skog (cirka 2,4 min), stugan (1,4) och paviljongen (0,9).</td><td>Kortare köer på målvägen, och något att göra medan verkstaden arbetar</td><td>Högst 25 % väntan i samma simulering</td></tr><tr><td><span class="p1">P1</span></td><td><b>Överskottet av grenar är tillbaka</b></td><td>65–76 grenar kvar när målen är klara. I 0.3 var det 72. Backloggens punkt 14 är markerad som klar, men gällde en spelare som byggde facklor och vedtravar.</td><td>Använd grenar i något som ligger på målvägen</td><td>Högst 15 grenar kvar i tre världar</td></tr><tr><td><span class="p1">P1</span></td><td><b>Många knappar är små för ett finger</b></td><td>I Craft är 45 kontroller mindre än 44 px på någon ledd, bland annat Make-knapparna. Flikarna är 30 px höga och stängknappen 38 px. Apples riktlinje är 44.</td><td>Större tryckytor utan att det måste se större ut</td><td>Inga vanliga kontroller under 44 px, kontrollerat i CI</td></tr><tr><td><span class="p1">P1</span></td><td><b>Dagboken har vuxit ur sin form</b></td><td>10 flikar. Målfliken är 10 skärmar lång med omkring 750 ord när målen är klara. Inställningarna är 5,5 skärmar i en enda lista.</td><td>Fäll ihop det som är klart och gruppera flikarna</td><td>Målfliken högst två skärmar från början</td></tr><tr><td>P2</td><td><b>Huvudpersonen är liten på skärmen</b></td><td>Cirka 25 av 667 px i startvyn på en liten iPhone. Ansiktet och kläderna syns bara nära.</td><td>Prova en närmare startvy</td><td>Bedöms i speltest</td></tr><tr><td>P2</td><td><b>Två stora filer och ingen typkontroll</b></td><td>main.js har 1 210 rader och ui.js 1 075. Döda knappen som fanns i sju versioner är ett exempel på vad som slinker igenom.</td><td>Dela upp per panel och slå på typkontroll stegvis</td><td>Typkontroll av systems/ i CI</td></tr><tr><td>P2</td><td><b>Bara engelska</b></td><td>Texterna ligger direkt i koden.</td><td>Vänta tills texterna har klarat ett speltest</td><td>Alla texter i en katalog</td></tr></tbody></table></div></section>
+<section><div class="wrap"><h2>Så ser det ut</h2><img class="shots" src="1.50.jpg" width="1536" height="667" alt="Fyra skärmbilder: byn på dagen, byn på natten, Craft-panelen och dagbokens mål">
+<p>By på dagen och natten, Craft och Journal på 375 × 667. Världen är tydlig och stämningsfull. Panelerna är läsbara, men trycker ihop mycket.</p></div></section>
+<section><div class="wrap"><h2>Det här är bra och bör bevaras</h2><div class="grid2">
+<div class="card"><h3>Stabilt</h3><p>Alla 260 tester gröna. Minnet växer inte över åtta varv mellan de tre dalarna. Sparfilen är 69 kB efter 120 dagar, och skogen slutar växa vid 520 träd.</p></div>
+<div class="card"><h3>Säkert och privat</h3><p>En sparfil fylld med skadlig kod kunde inte köra något. Skräp i importen avvisades. Spelet gjorde inga anrop till andra servrar.</p></div>
+<div class="card"><h3>Lätt att rita</h3><p>75–202 draw calls, alla inom budget, även med 129 byggnader. Vattenängarna ligger närmast taket: 355 000 av 380 000 trianglar.</p></div>
+<div class="card"><h3>Mycket att göra</h3><p>3 dalar, 38 byggnader, 14 byggdelar, 74 recept, 16 fiskar, 12 maträtter, 23 mål och 23 önskningar. ”Show me” hjälper med alla mål och önskningar.</p></div>
+<div class="card"><h3>Lugnt på riktigt</h3><p>Inga köp, inga streaks, inga tidsgränser och inget som går förlorat när man är borta.</p></div>
+</div></div></section>
+<section><div class="wrap"><h2>Poäng per område</h2><p>Det fastställda indexet står kvar på 51, eftersom projektets regel är att poäng bara höjs med bevis från riktiga speltest. Stapeln är min uppskattning för 1.50 och guldstrecket är 0.3.</p>
+<table class="stack"><thead><tr><th>Område</th><th>0.3</th><th>1.50, uppskattat</th><th></th><th>Varför</th></tr></thead><tbody><tr><td><b>Kärnloop</b></td><td>62</td><td>66</td><td><div class="two"><i style="width:66%"></i><u style="left:62%"></u></div></td><td>Lugn och hel, men för mycket väntan</td></tr><tr><td><b>Identitet och originalitet</b></td><td>55</td><td>62</td><td><div class="two"><i style="width:62%"></i><u style="left:55%"></u></div></td><td>Trädets historia, dagboken efter ”E.” och besöken ger egen ton</td></tr><tr><td><b>Engagemang och omspelbarhet</b></td><td>35</td><td>58</td><td><div class="two"><i style="width:58%"></i><u style="left:35%"></u></div></td><td>Tre dalar, 23 önskningar, beställningar och årstider</td></tr><tr><td><b>Progression</b></td><td>50</td><td>62</td><td><div class="two"><i style="width:62%"></i><u style="left:50%"></u></div></td><td>23 mål, 27 förmågor som märks</td></tr><tr><td><b>Djup och beslut</b></td><td>40</td><td>52</td><td><div class="two"><i style="width:52%"></i><u style="left:40%"></u></div></td><td>Fler val, men få avvägningar</td></tr><tr><td><b>Ekonomi och balans</b></td><td>45</td><td>50</td><td><div class="two"><i style="width:50%"></i><u style="left:45%"></u></div></td><td>Grenarna blir fortfarande över</td></tr><tr><td><b>Belöningar och motivation</b></td><td>50</td><td>66</td><td><div class="two"><i style="width:66%"></i><u style="left:50%"></u></div></td><td>Mästerverk syns, vänner minns</td></tr><tr><td><b>Onboarding</b></td><td>65</td><td>72</td><td><div class="two"><i style="width:72%"></i><u style="left:65%"></u></div></td><td>Går att spela bara genom att följa ljuset, men otestat med människor</td></tr><tr><td><b>Art direction</b></td><td>62</td><td>66</td><td><div class="two"><i style="width:66%"></i><u style="left:62%"></u></div></td><td>Sammanhållen, med tre tydliga platser</td></tr><tr><td><b>Grafik och miljö</b></td><td>55</td><td>66</td><td><div class="two"><i style="width:66%"></i><u style="left:55%"></u></div></td><td>Väder, årstider och läsbar natt</td></tr><tr><td><b>UI/UX</b></td><td>58</td><td>60</td><td><div class="two"><i style="width:60%"></i><u style="left:58%"></u></div></td><td>Mer hjälp, men också trängre och längre</td></tr><tr><td><b>Animation och game feel</b></td><td>50</td><td>62</td><td><div class="two"><i style="width:62%"></i><u style="left:50%"></u></div></td><td>Bär, vilar och reagerar</td></tr><tr><td><b>Ljud och atmosfär</b></td><td>48</td><td>60</td><td><div class="two"><i style="width:60%"></i><u style="left:48%"></u></div></td><td>Du har godkänt fällningsljudet, resten är obedömt</td></tr><tr><td><b>Arkitektur och kod</b></td><td>74</td><td>74</td><td><div class="two"><i style="width:74%"></i><u style="left:74%"></u></div></td><td>Bra modell, två filer för stora</td></tr><tr><td><b>Prestanda</b></td><td>60</td><td>64</td><td><div class="two"><i style="width:64%"></i><u style="left:60%"></u></div></td><td>Inom budget, men aldrig på telefon</td></tr><tr><td><b>Stabilitet och QA</b></td><td>55</td><td>80</td><td><div class="two"><i style="width:80%"></i><u style="left:55%"></u></div></td><td>260 tester och fem sorters kontroller i CI</td></tr><tr><td><b>Plattform och mobil</b></td><td>35</td><td>45</td><td><div class="two"><i style="width:45%"></i><u style="left:35%"></u></div></td><td>Klart för hemskärmen, men saknar adress och iOS-app</td></tr><tr><td><b>Retention och livslängd</b></td><td>25</td><td>55</td><td><div class="two"><i style="width:55%"></i><u style="left:25%"></u></div></td><td>Mycket att återvända till, men otestat</td></tr><tr><td><b>Marknadspositionering</b></td><td>45</td><td>45</td><td><div class="two"><i style="width:45%"></i><u style="left:45%"></u></div></td><td>Inget nytt underlag</td></tr><tr><td><b>Expansion och affärsmodell</b></td><td>50</td><td>56</td><td><div class="two"><i style="width:56%"></i><u style="left:50%"></u></div></td><td>Två nya platser gick snabbt att bygga, ingen modell vald</td></tr></tbody></table></div></section>
+<section><div class="wrap"><h2>Inför App Store: 5 av 16 krav klara</h2><p>I 0.3 var det 4. Fyra krav är delvis uppfyllda eller okända, och sju saknas.</p><table class="stack"><thead><tr><th>Krav</th><th>Läge</th><th>Kommentar</th></tr></thead><tbody><tr><td>Kärnloop komplett</td><td><span class="ok">Klart</span></td><td>Alla 23 mål klaras i tre världar</td></tr><tr><td>Sparfiler</td><td><span class="ok">Klart</span></td><td>Kopior, återställning och filer från äldre versioner</td></tr><tr><td>Automatiska tester</td><td><span class="ok">Klart</span></td><td>260 gröna</td></tr><tr><td>Etisk design</td><td><span class="ok">Klart</span></td><td>Inga köp, ingen stress, inget straff för pauser</td></tr><tr><td>Offline</td><td><span class="ok">Klart</span></td><td>Provat med servern avstängd, i Chromium</td></tr><tr><td>Minst 5 timmars innehåll</td><td><span class="warn">Okänt</span></td><td>Målen tar 21 minuter för en simulerad spelare. Tiden därefter är inte mätt</td></tr><tr><td>Kraschrapportering</td><td><span class="warn">Delvis</span></td><td>Lokal fellogg som kan kopieras</td></tr><tr><td>Tillgänglighet</td><td><span class="warn">Delvis</span></td><td>Text och kontrast kontrolleras. Tryckytor och VoiceOver återstår</td></tr><tr><td>Lokalisering</td><td><span class="warn">Delvis</span></td><td>Endast engelska</td></tr><tr><td>Speltest med människor</td><td><span class="bad">Saknas</span></td><td></td></tr><tr><td>Prestanda på enhet</td><td><span class="bad">Saknas</span></td><td></td></tr><tr><td>iOS-app / TestFlight</td><td><span class="bad">Saknas</span></td><td>Kräver Xcode och utvecklarkonto</td></tr><tr><td>Integritetspolicy</td><td><span class="bad">Saknas</span></td><td>Enkel att skriva: spelet gjorde inga anrop utåt i testet</td></tr><tr><td>Butikssida och skärmbilder</td><td><span class="bad">Saknas</span></td><td>Ikon finns</td></tr><tr><td>Affärsmodell</td><td><span class="bad">Saknas</span></td><td>Ditt beslut</td></tr><tr><td>Support och uppdateringar</td><td><span class="bad">Saknas</span></td><td></td></tr></tbody></table></div></section>
+<section><div class="wrap"><h2>Nästa steg: 1.51 ”Mindre väntan”</h2><div class="grid2">
+<div class="card"><h3>Bygga</h3><ol><li>Väntan på målvägen från 41 till högst 25 %.</li><li>Högst 15 grenar kvar när målen är klara.</li><li>Tryckytor på minst 44 px, med kontroll i CI.</li></ol><p>Den kortare dagboken blir 1.52.</p></div>
+<div class="card"><h3>Sluta med tills vidare</h3><p>Nytt innehåll. Spelet har mer att göra än någon har hunnit prova, och varje tillägg gör panelerna längre.</p></div>
+<div class="card"><h3>Bara du kan</h3><ol><li>Ordna tre speltest.</li><li>Välja var spelet ska ligga.</li><li>Prova på en iPhone.</li><li>Välja affärsmodell och kontrollera namnet.</li></ol></div>
+</div></div></section>
+<section><div class="wrap"><h2>Vad granskningen bygger på</h2><p><b>Mätt:</b> alla enhetstester, ljudkontrollen, ritbudgeten i fem vyer, simulerade genomspelningar, 120 speldagar i en värld, minne över åtta varv, en skadlig sparfil och skärmbilder i 375 × 667.</p>
+<p><b>Inte granskat:</b> känsla, begriplighet och ljud med människor, riktiga telefoner, marknad och pris. Panelernas längd mättes i en testby där allt var upplåst, så en ny spelare ser mindre. Tillgänglighetskontrollen kördes vid släppet av 1.50 och inte på nytt.</p></div></section>
+</main>
+<footer><div class="wrap">Timber Valley 1.50.0, granskad 22 december 2026. Inget i spelet ändrades under granskningen.</div></footer>
+</body></html>
