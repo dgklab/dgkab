@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.51.1 – Smoke from the chimney
+
+- The title picture: clearer smoke, a warmer fire, and the whole lantern in view. The menu comes in softly, unless motion is reduced.
+
 ## 1.51.0 – Coming home
 
 - A new title screen: a cabin by a lake, with the fire lit and its lights in the water. It has the season and the hour of the world you left, with your own forester and your cat.

@@ -196,7 +196,7 @@ export class TitleScene {
     const px = this.renderer.getDrawingBufferSize(new THREE.Vector2()); this.water.uniforms.size.value.copy(px); this.mirror.setSize(Math.ceil(px.x / 2), Math.ceil(px.y / 2));
     // Upright: the cabin fills the width in the middle. Sideways: it stands to the right of the words.
     const tall = Math.max(0, Math.min(1, (1.35 - k) / 0.75));
-    c.aspect = k; c.fov = 27 + tall * 15; this.base = new THREE.Vector3(0.2 - (1 - tall) * 2.1, 1.75, 10.4); this.aim = new THREE.Vector3(0.2 - (1 - tall) * 2.1, 1.35 - tall * 0.05, -2);
+    c.aspect = k; c.fov = 27 + tall * 16.5; this.base = new THREE.Vector3(-0.08 - (1 - tall) * 1.82, 1.75, 10.4); this.aim = new THREE.Vector3(-0.08 - (1 - tall) * 1.82, 1.35 - tall * 0.05, -2);
     c.updateProjectionMatrix(); this.under.fov = c.fov; this.under.aspect = k; this.under.updateProjectionMatrix();
   }
 
@@ -205,10 +205,10 @@ export class TitleScene {
     uniforms.uTime.value = t; this.skyMat.uniforms.t.value = t; this.water.uniforms.t.value = t;
     this.camera.position.copy(this.base); this.camera.position.x += Math.sin(t * 0.09) * 0.55 * sway; this.camera.position.y += Math.sin(t * 0.13) * 0.07 * sway;
     this.camera.lookAt(this.aim);
-    for (const k of this.kits) { for (const g of k.glows) g.emissiveIntensity = k.fire ? 2.2 + Math.sin(t * 11) * 0.3 * sway : 0.3 + L.glow * 2.3; for (const f of k.anim) f(t * sway, false); }
+    for (const k of this.kits) { for (const g of k.glows) g.emissiveIntensity = k.fire ? 1.15 + Math.sin(t * 11) * 0.2 * sway : 0.3 + L.glow * 2.3; for (const f of k.anim) f(t * sway, false); }
     this.fireLight.intensity = 5 * L.glow * (1 + (Math.sin(t * 9) * 0.07 + Math.sin(t * 5.3) * 0.06) * sway);
     this.person.update(dt, this.still);
-    for (const p of this.smoke) { const a = (p.userData.i + t * 0.055) % 1, c = p.userData.chimney; p.position.set(c.x + a * a * 1.5 + Math.sin(a * 9 + p.userData.i * 9) * 0.07, c.y + a * 2.3, c.z); p.scale.setScalar(0.16 + a * 0.85); p.material.opacity = Math.min(1, a * 7) * (1 - a) * 0.34; }
+    for (const p of this.smoke) { const a = (p.userData.i + t * 0.055) % 1, c = p.userData.chimney; p.position.set(c.x + a * a * 1.5 + Math.sin(a * 9 + p.userData.i * 9) * 0.07, c.y + a * 2.3, c.z); p.scale.setScalar(0.16 + a * 0.85); p.material.opacity = Math.min(1, a * 7) * (1 - a) * 0.55; }
     if (this.motes) {
       const p = this.motes.geometry.attributes.position, h = this.home;
       for (let i = 0; i < p.count; i++) { const j = i * 3; if (this.snow) { p.setXYZ(i, h[j] + Math.sin(t * 0.6 + i) * 0.25, (((h[j + 1] - t * 0.32) % 5) + 5) % 5, h[j + 2]); } else p.setXYZ(i, h[j] + Math.sin(t * 0.4 + i * 1.7) * 0.5, 0.35 + h[j + 1] * 0.24 + Math.sin(t * 0.7 + i) * 0.18, h[j + 2] + Math.cos(t * 0.33 + i) * 0.3); }

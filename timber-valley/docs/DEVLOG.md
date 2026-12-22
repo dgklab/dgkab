@@ -11,6 +11,11 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.51.1 · Smoke from the chimney
+
+- **What:** small changes to the title picture after seeing it at full size.
+- **Tests:** 270/270 pass. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.51.0 · Coming home
 
 - **Why:** the player found the title screen plain, and asked for a way to save and to have several games.

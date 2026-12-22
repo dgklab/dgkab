@@ -52,6 +52,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .boot-sub { font-family: var(--serif); font-style: italic; margin: 8px 0 0; font-size: calc(18px * var(--ts)); text-shadow: 0 1px 10px rgba(16, 14, 40, .85); }
 .boot-loading { font-size: calc(15px * var(--ts)); }
 .title-form { display: grid; gap: 10px; min-height: 0; }
+@media (prefers-reduced-motion: no-preference) { body:not(.reduced) .title-form > * { animation: arrive .5s ease-out backwards; } body:not(.reduced) .title-form > :nth-child(2) { animation-delay: .07s; } body:not(.reduced) .title-form > :nth-child(n+3) { animation-delay: .14s; } }
+@keyframes arrive { from { opacity: 0; transform: translateY(10px); } }
 .title-form label { font-size: calc(14px * var(--ts)); text-shadow: 0 1px 8px rgba(12, 14, 34, .9); }
 .title-name { position: relative; }
 .title-form input, .title-form textarea { width: 100%; border-radius: 16px; border: 1px solid rgba(255, 246, 228, .5); background: rgba(16, 20, 42, .72); color: #fff8ea; font-family: var(--serif); font-size: calc(20px * var(--ts)); }
