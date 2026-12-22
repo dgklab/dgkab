@@ -536,6 +536,7 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 .tale .letter { padding-bottom: 12px; }
 .menu-list { display: grid; gap: 10px; max-width: 360px; margin: 0 auto; }
 .menu-list button { min-height: 52px; }
+.menu-list .went { height: 250px; font: 14px/1.45 var(--sans); }
 .menu-list .btn-primary { background: var(--moss); color: #fbf6ea; }
 @media (max-width: 359px) { .hud-tr { gap: 5px; } .hud-tl { max-width: 45vw; } }
 @media (max-width: 359px) { .hud-tr [data-act=settings] { display: none; } }

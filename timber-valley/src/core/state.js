@@ -6,6 +6,7 @@
 //   3. Add a test in tests/save.test.js with an old save fixture.
 // Never remove a migration; old saves must always load.
 import { cleanName, readLegend, readHeard } from '../data/legend.js';
+import { readDiary } from '../systems/diary.js';
 import { readGifts } from '../systems/gifts.js';
 import { readCat } from '../systems/cat.js';
 import { readTasted } from '../systems/table.js';
@@ -42,6 +43,7 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     seed,
     forestName,
     forester: cleanName(forester), // what the forester is called, or '' (data/legend.js)
+    diary: readDiary(null), // when goals were reached, for “How it went” (systems/diary.js)
     heard: [],        // neighbours who have told their version of it
     legend: {},       // part of the family legend -> day it was found
     named: true,      // the name has followed the game's last change of name
@@ -190,7 +192,7 @@ export function validate(s) {
   s.fishing = readFishing(s.fishing);
   s.tasted = readTasted(s.tasted); s.gifts = readGifts(s.gifts);
   s.cat = readCat(s.cat);
-  s.forester = cleanName(s.forester); s.legend = readLegend(s.legend); s.heard = readHeard(s.heard);
+  s.forester = cleanName(s.forester); s.legend = readLegend(s.legend); s.heard = readHeard(s.heard); s.diary = readDiary(s.diary);
   s.asked = Array.isArray(s.asked) ? [...new Set(s.asked.filter((k) => typeof k === 'string'))].slice(0, 2) : [];
   s.forage = s.forage && Number.isInteger(s.forage.n) ? { n: s.forage.n, picked: { ...s.forage.picked }, tree: s.forage.tree ?? null, met: !!s.forage.met } : null;
   s.plans = Array.isArray(s.plans) ? s.plans.filter((p) => p && typeof p.code === 'string').map((p) => ({ code: p.code })) : [];

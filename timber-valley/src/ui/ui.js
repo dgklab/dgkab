@@ -48,6 +48,7 @@ import { nearby, whereIs, growsElsewhere } from '../systems/nearby.js';
 import { SEASONAL } from '../data/seasonal.js';
 import { READY_PLANS, MAX_PLANS, decodePlan, keepPlan, planCost, inWood } from '../systems/blueprints.js';
 import { boardOf, canFulfil, gradedOk, fulfil, setAside, PATRONS } from '../systems/commissions.js';
+import { summary } from '../systems/diary.js';
 import { errorLog, errorReport, clearErrors } from '../core/errlog.js';
 import { guideFor } from '../systems/guide.js';
 import { SKINS, HAIR_COLORS, HAIR, BEARDS, HATS, HAT_COLORS, JACKET_COLORS, TROUSER_COLORS, FACES, NECKS, SCARF_COLORS, COATS, PACKS, PAINTS, lookOf } from '../data/look.js';
@@ -82,6 +83,7 @@ function planSvg(plan) {
   return `<svg viewBox="-.6 -.6 ${plan.w + 1.2} ${plan.d + 1.2}" aria-hidden="true">${tiles.join('')}${things.join('')}${steps.join('')}${at0.filter((m) => LINE[m.m]).map((m) => line(m, `stroke-linecap="square" ${LINE[m.m]}`)).join('')}</svg>`;
 }
 
+const canShare = () => !!navigator.share && matchMedia('(pointer: coarse)').matches;
 const canKeepHere = () => { try { return canKeep(); } catch { return false; } };
 export class UI {
   constructor(root, app) {
@@ -491,10 +493,18 @@ export class UI {
     el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); shut(); } });
     this.root.appendChild(el); el.querySelector('button').focus({ preventScroll: true });
   }
+  // For testers: the whole text, to read and then share (systems/diary.js).
+  renderWent() {
+    const { meter, sharp } = this.app, r = meter.of(Object.keys(meter.kinds).filter((w) => meter.of(w)).sort((a, b) => meter.kinds[b].n - meter.kinds[a].n)[0]);
+    const text = summary(this.game, { version: VERSION, speed: r ? `${r.fps} pictures a second, ${r.low} at the slowest${sharp.scale < 1 ? `, sharpness ${Math.round(sharp.scale * 100)} %` : ''}` : '', errors: errorLog().reduce((n, e) => n + (e.n || 1), 0) });
+    return { title: 'How it went', tabs: [], html: `<div class="menu-list"><p class="jnote">This is all of it. There are no names in it, and nothing is sent until you do it yourself. Write a few words of your own in it if you like!</p>
+      <textarea class="save-box went" aria-label="How it went">${esc(text)}</textarea><button class="btn-primary" data-a="wentshare">${canShare() ? 'Share' : 'Copy'}</button><button class="btn-quiet" data-a="open" data-id="menu">Back</button></div>` };
+  }
   renderMenu() {
     const s = this.game.state;
     return { title: 'Menu', tabs: [], html: `<div class="menu-list"><p class="jnote">${esc(s.forestName)} is saved as you go. You can leave at any time.</p>
-      <button class="btn-primary" data-a="keepon">Keep playing</button><button class="btn-quiet" data-a="totitle">Main menu</button><button class="btn-quiet" data-a="worlds">Your worlds</button><button class="btn-quiet" data-a="open" data-id="settings">Settings</button></div>` };
+      <button class="btn-primary" data-a="keepon">Keep playing</button><button class="btn-quiet" data-a="totitle">Main menu</button><button class="btn-quiet" data-a="worlds">Your worlds</button><button class="btn-quiet" data-a="open" data-id="settings">Settings</button><button class="btn-quiet" data-a="howitwent">How it went</button>
+      <p class="jnote">For the maker of the game: how long you have played and how far you have come. You see all of it before you send it.</p></div>` };
   }
   // The notebook of whoever lived here before, in the right order.
   notebook() {
@@ -627,7 +637,7 @@ export class UI {
     if (!this.panel) return;
     const body = this.sheet.querySelector('.sheet-b');
     const scroll = body.scrollTop;
-    const fn = { bag: this.renderBag, craft: this.renderCraft, build: this.renderBuild, plant: this.renderPlant, journal: this.renderJournal, settings: this.renderSettings, menu: this.renderMenu, board: this.renderBoard, near: this.renderNear, greet: this.renderGreet }[this.panel];
+    const fn = { bag: this.renderBag, craft: this.renderCraft, build: this.renderBuild, plant: this.renderPlant, journal: this.renderJournal, settings: this.renderSettings, menu: this.renderMenu, went: this.renderWent, board: this.renderBoard, near: this.renderNear, greet: this.renderGreet }[this.panel];
     const { title, tabs, html } = fn.call(this);
     this.sheet.querySelector('h2').textContent = title;
     const tabEl = this.sheet.querySelector('.tabs');
@@ -664,6 +674,11 @@ export class UI {
     if (e.target.classList.contains('search')) { this.search = e.target.value; this.rerender(); }
     if (e.target.dataset.vol) { this.app.settings[e.target.dataset.vol] = +e.target.value; this.app.applySettings(); }
     if (e.target.dataset.set === 'dayLength') { this.app.settings.dayLength = +e.target.value; this.app.applySettings(); this.rerender(); }
+  }
+  // Hand a text over: the phone's own list of ways to share, or a copy.
+  handOver(text, copied, failed = 'This browser would not copy it. Please try again') {
+    const no = () => this.toastNote(failed), copy = () => (navigator.clipboard ? navigator.clipboard.writeText(text).then(() => this.toastNote(copied), no) : no());
+    if (canShare()) navigator.share({ text }).catch((e) => { if (e.name !== 'AbortError') copy(); }); else copy();
   }
   onSheetClick(e) {
     const t = e.target.closest('[data-tab]');
@@ -719,12 +734,12 @@ export class UI {
       if (!code) { this.toastNote('One moment, please try again'); return; }
       box.value = code; box.focus(); box.select(); navigator.clipboard?.writeText(code).catch(() => {}); this.toastNote('Invitation copied · send it to a friend');
     }
+    if (a === 'howitwent') { this.open('went'); return; }
+    if (a === 'wentshare') { this.handOver(this.sheet.querySelector('.went').value, 'Copied · paste it in a message', 'What it says is in the box: hold a finger on it to copy'); return; }
     if (a === 'greet') {
       const code = this.app.leaveGreeting(+id); this.close();
       if (!code) return;
-      const copied = () => this.toastNote('Greeting copied · send it to your friend');
-      if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share({ text: code }).catch((e) => { if (e.name !== 'AbortError') navigator.clipboard?.writeText(code).then(copied, () => {}); });
-      else navigator.clipboard?.writeText(code).then(copied, () => this.toastNote('This browser would not copy it. Please try again'));
+      this.handOver(code, 'Greeting copied · send it to your friend');
       return;
     }
     if (a === 'visit' && isGreeting(this.sheet.querySelector('.save-box').value)) {

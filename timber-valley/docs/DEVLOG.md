@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.55.0 · Easier to tell
+
+- **Why:** testers are about to play, and nobody remembers how many minutes something took. The simulated player's 17 minutes are close to the shortest possible way, not a guess at what people need.
+- **How it went:** `systems/diary.js` keeps when each goal was reached, sittings and days, in the save. Menu, How it went, Share: three taps. The longest stretch between goals points at where it dragged. Worlds from before count from now on.
+- **Built in:** `systems/shutin.js` looks for the cheapest thing to take down, buildings, walls and furniture alike, through several rings if need be. It only speaks up when you try to go somewhere.
+- **Tests:** 282/282 pass. **Playtests:** none of this version. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.54.2 · Smaller lettering
 
 - **Why:** the player found the text in the name fields large beside the rest. The letters of the new typeface are wider, so the same size looked bigger. Fields went from 20 to 16.5 px, Begin from 20 to 17, labels from 16 to 14. Never under 16 px in a field, or an iPhone zooms in when one begins to write.

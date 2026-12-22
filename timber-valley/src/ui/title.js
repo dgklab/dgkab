@@ -130,7 +130,7 @@ const ready = openWorld(id) ? await this.app.prepare(...this.present()) : null;
 
   // Into the world. Growing it takes a moment, so say so first.
   leave(start, b) {
-    this.gone = true; this.scene?.stop();
+    this.gone = true; this.scene?.stop(); this.app.tapped = performance.now();
     // Sound may only begin inside the tap itself.
     this.app.wakeAudio();
     b?.classList.add('busy'); b?.setAttribute('aria-busy', 'true');

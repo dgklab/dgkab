@@ -26,6 +26,8 @@ import { Title } from './ui/title.js';
 import { glyph } from './ui/icons.js';
 import { SPECIES_BY_ID } from './data/species.js';
 import { BUILDING_BY_ID, BUILDINGS, buildingCost, footprint } from './data/buildings.js';
+import { wayOut } from './systems/shutin.js';
+import { sitDown } from './systems/diary.js';
 import { guideFor } from './systems/guide.js';
 import { installErrorLog, logError } from './core/errlog.js';
 import { planModule, placeModule, turnFurniture, wayToFace, removeModule, standHeight, touchedTiles, DIRS, makeLevels, moduleTransform } from './systems/modules.js';
@@ -117,6 +119,7 @@ class App {
     this.album = new Album(); this.album.load();
     const summary = ready ? ready.summary : fresh ? null : this.game.catchUp(away);
     this.stage = null;
+    sitDown(state, away);
     this.settleIn(ready?.world);
     const boot = $('#boot');
     boot.classList.add('fade');
@@ -128,6 +131,8 @@ class App {
     const post = ready && state.legend.letter === undefined;
     state.legend.letter ??= state.time.day;
     const hello = () => this.ui.banner(state.forestName, 'The forest is quiet, and entirely yours.', 'Tap a tree to begin.');
+    // How long that took, once it is on the screen (“How it went”).
+    if (fresh && this.tapped) requestAnimationFrame(() => requestAnimationFrame(() => { state.diary.wait = (performance.now() - this.tapped) / 1000; }));
     if (post) this.ui.showLetter(PART.letter, () => { if (fresh) setTimeout(hello, 500); else if (summary?.seconds > 90) this.welcomeBack(summary); });
     else if (summary && summary.seconds > 90) this.welcomeBack(summary);
     if (fromBackup) this.ui.banner('Restored', 'Your world was recovered from a backup save.', '');
@@ -539,11 +544,22 @@ class App {
     this.ui.banner('', 'The woods are too thick here', `This ${SPECIES_BY_ID[tree.sp].short.toLowerCase()} is in the way. Fell it to get through.`);
     return true;
   }
+  // Built yourself in: say so, and light what to take down (systems/shutin.js).
+  showWayOut() {
+    const o = this.home ? null : wayOut(this.game), thing = o && (o.building ?? o.module);
+    if (!thing) return false;
+    this.select(null); this.path = null; this.walkTarget = null; this.wayOut = thing;
+    this.ui.showContext(o.building ? 'building' : 'module', thing);
+    const name = BUILDING_BY_ID[thing.type ?? thing.m].name.toLowerCase();
+    this.ui.banner('', 'You have built yourself in', `Take down the ${name} that is lit, and you can walk out. You get back what it was made of.`);
+    return true;
+  }
   walkTo(x, z, action = null, lv = 0) {
     this.stopChopping();
     const p = this.game.state.player;
     const path = this.game.path(p.x, p.z, [[x, z, lv]], p.lv);
     if (!path) {
+      if (this.showWayOut()) return;
       if (!p.lv && !lv && this.game.walkable(x, z) && this.pointOut([[x, z]])) return;
       const slip = !p.lv && !lv && this.game.walkable(x, z) ? this.game.squeeze(p.x, p.z, [[x, z]]) : null;
       if (slip) { this.setPath(slip, action, [x + 0.5, z + 0.5]); this.ui.toastNote('You squeeze through between the trunks'); return; }
@@ -566,6 +582,7 @@ class App {
     goals.sort((a, b) => Math.hypot(a[0] - px, a[1] - pz) - Math.hypot(b[0] - px, b[1] - pz));
     const path = goals.length ? this.game.path(p.x, p.z, goals, p.lv) : null;
     if (!path) {
+      if (this.showWayOut()) return;
       if (!p.lv && this.pointOut([[0, 1], [1, 0], [0, -1], [-1, 0]].map(([dx, dz]) => [x + dx, z + dz]))) return;
       const slip = !p.lv && goals.length ? this.game.squeeze(p.x, p.z, goals) : null;
       if (slip) { this.setPath(slip, action, null); this.ui.toastNote('You squeeze through between the trunks'); return; }
@@ -1177,6 +1194,7 @@ class App {
       if (this.hintTimer <= 0) {
         this.hintTimer = 0.4;
         this.updateStorey();
+        if (this.wayOut) { const o = this.home ? null : wayOut(this.game); this.wayOut = o && (o.building ?? o.module); }
         this.shimmer = this.home ? null : shimmerSpots(this.game);
         this.hint = this.settings.showGoals && !this.home ? guideFor(this.game, { panel: this.ui.panel, mode: this.mode, choppingId: this.chopping?.tree.id, prevTree: this.hint?.tree, ask: this.asked, seed: this.plantSp }) : null;
         this.ui.applyHint(this.hint);
@@ -1195,7 +1213,7 @@ class App {
       // strike timing run on real time so rhythm and fairness are untouched.
       const wdt = this.hitStop > 0 ? dt * 0.12 : dt;
       this.hitStop = Math.max(0, (this.hitStop || 0) - dt);
-      this.world.update(wdt, { realDt: dt, photo: this.mode === 'photo', fishing: this.fishing, shimmer: this.shimmer, selected: this.selected && !this.selected.stump ? this.selected : this.selected, walkTarget: this.walkTarget, activeStations: active, onBridge, hintTree: this.hint?.tree });
+      this.world.update(wdt, { realDt: dt, photo: this.mode === 'photo', fishing: this.fishing, shimmer: this.shimmer, selected: this.selected && !this.selected.stump ? this.selected : this.selected, walkTarget: this.walkTarget, activeStations: active, onBridge, hintTree: this.wayOut ?? this.hint?.tree });
       // Audio context
       const wd = this.waterDist[Math.floor(p.z) * t.W + Math.floor(p.x)] ?? 99;
       let fire = 0, chimes = 0;

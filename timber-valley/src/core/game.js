@@ -15,6 +15,7 @@ import { addItem, addXp, discover, checkUnlocks } from '../systems/progress.js';
 import { findPath, firstObstacle, findPathLevels, straighten, clearWay } from './path.js';
 import { ModuleIndex, makeLevels } from '../systems/modules.js';
 import { chooseSites, updateRestoration } from '../systems/restoration.js';
+import { noteGoal } from '../systems/diary.js';
 import { placeOf, awayEverywhere } from '../systems/travel.js';
 import { updateGarden } from '../systems/garden.js';
 import { nextPart } from '../data/legend.js';
@@ -210,7 +211,7 @@ export class Game extends Emitter {
     for (const g of GOALS) {
       if (this.state.goalsDone[g.id]) continue;
       if (g.check(this.state)) {
-        this.state.goalsDone[g.id] = this.state.time.day + 1;
+        this.state.goalsDone[g.id] = this.state.time.day + 1; noteGoal(this.state, g.id);
         this.emit('goal', { goal: g, next: this.currentGoal() ?? this.currentWish() });
         addXp(this, 'exploration', 3);
       }
@@ -222,6 +223,7 @@ export class Game extends Emitter {
     this.state.playTime += dt;
     this.updateTime(dt);
     if (this.guest) { this.visitors?.update(dt); return; }
+    this.state.diary.t += dt;
     updateForest(this, dt);
     updateCrafting(this, dt);
     updateCommissions(this, dt);
