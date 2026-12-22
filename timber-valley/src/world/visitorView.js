@@ -3,7 +3,7 @@
 // each visitor costs two draw calls.
 import * as THREE from 'three';
 import { Character } from './character.js';
-import { PEOPLE } from '../data/people.js';
+import { lookOfPerson } from '../data/hedvig.js';
 import { PACE } from '../systems/visitors.js';
 
 class Figure {
@@ -12,9 +12,9 @@ class Figure {
   update(v, dt, reduced) {
     this.v = v && !(v.later > 0) ? v : null;
     if (!this.v) { if (this.who) this.who.group.visible = false; this.patron = null; return; }
-    if (!this.who) { this.who = new Character(v.look ?? PEOPLE[v.patron].look, true); this.scene.add(this.who.group); }
+    if (!this.who) { this.who = new Character(v.look ?? lookOfPerson(v.patron), true); this.scene.add(this.who.group); }
     const c = this.who;
-    if (this.patron !== v.patron) { this.patron = v.patron; c.setLook(v.look ?? PEOPLE[v.patron].look); c.heading = v.heading; c.swing = -1; this.state = null; }
+    if (this.patron !== v.patron) { this.patron = v.patron; c.setLook(v.look ?? lookOfPerson(v.patron)); c.heading = v.heading; c.swing = -1; this.state = null; }
     if (this.state !== v.state) { this.state = v.state; if (v.state === 'pin') c.startSwing(2.4, 'pin'); }
     c.group.visible = v.fade > 0.01;
     c.group.scale.setScalar(1.3 * (reduced ? 1 : 0.6 + 0.4 * v.fade));

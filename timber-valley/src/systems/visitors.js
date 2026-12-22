@@ -7,12 +7,15 @@
 // is cut off, the note is pinned anyway. Visits are never saved: a game closed
 // half-way simply lets the patron set out again.
 import { hearVersion } from '../data/legend.js';
+import { isDue, hedvigSays, CUP } from '../data/hedvig.js';
+import { addItem } from './progress.js';
 import { DIRS, FLOOR_T } from './modules.js';
 import { TILE } from '../core/worldgen.js';
 import { ITEM_BY_ID } from '../data/items.js';
 import { PEOPLE, TIERS, duetOf } from '../data/people.js';
 import { SITE_BY_ID } from '../data/restoration.js';
 import { HOST_LINES } from '../data/people.js';
+import { BUILDING_BY_ID } from '../data/buildings.js';
 import { PATRONS } from '../data/commissions.js';
 import { boardOf, pinNote } from './commissions.js';
 
@@ -22,6 +25,7 @@ const SHY = 10;                    // nobody steps ashore closer to you than thi
 const FADE = 0.7;                  // seconds to come and go
 const TALK_FOR = 14;               // seconds a visitor waits while you talk
 
+const FAMILY = [0.28, 0.6], STAYS = 0.74; // when Aunt Hedvig comes, and until when she stays
 const DUSK = [0.7, 0.8], HOME_BY = 0.93; // when friends come for the evening, and when they row home
 export const EVENINGS = 0.6;       // how often somebody does
 export const TWO = 0.45;           // and how often two of them do
@@ -192,6 +196,25 @@ export class Visitors {
     }
   }
 
+  // Aunt Hedvig comes to look at everything, walks about by the cabin for the
+  // rest of the day and rows home before dusk.
+  family() {
+    const g = this.game, s = g.state, t = s.time.t;
+    if (this.now || g.guest || t < FAMILY[0] || t > FAMILY[1] || this.came === s.time.day || !isDue(s)) return;
+    this.came = s.time.day; // once a day, whether there is a way or not
+    const home = s.buildings.find((b) => b.type === 'cabin') ?? s.buildings.find((b) => BUILDING_BY_ID[b.type].station);
+    if (!home) return;
+    const around = [];
+    for (let dz = -4; dz <= 6; dz++) for (let dx = -4; dx <= 6; dx++) { const x = home.x + dx, z = home.z + dz; if (g.walkable(x, z) && !g.modules.touches(x, z)) around.push([x, z]); }
+    around.sort((a, b) => Math.hypot(a[0] - home.x - 1, a[1] - home.z - 1) - Math.hypot(b[0] - home.x - 1, b[1] - home.z - 1));
+    const way = around.length ? this.land(around.slice(0, 6), home) : null;
+    if (!way) return;
+    const [ex, ez] = way.path.at(-1).map(Math.floor);
+    this.yard = around.filter(([x, z]) => g.path(ex, ez, [[x, z]]));
+    this.now = { ...way, patron: 'hedvig', family: true, note: null, state: 'come' };
+    g.emit('family', { v: this.now });
+  }
+
   // Somebody else has had the same idea, and comes a little later to sit
   // across the same fire, or at the other chair of the same table.
   join(patron, fire) {
@@ -215,6 +238,13 @@ export class Visitors {
     v.greeted = true; v.talk = TALK_FOR; v.wave = 1.6;
     if (v.patron === 'host') return HOST_LINES[v.turn++ % HOST_LINES.length];
     v.answer = null;
+    if (v.family) {
+      const s = this.game.state;
+      if (!v.turn) { s.hedvig = { n: s.hedvig.n + 1, day: s.time.day }; s.journal['family:hedvig'] ??= s.time.day; }
+      const said = hedvigSays(s, v.turn++);
+      if (said.gift && !s.seen[CUP]) { addItem(this.game, CUP, 1, 'gift'); this.game.emit('cup', {}); }
+      return said.line;
+    }
     if (v.state === 'sit') {
       if (!v.told) { v.told = true; const st = this.game.state.stats; if (!this.people().some((o) => o !== v && o.told)) st.evenings = (st.evenings || 0) + 1; this.game.emit('evening', { patron: v.patron }); }
       // Two who sit together have a word for each other first.
@@ -250,7 +280,7 @@ export class Visitors {
   reroute(v) {
     const g = this.game, b = this.board();
     if (v.home) { v.path = []; return false; }
-    const goals = v.state === 'come' ? (v.evening ? this.seats(v.fire, v) : b ? this.standAt(b) : []) : [v.from];
+    const goals = v.state === 'come' ? (v.family ? this.yard.slice(0, 6) : v.evening ? this.seats(v.fire, v) : b ? this.standAt(b) : []) : [v.from];
     const path = goals.length ? g.path(v.x, v.z, goals) : null;
     if (path && ++v.stuck < 6) { v.path = way(path).slice(1); return false; }
     // No way through: the note still gets there.
@@ -259,7 +289,7 @@ export class Visitors {
   }
 
   update(dt) {
-    this.dusk();
+    this.dusk(); this.family();
     for (const v of this.people()) this.tend(v, dt);
   }
   tend(v, dt) {
@@ -275,6 +305,11 @@ export class Visitors {
     if (!v.greeted && near < 2.6 && v.state !== 'pin' && v.state !== 'sit') { v.greeted = true; v.pause = GREET_TIME; v.wave = 1.6; }
     if (v.pause > 0) { v.pause -= dt; v.heading = Math.atan2(p.x - v.x, p.z - v.z); return; }
 
+    if (v.family && v.state !== 'leave') {
+      if (!v.home && this.walk(v, dt)) { v.home = true; v.state = 'home'; v.t = 3; }
+      if (!v.home) return;
+      if (g.state.time.t > STAYS || g.state.time.t < FAMILY[0]) { v.home = false; this.leave(v); return; }
+    }
     if (v.home) {
       // A few steps, a long look at something, a few steps more.
       if (v.path.length) { this.walk(v, dt); if (near > 12) v.greeted = false; return; }
@@ -294,7 +329,7 @@ export class Visitors {
       } else if (v.state === 'sit') v.heading = Math.atan2(v.fire.x + 0.5 - v.x, v.fire.z + 0.5 - v.z);
       return;
     }
-    if (!b && v.state !== 'leave') { v.note = null; this.leave(v); } // the board was taken down: never mind
+    if (!b && !v.family && v.state !== 'leave') { v.note = null; this.leave(v); } // the board was taken down: never mind
     if (v.state === 'come') {
       if (this.walk(v, dt)) { v.state = 'pin'; v.t = 0; }
     } else if (v.state === 'pin') {

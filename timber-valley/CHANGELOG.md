@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.56.0 – Aunt Hedvig comes to see
+
+- When you know the whole legend, Aunt Hedvig comes ashore the next day. She walks about by your cabin until the evening, and has something to say about what you have built.
+- She brings the second cup. It can stand on a table or a bookshelf.
+- She comes back every spring. If you were out in the woods, she simply comes again the next day.
+
 ## 1.55.0 – Easier to tell
 
 - **How it went**, in the menu: how long you have played, which goals you have reached and how smoothly the game runs, as a short text you can read, add to and share. There are no names in it, and nothing is sent by itself.

@@ -69,6 +69,7 @@ function tell(e) {
   const fish = (e.fish ?? []).map((id) => FISH.find((f) => f.id === id)?.name.toLowerCase()).filter(Boolean);
   if (fish.length) out.push(`You sat by the water and met ${fish.length === 1 ? `your first ${fish[0]}` : `${number(fish.length)} kinds of fish`}, and let ${fish.length === 1 ? 'it' : 'them'} go.`);
   if (has('letter')) out.push(e.letter.length === 1 ? 'There was a letter in a bottle.' : `There were ${number(e.letter.length)} letters in bottles.`);
+  if (has('family')) out.push('Aunt Hedvig came to see for herself, and you both drank from the second cup.');
   for (const k of e.favourite ?? []) { const d = Object.values(DISH_BY_ID).find((q) => q.fan === k); if (d && PATRONS[k]) out.push(`${PATRONS[k].name} had some of your ${d.name.toLowerCase()}, and then some more.`); }
   for (const k of e.keeps ?? []) if (PATRONS[k] && KEEPS[k]) out.push(`You gave ${PATRONS[k].name} a whittled ${KEEPS[k].of}, and saw that it was the right one.`);
   return out;

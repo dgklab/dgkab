@@ -49,6 +49,7 @@ import { SEASONAL } from '../data/seasonal.js';
 import { READY_PLANS, MAX_PLANS, decodePlan, keepPlan, planCost, inWood } from '../systems/blueprints.js';
 import { boardOf, canFulfil, gradedOk, fulfil, setAside, PATRONS } from '../systems/commissions.js';
 import { summary } from '../systems/diary.js';
+import { HEDVIG, whoIs, lookOfPerson } from '../data/hedvig.js';
 import { errorLog, errorReport, clearErrors } from '../core/errlog.js';
 import { guideFor } from '../systems/guide.js';
 import { SKINS, HAIR_COLORS, HAIR, BEARDS, HATS, HAT_COLORS, JACKET_COLORS, TROUSER_COLORS, FACES, NECKS, SCARF_COLORS, COATS, PACKS, PAINTS, lookOf } from '../data/look.js';
@@ -205,6 +206,8 @@ export class UI {
     g.on('jobStarted', () => this.refreshDockBadges());
     g.on('notice', (e) => this.banner('', e.text, ''));
     g.on('visitor', ({ patron, evening, chair, other }) => this.toastNote(other ? `${PATRONS[patron].name} and ${PATRONS[other].name} are on the way to sit ${chair ? 'at your table' : 'by your fire'}` : chair ? `${PATRONS[patron].name} is on the way to sit at your table` : evening ? `${PATRONS[patron].name} is on the way to sit by your fire` : `${PATRONS[patron].name} has come ashore`));
+    g.on('family', () => this.tell('family', 'Somebody has come ashore', HEDVIG.name, 'She is walking up to your cabin, and stays until the evening.', { sound: () => this.app.audio.discover?.() }));
+    g.on('cup', () => this.tell('gift', 'From Aunt Hedvig', 'The second cup', 'Set it out on a table or a bookshelf, if you like.'));
     g.on('catCame', () => this.toastNote('Somebody is sitting by your door'));
     g.on('note', ({ note }) => { this.toastNote(`${PATRONS[note.patron].name} pinned a note`); if (this.panel === 'board') this.rerender(); });
     g.on('commission', (e) => {
@@ -387,8 +390,8 @@ export class UI {
         ${def.role === 'furniture' ? `<button class="pill" data-ctx="turn" aria-label="Turn">${glyph('rotate', 16)}</button>` : '<button class="pill" data-ctx="keep" aria-label="Keep the plans of this house">Plans</button>'}
         <button class="pill warn" data-ctx="unbuild" aria-label="Take down">${glyph('trash', 16)}</button></div></div>`;
     } else if (kind === 'person') {
-      const p = PATRONS[obj.patron] ?? { name: 'Your host', role: `forester of ${g.state.forestName}` };
-      html = `<div class="ctx person"><div class="ctx-ico"><img alt="" src="${portraitOf(PEOPLE[obj.patron]?.look ?? g.state.host.look)}"></div><div class="ctx-body">
+      const p = whoIs(obj.patron) ?? { name: 'Your host', role: `forester of ${g.state.forestName}` };
+      html = `<div class="ctx person"><div class="ctx-ico"><img alt="" src="${portraitOf(lookOfPerson(obj.patron) ?? g.state.host.look)}"></div><div class="ctx-body">
         <div class="ctx-t">${esc(p.name)}</div><div class="ctx-s">${esc(p.role)}${PATRONS[obj.patron] ? ` · ${esc(TIER_NAMES[tierOf(g.state, obj.patron)].toLowerCase())}` : ''}</div>
         <p class="ctx-say">“${esc(obj.line)}”</p>${obj.answer ? `<p class="ctx-say"><b>${esc(PATRONS[obj.answer.patron].name)}:</b> “${esc(obj.answer.line)}”</p>` : ''}
         ${opts.offer ? `<div class="modebar-row offers">${[...(canOffer(g, obj.v) ? dishesIn(g.state).map((d) => d.id) : []), ...(canGive(g, obj.v) ? giftsFor(g.state, obj.patron).map((w) => whittledId(w.of)) : [])].map((id) => `<button class="mat-chip" data-ctx="offer" data-to="${id}" aria-label="${esc(itemName(id))}"><span class="mini">${itemIcon(id)}</span>${esc(itemName(id).replace('Whittled ', ''))}</button>`).join('')}</div>`
@@ -1049,7 +1052,8 @@ export class UI {
       this.invitation = null; writeInvitation(s, this.app.settings).then((c) => { this.invitation = c; }, () => {});
     } else if (tab === 'people') {
       const by = boardOf(s).by || {};
-      html = Object.entries(PEOPLE).map(([id, who]) => {
+      const aunt = s.hedvig.n ? `<div class="jentry"><div class="ico who"><img alt="" src="${portraitOf(HEDVIG.look)}"></div><div><h4>${HEDVIG.name}</h4><p class="q">${s.hedvig.n === 1 ? 'Has been to see you' : `Has been to see you ${s.hedvig.n} times`}</p><p>${HEDVIG.about}</p></div></div>` : '';
+      html = aunt + Object.entries(PEOPLE).map(([id, who]) => {
         const n = by[id] || 0, p = PATRONS[id];
         if (!n) return `<div class="jentry unknown"><div><h4>Someone beyond the vale</h4><p>You have not done anything for them yet.</p></div></div>`;
         return `<div class="jentry"><div class="ico who"><img alt="" src="${portraitOf(who.look)}"></div><div><h4>${esc(p.name)}</h4><p class="q">${esc(p.role)} · ${esc(TIER_NAMES[tierOf(s, id)].toLowerCase())}</p><p>${esc(who.about)}</p><p>${n} ${n === 1 ? 'commission' : 'commissions'} fulfilled${n >= 3 ? ` · gave you the plans for: ${esc(BUILDINGS.find((b) => b.from === id).name)}` : ''}.</p>${J[`favourite:${id}`] !== undefined ? `<p>Would cross the water for: ${esc(Object.values(DISH_BY_ID).find((d) => d.fan === id).name.toLowerCase())}.</p>` : ''}${keptBy(s, id).length ? `<p class="kept">${keptBy(s, id).map((a) => `<span class="mini">${itemIcon(whittledId(a))}</span>`).join('')}<span>Keeps your whittled ${esc(keptBy(s, id).join(', ').replace(/, (?=[^,]*$)/, ' and '))}.</span></p>` : ''}${this.askRow(id)}</div></div>`;

@@ -42,7 +42,7 @@ export const LEGEND = [
   { id: 'you', title: 'What they say about you', hint: 'It will come by itself, when you know the rest.', check: (s) => LEGEND.every((c) => c.id === 'you' || s.legend[c.id] !== undefined),
     letter: (n, s) => [`Dear ${n || 'forester'},`,
       `At the birthday on Sunday, somebody asked about the forester in ${s.forestName}. I said that you felled ${Math.max(100, felledIn(s))} trees before breakfast, that you planted ${Math.max(200, (s.stats.planted || 0) * 2)} with moonlight, and that you built your house in one night, singing.`,
-      'None of it is quite true, of course. That is how one can tell that it is about family. We are coming in the spring, all of us. Put out the second cup.'] },
+      'None of it is quite true, of course. That is how one can tell that it is about family. Everybody wants to come and see. I am coming first. Put out the second cup.'] },
 ];
 // What the neighbours make of it. Each has a version of one tale, told by the
 // fire some evening once you know that part, and kept beside it in the journal.

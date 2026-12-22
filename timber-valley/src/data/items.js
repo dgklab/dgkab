@@ -57,6 +57,7 @@ add({ id: 'kantele', name: 'Kantele', kind: 'kantele', color: '#c89055', desc: '
 add({ id: 'fishing_rod', name: 'Fishing Rod', kind: 'rod', color: '#a9713f', desc: 'A straight branch and good cord. Tap any water to sit down by it. Everything you catch is let go.', tags: ['tool'] });
 add({ id: 'hatchet', name: 'Stone Hatchet', kind: 'hatchet', color: '#8b8f8a', desc: 'Your first tool. Good for pine and birch.', tags: ['tool'] });
 
+add({ id: 'second_cup', name: 'The Second Cup', kind: 'cup', color: '#7a4a2c', desc: 'It waited in the cabin for a very long time, with a ribbon round it. Aunt Hedvig drank from it first, and then you. It goes well on a table.', tags: ['relic'] });
 for (const c of CROPS) add({ id: c.id, name: c.name, kind: c.kind, desc: c.desc, tags: ['material', 'vegetable'] });
 for (const d of DISHES) add({ id: d.id, name: d.name, kind: d.kind, color: d.color, desc: d.desc, tags: ['food'] });
 

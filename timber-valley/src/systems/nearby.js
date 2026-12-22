@@ -12,9 +12,9 @@ import { POIS } from '../data/world.js';
 import { SITE_BY_ID } from '../data/restoration.js';
 import { ITEM_BY_ID } from '../data/items.js';
 import { canFell } from './forest.js';
-import { PATRONS } from '../data/commissions.js';
 import { piecesLeft, frameStatus } from './outline.js';
 import { stonesHere } from './greetings.js';
+import { whoIs } from '../data/hedvig.js';
 import { holds } from './shelf.js';
 import { isBed, bedtime } from './sleep.js';
 import { canFish, waterAt } from './fishing.js';
@@ -32,7 +32,7 @@ export function nearby(game, { reach = 14, limit = 24 } = {}) {
   };
   const closest = (list, n, x = (o) => o.x + 0.5, z = (o) => o.z + 0.5) => list.map((o) => [Math.hypot(x(o) - p.x, z(o) - p.z), o]).sort((a, b) => a[0] - b[0]).slice(0, n).map((e) => e[1]);
 
-  for (const v of game.visitors?.people() ?? []) if (v.state !== 'gone' && !(v.later > 0)) add('person', PATRONS[v.patron]?.name ?? 'Your host', 'Talk', v.x, v.z, v, PATRONS[v.patron]?.role ?? '', 40);
+  for (const v of game.visitors?.people() ?? []) if (v.state !== 'gone' && !(v.later > 0)) add('person', whoIs(v.patron)?.name ?? 'Your host', 'Talk', v.x, v.z, v, whoIs(v.patron)?.role ?? '', 40);
   if (game.cat?.here && s.cat) add('cat', s.cat.name ?? 'A cat', 'Stroke', game.cat.x, game.cat.z, game.cat, game.cat.pose === 'curl' ? 'Asleep' : '', 20);
   // Trees: the two nearest of every kind that are ready.
   for (const sp of SPECIES) {

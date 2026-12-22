@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.56.0 · Aunt Hedvig comes to see
+
+- **Why:** the last letter said that somebody was coming, and nobody did.
+- **How:** `data/hedvig.js` has who she is, when she is due and what she has seen: nine things she can notice, from the pavilion to the cat. She uses the same boat and walk as the neighbours, but is not one of them: no commissions, no friendship to earn.
+- **Seen in a picture:** the note about the cup came up behind her own words. It is told at the top now.
+- **Tests:** 285/285 pass. **Playtests:** none of this version. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.55.0 · Easier to tell
 
 - **Why:** testers are about to play, and nobody remembers how many minutes something took. The simulated player's 17 minutes are close to the shortest possible way, not a guess at what people need.

@@ -7,7 +7,7 @@ import { ITEMS, ITEM_BY_ID } from '../data/items.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { addItem, removeItems, hasAll } from './progress.js';
 
-export const canStandOut = (id) => typeof id === 'string' && Object.hasOwn(ITEM_BY_ID, id) && (['masterwork', 'carving', 'wreath', 'plant', 'food'].some((t) => ITEM_BY_ID[id].tags.includes(t)) || id === 'bark_basket');
+export const canStandOut = (id) => typeof id === 'string' && Object.hasOwn(ITEM_BY_ID, id) && (['masterwork', 'carving', 'wreath', 'plant', 'food'].some((t) => ITEM_BY_ID[id].tags.includes(t)) || id === 'bark_basket' || id === 'second_cup');
 export const holds = (m) => !!BUILDING_BY_ID[m.m]?.holds;
 export const toSetOut = (state) => ITEMS.filter((it) => canStandOut(it.id) && (state.inventory[it.id] || 0) > 0);
 
