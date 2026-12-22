@@ -1,3 +1,28 @@
+// When there is no way: what stands in it? Finds the way with the fewest
+// obstacles, where `cost(x, z)` is 0 for open ground, more for something that
+// could be cleared and Infinity for what never can be. Returns the first tile
+// on it that is not open, or null.
+export function firstObstacle(W, H, cost, sx, sz, goals, edgeBlocked = null) {
+  const goalSet = new Set(goals.map(([x, z]) => z * W + x)), start = sz * W + sx;
+  const best = new Map([[start, 0]]), came = new Map(), rings = [[start]]; // rings[d]: tiles first reached at cost d
+  for (let d = 0; d < rings.length; d++) for (const cur of rings[d] ?? []) {
+    if (best.get(cur) !== d) continue;
+    if (goalSet.has(cur)) {
+      let hit = null;
+      for (let c = cur; c !== undefined && c !== start; c = came.get(c)) if (cost(c % W, (c / W) | 0) > 0) hit = c;
+      return hit === null ? null : [hit % W, (hit / W) | 0];
+    }
+    const x = cur % W, z = (cur / W) | 0;
+    for (const [nx, nz] of [[x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]]) {
+      if (nx < 0 || nz < 0 || nx >= W || nz >= H) continue;
+      const c = cost(nx, nz), ni = nz * W + nx, nd = d + 1 + c;
+      if (c === Infinity || nd >= (best.get(ni) ?? Infinity) || edgeBlocked?.(x, z, nx, nz)) continue;
+      best.set(ni, nd); came.set(ni, cur); (rings[nd] ??= []).push(ni);
+    }
+  }
+  return null;
+}
+
 // A* path finding on the tile grid (8 directions, no corner cutting).
 // `edgeBlocked(ax, az, bx, bz)`, if given, says whether a wall stands between
 // two orthogonally adjacent tiles; diagonal steps must clear all four edges.

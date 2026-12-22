@@ -7,11 +7,11 @@ import { BUILDING_BY_ID } from '../data/buildings.js';
 import { POIS, POI_BY_ID, DAYS_PER_SEASON, SEASONS, WILDLIFE_BY_ID } from '../data/world.js';
 import { WISHES, wishDone, wishKey } from '../data/wishes.js';
 import { GOALS } from '../data/goals.js';
-import { updateForest } from '../systems/forest.js';
+import { updateForest, canFell } from '../systems/forest.js';
 import { updateCrafting } from '../systems/crafting.js';
 import { tilesOf } from '../systems/construction.js';
 import { addItem, addXp, discover, checkUnlocks } from '../systems/progress.js';
-import { findPath, findPathLevels, straighten, clearWay } from './path.js';
+import { findPath, firstObstacle, findPathLevels, straighten, clearWay } from './path.js';
 import { ModuleIndex, makeLevels } from '../systems/modules.js';
 import { chooseSites, updateRestoration } from '../systems/restoration.js';
 import { placeOf, awayEverywhere } from '../systems/travel.js';
@@ -85,6 +85,23 @@ export class Game extends Emitter {
     const wall = this.modules.slots.size ? (ax, az, bx, bz) => this.modules.blocked(ax, az, bx, bz) : null;
     const p = findPath(t.W, t.H, open, sx, sz, goals, 6000, wall);
     return straighten(p, [fromX, fromZ], (ax, az, bx, bz) => clearWay(open, wall, ax, az, bx, bz));
+  }
+
+  // The last resort: squeeze between the trunks. Woods can grow up around you,
+  // of a kind your tools cannot fell yet, and must never shut you in.
+  squeeze(fromX, fromZ, goals) {
+    const t = this.terrain, sx = Math.floor(fromX), sz = Math.floor(fromZ);
+    const open = (x, z) => this.walkable(x, z) || (x === sx && z === sz) || this.index.trees.has(z * t.W + x);
+    return findPath(t.W, t.H, open, sx, sz, goals, 6000, this.modules.slots.size ? (...e) => this.modules.blocked(...e) : null);
+  }
+  // No way through the woods? The first tree on the way with the fewest of
+  // them, or null if it is water or walls that stop you.
+  treeInTheWay(fromX, fromZ, goals) {
+    const W = this.terrain.W;
+    const cost = (x, z) => { if (this.walkable(x, z)) return 0; const t = this.index.trees.get(z * W + x); return t && t.stage >= 3 && canFell(this.state, t).ok ? 20 : Infinity; };
+    const wall = this.modules.slots.size ? (...e) => this.modules.blocked(...e) : null;
+    const at = firstObstacle(W, this.terrain.H, cost, Math.floor(fromX), Math.floor(fromZ), goals, wall);
+    return at && this.treeAt(...at);
   }
 
   // ---------- Time, seasons, weather

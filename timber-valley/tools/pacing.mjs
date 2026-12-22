@@ -40,7 +40,13 @@ export function play(seed) {
   // Walk beside a tile (or the first of several that can be reached).
   function walk(x, z, near = true) {
     const p = g.state.player, goals = near ? [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, b]) => [x + a, z + b]).filter(([a, b]) => g.walkable(a, b)) : [[x, z]];
-    const path = goals.length && g.path(p.x, p.z, goals);
+    let path = goals.length ? g.path(p.x, p.z, goals) : null;
+    // Too thick to get through: fell what the game points out.
+    for (let i = 0; !path && i < 12; i++) {
+      const all = near ? [[0, 1], [1, 0], [0, -1], [-1, 0]].map(([a, b]) => [x + a, z + b]) : [[x, z]], t = g.treeInTheWay(p.x, p.z, all);
+      if (!t || !fellThis(t)) { path = g.squeeze(p.x, p.z, all.filter(([a, b]) => g.walkable(a, b))); break; }
+      path = g.path(p.x, p.z, all.filter(([a, b]) => g.walkable(a, b)));
+    }
     if (!path) return false;
     for (const [tx, tz] of path) {
       const d = Math.hypot(tx + 0.5 - p.x, tz + 0.5 - p.z);
@@ -48,16 +54,22 @@ export function play(seed) {
     }
     return true;
   }
+  function fellThis(t) {
+    pass(TAP, 'deciding');
+    const p = g.state.player, beside = [[0, 1], [1, 0], [0, -1], [-1, 0]].map(([a, b]) => [t.x + a, t.z + b]).filter(([a, b]) => g.walkable(a, b));
+    if (!beside.length || !g.path(p.x, p.z, beside) || !walk(t.x, t.z)) return false;
+    const tool = bestTool(g.state);
+    for (let i = 0; i < 80; i++) { pass(tool.interval, 'chopping'); if (strike(g, t, rnd() < 0.5).felled) { felled++; pass(1.5, 'chopping'); return true; } }
+    return false;
+  }
   function chop(sp) {
     const p = g.state.player;
     const trees = g.state.trees.filter((t) => !t.stump && t.stage >= 3 && (Array.isArray(sp) ? sp.includes(t.sp) : t.sp === sp) && canFell(g.state, t).ok).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
     for (const t of trees.slice(0, 25)) {
-      pass(TAP, 'deciding');
-      if (!walk(t.x, t.z)) continue;
-      const tool = bestTool(g.state);
-      for (let i = 0; i < 80; i++) { pass(tool.interval, 'chopping'); if (strike(g, t, rnd() < 0.5).felled) { felled++; pass(1.5, 'chopping'); return true; } }
+      if (fellThis(t)) return true;
     }
-    return false;
+    // None can be walked to: clear the way to the nearest.
+    return !!trees.length && walk(trees[0].x, trees[0].z) && fellThis(trees[0]);
   }
   function get(id, n, depth = 0) {
     for (let guard = 0; inv(id) < n; guard++) {
@@ -75,12 +87,14 @@ export function play(seed) {
       pass(res.job.total + 0.5, 'waiting');
     }
   }
-  function build(type, mat) {
+  function build(type, mat, again = false) {
     const cost = buildingCost(BUILDING_BY_ID[type], mat), short = () => Object.entries(cost).find(([k, v]) => inv(k) < v);
     for (let i = 0; i < 12 && short(); i++) get(...short());
     const p = g.state.player, s = nearestSpot((x, z, r) => canPlace(g, type, x, z, r).ok && (type !== 'bridge' || leadsAcross(g, x, z, r)), Math.floor(p.x) + 2, Math.floor(p.z) + 1, [0, 1, 2, 3], 60);
     pass(PANEL * 1.5, 'deciding');
-    const r = place(g, type, s.x, s.z, s.rot, mat); if (!r.ok) throw new Error(`${type}: ${r.reason}`);
+    let r = place(g, type, s.x, s.z, s.rot, mat);
+    if (!r.ok && !again) return build(type, mat, true); // a seedling was quicker
+    if (!r.ok) throw new Error(`${type}: ${r.reason}`);
     pass(1, 'deciding');
   }
   const poi = (id) => { const q = g.terrain.pois[id]; pass(TAP, 'deciding'); if (!walk(q.x, q.z)) throw new Error(`cannot reach ${id}`); pass(2, 'walking'); };

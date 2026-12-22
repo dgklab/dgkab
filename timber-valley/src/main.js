@@ -400,11 +400,25 @@ class App {
   treeHp(t) { return treeHp(t); }
 
   // ---------- Movement
+  // The woods are in the way: walk up to the tree that is, and say so.
+  pointOut(goals) {
+    const p = this.game.state.player, tree = this.home ? null : this.game.treeInTheWay(p.x, p.z, goals);
+    const beside = tree && [[0, 1], [1, 0], [0, -1], [-1, 0]].map(([dx, dz]) => [tree.x + dx, tree.z + dz]).filter(([x, z]) => this.game.walkable(x, z));
+    const path = beside?.length ? this.game.path(p.x, p.z, beside) : null;
+    if (!path) return false;
+    this.select(tree); this.ui.showContext('tree', tree);
+    this.setPath(path, null, null);
+    this.ui.banner('', 'The woods are too thick here', `This ${SPECIES_BY_ID[tree.sp].short.toLowerCase()} is in the way. Fell it to get through.`);
+    return true;
+  }
   walkTo(x, z, action = null, lv = 0) {
     this.stopChopping();
     const p = this.game.state.player;
     const path = this.game.path(p.x, p.z, [[x, z, lv]], p.lv);
     if (!path) {
+      if (!p.lv && !lv && this.game.walkable(x, z) && this.pointOut([[x, z]])) return;
+      const slip = !p.lv && !lv && this.game.walkable(x, z) ? this.game.squeeze(p.x, p.z, [[x, z]]) : null;
+      if (slip) { this.setPath(slip, action, [x + 0.5, z + 0.5]); this.ui.toastNote('You squeeze through between the trunks'); return; }
       // Unreachable (water, across the stream, inside closed walls): walk as
       // close as we can. One search over nearby tiles; never recurses.
       const near = this.nearbyWalkable(x, z);
@@ -424,6 +438,9 @@ class App {
     goals.sort((a, b) => Math.hypot(a[0] - px, a[1] - pz) - Math.hypot(b[0] - px, b[1] - pz));
     const path = goals.length ? this.game.path(p.x, p.z, goals, p.lv) : null;
     if (!path) {
+      if (!p.lv && this.pointOut([[0, 1], [1, 0], [0, -1], [-1, 0]].map(([dx, dz]) => [x + dx, z + dz]))) return;
+      const slip = !p.lv && goals.length ? this.game.squeeze(p.x, p.z, goals) : null;
+      if (slip) { this.setPath(slip, action, null); this.ui.toastNote('You squeeze through between the trunks'); return; }
       if (action) this.ui.banner('', 'You can’t reach that from here', this.game.regionAt(x, z) === 1 ? 'It’s across the stream. A footbridge would help.' : '');
       return;
     }

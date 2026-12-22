@@ -11,6 +11,12 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.13.0 · Through the thicket
+
+- **Found by:** letting the simulated player go through a hundred worlds. In 13 of them it got stuck, in most because trees had closed the way to a landmark.
+- **Now:** 96 of the 100 are played to the end. In the other 4 it stops in the home valley when a commission asks for spruce, which grows only in the High Valley. The simulation does not sail back for it; a player can.
+- **Tests:** 131/131 pass. **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.12.0 · Whenever you like
 
 - **Change:** the pacing simulation reaches the last goal after about 22 minutes, and after that the game had nothing to suggest.

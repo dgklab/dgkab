@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.0 – Through the thicket
+
+- **When the woods are too thick to walk through**, your forester now goes up to the tree that is in the way and says so. Before, you stopped short of the place, or nothing happened, with no word why.
+- **Nobody is shut in by trees.** If the trunks around you are of a kind your tools cannot fell yet, you squeeze through between them.
+
 ## 1.12.0 – Whenever you like
 
 - **Wishes.** When the suggested goals are done, the small card goes on with ideas instead of going away: sleep upstairs, light the way home, a hundred trees, an old friend, and ten more. “Another idea” brings the next one. They wait as long as you like, in any order, and give nothing but the pleasure of it.
