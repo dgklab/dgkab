@@ -387,3 +387,5 @@ body:not(.near-on) .near-btn:not(:focus-visible) { position: absolute; width: 1p
 /* Portraits are 4:3 with the figure in the middle: show head and shoulders. */
 .ctx.person .ctx-ico img, .jentry .ico.who img { display: block; width: 136px; height: 102px; max-width: none; margin: -6px 0 0 -34px; }
 .ctx-say { margin: 7px 0 0; font-family: var(--serif); font-size: calc(15px * var(--ts)); line-height: 1.35; }
+/* What you can offer a guest: all of it in sight. */
+.offers { flex-wrap: wrap; justify-content: flex-start; gap: 6px; margin-top: 8px; }

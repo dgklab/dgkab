@@ -4,14 +4,18 @@
 //   { item: id }               – has ever owned the item
 //   { poi: id }                – has explored the point of interest
 //   { mastery: [skill, level] } – has reached the mastery level
+//   { cook: id }                – has had the ingredient, and a fire to cook at
 //   { built: type }            – has built at least one of a building
 // `time` is seconds of station work per batch. Jobs run in the background.
+import { DISHES } from './dishes.js';
+
 export const STATIONS = {
   hand: { name: 'By hand', icon: 'hand' },
   workbench: { name: 'Workbench', icon: 'workbench' },
   sawmill: { name: 'Sawmill', icon: 'sawmill' },
   carpentry: { name: 'Carpenter’s Workshop', icon: 'carpentry' },
   carving: { name: 'Carving Studio', icon: 'carving' },
+  cooking: { name: 'Cooking', icon: 'cooking' },
 };
 
 const r = [];
@@ -74,6 +78,9 @@ add({ id: 'mw_moon_crown', name: 'Moon Crown', station: 'carving', in: { silverw
 add({ id: 'mw_spruce_fiddle', name: 'Resonance Fiddle', station: 'carving', in: { spruce_figured: 1, birch_veneer: 1, varnish: 1 }, out: { mw_spruce_fiddle: 1 }, time: 14, xp: 36, unlock: { item: 'spruce_figured' } });
 add({ id: 'mw_ribbon_cradle', name: 'Ribbon Cradle', station: 'carving', in: { willow_figured: 1, withy: 6 }, out: { mw_ribbon_cradle: 1 }, time: 12, xp: 32, unlock: { item: 'willow_figured' } });
 add({ id: 'mw_blossom_box', name: 'Blossom Music Box', station: 'carving', in: { cherry_figured: 1, birch_veneer: 1, varnish: 1 }, out: { mw_blossom_box: 1 }, time: 12, xp: 36, unlock: { item: 'cherry_figured' } });
+
+// --- At a campfire or a stove (data/dishes.js)
+for (const d of DISHES) add({ id: d.id, name: d.name, station: 'cooking', in: d.in, out: { [d.id]: 1 }, time: 8, xp: 0, unlock: { cook: Object.keys(d.in)[0] } });
 
 export const RECIPES = r;
 export const RECIPE_BY_ID = Object.fromEntries(r.map((x) => [x.id, x]));

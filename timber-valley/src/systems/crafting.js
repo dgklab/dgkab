@@ -2,13 +2,14 @@
 // works one job at a time; two sawmills work two jobs side by side.
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { RECIPES, RECIPE_BY_ID } from '../data/recipes.js';
+import { ITEM_BY_ID } from '../data/items.js';
 import { hasAll, removeItems, addItem, addXp, level, isKnown } from './progress.js';
 
 export const MAX_BATCH = 10;
 
 export function stationCount(state, station) {
   if (station === 'hand') return 1;
-  return state.buildings.filter((b) => BUILDING_BY_ID[b.type]?.station === station).length;
+  return state.buildings.filter((b) => BUILDING_BY_ID[b.type]?.station === station).length + (state.modules ?? []).filter((m) => BUILDING_BY_ID[m.m]?.station === station).length;
 }
 
 export function speedMultiplier(state) {
@@ -79,12 +80,12 @@ function complete(game, r, times) {
   const bonusChance = c >= 6 ? 0.2 : c >= 4 ? 0.1 : 0; // perks at 4 and 6
   for (const [id, n] of Object.entries(r.out)) {
     let amount = n * times;
-    if (bonusChance && !/^mw_|felling_axe|bow_saw/.test(id)) for (let i = 0; i < times; i++) if (game.rnd.chance(bonusChance)) amount++;
+    if (bonusChance && !ITEM_BY_ID[id]?.tags.includes('food') && !/^mw_|felling_axe|bow_saw/.test(id)) for (let i = 0; i < times; i++) if (game.rnd.chance(bonusChance)) amount++;
     addItem(game, id, amount, 'craft');
   }
   s.stats.crafted[r.id] = (s.stats.crafted[r.id] || 0) + times;
   s.stats.craftedTotal += times;
-  addXp(game, 'carpentry', r.xp * times);
+  if (r.xp) addXp(game, 'carpentry', r.xp * times);
   game.emit('crafted', { recipe: r, times });
 }
 

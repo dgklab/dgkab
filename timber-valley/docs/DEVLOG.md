@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.31.0 · Something in the pot
+
+- **Why:** seasonal plants and seeds had few uses, tables stood mostly empty, and friends who sat down by the fire could only be spoken to.
+- **How:** `data/dishes.js` holds the dishes, `systems/table.js` eating and offering. The new station `cooking` is found at campfires and stoves, so stations can now be furniture. A recipe appears once there is both a fire and the ingredient. Cooking gives no carpentry experience and dishes give no bonus of any kind.
+- **Found on the way:** the guidance light was close to opaque white, day and night, and the goal about planks was met by any craft at all. Both are fixed.
+- **Checked in the browser:** the pot over the fire, offering to a guest, the bag, and six dishes on tables.
+- **Tests:** 184/184 pass. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.30.0 · A line in the water
 
 - **Why:** everything to do in the valley moves you forward. This is the first thing that is only for sitting still, and three places now have a lot of water.

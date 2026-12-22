@@ -2,6 +2,8 @@
 // (bag, craft, build, plant, journal, settings). Plain DOM, no framework.
 import { ITEM_BY_ID, ITEMS, itemName } from '../data/items.js';
 import { SPECIES, SPECIES_BY_ID, STAGES, RARITY_LABEL } from '../data/species.js';
+import { DISH_BY_ID } from '../data/dishes.js';
+import { dishesIn, canOffer, eat } from '../systems/table.js';
 import { RECIPES, STATIONS, RECIPE_BY_ID } from '../data/recipes.js';
 import { PLACES, PLACE_BY_ID } from '../data/places.js';
 import { frameStatus } from '../systems/outline.js';
@@ -50,7 +52,7 @@ const BAG_TABS = [
   { id: 'timber', name: 'Timber', test: (it) => it.tags.includes('timber') },
   { id: 'materials', name: 'Materials', test: (it) => it.tags.includes('material') || it.tags.includes('component') || it.tags.includes('relic') },
   { id: 'seeds', name: 'Seeds', test: (it) => it.tags.includes('seed') },
-  { id: 'crafted', name: 'Crafted', test: (it) => ['furniture', 'carving', 'masterwork', 'figured', 'tool'].some((t) => it.tags.includes(t)) },
+  { id: 'crafted', name: 'Crafted', test: (it) => ['furniture', 'food', 'carving', 'masterwork', 'figured', 'tool'].some((t) => it.tags.includes(t)) },
 ];
 
 const blobOf = (src) => { const [head, body] = src.split(','), bin = atob(body); return new Blob([Uint8Array.from(bin, (c) => c.charCodeAt(0))], { type: head.slice(5, head.indexOf(';')) }); };
@@ -154,7 +156,7 @@ export class UI {
     });
     g.on('journal', (e) => {
       if (['building', 'season'].includes(e.kind)) return;
-      if (e.kind === 'fish' || e.kind === 'letter') { this.hudTR.querySelector('.dot').classList.remove('hidden'); return; } // the card by the water says it
+      if (['fish', 'letter', 'favourite'].includes(e.kind)) { this.hudTR.querySelector('.dot').classList.remove('hidden'); return; } // the card by the water says it
       const k = { species: 'New species', figured: 'Rare timber', grade: 'Exquisite timber', ancient: 'Ancient tree', poi: 'Landmark discovered', wildlife: 'Wildlife spotted', site: 'A worn place', plant: 'In season', fish: 'A fish you had not met', letter: 'In the reeds' }[e.kind] || 'Journal';
       this.hudTR.querySelector('.dot').classList.remove('hidden');
       if (e.kind === 'glory' || (e.kind === 'figured' && this.game.state.forage?.met && this.game.state.journal[`glory:${this.game.season.id}`] === e.day)) return;
@@ -323,25 +325,27 @@ export class UI {
       const sp = obj.mat ? SPECIES_BY_ID[obj.mat] : null;
       html = `<div class="ctx"><div class="ctx-ico"><img alt="" src="${thumbnail('building', obj.type, obj.mat)}"></div><div class="ctx-body">
         <div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${sp ? `${obj.grade ? `${GRADES[obj.grade]} ` : ''}${esc(sp.short.toLowerCase())} · ` : ''}built on day ${obj.day + 1}</div></div>
-        <div class="ctx-actions">${def.bed && bedtime(g.state) ? '<button class="pill go" data-ctx="sleep">Sleep</button>' : ''}${def.station ? `<button class="pill go" data-ctx="craft">Craft</button>` : ''}${obj.type === 'dock' ? this.sailButtons() : ''}${obj.type === 'notice_board' ? `<button class="pill go" data-ctx="board">Read${boardOf(g.state).open.length ? ` · ${boardOf(g.state).open.length}` : ''}</button>` : ''}
+        <div class="ctx-actions">${def.bed && bedtime(g.state) ? '<button class="pill go" data-ctx="sleep">Sleep</button>' : ''}${def.station ? `<button class="pill go" data-ctx="craft">${def.station === 'cooking' ? 'Cook' : 'Craft'}</button>` : ''}${obj.type === 'dock' ? this.sailButtons() : ''}${obj.type === 'notice_board' ? `<button class="pill go" data-ctx="board">Read${boardOf(g.state).open.length ? ` · ${boardOf(g.state).open.length}` : ''}</button>` : ''}
         <button class="pill" data-ctx="rotate" aria-label="Rotate">${glyph('rotate', 16)}</button>
         <button class="pill warn" data-ctx="demolish" aria-label="Take down">${glyph('trash', 16)}</button></div></div>`;
     } else if (kind === 'module') {
       const def = BUILDING_BY_ID[obj.m];
       const sp = SPECIES_BY_ID[obj.mat];
       if (opts.choose) html = `<div class="ctx tall"><div class="ctx-body"><div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">What shall stand here?</div>
-        <div class="modebar-row scrollrow">${toSetOut(g.state).map((it) => `<button class="mat-chip" data-ctx="puton" data-to="${it.id}"><span class="mini">${itemIcon(it.id)}</span>${esc(it.name)}</button>`).join('') || '<span class="ctx-s">Nothing in your bag to set out yet. Flowers, wreaths, carvings and masterworks will do.</span>'}</div>
+        <div class="modebar-row scrollrow">${toSetOut(g.state).map((it) => `<button class="mat-chip" data-ctx="puton" data-to="${it.id}"><span class="mini">${itemIcon(it.id)}</span>${esc(it.name)}</button>`).join('') || '<span class="ctx-s">Nothing in your bag to set out yet. Flowers, wreaths, carvings, masterworks or something to eat will do.</span>'}</div>
         <div class="ctx-actions">${obj.on ? '<button class="pill" data-ctx="putaway">Put away</button>' : ''}<span class="spacer"></span><button class="pill" data-ctx="chosen">Done</button></div></div></div>`;
       else html = `<div class="ctx"><div class="ctx-ico"><img alt="" src="${thumbnail('building', obj.m, obj.mat)}"></div><div class="ctx-body">
         <div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${esc(sp.short)} · ${obj.on ? esc(itemName(obj.on).toLowerCase()) : obj.lv ? `storey ${obj.lv + 1}` : 'ground floor'}</div></div>
-        <div class="ctx-actions">${def.bed && bedtime(g.state) ? '<button class="pill go" data-ctx="sleep">Sleep</button>' : def.holds ? '<button class="pill go" data-ctx="choose">Set out</button>' : '<button class="pill go" data-ctx="freebuild">Build</button>'}
+        <div class="ctx-actions">${def.bed && bedtime(g.state) ? '<button class="pill go" data-ctx="sleep">Sleep</button>' : def.station ? '<button class="pill go" data-ctx="craft">Cook</button>' : def.holds ? '<button class="pill go" data-ctx="choose">Set out</button>' : '<button class="pill go" data-ctx="freebuild">Build</button>'}
         ${def.role === 'furniture' ? `<button class="pill" data-ctx="turn" aria-label="Turn">${glyph('rotate', 16)}</button>` : '<button class="pill" data-ctx="keep" aria-label="Keep the plans of this house">Plans</button>'}
         <button class="pill warn" data-ctx="unbuild" aria-label="Take down">${glyph('trash', 16)}</button></div></div>`;
     } else if (kind === 'person') {
       const p = PATRONS[obj.patron] ?? { name: 'Your host', role: `forester of ${g.state.forestName}` };
       html = `<div class="ctx person"><div class="ctx-ico"><img alt="" src="${portraitOf(PEOPLE[obj.patron]?.look ?? g.state.host.look)}"></div><div class="ctx-body">
         <div class="ctx-t">${esc(p.name)}</div><div class="ctx-s">${esc(p.role)}${PATRONS[obj.patron] ? ` · ${esc(TIER_NAMES[tierOf(g.state, obj.patron)].toLowerCase())}` : ''}</div>
-        <p class="ctx-say">“${esc(obj.line)}”</p>${obj.answer ? `<p class="ctx-say"><b>${esc(PATRONS[obj.answer.patron].name)}:</b> “${esc(obj.answer.line)}”</p>` : ''}</div></div>`;
+        <p class="ctx-say">“${esc(obj.line)}”</p>${obj.answer ? `<p class="ctx-say"><b>${esc(PATRONS[obj.answer.patron].name)}:</b> “${esc(obj.answer.line)}”</p>` : ''}
+        ${opts.offer ? `<div class="modebar-row offers">${dishesIn(g.state).map((d) => `<button class="mat-chip" data-ctx="offer" data-to="${d.id}"><span class="mini">${itemIcon(d.id)}</span>${esc(d.name)}</button>`).join('')}</div>`
+          : canOffer(g, obj.v) ? '<div class="ctx-actions"><button class="pill" data-ctx="offering">Offer something</button></div>' : ''}</div></div>`;
     } else if (kind === 'water') {
       html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${WATERS[waterAt(g, ...obj)]}</div><div class="ctx-s">Sit down for a while, and let everything go again.</div></div><div class="ctx-actions"><button class="pill go" data-ctx="fish">Fish here</button></div></div>`;
     } else if (kind === 'fishing') {
@@ -373,6 +377,8 @@ export class UI {
       const b = e.target.closest('[data-ctx]'); if (!b) return;
       this.app.audio.ui();
       const a = b.dataset.ctx;
+      if (a === 'offering') { this.showContext('person', obj, { offer: true }); return; }
+      if (a === 'offer') { this.app.offer(obj.v, b.dataset.to); return; }
       if (a === 'fish') { this.hideContext(); this.app.goFishing(obj); return; }
       if (a === 'lift') { this.app.fishing?.lift(); return; }
       if (a === 'packup') { this.app.stopFishing(); return; }
@@ -381,7 +387,7 @@ export class UI {
       if (a === 'unmark') { if (b.dataset.sure) this.app.unmarkHouse(); else { b.dataset.sure = 1; b.textContent = 'Rub out the marks?'; } return; }
       if (a === 'sail') { this.app.sail(b.dataset.to); return; }
       if (a === 'clear') this.app.goClear(obj);
-      if (a === 'craft') { this.tab.craft = BUILDING_BY_ID[obj.type].station; this.open('craft'); }
+      if (a === 'craft') { this.tab.craft = BUILDING_BY_ID[obj.type ?? obj.m].station; this.open('craft'); }
       if (a === 'board') this.open('board');
       if (a === 'plant') { this.hideContext(); this.open('plant'); }
       if (a === 'rotate') this.app.rotateBuilding(obj);
@@ -548,6 +554,7 @@ export class UI {
     if (a === 'cancel') { cancelJob(g, +id); this.rerender(); }
     if (a === 'place') { this.fresh.delete(id); this.close(true); this.app.startPlacement(id, b.dataset.mat); }
     if (a === 'mat') { this.tab.mat = { ...(this.tab.mat || {}), [id]: b.dataset.mat }; this.rerender(); }
+    if (a === 'eat') { const line = eat(this.game, id); if (line) { this.toastNote(line); this.say(line); this.app.haptic('light'); this.app.save(); this.rerender(); } return; }
     if (a === 'plant') { this.close(true); this.app.startPlanting(id); }
     if (a === 'toggle') { this.app.settings[id] = !this.app.settings[id]; this.app.applySettings(); this.rerender(); }
     if (a === 'quality') { this.app.settings.quality = id; this.app.applySettings(); this.rerender(); }
@@ -663,7 +670,7 @@ export class UI {
       const bUses = BUILDINGS.filter((b) => isKnown(s, b) && (b.cost[it.id] || (b.slot && it.species && it.tags.includes(b.slot.tag) && b.slot.options.includes(it.species)))).map((b) => b.name);
       html += `<div class="detail"><div class="ico">${itemIcon(it.id)}</div><div><h3>${esc(it.name)} <small style="color:var(--muted);font-family:var(--sans);font-size:calc(13px * var(--ts))">× ${count(s, it.id)}</small></h3><p>${esc(it.desc)}</p>
         ${uses.length || bUses.length ? `<p><b>Used in:</b> ${esc([...uses, ...bUses].slice(0, 6).join(', '))}${uses.length + bUses.length > 6 ? '…' : ''}</p>` : ''}
-        ${it.tags.includes('seed') ? `<p><button class="pill go" data-a="plant" data-id="${it.species}">Plant</button></p>` : ''}</div></div>`;
+        ${it.tags.includes('seed') ? `<p><button class="pill go" data-a="plant" data-id="${it.species}">Plant</button></p>` : ''}${it.tags.includes('food') ? `<p><button class="pill go" data-a="eat" data-id="${it.id}">Have ${it.kind === 'cup' ? 'a cup' : 'some'}</button></p>` : ''}</div></div>`;
     }
     html += list.length ? `<div class="grid">${list.map((it) => `<button class="slot${it.tags.includes('figured') || it.tags.includes('masterwork') ? ' rare' : ''}${this.selItem === it.id ? ' sel' : ''}" data-a="item" data-id="${it.id}"><div class="ico">${itemIcon(it.id)}</div><div class="nm">${esc(it.name)}</div><div class="ct">${count(s, it.id)}</div></button>`).join('')}</div>`
       : `<div class="empty">Nothing here yet.<br>Fell a tree to fill your pack.</div>`;
@@ -891,7 +898,7 @@ export class UI {
       html = Object.entries(PEOPLE).map(([id, who]) => {
         const n = by[id] || 0, p = PATRONS[id];
         if (!n) return `<div class="jentry unknown"><div><h4>Someone beyond the vale</h4><p>You have not done anything for them yet.</p></div></div>`;
-        return `<div class="jentry"><div class="ico who"><img alt="" src="${portraitOf(who.look)}"></div><div><h4>${esc(p.name)}</h4><p class="q">${esc(p.role)} · ${esc(TIER_NAMES[tierOf(s, id)].toLowerCase())}</p><p>${esc(who.about)}</p><p>${n} ${n === 1 ? 'commission' : 'commissions'} fulfilled${n >= 3 ? ` · gave you the plans for: ${esc(BUILDINGS.find((b) => b.from === id).name)}` : ''}.</p></div></div>`;
+        return `<div class="jentry"><div class="ico who"><img alt="" src="${portraitOf(who.look)}"></div><div><h4>${esc(p.name)}</h4><p class="q">${esc(p.role)} · ${esc(TIER_NAMES[tierOf(s, id)].toLowerCase())}</p><p>${esc(who.about)}</p><p>${n} ${n === 1 ? 'commission' : 'commissions'} fulfilled${n >= 3 ? ` · gave you the plans for: ${esc(BUILDINGS.find((b) => b.from === id).name)}` : ''}.</p>${J[`favourite:${id}`] !== undefined ? `<p>Would cross the water for: ${esc(Object.values(DISH_BY_ID).find((d) => d.fan === id).name.toLowerCase())}.</p>` : ''}</div></div>`;
       }).join('');
     } else if (tab === 'seasons') {
       html = `<p class="jnote">Each season has a plant of its own, and one tree in its glory. They come back every year.</p>${SEASONAL.map((d) => {

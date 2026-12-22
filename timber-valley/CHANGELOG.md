@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.31.0 – Something in the pot
+
+- **Cooking.** A campfire or a wood stove has room for a pot. Eight dishes, from what you gather through the year: roasted pine nuts, blueberry pie, chanterelle soup, juniper tea and more.
+- **Offer something.** Whoever comes by has room for one thing a day. Everybody has one dish they would cross the water for; Journal › People remembers it.
+- **Or have it yourself.** Nobody is ever hungry here. It only tastes of something. Dishes can also stand on your tables and shelves.
+- The light that points to your first trees is a glow now, not a white pillar.
+- “Saw some planks” is only done when you have sawn planks.
+
 ## 1.30.0 – A line in the water
 
 - **Fishing.** Make a fishing rod at the workbench (you learn how at the abandoned cabin), tap any water, and sit down.

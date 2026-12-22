@@ -163,6 +163,7 @@ export class BuildingView {
         const v = new THREE.Vector3(...c).applyAxisAngle(new THREE.Vector3(0, 1, 0), it.group.rotation.y).add(it.group.position);
         this.particles.smoke(v);
       }
+      if (active && it.building.type === 'campfire' && Math.random() < dt * (reduced ? 0.5 : 1.6)) this.particles.smoke(it.group.position.clone().add(new THREE.Vector3(0, 0.8, 0)));
       if (active && it.def.station === 'sawmill' && Math.random() < dt * 8) this.particles.chipsBurst(it.group.position.clone().add(new THREE.Vector3(0, 0.7, 0)), '#e8d2a0', 1, null, 0.5);
     }
     for (const p of this.pois) {

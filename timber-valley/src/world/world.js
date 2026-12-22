@@ -235,8 +235,8 @@ export class World {
     const t = u.tree, x = t.x + 0.5, z = t.z + 0.5;
     b.position.set(x, this.heightAt(x, z) - 0.02, z);
     const k = reduced ? 0.85 : 0.75 + Math.sin(this.clock * 2.2) * 0.25;
-    u.shaft.material.opacity = u.a * k * (1 - this.night * 0.4);
-    u.halo.material.opacity = u.a * (0.45 + 0.35 * k);
+    u.shaft.material.opacity = u.a * k * 0.45 * (1 - this.night * 0.55); // a glow, never a wall
+    u.halo.material.opacity = u.a * (0.3 + 0.3 * k) * (1 - this.night * 0.5);
     u.halo.scale.setScalar(reduced ? 1 : 1 + Math.sin(this.clock * 2.2) * 0.08);
     u.mote -= dt;
     if (!reduced && u.mote < 0 && want) { u.mote = 0.18; this.particles.mote(new THREE.Vector3(x + (Math.random() - 0.5) * 1.1, b.position.y + 0.3 + Math.random() * 1.5, z + (Math.random() - 0.5) * 1.1)); }

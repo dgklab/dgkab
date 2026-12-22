@@ -8,7 +8,7 @@ const crafted = (s, id) => (s.stats.crafted?.[id] || 0) > 0;
 export const GOALS = [
   { id: 'g_fell_pine', title: 'Fell a pine', hint: 'Tap a tall pine to walk over and start chopping. Tap again as the ring closes for a clean strike.', check: (s) => felled(s, 'pine') },
   { id: 'g_workbench', title: 'Build a workbench', hint: 'Open Build and place a workbench. It needs 4 pine logs.', check: (s) => built(s, 'workbench') },
-  { id: 'g_planks', title: 'Saw some planks', hint: 'Open Craft and hand-saw pine or birch planks at your workbench.', check: (s) => (s.stats.craftedTotal || 0) > 0 },
+  { id: 'g_planks', title: 'Saw some planks', hint: 'Open Craft and hand-saw pine or birch planks at your workbench.', check: (s) => Object.keys(s.stats.crafted ?? {}).some((id) => id.endsWith('_plank')) },
   { id: 'g_plant', title: 'Plant a seed', hint: 'Felled trees drop seeds. Open Plant, choose a seed, and tap open ground.', check: (s) => (s.stats.planted || 0) > 0 },
   { id: 'g_cabin_ruin', title: 'Explore the abandoned cabin', hint: 'Somewhere in the woods stands an old forester’s cabin. Walk to it to look inside.', check: (s) => !!s.poi.old_cabin },
   { id: 'g_axe', title: 'Make a felling axe', hint: 'At the workbench: the old axe head, two birch planks and some bark cord.', check: (s) => has(s, 'felling_axe') },

@@ -168,7 +168,10 @@ export const MODELS = {
     const f1 = k.glow(new THREE.ConeGeometry(0.13, 0.42, 6), '#ff8a2a', 0, 0.26, 0);
     const f2 = k.glow(new THREE.ConeGeometry(0.08, 0.3, 5), '#ffd36a', 0.03, 0.22, 0.02);
     k.live(f1, f2);
-    k.anim.push((t) => { const s = 1 + Math.sin(t * 13) * 0.1 + Math.sin(t * 7.3) * 0.08; f1.scale.set(1, s, 1); f2.scale.set(1, 2 - s, 1); f1.rotation.y = t; });
+    // A pot on its hook, while something is cooking.
+    const pot = k.add(new THREE.SphereGeometry(0.17, 10, 6, 0, Math.PI * 2, Math.PI * 0.42, Math.PI * 0.58), mat('#33302e', { side: 'double' }), 0, 0.62, 0), hook = k.cyl(0.02, 0.025, 1.15, barkOf('pine'), 0.36, 0, -0.12, { rz: 0.32 }), soup = k.add(new THREE.CircleGeometry(0.155, 10), mat('#c98a3a'), 0, 0.655, 0, { rx: -Math.PI / 2, shadow: false });
+    k.live(pot, hook, soup);
+    k.anim.push((t, active) => { pot.visible = hook.visible = soup.visible = !!active; const s = 1 + Math.sin(t * 13) * 0.1 + Math.sin(t * 7.3) * 0.08; f1.scale.set(1, s, 1); f2.scale.set(1, 2 - s, 1); f1.rotation.y = t; });
     k.fire = true;
     // Log seats
     k.cyl(0.08, 0.08, 0.5, barkOf('pine'), 0.0, 0.08, 0.42, { rz: Math.PI / 2 });
@@ -926,6 +929,14 @@ const wreath = (leaf, dots) => (k, w, x, y, z) => {
   for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; k.add(new THREE.IcosahedronGeometry(0.03, 0), mat(dots), x + Math.cos(a) * 0.13, y + 0.17 + Math.sin(a) * 0.13, z + 0.035); }
 };
 const THINGS = {
+  nuts: (k, w, x, y, z, c) => { bowlOf(k, x, y, z); petals(k, c, x, y + 0.08, z, 9, 0.09, 0.03); },
+  soup: (k, w, x, y, z, c) => { bowlOf(k, x, y, z); k.cyl(0.115, 0.115, 0.01, c, x, y + 0.075, z, { seg: 10, shadow: false }); k.box(0.02, 0.02, 0.2, '#8a5a34', x + 0.08, y + 0.1, z, { rx: 0.35, ry: 0.6 }); },
+  cup: (k, w, x, y, z, c) => { k.cyl(0.075, 0.06, 0.12, '#e9dfc8', x, y, z, { seg: 9 }); k.cyl(0.062, 0.062, 0.01, c, x, y + 0.115, z, { seg: 9, shadow: false }); k.add(new THREE.TorusGeometry(0.035, 0.012, 4, 8), mat('#e9dfc8'), x + 0.085, y + 0.06, z); },
+  jar: (k, w, x, y, z, c) => { k.cyl(0.075, 0.08, 0.13, c, x, y, z, { seg: 9 }); k.cyl(0.06, 0.075, 0.03, c, x, y + 0.13, z, { seg: 9 }); k.cyl(0.085, 0.09, 0.035, '#efe6d2', x, y + 0.155, z, { seg: 9 }); },
+  pie: (k, w, x, y, z, c) => {
+    k.cyl(0.17, 0.13, 0.07, '#c98d4c', x, y, z, { seg: 14 }); k.cyl(0.145, 0.145, 0.012, c, x, y + 0.066, z, { seg: 14, shadow: false });
+    for (const s of [-0.07, 0, 0.07]) { const l = 0.29 - Math.abs(s) * 0.9; k.box(l, 0.012, 0.024, '#e0ad68', x, y + 0.078, z + s, { shadow: false }); k.box(0.024, 0.012, l, '#e0ad68', x + s, y + 0.08, z, { shadow: false }); }
+  },
   ...MASTERWORK_MODELS,
   owl: (k, w, x, y, z) => {
     k.add(new THREE.SphereGeometry(0.09, 8, 6), mat(w), x, y + 0.1, z, { sy: 1.2 }); k.add(new THREE.SphereGeometry(0.075, 8, 6), mat(shade(w, -0.05)), x, y + 0.23, z);
@@ -941,7 +952,7 @@ const THINGS = {
   blueberry: (k, w, x, y, z) => { bowlOf(k, x, y, z); petals(k, '#3d5a9e', x, y + 0.08, z, 11, 0.1, 0.028); },
   chanterelle: (k, w, x, y, z) => { bowlOf(k, x, y, z); petals(k, '#f2a71e', x, y + 0.08, z, 8, 0.09, 0.04); },
 };
-function setThing(k, id, x, y, z) { const it = ITEM_BY_ID[id]; if (it) THINGS[it.kind]?.(k, it.kind === 'fox' ? '#e0952f' : it.species ? woodOf(it.species) : '#c8a36a', x, y, z); }
+function setThing(k, id, x, y, z) { const it = ITEM_BY_ID[id]; if (it) THINGS[it.kind]?.(k, it.kind === 'fox' ? '#e0952f' : it.species ? woodOf(it.species) : '#c8a36a', x, y, z, it.color); }
 
 // `items` = [{ kind, species }] in display order. Built once per change.
 export function masterworkDisplay(items) {

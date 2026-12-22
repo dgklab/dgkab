@@ -92,6 +92,11 @@ const draw = {
     <path d="M18 26c2 4 2 8 0 12" stroke="#a9b0b4" stroke-width="2" fill="none"/><circle cx="28" cy="28" r="1.5" fill="#a45d3a"/><circle cx="24" cy="36" r="1.2" fill="#a45d3a"/>`,
   blade: () => `<path d="M6 30h52v8H6z" fill="#b7bec2" stroke="${OUT}" stroke-width="1.5"/><path d="M6 38${Array.from({ length: 13 }, (_, i) => `l2 4 2-4`).join('')}" fill="#9aa3a8" stroke="${OUT}" stroke-width="1"/><circle cx="10" cy="34" r="1.6" fill="${OUT}"/><circle cx="54" cy="34" r="1.6" fill="${OUT}"/>`,
   axe: () => `<path d="M16 54L44 14" stroke="#9a6a40" stroke-width="5" stroke-linecap="round"/><path d="M38 8c8 0 16 6 16 14-6 2-12 0-16-6z" fill="#a9b0b4" stroke="${OUT}" stroke-width="1.6"/><path d="M42 12c4 1 8 4 9 8" stroke="#e8eef0" stroke-width="1.5" fill="none"/>`,
+  nuts: (sp) => `<path d="M8 32h48c0 12-10 20-24 20S8 44 8 32z" fill="#c8a36a" stroke="${OUT}" stroke-width="1.6"/>${[[18, 28], [27, 23], [37, 23], [46, 28], [32, 30], [23, 32], [41, 32]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="6" ry="4" fill="${sp.color}" stroke="${OUT}" stroke-width="1.2"/>`).join('')}`,
+  soup: (sp) => `<path d="M8 30h48c0 14-10 22-24 22S8 44 8 30z" fill="#c8a36a" stroke="${OUT}" stroke-width="1.6"/><ellipse cx="32" cy="30" rx="24" ry="7" fill="${sp.color}" stroke="${OUT}" stroke-width="1.4"/><path d="M36 30L54 12" stroke="#8a5a34" stroke-width="4" stroke-linecap="round"/><path d="M20 18c4-4-4-6 0-10M30 18c4-4-4-6 0-10" fill="none" stroke="#a9a294" stroke-width="2" stroke-linecap="round"/>`,
+  cup: (sp) => `<path d="M44 30c12-2 12 16-2 14" fill="none" stroke="${OUT}" stroke-width="4"/><path d="M14 26h32l-3 26H17z" fill="#efe6d2" stroke="${OUT}" stroke-width="1.6"/><ellipse cx="30" cy="26" rx="16" ry="5" fill="${sp.color}" stroke="${OUT}" stroke-width="1.4"/><path d="M25 17c4-4-4-6 0-10M35 17c4-4-4-6 0-10" fill="none" stroke="#a9a294" stroke-width="2" stroke-linecap="round"/>`,
+  jar: (sp) => `<path d="M18 20h28l4 8v22q0 4-4 4H18q-4 0-4-4V28z" fill="${sp.color}" stroke="${OUT}" stroke-width="1.6"/><path d="M15 10h34l2 11H13z" fill="#efe6d2" stroke="${OUT}" stroke-width="1.6"/><rect x="20" y="32" width="24" height="13" rx="2" fill="#efe6d2" stroke="${OUT}" stroke-width="1"/>`,
+  pie: (sp) => `<path d="M6 32h52l-7 17H13z" fill="#b87d42" stroke="${OUT}" stroke-width="1.6"/><ellipse cx="32" cy="32" rx="26" ry="11" fill="${sp.color}" stroke="#e0ad68" stroke-width="4"/><path d="M12 28l30 13M24 22l28 11M52 28L22 41M40 22L12 34" stroke="#e0ad68" stroke-width="3.4"/>`,
   rod: () => `<path d="M12 54L46 8" stroke="#a9713f" stroke-width="4" stroke-linecap="round"/><circle cx="20" cy="45" r="5" fill="#d9cdb2" stroke="${OUT}" stroke-width="1.6"/><path d="M46 8C54 22 52 34 50 42" fill="none" stroke="#8a857a" stroke-width="1.6"/><circle cx="50" cy="46" r="5" fill="#d8452f" stroke="${OUT}" stroke-width="1.6"/>`,
   hatchet: () => `<path d="M20 54L40 20" stroke="#8a6040" stroke-width="5" stroke-linecap="round"/><path d="M34 12c8-2 14 2 16 10-6 2-12 0-16-4z" fill="#8b8f8a" stroke="${OUT}" stroke-width="1.6"/><path d="M36 20l6 4" stroke="#b08a5a" stroke-width="3"/>`,
   saw: () => `<path d="M12 46L32 12L52 46" fill="none" stroke="#e9dcc0" stroke-width="4" stroke-linejoin="round"/><path d="M12 46h40" stroke="#b7bec2" stroke-width="4"/><path d="M14 48${Array.from({ length: 9 }, () => 'l2 3 2-3').join('')}" fill="none" stroke="${OUT}" stroke-width="1"/><path d="M12 46L32 12L52 46" fill="none" stroke="${OUT}" stroke-width="1" opacity=".5"/>`,
@@ -111,7 +116,7 @@ const draw = {
 export function itemIcon(id) {
   if (cache.has(id)) return cache.get(id);
   const it = ITEM_BY_ID[id];
-  const sp = SPECIES_BY_ID[it?.species] ?? { bark: '#7a5a40', wood: '#d9b98a', leaf: '#6f8f4a', glow: '#bdf5ea', shape: 'oak' };
+  const sp = SPECIES_BY_ID[it?.species] ?? { color: it?.color, bark: '#7a5a40', wood: '#d9b98a', leaf: '#6f8f4a', glow: '#bdf5ea', shape: 'oak' };
   const body = (draw[it?.kind] || draw.log)(sp);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">${body}</svg>`;
   cache.set(id, svg);

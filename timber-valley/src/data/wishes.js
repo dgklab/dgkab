@@ -25,6 +25,8 @@ export const WISHES = [
     of: (s) => [noted(s, 'wildlife'), Math.min(12, WILDLIFE.length)] },
   { id: 'angler', title: 'A line in the water', hint: 'Make a fishing rod at the workbench, then tap any water. Some fish keep to one lake, some to the night. You let them all go.',
     of: (s) => [noted(s, 'fish'), 8] },
+  { id: 'supper', title: 'Something in the pot', hint: 'Cook at a campfire or a stove, from what each season brings. Then offer it to somebody. Everyone has one favourite.',
+    of: (s) => [noted(s, 'favourite'), 3] },
   { id: 'masterworks', title: 'Six masterworks', hint: 'Rare figured timber becomes a masterwork at the carving studio. They are shown in the Moon Pavilion.',
     of: (s) => [MASTERWORKS.filter((id) => (s.inventory[id] || 0) > 0 || (s.stats.crafted?.[id] || 0) > 0).length, 6] },
   { id: 'lodge', title: 'A lodge in the mountains', hint: 'Visit the snow refuge in the High Valley, and build a lodge of spruce.',

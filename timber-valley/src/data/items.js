@@ -1,6 +1,7 @@
 // Item definitions. Timber items are generated per species so a new species
 // automatically gets logs, planks, beams, seeds and a figured variant.
 import { SPECIES } from './species.js';
+import { DISHES } from './dishes.js';
 
 const items = [];
 const add = (it) => items.push({ tags: [], ...it });
@@ -52,6 +53,8 @@ add({ id: 'felling_axe', name: 'Felling Axe', kind: 'axe', color: '#9aa3a8', des
 add({ id: 'bow_saw', name: 'Bow Saw', kind: 'saw', color: '#b7bec2', desc: 'A tensioned birch frame and a sharp blade. Cuts anything, quickly.', tags: ['tool'] });
 add({ id: 'fishing_rod', name: 'Fishing Rod', kind: 'rod', color: '#a9713f', desc: 'A straight branch and good cord. Tap any water to sit down by it. Everything you catch is let go.', tags: ['tool'] });
 add({ id: 'hatchet', name: 'Stone Hatchet', kind: 'hatchet', color: '#8b8f8a', desc: 'Your first tool. Good for pine and birch.', tags: ['tool'] });
+
+for (const d of DISHES) add({ id: d.id, name: d.name, kind: d.kind, color: d.color, desc: d.desc, tags: ['food'] });
 
 // Masterworks – one per figured timber. Collected in the journal.
 add({ id: 'mw_amber_fox', name: 'Amber Fox', kind: 'fox', species: 'pine', desc: 'Carved from Amber Pine. Light pools inside it like a lantern.', tags: ['masterwork'] });

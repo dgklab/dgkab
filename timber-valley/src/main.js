@@ -6,6 +6,7 @@ import { sleep, bedtime, morningWords } from './systems/sleep.js';
 import { travelTo, canSail, placeOf } from './systems/travel.js';
 import { PLACE_BY_ID } from './data/places.js';
 import { plantingSpot } from './systems/nearby.js';
+import { offer } from './systems/table.js';
 import { markOut, unmark, buildOn } from './systems/outline.js';
 import { nearestSpot } from './systems/spots.js';
 import { FrameMeter, Sharpness } from './core/pace.js';
@@ -423,7 +424,14 @@ class App {
     this.select(null);
     const p = this.game.state.player;
     if (Math.hypot(p.x - v.x, p.z - v.z) > 1.9) this.walkNear(Math.floor(v.x), Math.floor(v.z), null);
-    this.ui.showContext('person', v.answer ? { patron: v.answer.by, line, answer: v.answer } : { patron: v.patron, line });
+    this.ui.showContext('person', v.answer ? { patron: v.answer.by, line, answer: v.answer, v } : { patron: v.patron, line, v });
+  }
+  // Something from the pot, for whoever is here.
+  offer(v, id) {
+    const line = offer(this.game, v, id);
+    if (!line) return;
+    this.haptic('medium'); this.audio.pickup(2); this.save();
+    this.ui.showContext('person', { patron: v.patron, line, v });
   }
   // A guest leaves a painted stone where they stand; the code goes to the host.
   leaveGreeting(line) {

@@ -34,7 +34,7 @@ test('guide walks through workbench, planks and planting, then lets go', () => {
   g.checkGoals();
   assert.equal(guideFor(g).dock, 'craft');
   assert.equal(guideFor(g, { panel: 'craft' }).recipe, 'wb_pine_plank');
-  g.state.stats.craftedTotal = 1;
+  Object.assign(g.state.stats, { craftedTotal: 1, crafted: { wb_pine_plank: 1 } }); // as real sawing does
   g.state.inventory.pine_seed = 2;
   g.checkGoals();
   assert.equal(guideFor(g).dock, 'plant');
