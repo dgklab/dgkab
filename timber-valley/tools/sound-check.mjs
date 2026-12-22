@@ -7,7 +7,8 @@
 //
 //   npm run sound      (needs Playwright with Chromium)
 //
-// Fails if any sound puts more than 5% of its energy above 4 kHz, or peaks
+// Also fails if sounds in the same group (see GROUPS) differ by more than
+// 6 dB in peak level. Fails if any sound puts more than 5% of its energy above 4 kHz, or peaks
 // above -3 dBFS (headroom before clipping). Both limits come from a player
 // report in 0.7: a falling tree that sounded cutting (84% above 4 kHz,
 // peaking at +0.9 dBFS) and an ambience that sounded like hiss.
@@ -80,6 +81,21 @@ const result = await page.evaluate(async () => {
   out['strike silverwood'] = measure(await render(1.5, (e) => e.saw(foleyFor('silverwood'))));
   out['tree falls (creak)'] = measure(await render(2.2, (e) => e.creak()));
   out['tree lands (thud)'] = measure(await render(1.6, (e) => e.thud()));
+  for (const surface of ['grass', 'wood', 'snow', 'sand']) out[`step ${surface}`] = measure(await render(0.5, (e) => { e.lastStep = -1; e.step(surface); }));
+  out['set down log'] = measure(await render(0.8, (e) => e.setDown()));
+  out['pick up'] = measure(await render(1, (e) => e.pickup(2)));
+  out['ui tap'] = measure(await render(0.6, (e) => e.ui()));
+  out['plant'] = measure(await render(1.2, (e) => e.plant()));
+  out['build'] = measure(await render(3.5, (e) => e.build()));
+  out['success'] = measure(await render(2.2, (e) => e.success()));
+  out['discover'] = measure(await render(3, (e) => e.discover()));
+  out['sparkle'] = measure(await render(1.8, (e) => e.sparkle()));
+  out['bird'] = measure(await render(1.2, (e) => { for (let i = 0; i < 3; i++) e.bird(); }));
+  out['cricket'] = measure(await render(0.5, (e) => e.cricket()));
+  out['owl'] = measure(await render(1.6, (e) => e.owl()));
+  out['fire crackle'] = measure(await render(0.4, (e) => { for (let i = 0; i < 4; i++) e.crackle(1); }));
+  out['chimes'] = measure(await render(3.5, (e) => e.chime(1)));
+  out['music'] = measure(await render(14, (e) => { e.settings.music = 0.8; e.applyVolumes(); e.nextNote = 0; e.nextChord = 0; for (let t = 0; t < 14; t += 0.25) e.ctx.suspend(t).then(() => { e.updateMusic({ night: 0 }); e.ctx.resume(); }); }));
   const amb = { night: 0, weather: 'clear', season: 'summer', waterNear: 0, fireNear: 0, chimesNear: 0, birds: 0 };
   const ambience = async (ctx) => measure(await render(12, async (e) => {
     e.settings.music = 0; e.birdTimer = 1e9; e.chimeTimer = 1e9;
@@ -94,11 +110,23 @@ const result = await page.evaluate(async () => {
 await browser.close();
 server.close();
 const HARSH = 0.05, PEAK = -3;
+// Sounds that answer the same kind of action should be about equally loud:
+// their peaks must lie within 6 dB of each other.
+const GROUPS = {
+  'working wood': ['strike pine', 'strike birch', 'strike silverwood', 'tree falls (creak)', 'tree lands (thud)', 'build'],
+  'rewards': ['pick up', 'plant', 'success', 'discover', 'sparkle'],
+};
 let failed = false;
 console.log('     sound                 harsh(>4k)  peak dBFS  steady');
 for (const [k, v] of Object.entries(result)) {
   const bad = v.harsh > HARSH || v.peak > PEAK;
   failed ||= bad;
   console.log(`${bad ? 'OVER' : 'ok  '} ${k.padEnd(22)} ${String(v.harsh).padStart(9)}  ${String(v.peak).padStart(9)}  ${v.steady ?? ''}`);
+}
+for (const [name, keys] of Object.entries(GROUPS)) {
+  const peaks = keys.map((k) => result[k].peak);
+  const spread = Math.max(...peaks) - Math.min(...peaks);
+  failed ||= spread > 6;
+  console.log(`${spread > 6 ? 'OVER' : 'ok  '} balance: ${name.padEnd(13)} peaks within ${spread.toFixed(1)} dB (limit 6)`);
 }
 process.exit(failed ? 1 : 0);

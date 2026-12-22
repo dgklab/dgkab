@@ -34,6 +34,15 @@ Scores may only go up when there is new evidence.
   - Prototype of the commissions board (B05/B06).
   - First playtest on an iPhone (B01/B02).
 
+## 2026-12-22 · 0.8.0 · Calm and safe
+
+- **Bug found while building snapshots:** `pagehide` autosaves, so Import and New world had their result overwritten by the old world during the reload. `App.leave()` stops saving first. Checked in a browser through New world and Restore; Import uses the same path.
+- **Snapshots** hold the world as it was left on an earlier day, not a copy of today, so a mistake made today does not overwrite them. A damaged save is never rotated in. When storage is full the oldest go first.
+- **Sound:** 26 sounds measured, none over 5% above 4 kHz. Peaks lie within 6 dB inside each group (working wood, rewards). Birds and crickets are pitched lower than real ones on purpose.
+- **Accessibility:** on a 375 px screen at 130% nothing spills sideways in the HUD or 15 panel views. `--muted` was 4.31:1 and `--rose` 3.98:1; both are darker now. Not covered: text straight on the 3D world, greyed-out items, VoiceOver.
+- **Budget:** start 136, village 233 draw calls.
+- **Next, asked for by the player:** a better design for the forester (backlog 25).
+
 ## 2026-12-22 · 0.7.1 · Softer sound (first player feedback)
 
 - **Report:** "It sounds cutting when trees are felled, and the background sounds more like hiss." This is the first human feedback on the game.

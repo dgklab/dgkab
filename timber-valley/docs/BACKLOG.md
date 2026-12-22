@@ -70,3 +70,8 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 18. **Perks with real effects** – *done (0.7)*: all 27 perks now have an effect, and the 9 that had none are covered by tests. Whether players notice them is for the playtests to show.
 19. **Foley per timber** – *done (0.7)*: five synthesised voices, testably distinct, with a comparison row in Settings. Judging the sound itself needs ears and headphones.
 20. **Harsh felling sound and hissing ambience** – *fixed (0.7.1)*, from the first player report. Measured and guarded by `npm run sound` in CI.
+21. **Import and New world were overwritten by the closing autosave** – *fixed (0.8)*.
+22. **Snapshots of the save** – *done (0.8)*: three copies, restorable from Settings, tested with both save and backup damaged.
+23. **Accessibility: text, colour, motion** – *first pass done (0.8)*, guarded by `npm run a11y`. Open: VoiceOver, and text straight on the 3D world.
+24. **Forester carries and rests** – *done (0.8)*.
+25. **Better design for the forester** – *next (0.9), asked for by the player*. Seen in close-ups: the eyes are large dark spheres that read as sunglasses; the hat hides the brow; there is no nose, mouth or expression; arms and legs are single blocks without elbows or knees; the figure is very small and dark against the forest at the default zoom; the tool stays in the hand while resting.

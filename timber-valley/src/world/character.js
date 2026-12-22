@@ -45,6 +45,17 @@ export class Character {
     this.arms[1].add(this.tool);
     this.setTool('hatchet');
 
+    // A log on the left shoulder, shown while carrying one home. Its own
+    // group with a single mesh, so mergeRigid leaves it free to hide.
+    this.log = new THREE.Group();
+    this.logMat = new THREE.MeshStandardMaterial({ color: '#7c5238', roughness: 0.95, flatShading: true });
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.72, 7), this.logMat);
+    log.rotation.x = Math.PI / 2; log.castShadow = true;
+    this.log.add(log);
+    this.log.position.set(-0.13, 0.69, 0.04);
+    this.log.visible = false;
+    this.body.add(this.log);
+    this.rest = null; this.restK = 0; // sitting: 'bench' | 'fire', eased in by restK
     this.walkPhase = 0; this.swing = -1; this.swingDur = 0.5; this.motion = 'chop';
     this.heading = 0; this.targetHeading = 0; this.moving = false; this.idleT = 0; this.cheer = 0;
   }
@@ -70,6 +81,14 @@ export class Character {
     this.toolId = id;
   }
 
+  // Show a log of this bark colour on the shoulder, or none.
+  setCarry(color) {
+    this.log.visible = !!color;
+    if (color) this.logMat.color.set(color);
+  }
+  // Sit down ('bench' or 'fire') or get up (null).
+  setRest(kind) { this.rest = kind; }
+
   setColors(settings) { this.jacketMat.color.set(settings.jacket); this.hatMat.color.set(settings.hat); }
 
   startSwing(duration) { this.swing = 0; this.swingDur = duration; }
@@ -82,11 +101,32 @@ export class Character {
     this.group.rotation.y = this.heading;
 
     const [la, ra] = this.arms, [ll, rl] = this.legs;
+    const carrying = this.log.visible;
+    // Ease into and out of sitting (at once with reduced motion).
+    this.restK += ((this.rest ? 1 : 0) - this.restK) * (reduced ? 1 : Math.min(1, dt * 3));
+    if (this.restK > 0.01 && !this.moving && this.swing < 0) {
+      const k = this.restK, bench = this.rest !== 'fire';
+      this.idleT += dt;
+      // Hips down to the seat (or the ground), legs forward, hands on knees,
+      // or held out to the fire; a slow breath.
+      this.body.position.y = k * (bench ? -0.06 : -0.25) + Math.sin(this.idleT * 1.2) * 0.004 * (reduced ? 0 : 1);
+      ll.rotation.x = rl.rotation.x = -1.35 * k;
+      ll.rotation.z = -0.08 * k; rl.rotation.z = 0.08 * k;
+      const arm = bench ? -0.55 : -1.05;
+      la.rotation.x = ra.rotation.x = arm * k;
+      la.rotation.z = -0.12 * k; ra.rotation.z = 0.12 * k;
+      this.body.rotation.x = (bench ? -0.06 : 0.12) * k;
+      this.head.rotation.x = 0;
+      return;
+    }
+    if (this.restK <= 0.01 && (ll.rotation.z || la.rotation.z) && this.swing < 0) { ll.rotation.z = rl.rotation.z = 0; la.rotation.z = ra.rotation.z = 0; this.body.rotation.x = 0; }
     if (this.moving) {
       this.walkPhase += dt * 11;
       const s = Math.sin(this.walkPhase);
       ll.rotation.x = s * 0.6; rl.rotation.x = -s * 0.6;
       la.rotation.x = -s * 0.5; ra.rotation.x = s * 0.5;
+      // With a log, the left hand steadies it on the shoulder.
+      if (carrying) { la.rotation.x = -2.75; la.rotation.z = -0.35; }
       this.body.position.y = Math.abs(Math.cos(this.walkPhase)) * 0.03;
       this.body.rotation.z = s * 0.03;
     } else {
@@ -94,7 +134,10 @@ export class Character {
       this.idleT += dt;
       this.body.position.y = Math.sin(this.idleT * 2) * 0.006;
       this.body.rotation.z *= 0.9;
-      if (this.swing < 0) { la.rotation.x *= 0.85; ra.rotation.x = ra.rotation.x * 0.85 + Math.sin(this.idleT * 1.5) * 0.01; }
+      if (this.swing < 0) {
+        if (carrying) { la.rotation.x = -2.75; la.rotation.z = -0.35; } else { la.rotation.x *= 0.85; la.rotation.z *= 0.85; }
+        ra.rotation.x = ra.rotation.x * 0.85 + Math.sin(this.idleT * 1.5) * 0.01;
+      }
     }
     if (this.swing >= 0) {
       this.swing += dt / this.swingDur;

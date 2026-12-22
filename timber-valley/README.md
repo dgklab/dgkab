@@ -48,7 +48,7 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 npm test
 ```
 
-Runs Node's built-in test runner (58 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, a scripted player that completes every goal, and one that reaches the cabin by following only the in-world guidance.
+Runs Node's built-in test runner (68 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, a scripted player that completes every goal, and one that reaches the cabin by following only the in-world guidance.
 
 ```
 npm run budget
@@ -60,7 +60,7 @@ Renders the opening view and a built-up yard at night in headless Chromium (need
 npm run sound
 ```
 
-Renders the game's sounds offline and fails if any of them is harsh (more than 5% of its energy above 4 kHz) or clips (peak above −3 dBFS). CI runs it too.
+Renders the game's sounds offline and fails if any of them is harsh (more than 5% of its energy above 4 kHz) or clips (peak above −3 dBFS). CI runs it too, along with `npm run a11y`, which checks text size, contrast and reduced motion on a small phone screen.
 
 ## Folders
 

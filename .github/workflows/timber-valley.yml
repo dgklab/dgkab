@@ -25,3 +25,5 @@ jobs:
         run: npm run budget
       - name: Sound check (no harsh or clipping sounds)
         run: npm run sound
+      - name: Accessibility check (text size, contrast, reduced motion)
+        run: npm run a11y

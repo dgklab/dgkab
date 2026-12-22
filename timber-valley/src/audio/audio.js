@@ -168,7 +168,7 @@ export class AudioEngine {
         const deg = PENTA[Math.floor(Math.random() * PENTA.length)];
         const oct = Math.random() < 0.3 ? 12 : 0;
         this.pluck(midi(root + deg + oct + 12), 0.05, this.music);
-        if (Math.random() < 0.25) setTimeout(() => this.started && this.pluck(midi(root + PENTA[(PENTA.indexOf(deg) + 2) % 5] + 12 + oct), 0.035, this.music), 260);
+        if (Math.random() < 0.25) this.pluck(midi(root + PENTA[(PENTA.indexOf(deg) + 2) % 5] + 12 + oct), 0.035, this.music, 1.6, 0.26);
       }
       this.nextNote = now + (ctx.night > 0.5 ? 1.6 : 1.0) + Math.random() * 1.4;
     }
@@ -185,10 +185,14 @@ export class AudioEngine {
     }
     f.connect(g).connect(this.music);
   }
-  pluck(freq, vol, bus = this.sfx, decay = 1.6) {
-    const ctx = this.ctx, t = ctx.currentTime;
+  // A soft plucked note. `at` delays it (seconds), scheduled on the audio
+  // clock rather than with timers so phrases stay in time.
+  pluck(freq, vol, bus = this.sfx, decay = 1.6, at = 0) {
+    const ctx = this.ctx, t = ctx.currentTime + at;
     const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = freq;
-    const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = freq * 3.01;
+    // The bright overtone that gives the pluck its edge; for high notes an
+    // octave instead, so nothing rings piercingly.
+    const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = freq * (freq * 3 < 3000 ? 3.01 : 2);
     const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
     const g2 = ctx.createGain(); g2.gain.setValueAtTime(vol * 0.3, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
     o.connect(g); o2.connect(g2).connect(g); g.connect(bus);
@@ -199,7 +203,9 @@ export class AudioEngine {
   // ---------- Nature
   bird(winter = false) {
     const ctx = this.ctx, t0 = ctx.currentTime;
-    const base = winter ? 3200 : 2600 + Math.random() * 1800;
+    // Kept mostly below 4 kHz: synthesised pure tones up there sound shrill,
+    // even though real birds sing higher.
+    const base = winter ? 2300 : 1700 + Math.random() * 1100;
     const notes = 2 + Math.floor(Math.random() * 5);
     const pan = ctx.createStereoPanner(); pan.pan.value = Math.random() * 1.6 - 0.8; pan.connect(this.ambience); pan.connect(this.reverbIn);
     const style = Math.floor(Math.random() * 3);
@@ -208,19 +214,19 @@ export class AudioEngine {
       const o = ctx.createOscillator(); o.type = 'sine';
       const f = base * (style === 1 ? 1 + (i % 2) * 0.25 : 1 + Math.random() * 0.3);
       o.frequency.setValueAtTime(f, t);
-      o.frequency.exponentialRampToValueAtTime(f * (style === 2 ? 0.6 : 1.35), t + 0.08);
-      const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.025, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+      o.frequency.exponentialRampToValueAtTime(f * (style === 2 ? 0.65 : 1.2), t + 0.08);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.03, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
       o.connect(g).connect(pan); o.start(t); o.stop(t + 0.12);
     }
   }
   cricket() {
     const ctx = this.ctx, t0 = ctx.currentTime;
-    const f = 4200 + Math.random() * 600;
+    const f = 2700 + Math.random() * 500; // lower than real crickets, to stay gentle
     const pan = ctx.createStereoPanner(); pan.pan.value = Math.random() * 2 - 1; pan.connect(this.ambience);
     for (let i = 0; i < 3; i++) {
       const t = t0 + i * 0.06;
       const o = ctx.createOscillator(); o.frequency.value = f;
-      const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.008, t + 0.01); g.gain.linearRampToValueAtTime(0, t + 0.04);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.012, t + 0.012); g.gain.linearRampToValueAtTime(0, t + 0.04);
       o.connect(g).connect(pan); o.start(t); o.stop(t + 0.05);
     }
   }
@@ -236,35 +242,37 @@ export class AudioEngine {
   crackle(amt) {
     const ctx = this.ctx, t = ctx.currentTime;
     const src = ctx.createBufferSource(); src.buffer = this.noise; src.playbackRate.value = 0.5 + Math.random();
-    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500 + Math.random() * 3000; f.Q.value = 2;
-    const g = ctx.createGain(); g.gain.setValueAtTime(0.12 * amt * (this.settings.asmr ? 1.5 : 1), t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
-    src.connect(f).connect(g).connect(this.ambience); src.start(t, Math.random() * 3, 0.05);
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 800 + Math.random() * 1600; f.Q.value = 2.5;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2800;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.2 * amt * (this.settings.asmr ? 1.5 : 1), t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+    src.connect(f).connect(lp).connect(g).connect(this.ambience); src.start(t, Math.random() * 3, 0.05);
   }
-  chime(amt) {
+  chime(amt, at = 0) {
     const notes = [74, 78, 81, 85, 86, 90];
-    for (let i = 0; i < 3; i++) setTimeout(() => this.started && this.pluck(midi(notes[Math.floor(Math.random() * notes.length)]), 0.025 * amt, this.ambience, 3), i * 180 + Math.random() * 120);
+    for (let i = 0; i < 3; i++) this.pluck(midi(notes[Math.floor(Math.random() * notes.length)]), 0.025 * amt, this.ambience, 3, at + (i * 180 + Math.random() * 120) / 1000);
   }
 
   // ---------- Effects
   // A strike on a tree. `voice` is the species' entry in data/foley.js (a
   // plain number, from older callers, means pine).
-  chop(voice, tool = 'stone', clean = false) {
+  chop(voice, tool = 'stone', clean = false, at = 0, level = 1) {
     if (!this.started) return;
     const v = voice && typeof voice === 'object' ? voice : foleyFor('pine');
-    const ctx = this.ctx, t = ctx.currentTime;
+    const ctx = this.ctx, t = ctx.currentTime + at;
+    const out = ctx.createGain(); out.gain.value = level; out.connect(this.sfx);
     const steel = tool === 'steel';
     // Body: a short falling knock, deeper and longer for dense timber.
     const [f0, f1, dk] = v.thunk;
     const o = ctx.createOscillator(); o.type = 'sine';
     o.frequency.setValueAtTime(f0 * (steel ? 1.12 : 1), t); o.frequency.exponentialRampToValueAtTime(f1, t + dk * 0.7);
     const g = ctx.createGain(); g.gain.setValueAtTime(clean ? 0.6 : 0.42, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dk);
-    o.connect(g).connect(this.sfx); o.start(t); o.stop(t + dk + 0.02);
+    o.connect(g).connect(out); o.start(t); o.stop(t + dk + 0.02);
     // Fibres: a burst of filtered noise.
     const [fc, q, lvl, len] = v.crack;
     const src = ctx.createBufferSource(); src.buffer = this.noise;
     const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fc * (steel ? 1.3 : 1); f.Q.value = q;
     const g2 = ctx.createGain(); g2.gain.setValueAtTime(lvl * (clean ? 1.15 : 0.75), t); g2.gain.exponentialRampToValueAtTime(0.0001, t + len);
-    src.connect(f).connect(g2); g2.connect(this.sfx); g2.connect(this.reverbIn); src.start(t, Math.random() * 3, len + 0.03);
+    src.connect(f).connect(g2); g2.connect(out); g2.connect(this.reverbIn); src.start(t, Math.random() * 3, len + 0.03);
     // The timber's own ring: a fundamental and a soft inharmonic partial.
     if (v.tone) {
       const [hz, tl, td] = v.tone;
@@ -273,14 +281,14 @@ export class AudioEngine {
       for (const [mul, k] of [[1, 1], hz * 2.76 < 2500 ? [2.76, 0.35] : [2, 0.2]]) {
         const r = ctx.createOscillator(); r.type = 'sine'; r.frequency.value = hz * mul;
         const rg = ctx.createGain(); rg.gain.setValueAtTime(tl * k * (clean ? 1.4 : 1), t); rg.gain.exponentialRampToValueAtTime(0.0001, t + td);
-        r.connect(rg); rg.connect(this.sfx); rg.connect(this.reverbIn); r.start(t); r.stop(t + td + 0.02);
+        r.connect(rg); rg.connect(out); rg.connect(this.reverbIn); r.start(t); r.stop(t + td + 0.02);
       }
     }
     // The steel of a good axe on a clean strike.
     if (steel && clean) {
       const r = ctx.createOscillator(); r.frequency.value = 1760; r.type = 'sine';
       const rg = ctx.createGain(); rg.gain.setValueAtTime(0.02, t); rg.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
-      r.connect(rg).connect(this.sfx); r.start(t); r.stop(t + 0.36);
+      r.connect(rg).connect(out); r.start(t); r.stop(t + 0.36);
     }
     // Resin and bark: a few small crackles just after.
     const n = Math.round(v.grit * (this.settings.asmr ? 5 : 3));
@@ -289,7 +297,7 @@ export class AudioEngine {
       const c = ctx.createBufferSource(); c.buffer = this.noise; c.playbackRate.value = 0.8 + Math.random();
       const cf = ctx.createBiquadFilter(); cf.type = 'bandpass'; cf.frequency.value = 1400 + Math.random() * 1600; cf.Q.value = 3;
       const cg = ctx.createGain(); cg.gain.setValueAtTime(0.06, tt); cg.gain.exponentialRampToValueAtTime(0.0001, tt + 0.025);
-      c.connect(cf).connect(cg).connect(this.sfx); c.start(tt, Math.random() * 3, 0.04);
+      c.connect(cf).connect(cg).connect(out); c.start(tt, Math.random() * 3, 0.04);
     }
   }
   saw(voice) {
@@ -301,7 +309,7 @@ export class AudioEngine {
       const src = ctx.createBufferSource(); src.buffer = this.noise;
       const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(v.saw, st); f.frequency.linearRampToValueAtTime(v.saw * (i ? 0.82 : 1.15), st + 0.2); f.Q.value = 2;
       const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3000; lp.Q.value = 0.5; // rasp, not hiss
-      const g = ctx.createGain(); g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(0.3, st + 0.05); g.gain.linearRampToValueAtTime(0, st + 0.21);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(0.4, st + 0.05); g.gain.linearRampToValueAtTime(0, st + 0.21);
       src.connect(f).connect(lp).connect(g).connect(this.sfx); src.start(st, Math.random() * 3, 0.25);
     }
     if (v.tone) {
@@ -354,11 +362,11 @@ export class AudioEngine {
     if (!this.started) return;
     const ctx = this.ctx, t = ctx.currentTime;
     const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(35, t + 0.5);
-    const g = ctx.createGain(); g.gain.setValueAtTime(0.7, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.55, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
     o.connect(g); g.connect(this.sfx); g.connect(this.reverbIn); o.start(t); o.stop(t + 0.8);
     const src = ctx.createBufferSource(); src.buffer = this.brown;
     const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 700;
-    const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.55, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.42, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
     src.connect(f).connect(g2).connect(this.sfx); src.start(t, Math.random(), 1);
     // Branches and leaves settling: a short, soft rustle.
     const s2 = ctx.createBufferSource(); s2.buffer = this.brown;
@@ -373,28 +381,33 @@ export class AudioEngine {
     this.lastStep = now;
     const src = this.ctx.createBufferSource(); src.buffer = this.noise;
     const f = this.ctx.createBiquadFilter(); f.type = 'bandpass';
-    f.frequency.value = surface === 'wood' ? 500 : surface === 'snow' ? 1800 : surface === 'sand' ? 2600 : 1100; f.Q.value = surface === 'wood' ? 3 : 0.8;
-    const g = this.ctx.createGain(); const v = (surface === 'wood' ? 0.16 : 0.06) * (this.settings.asmr ? 1.6 : 1);
+    f.frequency.value = surface === 'wood' ? 500 : surface === 'snow' ? 1400 : surface === 'sand' ? 1800 : 1000; f.Q.value = surface === 'wood' ? 3 : 0.9;
+    const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; lp.Q.value = 0.5; // a soft footfall, not a hiss
+    const g = this.ctx.createGain(); const v = (surface === 'wood' ? 0.22 : 0.1) * (this.settings.asmr ? 1.6 : 1);
     g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.0001, now + (surface === 'snow' ? 0.15 : 0.08));
-    src.connect(f).connect(g).connect(this.sfx); src.start(now, Math.random() * 3, 0.16);
+    src.connect(f).connect(lp).connect(g).connect(this.sfx); src.start(now, Math.random() * 3, 0.16);
   }
-  pickup(i = 0) { if (this.started) this.pluck(midi(74 + PENTA[i % 5]), 0.06, this.sfx, 0.5); }
+  // A log set down on the ground: a soft, low knock.
+  setDown() { if (this.started) this.chop(foleyFor('oak'), 'stone', false, 0, 0.45); }
+  pickup(i = 0) { if (this.started) this.pluck(midi(74 + PENTA[i % 5]), 0.16, this.sfx, 0.5); }
   ui() { if (this.started) this.pluck(midi(81), 0.025, this.sfx, 0.25); }
   build() {
     if (!this.started) return;
-    [0, 0.12, 0.24, 0.36].forEach((d, i) => setTimeout(() => this.chop(4 + i, 'stone'), d * 1000));
-    setTimeout(() => this.chime(1), 500);
+    // A few hammer taps on timber, then a little chime.
+    [0, 0.12, 0.24, 0.36].forEach((d) => this.chop(foleyFor('pine'), 'stone', false, d, 0.4));
+    this.chime(1, 0.5);
   }
-  success() { if (!this.started) return; [0, 4, 7, 12].forEach((n, i) => setTimeout(() => this.pluck(midi(74 + n), 0.05, this.sfx, 1.4), i * 110)); }
-  discover() { if (!this.started) return; [0, 7, 12, 16, 19].forEach((n, i) => setTimeout(() => this.pluck(midi(69 + n), 0.045, this.sfx, 2), i * 140)); }
-  sparkle() { if (!this.started) return; [0, 4, 7, 11, 14, 19].forEach((n, i) => setTimeout(() => this.pluck(midi(86 + n), 0.025, this.sfx, 1.2), i * 70)); }
+  success() { if (!this.started) return; [0, 4, 7, 12].forEach((n, i) => this.pluck(midi(74 + n), 0.05, this.sfx, 1.4, i * 0.11)); }
+  discover() { if (!this.started) return; [0, 7, 12, 16, 19].forEach((n, i) => this.pluck(midi(69 + n), 0.045, this.sfx, 2, i * 0.14)); }
+  // A rising shimmer of notes, kept below the piercing range.
+  sparkle() { if (!this.started) return; [0, 4, 7, 11, 14, 19].forEach((n, i) => this.pluck(midi(79 + n), 0.025, this.sfx, 1.2, i * 0.07)); }
   plant() {
     if (!this.started) return;
     const t = this.ctx.currentTime;
     const src = this.ctx.createBufferSource(); src.buffer = this.brown;
     const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600;
-    const g = this.ctx.createGain(); g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+    const g = this.ctx.createGain(); g.gain.setValueAtTime(0.6, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
     src.connect(f).connect(g).connect(this.sfx); src.start(t, Math.random(), 0.4);
-    setTimeout(() => this.pluck(midi(79), 0.04, this.sfx, 0.8), 150);
+    this.pluck(midi(79), 0.04, this.sfx, 0.8, 0.15);
   }
 }

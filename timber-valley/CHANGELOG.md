@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0 – Calm and safe
+
+- **Fixed: Import and New world did nothing.** The page saves as it closes, and that wrote the old world back over the new one. Saving now stops first.
+- **Earlier copies:** the game keeps three copies of your world, from the last days you played and from before a world is replaced. Restore one under Settings › Saves; your present world is kept as a copy. They are also used if both the save and its backup are damaged, and give way if storage is full.
+- **The forester carries and rests:** a log on the shoulder after felling, set down on reaching the yard. Left alone near a bench or a campfire, they sit down. Only for the look of it.
+- **Comfort:** three text sizes (up to 130%), darker small print (4.5:1 or better on panels), hints marked with a dot and missing materials with a dotted underline as well as by colour. With reduced motion the camera turns and zooms in one cut.
+- **Sound, second pass:** birds, crickets, footsteps, fire, chimes and rewards are softer and evenly loud, and phrases keep time.
+- `npm run a11y` checks text size, contrast and reduced motion; `npm run sound` now covers 26 sounds and their balance. CI runs both.
+
 ## 0.7.1 – Softer sound
 
 From a player report: felling sounded cutting, and the background sounded like hiss.

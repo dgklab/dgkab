@@ -1,0 +1,147 @@
+// Accessibility check in headless Chromium, on an iPhone SE-sized screen
+// (375 × 667) with the largest text size (130 %):
+//
+//   1. Nothing spills off the side of the screen, in the HUD or any panel tab.
+//   2. Every piece of text on a panel has a contrast of at least 4.5:1 against
+//      what is behind it (3:1 for large text), as WCAG 2.2 AA asks. Text that
+//      sits straight on the 3D world, and greyed-out items that cannot be
+//      used yet, are listed but not judged.
+//   3. Reduced motion: a strike gives no hit-stop or camera nudge, and the
+//      camera turns in one cut rather than a sweep.
+//
+//   npm run a11y          (needs Playwright with Chromium)
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { execSync } from 'node:child_process';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const server = createServer(async (req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+  const file = path.endsWith('/') ? `${path}index.html` : path;
+  try { const body = await readFile(join(ROOT, file)); res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }); res.end(body); }
+  catch { res.writeHead(404); res.end(); }
+}).listen(0);
+let pw;
+try { pw = await import('playwright'); } catch { pw = createRequire(join(execSync('npm root -g').toString().trim(), 'x.js'))('playwright'); }
+
+const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.addInitScript(() => localStorage.setItem('timbervalley.settings', JSON.stringify({ textSize: 1.3 })));
+await page.goto(`http://localhost:${server.address().port}/?autostart&fresh&seed=12345`);
+await page.waitForFunction(() => window.__timberValley?.world);
+await page.waitForTimeout(1500);
+
+// Fill the bag a little so the panels have something to lay out.
+await page.evaluate(() => {
+  const inv = window.__timberValley.game.state.inventory;
+  Object.assign(inv, { pine_log: 6, oak_log: 3, plank: 8, branch: 12, bark: 5, resin: 2, cord: 2 });
+});
+
+const inspect = () => page.evaluate(() => {
+  const vw = innerWidth;
+  const parse = (c) => { const m = c.match(/[\d.]+/g); return m ? m.map(Number).concat(m.length === 3 ? [1] : []) : [0, 0, 0, 0]; };
+  const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat([1]);
+  const scrollsX = (el) => { for (let e = el.parentElement; e; e = e.parentElement) { const o = getComputedStyle(e).overflowX; if (o === 'auto' || o === 'scroll') return true; } return false; };
+  const out = { spills: [], low: [], onWorld: 0, inactive: 0, checked: 0 };
+  for (const el of document.querySelectorAll('body *')) {
+    if (el.closest('#world, canvas, svg')) continue;
+    const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+    if (cs.visibility === 'hidden' || cs.display === 'none' || r.width === 0 || r.height === 0) continue;
+    if (el.closest('[hidden], [aria-hidden="true"]')) continue;
+    let opacity = 1; for (let e = el; e; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity);
+    if (opacity < 0.05) continue;
+    const label = `${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : ''} "${(el.textContent || '').trim().slice(0, 30)}"`;
+    if ((r.right > vw + 1 || r.left < -1) && !scrollsX(el) && cs.position !== 'fixed') out.spills.push(`${label} (${Math.round(r.left)}–${Math.round(r.right)} of ${vw})`);
+    const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    if (!own) continue;
+    // What is behind the text: blend backgrounds upwards until opaque.
+    let bg = [0, 0, 0, 0], e = el, image = false;
+    const layers = [];
+    for (; e; e = e.parentElement) {
+      const s = getComputedStyle(e);
+      if (s.backgroundImage !== 'none' && !s.backgroundImage.includes('gradient')) image = true;
+      const c = parse(s.backgroundColor);
+      if (s.backgroundImage.includes('gradient')) {
+        // Use the lightest stop for dark text, the darkest for light text: the worst case.
+        const stops = [...s.backgroundImage.matchAll(/rgba?\([^)]*\)|#[0-9a-f]{3,8}/gi)].map((m) => parse(m[0])).filter((x) => x[3] > 0.5);
+        if (stops.length) { layers.push({ stops }); break; }
+      }
+      if (c[3] > 0) { layers.push({ c }); if (c[3] >= 0.85) break; }
+    }
+    if (!e || image) { out.onWorld++; continue; }
+    if (opacity < 0.9) { out.inactive++; continue; }
+    const fg0 = parse(cs.color);
+    const worst = (bgc) => {
+      let b = bgc;
+      for (let i = layers.length - 2; i >= 0; i--) if (layers[i].c) b = over(layers[i].c, b);
+      const fg = over([fg0[0], fg0[1], fg0[2], fg0[3]], b);
+      const [L1, L2] = [lum(fg), lum(b)].sort((x, y) => y - x);
+      return (L1 + 0.05) / (L2 + 0.05);
+    };
+    const base = layers[layers.length - 1];
+    const ratio = Math.min(...(base.stops ? base.stops : [base.c]).map((c) => worst(over(c, [250, 246, 237, 1]))));
+    const size = parseFloat(cs.fontSize), bold = Number(cs.fontWeight) >= 700;
+    const need = size >= 24 || (bold && size >= 18.66) ? 3 : 4.5;
+    out.checked++;
+    if (ratio < need) out.low.push(`${label} ${ratio.toFixed(2)}:1 (needs ${need})`);
+  }
+  return out;
+});
+
+const views = [['hud', null, null]];
+const tabs = await page.evaluate(async () => {
+  const { RECIPES } = await import('/src/data/recipes.js');
+  const { BUILDINGS } = await import('/src/data/buildings.js');
+  return { craft: [...new Set(RECIPES.map((r) => r.station))], build: [...new Set(BUILDINGS.filter((b) => b.category).map((b) => b.category))] };
+});
+for (const p of ['bag', 'plant', 'journal', 'settings', 'board']) views.push([p, p, null]);
+for (const t of tabs.craft) views.push([`craft › ${t}`, 'craft', t]);
+for (const t of tabs.build) views.push([`build › ${t}`, 'build', t]);
+
+let failed = false;
+const seen = new Set();
+for (const [name, panel, tab] of views) {
+  await page.evaluate(([panel, tab]) => {
+    const ui = window.__timberValley.ui;
+    if (!panel) { ui.close(true); return; }
+    ui.open(panel);
+    if (tab) { ui.tab[panel] = tab; ui.rerender(); }
+  }, [panel, tab]);
+  await page.waitForTimeout(900); // let the panel finish sliding in
+  const r = await inspect();
+  const fresh = [...r.spills.map((x) => `spills off screen: ${x}`), ...r.low.map((x) => `low contrast: ${x}`)].filter((x) => !seen.has(x));
+  fresh.forEach((x) => seen.add(x));
+  failed ||= r.spills.length > 0 || r.low.length > 0;
+  console.log(`${r.spills.length || r.low.length ? 'FAIL' : 'ok  '} ${name.padEnd(22)} ${String(r.checked).padStart(3)} texts checked, ${r.onWorld} on the world, ${r.inactive} greyed out`);
+  for (const x of fresh) console.log(`       ${x}`);
+}
+
+// Reduced motion.
+const motion = await page.evaluate(async () => {
+  const a = window.__timberValley, w = a.world, g = a.game;
+  a.ui.close(true);
+  a.settings.reducedMotion = true; a.applySettings();
+  const tree = g.state.trees.find((t) => !t.felled) ?? g.state.trees[0];
+  a.hitStop = 0; w.nudgeV = null;
+  g.emit('strike', { tree, clean: true, tool: { motion: 'axe', sound: 'steel' } });
+  const shake = !!(a.hitStop || w.nudgeV);
+  w.rotate(1);
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const cut = Math.abs(w.azimuth - w.azimuthTarget) < 1e-6;
+  return { shake, cut, bodyClass: document.body.classList.contains('reduced') };
+});
+const motionOk = !motion.shake && motion.cut && motion.bodyClass;
+failed ||= !motionOk;
+console.log(`${motionOk ? 'ok  ' : 'FAIL'} reduced motion         strike shake: ${motion.shake ? 'yes' : 'none'}, camera turn: ${motion.cut ? 'one cut' : 'sweeps'}`);
+if (errors.length) { failed = true; console.log('FAIL page errors:', errors); }
+
+await browser.close();
+server.close();
+process.exit(failed ? 1 : 0);

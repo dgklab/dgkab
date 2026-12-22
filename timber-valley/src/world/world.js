@@ -334,8 +334,10 @@ export class World {
     const p = this.game.state.player;
     if (this.follow) this.targetGoal.set(p.x, 0, p.z);
     this.target.lerp(this.targetGoal, Math.min(1, dt * (this.follow ? 4 : 10)));
-    this.zoom += (this.zoomTarget - this.zoom) * Math.min(1, dt * 8);
-    this.azimuth += (this.azimuthTarget - this.azimuth) * Math.min(1, dt * 6);
+    // With reduced motion the camera turns and zooms in one quick cut rather
+    // than a sweep: a short jump is easier on the stomach than a swing.
+    this.zoom += (this.zoomTarget - this.zoom) * (reduced ? 1 : Math.min(1, dt * 8));
+    this.azimuth += (this.azimuthTarget - this.azimuth) * (reduced ? 1 : Math.min(1, dt * 6));
     const liftGoal = this.follow ? Math.max(0, (ctx.onBridge || 0) - 0.3) : (this.lift || 0);
     this.lift = (this.lift || 0) + (liftGoal - (this.lift || 0)) * Math.min(1, dt * 4);
     this.updateNudge(ctx.realDt ?? dt);
@@ -356,6 +358,8 @@ export class World {
     // Character
     const c = this.character;
     c.group.position.set(p.x, this.heightAt(p.x, p.z) + (ctx.onBridge || 0), p.z);
+    // Sitting on a bench: the forester sits on its seat, not beside it.
+    if (c.seat && c.rest === 'bench') c.group.position.set(c.seat.x, this.heightAt(c.seat.x, c.seat.z), c.seat.z);
     c.update(dt, reduced);
     const playerPos = c.group.position;
     this.forest.update(dt, playerPos, reduced);

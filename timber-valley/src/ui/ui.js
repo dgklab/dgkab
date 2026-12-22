@@ -17,6 +17,7 @@ import { boardOf, canFulfil, gradedOk, fulfil, setAside, PATRONS } from '../syst
 import { errorLog, errorReport, clearErrors } from '../core/errlog.js';
 import { guideFor } from '../systems/guide.js';
 import { FOLEY } from '../data/foley.js';
+import { listSnapshots } from '../core/storage.js';
 import { VERSION } from '../data/version.js';
 
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -388,6 +389,7 @@ export class UI {
     if (a === 'plant') { this.close(true); this.app.startPlanting(id); }
     if (a === 'toggle') { this.app.settings[id] = !this.app.settings[id]; this.app.applySettings(); this.rerender(); }
     if (a === 'quality') { this.app.settings.quality = id; this.app.applySettings(); this.rerender(); }
+    if (a === 'textsize') { this.app.settings.textSize = Number(id); this.app.applySettings(); this.rerender(); }
     if (a === 'color') { this.app.settings[id] = b.dataset.c; this.app.applySettings(); this.rerender(); }
     if (a === 'rename') { const v = prompt('Name your forest', g.state.forestName); if (v && v.trim()) { g.state.forestName = v.trim().slice(0, 40); this.refreshHud(); this.app.save(); this.rerender(); } }
     if (a === 'export') { const box = this.sheet.querySelector('.save-box'); box.value = exportSave(g.state); box.select(); navigator.clipboard?.writeText(box.value).catch(() => {}); /* the text is selected in the box either way */ }
@@ -396,6 +398,7 @@ export class UI {
     if (a === 'errclear') { clearErrors(); this.rerender(); }
     if (a === 'import') { const box = this.sheet.querySelector('.save-box'); this.app.importSave(box.value); }
     if (a === 'newworld') { if (b.dataset.sure) this.app.newWorld(); else { b.dataset.sure = 1; b.textContent = 'Tap again to start over'; } }
+    if (a === 'restore') { if (b.dataset.sure) this.app.restore(id); else { b.dataset.sure = 1; b.textContent = 'Tap again to restore'; } }
     if (a === 'goto') { this.close(); this.app.bookmarkGo(+id); }
     if (a === 'bookmark') { this.app.addBookmark(); this.rerender(); }
     if (a === 'deliver') { const r = fulfil(g, +id); if (r.ok) this.app.save(); this.rerender(); }
@@ -435,7 +438,7 @@ export class UI {
       const it = ITEM_BY_ID[this.selItem];
       const uses = RECIPES.filter((r) => r.in[it.id] && isKnown(s, r)).map((r) => r.name);
       const bUses = BUILDINGS.filter((b) => isKnown(s, b) && (b.cost[it.id] || (b.slot && it.species && it.tags.includes(b.slot.tag) && b.slot.options.includes(it.species)))).map((b) => b.name);
-      html += `<div class="detail"><div class="ico">${itemIcon(it.id)}</div><div><h3>${esc(it.name)} <small style="color:var(--muted);font-family:var(--sans);font-size:13px">× ${count(s, it.id)}</small></h3><p>${esc(it.desc)}</p>
+      html += `<div class="detail"><div class="ico">${itemIcon(it.id)}</div><div><h3>${esc(it.name)} <small style="color:var(--muted);font-family:var(--sans);font-size:calc(13px * var(--ts))">× ${count(s, it.id)}</small></h3><p>${esc(it.desc)}</p>
         ${uses.length || bUses.length ? `<p><b>Used in:</b> ${esc([...uses, ...bUses].slice(0, 6).join(', '))}${uses.length + bUses.length > 6 ? '…' : ''}</p>` : ''}
         ${it.tags.includes('seed') ? `<p><button class="pill go" data-a="plant" data-id="${it.species}">Plant</button></p>` : ''}</div></div>`;
     }
@@ -518,7 +521,7 @@ export class UI {
   renderPlant() {
     const s = this.game.state;
     const seeds = SPECIES.filter((sp) => count(s, `${sp.id}_seed`) > 0);
-    const html = seeds.length ? `<p style="color:var(--ink-2);font-size:13.5px;line-height:1.5;margin:0 4px 12px">Choose a seed, then tap open ground. Saplings near a nursery or the Elder Oak grow faster. Nothing you plant will ever wither.</p>
+    const html = seeds.length ? `<p style="color:var(--ink-2);font-size:calc(13.5px * var(--ts));line-height:1.5;margin:0 4px 12px">Choose a seed, then tap open ground. Saplings near a nursery or the Elder Oak grow faster. Nothing you plant will ever wither.</p>
       <div class="grid">${seeds.map((sp) => `<button class="slot" data-a="plant" data-id="${sp.id}"><div class="ico">${itemIcon(`${sp.id}_seed`)}</div><div class="nm">${esc(sp.short)}</div><div class="ct">${count(s, `${sp.id}_seed`)}</div></button>`).join('')}</div>`
       : `<div class="empty">You have no seeds yet.<br>Felled trees often drop them.</div>`;
     return { title: 'Plant', tabs: [], html };
@@ -532,12 +535,12 @@ export class UI {
     let html = '';
     if (tab === 'goals') {
       const cur = g.currentGoal();
-      html = `<div class="goal-list">${GOALS.map((x) => `<div class="goal-row${s.goalsDone[x.id] ? ' done' : ''}${cur === x ? ' cur' : ''}"><span class="g-c">${s.goalsDone[x.id] ? '✓' : cur === x ? '›' : '·'}</span><div><div>${esc(x.title)}</div>${cur === x ? `<div style="color:var(--ink-2);font-size:12.5px;margin-top:3px">${esc(x.hint)}</div>` : ''}</div></div>`).join('')}</div>
+      html = `<div class="goal-list">${GOALS.map((x) => `<div class="goal-row${s.goalsDone[x.id] ? ' done' : ''}${cur === x ? ' cur' : ''}"><span class="g-c">${s.goalsDone[x.id] ? '✓' : cur === x ? '›' : '·'}</span><div><div>${esc(x.title)}</div>${cur === x ? `<div style="color:var(--ink-2);font-size:calc(12.5px * var(--ts));margin-top:3px">${esc(x.hint)}</div>` : ''}</div></div>`).join('')}</div>
         <p class="empty" style="padding:20px">Goals are only suggestions. The vale has no clock and no ending.</p>`;
     } else if (tab === 'species') {
       html = `<div class="jgrid">${SPECIES.map((sp) => {
         const k = J[`species:${sp.id}`] !== undefined;
-        return `<div class="jcard${k ? '' : ' unknown'}"><div class="thumb">${sp.inSlice ? `<img alt="" loading="lazy" src="${thumbnail('tree', sp.id)}">` : `<span style="font-family:var(--serif);font-size:34px;color:var(--muted)">?</span>`}</div>
+        return `<div class="jcard${k ? '' : ' unknown'}"><div class="thumb">${sp.inSlice ? `<img alt="" loading="lazy" src="${thumbnail('tree', sp.id)}">` : `<span style="font-family:var(--serif);font-size:calc(34px * var(--ts));color:var(--muted)">?</span>`}</div>
           <h5>${k ? esc(sp.name) : sp.inSlice ? 'Undiscovered' : esc(sp.name)}</h5><small class="rar ${sp.rarity}">${RARITY_LABEL[sp.rarity]}</small>
           <small>${k ? `${s.stats.felled[sp.id] || 0} felled` : sp.inSlice ? 'Grows in this vale' : esc(sp.region)}</small></div>`;
       }).join('')}</div>
@@ -546,7 +549,7 @@ export class UI {
       const graded = SPECIES.filter((sp) => sp.inSlice).map((sp) => {
         const best = s.stats.bestGrade?.[sp.id] || 0, st = s.graded?.[sp.id] || [0, 0];
         if (!s.stats.felled[sp.id]) return '';
-        return `<div class="goal-row"><span class="g-c"><i class="sw" style="background:${sp.wood}"></i></span><div style="flex:1">${esc(sp.short)}<div style="color:var(--ink-2);font-size:12.5px;margin-top:2px">Best felled: ${GRADES[best]}</div></div><div class="grade-stock">${st[0] ? `<span class="g1">${st[0]} fine</span>` : ''}${st[1] ? `<span class="g2">${st[1]} exquisite</span>` : ''}${!st[0] && !st[1] ? '<span>none set aside</span>' : ''}</div></div>`;
+        return `<div class="goal-row"><span class="g-c"><i class="sw" style="background:${sp.wood}"></i></span><div style="flex:1">${esc(sp.short)}<div style="color:var(--ink-2);font-size:calc(12.5px * var(--ts));margin-top:2px">Best felled: ${GRADES[best]}</div></div><div class="grade-stock">${st[0] ? `<span class="g1">${st[0]} fine</span>` : ''}${st[1] ? `<span class="g2">${st[1]} exquisite</span>` : ''}${!st[0] && !st[1] ? '<span>none set aside</span>' : ''}</div></div>`;
       }).join('');
       html = `<div class="section-t">Timber quality</div><p class="jnote">Clean strikes and old trees give Fine or Exquisite timber. It is set aside and goes into your next building of that wood, giving it a richer colour.</p>${graded || '<div class="empty">Fell a tree to see its grade.</div>'}`
         + `<div class="section-t">Figured timber</div>` + SPECIES.filter((sp) => sp.inSlice).map((sp) => {
@@ -563,7 +566,7 @@ export class UI {
     } else if (tab === 'mastery') {
       html = SKILLS.map((k) => {
         const p = levelProgress(s, k.id);
-        return `<div class="skill"><div class="skill-h"><h4>${esc(k.name)}</h4><span class="skill-lv">Level ${p.level}</span></div><div style="font-size:12.5px;color:var(--ink-2)">${esc(k.desc)}</div>
+        return `<div class="skill"><div class="skill-h"><h4>${esc(k.name)}</h4><span class="skill-lv">Level ${p.level}</span></div><div style="font-size:calc(12.5px * var(--ts));color:var(--ink-2)">${esc(k.desc)}</div>
           <div class="skill-bar"><i style="width:${Math.round(p.frac * 100)}%"></i></div><div class="perks">${k.perks.slice(1).map((perk, i) => `<span class="${p.level >= i + 2 ? 'got' : ''}">Lv ${i + 2} · ${esc(perk)}</span>`).join('')}</div></div>`;
       }).join('');
     } else if (tab === 'stats') {
@@ -580,6 +583,8 @@ export class UI {
     const slider = (key, label) => `<div class="setting"><label for="v-${key}">${label}</label><input id="v-${key}" type="range" min="0" max="1" step="0.05" value="${st[key]}" data-vol="${key}"></div>`;
     const toggle = (key, label, hint) => `<div class="setting"><label>${label}${hint ? `<small>${hint}</small>` : ''}</label><button class="toggle${st[key] ? ' on' : ''}" role="switch" aria-checked="${!!st[key]}" data-a="toggle" data-id="${key}" aria-label="${label}"></button></div>`;
     const hats = ['#b5523b', '#c89b3c', '#4f6b8a', '#6b4f8a', '#e9e2d0'], jackets = ['#4f6b4a', '#7a4a3a', '#3f556b', '#8a7a5a', '#5a5a5a'];
+    const copies = listSnapshots();
+    const when = (ms) => new Date(ms).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
     const html = `
       <div class="section-t">Your forest</div>
       <div class="setting"><label>${esc(s.forestName)}<small>Seed ${s.seed}</small></label><button class="pill" data-a="rename">Rename</button></div>
@@ -591,18 +596,21 @@ export class UI {
       <div class="setting"><label>Voices of the woods<small>How each timber answers the axe</small></label></div>
       <div class="row-btns voices">${Object.keys(FOLEY).map((sp) => `<button class="pill" data-a="voice" data-id="${sp}" title="${esc(FOLEY[sp].note)}">${esc(SPECIES_BY_ID[sp].short)}</button>`).join('')}</div>
       <div class="section-t">Comfort</div>
-      ${toggle('reducedMotion', 'Reduced motion', 'Calmer camera, less sway and fewer particles')}
+      <div class="setting"><label>Text size</label><div class="seg">${[[1, 'Normal'], [1.15, 'Larger'], [1.3, 'Largest']].map(([v, n]) => `<button class="${(st.textSize || 1) === v ? 'on' : ''}" data-a="textsize" data-id="${v}" aria-pressed="${(st.textSize || 1) === v}">${n}</button>`).join('')}</div></div>
+      ${toggle('reducedMotion', 'Reduced motion', 'No camera shake or drift, less sway and fewer particles')}
       ${toggle('showGoals', 'Show suggestions', 'The small card with something to do')}
       <div class="setting"><label for="v-day">Length of a day<small>${Math.round(st.dayLength / 60)} minutes</small></label><input id="v-day" type="range" min="300" max="1800" step="60" value="${st.dayLength}" data-set="dayLength"></div>
       <div class="setting"><label>Graphics</label><div class="seg">${['low', 'medium', 'high'].map((q) => `<button class="${st.quality === q ? 'on' : ''}" data-a="quality" data-id="${q}">${q[0].toUpperCase() + q.slice(1)}</button>`).join('')}</div></div>
       <div class="section-t">Saves</div>
-      <p style="font-size:13px;color:var(--ink-2);margin:4px">Your world saves itself every few seconds on this device. Copy a save string to keep a backup or move to another device.</p>
+      <p style="font-size:calc(13px * var(--ts));color:var(--ink-2);margin:4px">Your world saves itself every few seconds on this device. Copy a save string to keep a backup or move to another device.</p>
       <textarea class="save-box" aria-label="Save string" placeholder="Paste a save string here to import"></textarea>
       <div class="row-btns"><button class="pill" data-a="export">Copy save</button><button class="pill" data-a="import">Import</button><span style="flex:1"></span><button class="pill warn" data-a="newworld">New world</button></div>
+      ${copies.length ? `<div class="setting"><label>Earlier copies<small>Kept from the last days you played. Restoring one keeps your present world as a copy.</small></label></div>
+      ${copies.map((c) => `<div class="setting"><label>${esc(c.name)}<small>${esc(when(c.savedAt))} · day ${c.day + 1} · ${c.buildings} built</small></label><button class="pill" data-a="restore" data-id="${c.key}">Restore</button></div>`).join('')}` : ''}
       ${errorLog().length ? `<div class="section-t">Something went wrong</div>
-      <p style="font-size:13px;color:var(--ink-2);margin:4px">The game noted ${errorLog().length === 1 ? 'a problem' : `${errorLog().length} problems`} on this device. Nothing is sent anywhere; if you are helping test, copy the log and pass it on.</p>
+      <p style="font-size:calc(13px * var(--ts));color:var(--ink-2);margin:4px">The game noted ${errorLog().length === 1 ? 'a problem' : `${errorLog().length} problems`} on this device. Nothing is sent anywhere; if you are helping test, copy the log and pass it on.</p>
       <div class="row-btns"><button class="pill" data-a="errcopy">Copy error log</button><span style="flex:1"></span><button class="pill" data-a="errclear">Clear</button></div>` : ''}
-      <p class="empty" style="padding:24px 10px 6px;font-size:13px">Timber Valley · ${VERSION}</p>`;
+      <p class="empty" style="padding:24px 10px 6px;font-size:calc(13px * var(--ts))">Timber Valley · ${VERSION}</p>`;
     return { title: 'Settings', tabs: [], html };
   }
 }

@@ -30,6 +30,7 @@ src/
   systems/modules.js  free-build pieces: snapping, storeys, support, walls for walking (pure)
   systems/commissions.js  notice board notes, delivery and gifts (pure; templates in data/commissions.js)
   systems/perks.js    what each mastery level does; every perk in data/world.js is read from here (pure)
+  systems/rest.js     where the forester sits down to rest and sets down a carried log (looks only)
   data/foley.js       the synthesised voice of each timber when struck or sawn
   world/moduleView.js draws all free-build pieces as merged meshes
   data/       content (pure data)
@@ -68,7 +69,7 @@ Stairs (0.7) make walking three-dimensional. The forester has a storey (`player.
 
 - `state.version` (currently 5; v3 added `graded`, the timber set aside per species, and an optional `grade` on buildings; v4 added `modules`, the free-build pieces; v5 added `commissions`, the notice board) with a `MIGRATIONS` table; never delete a migration. Tests cover every step from v1.
 - Only living state is stored (trees, buildings, inventory, jobs, journal, mastery...). Terrain is regenerated from the seed.
-- `storage.js` keeps a rolling backup slot and falls back to it if the main slot is unreadable. Saves happen every 15 s, on hiding the app, and after significant events.
+- `storage.js` keeps a rolling backup slot and three snapshots (earlier days, replaced worlds), and falls back to them in that order if the main slot is unreadable. Saves happen every 15 s, on hiding the app, and after significant events.
 - Offline time (capped at 6 h) is simulated on load: trees grow, jobs finish. Nothing is ever lost by being away.
 
 ## Performance budget (iPhone 12 class)

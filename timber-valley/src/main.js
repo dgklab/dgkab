@@ -1,7 +1,8 @@
 // Timber Valley – application controller: boot, input, player actions and the loop.
+import { restSpot, inYard, REST_AFTER, CARRY_FOR } from './systems/rest.js';
 import { Game } from './core/game.js';
 import { createNewState, importSave as parseImport } from './core/state.js';
-import { saveGame, loadGame, clearGame, hasSave, loadSettings, saveSettings } from './core/storage.js';
+import { saveGame, loadGame, clearGame, hasSave, restoreSnapshot, loadSettings, saveSettings } from './core/storage.js';
 import { World } from './world/world.js';
 import { AudioEngine } from './audio/audio.js';
 import { UI } from './ui/ui.js';
@@ -22,6 +23,12 @@ import { TILE } from './core/worldgen.js';
 const $ = (s) => document.querySelector(s);
 const WALK_SPEED = 2.7;
 
+// Settings that change the page itself: text size and reduced motion.
+function applyComfort(settings) {
+  document.documentElement.style.setProperty('--ts', String(settings.textSize || 1));
+  document.body.classList.toggle('reduced', !!settings.reducedMotion);
+}
+
 class App {
   constructor() {
     installErrorLog();
@@ -29,7 +36,7 @@ class App {
     this.mode = 'normal';
     this.path = null; this.action = null; this.chopping = null; this.selected = null;
     this.saveTimer = 0; this.hudTimer = 0;
-    document.body.classList.toggle('reduced', !!this.settings.reducedMotion);
+    applyComfort(this.settings);
   }
 
   // ---------- Boot & title
@@ -157,6 +164,8 @@ class App {
       if (grade === 2 && !firstExquisite) setTimeout(() => this.ui.toastNote(`${gradeName} ${SPECIES_BY_ID[tree.sp].short.toLowerCase()} set aside`, true), 1600);
       if (figured) setTimeout(() => { w.particles.sparkle(w.character.group.position.clone().setY(w.character.group.position.y + 0.8), '#ffe9a8', 26); a.sparkle(); }, 1700);
       if (this.selected === tree) this.select(null);
+      // Shoulder a log of this tree to carry home (see updateLife).
+      setTimeout(() => { if (!this.chopping && !inYard(this.game.state, this.game.state.player.x, this.game.state.player.z)) { this.carry = { t: 0 }; w.character.setCarry(SPECIES_BY_ID[tree.sp].bark); } }, 900);
       this.save();
     });
     g.on('built', () => { a.build(); this.haptic('medium'); this.save(); });
@@ -323,6 +332,34 @@ class App {
       if ((dx || dz) && this.game.walkable(tx, tz) && this.game.regionAt(tx, tz) === region) out.push([tx, tz, Math.hypot(dx, dz)]);
     }
     return out.sort((a, b) => a[2] - b[2]).slice(0, 48).map(([tx, tz]) => [tx, tz]);
+  }
+
+  // Carrying a log home and sitting down to rest (systems/rest.js). Purely
+  // for the look of it: nothing here changes what the player has or can do.
+  updateLife(dt) {
+    const p = this.game.state.player, c = this.world.character, s = this.game.state;
+    const busy = !!(this.path || this.action || this.chopping || c.swing >= 0 || c.cheer > 0 || this.mode !== 'normal');
+    if (this.carry) {
+      this.carry.t += dt;
+      if (this.chopping || this.carry.t > CARRY_FOR || (!this.path && inYard(s, p.x, p.z)) || this.resting) this.setDownLog();
+    }
+    this.idle = busy ? 0 : (this.idle || 0) + dt;
+    if (busy && this.resting) { this.resting = null; c.setRest(null); c.seat = null; }
+    if (!this.resting && this.idle > REST_AFTER && !p.lv) {
+      const spot = restSpot(s, p.x, p.z);
+      if (spot) {
+        if (this.carry) this.setDownLog();
+        this.resting = spot; c.setRest(spot.kind); c.targetHeading = spot.heading;
+        c.seat = spot.kind === 'bench' ? { x: spot.x, z: spot.z } : null;
+      }
+    }
+  }
+  setDownLog() {
+    const p = this.game.state.player;
+    this.carry = null;
+    this.world.character.setCarry(null);
+    this.audio.setDown();
+    this.world.particles.dustPuff(new (this.world.character.group.position.constructor)(p.x, this.game.heightAt(p.x, p.z), p.z), '#8a6a48', 5, 0.1);
   }
 
   updateMovement(dt) {
@@ -583,7 +620,7 @@ class App {
     const bar = document.createElement('div');
     bar.className = 'photo-bar';
     bar.innerHTML = `<button class="icon-btn" data-p="exit" aria-label="Leave photo mode">${glyph('close', 18)}</button>
-      <label style="display:flex;align-items:center;gap:8px;font-size:12px">${glyph('sun', 16)}<input type="range" min="0" max="1" step="0.005" value="${this.game.state.time.t}" aria-label="Time of day"></label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:calc(12px * var(--ts))">${glyph('sun', 16)}<input type="range" min="0" max="1" step="0.005" value="${this.game.state.time.t}" aria-label="Time of day"></label>
       <button class="shutter" data-p="snap" aria-label="Take photo"></button>
       <button class="icon-btn" data-p="rot" aria-label="Rotate">${glyph('rotate', 18)}</button>`;
     bar.querySelector('input').addEventListener('input', (e) => { this.world.photoTime = +e.target.value; });
@@ -629,15 +666,22 @@ class App {
     this.audio.applyVolumes();
     if (this.world.quality !== this.settings.quality) this.world.applyQuality(this.settings.quality);
     this.world.character.setColors(this.settings);
-    document.body.classList.toggle('reduced', !!this.settings.reducedMotion);
+    applyComfort(this.settings);
     this.ui.refreshGoal();
   }
-  save() { if (this.game) saveGame(this.game.state); }
+  save() { if (this.game && !this.leaving) saveGame(this.game.state); }
+  // Reload into whatever is now stored. The page saves on its way out, which
+  // would write the old world over the new one, so saving stops first.
+  leave() { this.leaving = true; location.href = location.pathname; }
   importSave(str) {
-    try { const s = parseImport(str); saveGame(s); location.reload(); }
+    try { const s = parseImport(str); saveGame(s); this.leave(); }
     catch (e) { this.ui.banner('Import failed', String(e.message || e), ''); }
   }
-  newWorld() { clearGame(); location.href = location.pathname; }
+  newWorld() { this.save(); clearGame(); this.leave(); }
+  restore(key) {
+    this.save();
+    if (restoreSnapshot(key)) this.leave(); else this.ui.toastNote('That copy could not be read');
+  }
 
   // ---------- Storeys
   // Keep the forester on something solid (a piece under them may have been
@@ -672,6 +716,7 @@ class App {
     try {
       this.game.update(dt);
       this.updateMovement(dt);
+      this.updateLife(dt);
       this.updateChopping(dt);
       this.hintTimer = (this.hintTimer || 0) - dt;
       if (this.hintTimer <= 0) {

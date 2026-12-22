@@ -11,7 +11,7 @@ export const SAVE_VERSION = 5;
 
 export const DEFAULT_SETTINGS = {
   master: 0.8, music: 0.55, ambience: 0.8, sfx: 0.85,
-  asmr: false, haptics: true, reducedMotion: false, quality: 'high',
+  asmr: false, haptics: true, reducedMotion: false, quality: 'high', textSize: 1,
   dayLength: 720, showGoals: true,
   hat: '#b5523b', jacket: '#4f6b4a',
 };
@@ -117,8 +117,8 @@ export function validate(s) {
   return s;
 }
 
-export function serialize(state) {
-  return JSON.stringify({ ...state, savedAt: Date.now() });
+export function serialize(state, now = Date.now()) {
+  return JSON.stringify({ ...state, savedAt: now });
 }
 
 export function deserialize(text) {
