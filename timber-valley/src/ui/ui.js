@@ -9,6 +9,7 @@ import { writeInvitation, readInvitation } from '../systems/visits.js';
 import { placeOf, otherPlaces } from '../systems/travel.js';
 import { BUILDINGS, BUILDING_BY_ID, CATEGORIES, buildingCost } from '../data/buildings.js';
 import { POIS, WILDLIFE, SKILLS } from '../data/world.js';
+import { GREETINGS, isGreeting, layGreeting, letGo } from '../systems/greetings.js';
 import { ALBUM_SIZE, captionOf } from '../core/album.js';
 import { drawPostcard } from './postcard.js';
 import { News, toolsReady } from '../systems/news.js';
@@ -103,7 +104,7 @@ export class UI {
     if (this.game.guest) {
       for (const act of ['journal', 'settings']) this.hudTR.querySelector(`[data-act=${act}]`).remove();
       this.dock.setAttribute('aria-label', 'Visiting');
-      this.dock.innerHTML = `<button data-act="home">${glyph('house')}<span>Go home</span></button><button data-act="photo">${glyph('camera')}<span>Photo</span></button>`;
+      this.dock.innerHTML = `<button data-act="home">${glyph('house')}<span>Go home</span></button><button data-panel="greet">${glyph('leaf')}<span>Greeting</span></button><button data-act="photo">${glyph('camera')}<span>Photo</span></button>`;
     }
     this.ctx = null; this.modebar = null; this.bannerBusy = false;
     this.refreshHud(); this.refreshGoal();
@@ -327,6 +328,9 @@ export class UI {
       html = `<div class="ctx person"><div class="ctx-ico"><img alt="" src="${portraitOf(PEOPLE[obj.patron]?.look ?? g.state.host.look)}"></div><div class="ctx-body">
         <div class="ctx-t">${esc(p.name)}</div><div class="ctx-s">${esc(p.role)}${PATRONS[obj.patron] ? ` · ${esc(TIER_NAMES[tierOf(g.state, obj.patron)].toLowerCase())}` : ''}</div>
         <p class="ctx-say">“${esc(obj.line)}”</p></div></div>`;
+    } else if (kind === 'stone') {
+      html = `<div class="ctx person"><div class="ctx-ico"><img alt="" src="${portraitOf(obj.look)}"></div><div class="ctx-body"><div class="ctx-t">A painted stone</div><div class="ctx-s">Left by the forester of ${esc(obj.name)}</div>
+        <p class="ctx-say">“${esc(GREETINGS[obj.line])}”</p><div class="ctx-actions"><button class="pill" data-ctx="unstone">Let go</button></div></div></div>`;
     } else if (kind === 'frame') {
       const f = frameStatus(g);
       html = `<div class="ctx tall"><div class="ctx-body"><div class="ctx-t">${esc(f.name)}</div><div class="ctx-s">${opts.said ? `${esc(opts.said)} ` : ''}${f.left} of ${f.total} pieces to go</div><div class="ctx-bar"><i style="width:${Math.round((1 - f.left / f.total) * 100)}%"></i></div>
@@ -348,6 +352,7 @@ export class UI {
       this.app.audio.ui();
       const a = b.dataset.ctx;
       if (a === 'buildon') { this.app.buildOnHouse(); return; }
+      if (a === 'unstone') { if (b.dataset.sure) { letGo(this.game, obj); this.app.save(); this.hideContext(); } else { b.dataset.sure = 1; b.textContent = 'Let it go?'; } return; }
       if (a === 'unmark') { if (b.dataset.sure) this.app.unmarkHouse(); else { b.dataset.sure = 1; b.textContent = 'Rub out the marks?'; } return; }
       if (a === 'sail') { this.app.sail(b.dataset.to); return; }
       if (a === 'clear') this.app.goClear(obj);
@@ -415,7 +420,7 @@ export class UI {
 
   toggle(name) { if (this.panel === name) this.close(); else this.open(name); }
   open(name) {
-    if (this.game.guest && name !== 'near') return;
+    if (this.game.guest !== (name === 'greet') && !(this.game.guest && name === 'near')) return;
     this.close(true);
     this.opener = document.activeElement;
     this.panel = name;
@@ -451,7 +456,7 @@ export class UI {
     if (!this.panel) return;
     const body = this.sheet.querySelector('.sheet-b');
     const scroll = body.scrollTop;
-    const fn = { bag: this.renderBag, craft: this.renderCraft, build: this.renderBuild, plant: this.renderPlant, journal: this.renderJournal, settings: this.renderSettings, board: this.renderBoard, near: this.renderNear }[this.panel];
+    const fn = { bag: this.renderBag, craft: this.renderCraft, build: this.renderBuild, plant: this.renderPlant, journal: this.renderJournal, settings: this.renderSettings, board: this.renderBoard, near: this.renderNear, greet: this.renderGreet }[this.panel];
     const { title, tabs, html } = fn.call(this);
     this.sheet.querySelector('h2').textContent = title;
     const tabEl = this.sheet.querySelector('.tabs');
@@ -529,6 +534,19 @@ export class UI {
       if (!code) { this.toastNote('One moment, please try again'); return; }
       box.value = code; box.focus(); box.select(); navigator.clipboard?.writeText(code).catch(() => {}); this.toastNote('Invitation copied · send it to a friend');
     }
+    if (a === 'greet') {
+      const code = this.app.leaveGreeting(+id); this.close();
+      if (!code) return;
+      const copied = () => this.toastNote('Greeting copied · send it to your friend');
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share({ text: code }).catch((e) => { if (e.name !== 'AbortError') navigator.clipboard?.writeText(code).then(copied, () => {}); });
+      else navigator.clipboard?.writeText(code).then(copied, () => this.toastNote('This browser would not copy it. Please try again'));
+      return;
+    }
+    if (a === 'visit' && isGreeting(this.sheet.querySelector('.save-box').value)) {
+      const box = this.sheet.querySelector('.save-box'), r = layGreeting(g, box.value);
+      if (!r.ok) { this.toastNote(r.reason); return; }
+      box.value = ''; this.app.save(); this.close(); this.app.goNear({ kind: 'stone', ref: r.stone }); return;
+    }
     if (a === 'visit') readInvitation(this.sheet.querySelector('.save-box').value).then((r) => { if (r.ok) this.app.visit(r.state); else this.toastNote(r.reason); });
     if (a === 'wood') { this.tab.wood = id; this.rerender(); }
     if (a === 'plancopy') { const box = this.sheet.querySelector('.save-box'); box.value = g.state.plans[+id].code; box.focus(); box.select(); navigator.clipboard?.writeText(box.value).catch(() => {}); this.toastNote('Code copied · send it to a friend'); }
@@ -553,6 +571,13 @@ export class UI {
     if (a === 'bookmark') { this.app.addBookmark(); this.rerender(); }
     if (a === 'deliver') { const r = fulfil(g, +id); if (r.ok) this.app.save(); this.rerender(); }
     if (a === 'aside') { if (b.dataset.sure) { setAside(g, +id); this.app.save(); this.rerender(); } else { b.dataset.sure = 1; b.textContent = 'Set aside?'; } }
+  }
+
+  // --- A guest's greeting
+  renderGreet() {
+    const html = `<p class="jnote">Leave a painted stone where you are standing. Choose a line for it, and send the greeting back to your friend: when they open it, the stone lies there.</p>
+      <div class="goal-list">${GREETINGS.map((t, i) => `<div class="goal-row"><div style="flex:1">“${esc(t)}”</div><button class="pill" data-a="greet" data-id="${i}" aria-label="${esc(`Leave: ${t}`)}">Leave</button></div>`).join('')}</div>`;
+    return { title: 'A greeting', tabs: [], html };
   }
 
   // --- Around you
@@ -817,7 +842,7 @@ export class UI {
       html = this.renderAlbum();
     } else if (tab === 'friends') {
       html = `<div class="section-t">Come and see</div><p class="jnote">Send a friend an invitation to ${esc(placeOf(s).id === 'vale' ? s.forestName : placeOf(s).name)} as it is now, or open one of theirs. Guests can walk about and take pictures, and leave everything as it is.</p>
-        <textarea class="save-box" aria-label="Invitation" placeholder="Paste a friend’s invitation here"></textarea><div class="row-btns"><button class="pill" data-a="invite">Copy invitation</button><span style="flex:1"></span><button class="pill go" data-a="visit">Visit</button></div>${this.renderCard()}`;
+        <textarea class="save-box" aria-label="Invitation" placeholder="Paste a friend’s invitation or greeting here"></textarea><div class="row-btns"><button class="pill" data-a="invite">Copy invitation</button><span style="flex:1"></span><button class="pill go" data-a="visit">Open</button></div>${this.renderCard()}`;
       // Made ready now, since some browsers only copy in the moment of the tap.
       this.invitation = null; writeInvitation(s, this.app.settings).then((c) => { this.invitation = c; }, () => {});
     } else if (tab === 'people') {

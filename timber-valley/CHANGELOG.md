@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.19.0 – A painted stone
+
+- **Guests can leave a greeting.** When you visit a friend’s valley, “Greeting” leaves a painted stone where you stand, with one of ten lines on it. A short code goes back to your friend, who opens it under Journal › Friends, and there the stone lies, with your forester’s face on the card.
+- There is room for twelve. A stone can be let go.
+- The same box now opens invitations and greetings.
+
 ## 1.18.0 – Company by the fire
 
 - **Friends come in the evening.** Now and then, at dusk, a friend of the vale rows over with no errand at all, sits down by your campfire and rows home in the dark. Say hello and you hear a story. There are eighteen.

@@ -12,6 +12,7 @@ import { ITEM_BY_ID } from '../data/items.js';
 import { canFell } from './forest.js';
 import { PATRONS } from '../data/commissions.js';
 import { piecesLeft, frameStatus } from './outline.js';
+import { stonesHere } from './greetings.js';
 import { seasonalNow } from './seasonal.js';
 
 const WINDS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
@@ -39,6 +40,7 @@ export function nearby(game, { reach = 14, limit = 24 } = {}) {
   const left = piecesLeft(game);
   if (left.length) { const f = frameStatus(game), q = closest(left, 1)[0]; add('frame', f.name, 'Look', q.x + 0.5, q.z + 0.5, s.frame, `A house marked out, ${f.left} of ${f.total} pieces to go`); }
   for (const def of POIS) { const at = game.terrain.pois[def.id]; if (!at) continue; const known = !!s.poi[def.id]; add('poi', known ? def.name : 'Something you have not seen before', 'Go', at.x + 0.5, at.z + 0.5, def.id, '', known ? reach : 26); }
+  for (const c of closest(stonesHere(s), 4)) add('stone', 'A painted stone', 'Read', c.x + 0.5, c.z + 0.5, c, `From ${c.name}`);
   for (const c of s.sites ?? []) if (!c.done && s.journal[`site:${c.id}`] !== undefined) add('site', SITE_BY_ID[c.id].name, 'Go', c.x + 0.5, c.z + 0.5, c, 'Worn ground, to plant');
   // Guests look, and leave everything as it is.
   if (game.guest) for (let i = out.length; i--;) { const e = out[i]; if (e.kind === 'person') continue; if (!['building', 'poi', 'tree'].includes(e.kind)) out.splice(i, 1); else { e.verb = 'Go'; if (e.kind !== 'poi') e.note = ''; } }

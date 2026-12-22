@@ -1,6 +1,7 @@
 // Timber Valley – application controller: boot, input, player actions and the loop.
 import { Album, ALBUM_SIZE } from './core/album.js';
 import { gather } from './systems/seasonal.js';
+import { writeGreeting, layGreeting } from './systems/greetings.js';
 import { travelTo, canSail, placeOf } from './systems/travel.js';
 import { PLACE_BY_ID } from './data/places.js';
 import { plantingSpot } from './systems/nearby.js';
@@ -350,6 +351,7 @@ class App {
     }
     if (hit.kind === 'person') return this.talk();
     if (hit.kind === 'tree') return this.onTreeTap(hit.tree);
+    if (hit.kind === 'stone') { this.select(null); this.ui.showContext('stone', hit.stone); this.walkNear(hit.stone.x, hit.stone.z, null); return; }
     if (hit.kind === 'plant') { this.select(null); this.walkTo(hit.plant.x, hit.plant.z, { type: 'gather', patch: hit.plant }); return; }
     if (hit.kind === 'frame') { this.select(null); this.ui.showContext('frame', this.game.state.frame); this.walkTo(hit.tile[0], hit.tile[1]); return; }
     if (hit.kind === 'module') {
@@ -377,6 +379,13 @@ class App {
     if (Math.hypot(p.x - v.x, p.z - v.z) > 1.9) this.walkNear(Math.floor(v.x), Math.floor(v.z), null);
     this.ui.showContext('person', { patron: v.patron, line });
   }
+  // A guest leaves a painted stone where they stand; the code goes to the host.
+  leaveGreeting(line) {
+    if (!this.home) return null;
+    const there = this.game.state, code = writeGreeting(there, line, this.home.state.forestName, this.settings);
+    there.greetings.length = 0; layGreeting(this.game, code);
+    return code;
+  }
   // An entry from the "Around you" list (systems/nearby.js), as if tapped.
   goNear({ kind, ref }) {
     if (kind === 'person') return this.talk();
@@ -384,7 +393,7 @@ class App {
     if (kind === 'tree') return this.onTreeTap(ref);
     this.select(null);
     if (kind === 'plant') return this.walkTo(ref.x, ref.z, { type: 'gather', patch: ref });
-    if (kind === 'building') this.walkNear(ref.x, ref.z, null);
+    if (kind === 'building' || kind === 'stone') this.walkNear(ref.x, ref.z, null);
     if (kind === 'poi') { const p = this.game.terrain.pois[ref]; this.walkNear(p.x, p.z, null); if (!this.game.state.poi[ref]) return; }
     if (kind === 'site' || kind === 'frame') this.walkTo(ref.x, ref.z);
     this.ui.showContext(kind, ref);

@@ -8,6 +8,8 @@ import { BuildingView } from './buildingView.js';
 import { ModuleView } from './moduleView.js';
 import { mergeRigid } from './merge.js';
 import { Character } from './character.js';
+import { GreetingView } from './greetingView.js';
+import { stoneAt } from '../systems/greetings.js';
 import { SeasonalView } from './seasonalView.js';
 import { patchAt } from '../systems/seasonal.js';
 import { SiteView } from './siteView.js';
@@ -112,6 +114,7 @@ export class World {
     this.modules = new ModuleView(game, scene, this.particles, this.decor);
     this.character = new Character(settings);
     scene.add(this.character.group);
+    this.greetings = new GreetingView(game, scene, heightAt);
     this.seasonal = new SeasonalView(game, scene, this.particles, heightAt);
     this.visitors = new VisitorView(game, scene, (x, z) => this.groundLift(x, z, 0));
     this.wildlife = new Wildlife(game, scene, heightAt, this.particles);
@@ -275,6 +278,8 @@ export class World {
         o = o.parent;
       }
     }
+    const stone = stoneAt(this.game.state, point.x, point.z);
+    if (stone) return { kind: 'stone', stone, point, tile };
     const plant = patchAt(this.game, point.x, point.z);
     if (plant) return { kind: 'plant', plant, point, tile };
     // Forgiving touch: a tap on a tree's tile, or right beside its trunk, selects it.

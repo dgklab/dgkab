@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.19.0 · A painted stone
+
+- **Why:** a visit went one way. Now something small comes back, still without a server or an account.
+- **On purpose:** the lines are chosen, not written, so nothing unkind can be sent. The only free text is the name of the guest’s forest.
+- **Checked:** the whole way in one browser: invitation, visit, greeting (193 characters), home again, stone in place. Damaged and made-up codes are turned away.
+- **Tests:** 150/150 pass. **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.18.0 · Company by the fire
 
 - **Why:** friendship gave a keepsake and new lines at the board, but nobody ever came for the sake of coming.

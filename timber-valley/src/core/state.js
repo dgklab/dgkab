@@ -5,6 +5,7 @@
 //   2. Add a migration from the previous version to MIGRATIONS.
 //   3. Add a test in tests/save.test.js with an old save fixture.
 // Never remove a migration; old saves must always load.
+import { stoneFrom, MAX_STONES } from '../systems/greetings.js';
 import { PLACE_BY_ID } from '../data/places.js';
 import { DEFAULT_LOOK } from '../data/look.js';
 import { generateTerrain, generateTrees } from './worldgen.js';
@@ -57,6 +58,7 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     goalsDone: {},
     wish: null,       // the idea shown when the goals are done (data/wishes.js)
     lately: [],       // the latest news, newest first: { k, t, go? } (systems/news.js)
+    greetings: [],    // painted stones left by guests (systems/greetings.js)
     bookmarks: [],
     graded: {},       // species -> [fine, exquisite] timber set aside
     modules: [],      // free-build pieces (systems/modules.js)
@@ -158,6 +160,7 @@ export function validate(s) {
   s.graded = s.graded ?? {};
   s.modules = Array.isArray(s.modules) ? s.modules : [];
   if (typeof s.wish !== 'string') s.wish = null;
+  s.greetings = (Array.isArray(s.greetings) ? s.greetings : []).map(stoneFrom).filter(Boolean).slice(0, MAX_STONES);
   s.lately = (Array.isArray(s.lately) ? s.lately : []).filter((n) => n && typeof n.t === 'string' && typeof n.k === 'string').slice(0, 12)
     .map((n) => ({ k: n.k.slice(0, 60), t: n.t.slice(0, 120), ...(Array.isArray(n.go) ? { go: n.go.slice(0, 2).map(String) } : {}) }));
   const frame = (f) => (f && typeof f.code === 'string' && [f.x, f.z].every(Number.isInteger) && Number.isFinite(f.y) ? { code: f.code, x: f.x, z: f.z, y: f.y } : null);
