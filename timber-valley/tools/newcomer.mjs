@@ -76,7 +76,7 @@ async function play(browser, seed, i) {
     };
     const swap = () => { if (w === a.world) return; g = a.game; w = a.world; w.renderer.render = () => {}; canvas = w.renderer.domElement; canvas.setPointerCapture = () => {}; }; // another valley
     let turned = false;
-    while (t < LIMIT && !g.state.goalsDone[UNTIL] && performance.now() - start < (ALL ? 400000 : 150000)) {
+    while (t < LIMIT && !g.state.goalsDone[UNTIL] && performance.now() - start < (ALL ? 1200000 : 300000)) {
       const goal = g.currentGoal()?.id;
       if (goal !== log.at(-1)?.goal) { log.push({ goal, t }); since = t; }
       if (t - since > (ALL ? 1800 : 900)) break;
