@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.45.0 · On your Home Screen
+
+- **Why:** most of what is still unknown can only be found out on a real iPhone, and that has waited for a Mac and Xcode. A web app on the Home Screen needs neither. Nobody should lose a valley to a browser tidying up, either.
+- **How:** a manifest and a small service worker that keeps each build whole, so files of two versions are never mixed. It stays out of the way inside other pages and on a developer's machine.
+- **Icon:** a cabin among firs in evening light, drawn with the game's own models.
+- **Checked:** loaded once, server switched off, opened again: same valley. A test compares the kept list with the files on disk and with what the modules ask for.
+- **Tests:** 227/227 pass. **Playtests:** none; not yet tried in Safari. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.44.0 · Show me
 
 - **Why:** the first twelve goals were lit and the last eleven had one line of text each. Whoever got stuck there had nowhere to turn.

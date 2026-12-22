@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.45.0 – On your Home Screen
+
+- **Timber Valley can live on the Home Screen of an iPhone or iPad**: full screen, with an icon of its own, and it plays without a network. (On a site that hosts the game: see the README.)
+- Settings › Saves explains how, and why it is worth it: a browser may clear away what a page has saved if you stay away for a while. An app on the Home Screen keeps it.
+
 ## 1.44.0 – Show me
 
 - **“Show me”.** After the cabin the vale leaves you to find your own way. If you would rather have a hand, tap the card with something to do and press *Show me*: the light comes back for that one goal, whether it is a bridge, a commission or a worn place to plant. “I’ll find it myself” puts it out again.

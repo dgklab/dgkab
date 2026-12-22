@@ -1,0 +1,123 @@
+// Playing without a network, from the Home Screen or a browser.
+//
+// Every build is fetched whole and kept whole, so files of two versions are
+// never mixed. A new build is fetched in the background while the old one is
+// being played, and takes over the next time the game is opened.
+// BUILD and FILES are written by tools/offline.mjs.
+const BUILD = 60;
+const FILES = [
+  'css/style.css',
+  'icons/icon-180.png',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'index.html',
+  'manifest.webmanifest',
+  'src/audio/audio.js',
+  'src/core/album.js',
+  'src/core/errlog.js',
+  'src/core/events.js',
+  'src/core/game.js',
+  'src/core/home.js',
+  'src/core/pace.js',
+  'src/core/path.js',
+  'src/core/rng.js',
+  'src/core/state.js',
+  'src/core/storage.js',
+  'src/core/worldgen.js',
+  'src/data/buildings.js',
+  'src/data/cat.js',
+  'src/data/commissions.js',
+  'src/data/dishes.js',
+  'src/data/fish.js',
+  'src/data/foley.js',
+  'src/data/garden.js',
+  'src/data/goals.js',
+  'src/data/items.js',
+  'src/data/look.js',
+  'src/data/music.js',
+  'src/data/notebook.js',
+  'src/data/people.js',
+  'src/data/places.js',
+  'src/data/plans.js',
+  'src/data/recipes.js',
+  'src/data/restoration.js',
+  'src/data/seasonal.js',
+  'src/data/species.js',
+  'src/data/strings.js',
+  'src/data/tools.js',
+  'src/data/version.js',
+  'src/data/wishes.js',
+  'src/data/world.js',
+  'src/main.js',
+  'src/systems/blueprints.js',
+  'src/systems/cat.js',
+  'src/systems/chronicle.js',
+  'src/systems/commissions.js',
+  'src/systems/construction.js',
+  'src/systems/crafting.js',
+  'src/systems/fishing.js',
+  'src/systems/forest.js',
+  'src/systems/garden.js',
+  'src/systems/greetings.js',
+  'src/systems/guide.js',
+  'src/systems/modules.js',
+  'src/systems/nearby.js',
+  'src/systems/news.js',
+  'src/systems/outline.js',
+  'src/systems/perks.js',
+  'src/systems/playing.js',
+  'src/systems/progress.js',
+  'src/systems/quality.js',
+  'src/systems/rest.js',
+  'src/systems/restoration.js',
+  'src/systems/seasonal.js',
+  'src/systems/shelf.js',
+  'src/systems/sleep.js',
+  'src/systems/spots.js',
+  'src/systems/table.js',
+  'src/systems/travel.js',
+  'src/systems/visitors.js',
+  'src/systems/visits.js',
+  'src/ui/icons.js',
+  'src/ui/postcard.js',
+  'src/ui/ui.js',
+  'src/world/buildingModels.js',
+  'src/world/buildingView.js',
+  'src/world/catView.js',
+  'src/world/character.js',
+  'src/world/fishingView.js',
+  'src/world/forestView.js',
+  'src/world/foresterModel.js',
+  'src/world/greetingView.js',
+  'src/world/materials.js',
+  'src/world/merge.js',
+  'src/world/moduleView.js',
+  'src/world/particles.js',
+  'src/world/rainView.js',
+  'src/world/seasonalView.js',
+  'src/world/sight.js',
+  'src/world/siteView.js',
+  'src/world/terrainView.js',
+  'src/world/treeModels.js',
+  'src/world/visitorView.js',
+  'src/world/wildlife.js',
+  'src/world/world.js',
+  'src/world/yard.js',
+  'vendor/addons/BufferGeometryUtils.js',
+  'vendor/three.core.js',
+  'vendor/three.module.js',
+];
+const NAME = `timber-valley-${BUILD}`;
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(NAME).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((all) => Promise.all(all.filter((n) => n.startsWith('timber-valley-') && n !== NAME).map((n) => caches.delete(n)))));
+});
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url), here = new URL('./', self.location).pathname;
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith(here)) return;
+  const file = url.pathname.slice(here.length) || 'index.html';
+  e.respondWith(caches.open(NAME).then((c) => c.match(new URL(file, new URL('./', self.location)).href, { ignoreSearch: true })).then((hit) => hit ?? fetch(e.request)));
+});

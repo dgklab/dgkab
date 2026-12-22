@@ -39,6 +39,7 @@ import { canPlace, leadsAcross, place, demolish, rotateBuilding } from './system
 import { hasAll, count, level, isKnown } from './systems/progress.js';
 import { RECIPE_BY_ID } from './data/recipes.js';
 import { TILE } from './core/worldgen.js';
+import { keepForOffline } from './core/home.js';
 
 const $ = (s) => document.querySelector(s);
 const WALK_SPEED = 2.7;
@@ -52,7 +53,7 @@ function applyComfort(settings) {
 
 class App {
   constructor() {
-    installErrorLog();
+    installErrorLog(); keepForOffline();
     this.settings = loadSettings();
     this.mode = 'normal';
     this.path = null; this.action = null; this.chopping = null; this.selected = null;

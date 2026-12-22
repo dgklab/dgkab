@@ -59,7 +59,7 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 npm test
 ```
 
-Runs Node's built-in test runner (225 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, a scripted player that completes every goal, and one that reaches the cabin by following only the in-world guidance.
+Runs Node's built-in test runner (227 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, a scripted player that completes every goal, and one that reaches the cabin by following only the in-world guidance.
 
 ```
 npm run budget
@@ -83,3 +83,9 @@ Renders the game's sounds offline and fails if any of them is harsh (more than 5
 - `src/ui/` – interface and SVG item illustrations.
 - `docs/` – design, architecture, backlog.
 - `vendor/` – Three.js r188 (MIT).
+
+## On an iPhone, without a Mac
+
+Put the folder on any static host that serves https. Open the page in Safari, tap Share, then Add to Home Screen. The game then runs in full screen, works without a network and keeps its saves apart from the browser's.
+
+`sw.js` keeps every file of one build together; a new build is fetched while the old one is played and takes over the next time the game is opened. `node tools/offline.mjs` writes its list of files, and `npm test` fails if it is out of date. It is not used on localhost, unless the address contains `?offline`.

@@ -7,6 +7,7 @@ import { PAGES, PAGE_AT, LAST_PAGE, pagesFound, wholeNotebook } from '../data/no
 import { canPlay } from '../systems/playing.js';
 import { STRINGS } from '../data/strings.js';
 import { canAsk } from '../systems/guide.js';
+import { onHomeScreen, canKeep } from '../core/home.js';
 import { chronicle, asText } from '../systems/chronicle.js';
 import { CROPS, CROP_BY_ID, STAGE_WORDS } from '../data/garden.js';
 import { stageOf, sow, pickAround } from '../systems/garden.js';
@@ -78,6 +79,7 @@ function planSvg(plan) {
   return `<svg viewBox="-.6 -.6 ${plan.w + 1.2} ${plan.d + 1.2}" aria-hidden="true">${tiles.join('')}${things.join('')}${steps.join('')}${at0.filter((m) => LINE[m.m]).map((m) => line(m, `stroke-linecap="square" ${LINE[m.m]}`)).join('')}</svg>`;
 }
 
+const canKeepHere = () => { try { return canKeep(); } catch { return false; } };
 export class UI {
   constructor(root, app) {
     this.root = root; this.app = app; this.game = app.game;
@@ -1052,6 +1054,7 @@ export class UI {
       <div class="setting"><label>Speed on this device<small>${esc(this.speedLine())}</small></label><button class="pill" data-a="speed">Copy report</button></div>
       <div class="section-t">Saves</div>
       <p style="font-size:calc(13px * var(--ts));color:var(--ink-2);margin:4px">Your world saves itself every few seconds on this device. Copy a save string to keep a backup or move to another device.</p>
+      ${onHomeScreen() || !canKeepHere() ? '' : `<p style="font-size:calc(13px * var(--ts));color:var(--ink-2);margin:4px"><b>On your Home Screen:</b> tap Share, then Add to Home Screen, to play in full screen and without a network. A browser may clear away what a page has saved if you stay away for a while; the app on the Home Screen keeps it. It starts with a valley of its own, so copy your save here first and import it there.</p>`}
       <textarea class="save-box" aria-label="Save string" placeholder="Paste a save string here to import"></textarea>
       <div class="row-btns"><button class="pill" data-a="export">Copy save</button><button class="pill" data-a="import">Import</button><span style="flex:1"></span><button class="pill warn" data-a="newworld">New world</button></div>
       ${copies.length ? `<div class="setting"><label>Earlier copies<small>Kept from the last days you played. Restoring one keeps your present world as a copy.</small></label></div>
