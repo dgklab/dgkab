@@ -1,5 +1,6 @@
 // Buildings, landmarks, construction ghosts and the "raise" animation.
 import * as THREE from 'three';
+import { mergeGeometries } from '../../vendor/addons/BufferGeometryUtils.js';
 import { bestStock } from '../systems/quality.js';
 import { mat, sharedGlowMaterials } from './materials.js';
 import { BUILDING_BY_ID, footprint } from '../data/buildings.js';
@@ -13,6 +14,8 @@ import { tilesOf } from '../systems/construction.js';
 
 const KIND_OF_POI = { elder_oak: 'elderOak', old_cabin: 'ruinCabin', workshop_ruin: 'ruinWorkshop', waterfall: 'waterfall', lookout: 'lookout', mist_pool: 'pool', alpine_landing: 'landing', mountain_hut: 'refuge', old_mill: 'ruinMill', glacier: 'glacier', high_cairn: 'highCairn', meadow_landing: 'landing', weaver_hut: 'weaverHut', grandmother_willow: 'grandmotherWillow', heron_hide: 'heronHide', ring_stones: 'ringStones' };
 
+const FENCES = new Set(['fence', 'wattle']), SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
 export class BuildingView {
   constructor(game, scene, particles, heightAt, decor) {
     this.game = game; this.scene = scene; this.particles = particles; this.heightAt = heightAt; this.decor = decor;
@@ -23,9 +26,10 @@ export class BuildingView {
     this.lights = [];
     for (const b of game.state.buildings) this.add(b, false);
     for (const [id, p] of Object.entries(game.terrain.pois)) this.addPoi(id, p);
-    game.on('built', ({ building }) => this.add(building, true));
-    game.on('demolished', ({ building }) => this.remove(building));
-    game.on('rebuilt', ({ building }) => { this.remove(building, true); this.add(building, false); });
+    const again = (b) => { this.remove(b, true); this.add(b, false); };
+    game.on('built', ({ building }) => { this.add(building, true); this.fencesBy(building).forEach(again); });
+    game.on('demolished', ({ building }) => { this.remove(building); this.fencesBy(building).forEach(again); });
+    game.on('rebuilt', ({ building }) => { again(building); this.fencesBy(building).forEach(again); });
     // Masterworks you own are set out in every Moon Pavilion.
     game.on('item', ({ id }) => { if (MASTERWORKS.some((m) => m.id === id)) this.refreshDisplays(); });
     game.on('inventory', () => this.refreshDisplays());
@@ -41,6 +45,24 @@ export class BuildingView {
     let hmax = -Infinity, hsum = 0, n = 0;
     for (const [tx, tz] of tiles) for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [1, 1], [0.5, 0.5]]) { const h = this.heightAt(tx + dx, tz + dz); hmax = Math.max(hmax, h); hsum += h; n++; }
     return Math.max(hsum / n + 0.04, hmax - 0.12);
+  }
+
+  // Fences reach for one another. A fence goes the way it was turned, and meets
+  // those beside it that lie or end in its line; corners and slopes follow.
+  fencesBy(b) { return FENCES.has(b.type) ? SIDES.map(([dx, dz]) => this.game.buildingAt(b.x + dx, b.z + dz)).filter((o) => o && FENCES.has(o.type) && this.items.has(o.id)) : []; }
+  armsOf(b) {
+    const along = b.rot % 2, def = BUILDING_BY_ID[b.type], y = this.baseY(def, b.x, b.z, b.rot), out = [];
+    for (const [dx, dz] of SIDES) {
+      const o = this.game.buildingAt(b.x + dx, b.z + dz), axis = dz ? 1 : 0;
+      if (o && FENCES.has(o.type) && (axis === along || axis === o.rot % 2)) out.push([dx, dz, (this.baseY(def, o.x, o.z, o.rot) - y) / 2]);
+    }
+    // At the end of a line, or all alone, it still fills its own square.
+    const mine = out.filter(([, dz]) => (dz ? 1 : 0) === along);
+    if (!out.length) out.push(...(along ? [[0, -1, 0, true], [0, 1, 0, true]] : [[-1, 0, 0, true], [1, 0, 0, true]]));
+    else if (out.length === 1 && mine.length) out.push([-mine[0][0], -mine[0][1], 0, true]);
+    // As seen by a model that has been turned.
+    const a = -b.rot * Math.PI / 2, c = Math.round(Math.cos(a)), s = Math.round(Math.sin(a));
+    return out.map(([x, z, up, end]) => [c * x - s * z, s * x + c * z, up, end]);
   }
 
   placeGroup(group, def, x, z, rot) {
@@ -65,12 +87,24 @@ export class BuildingView {
     const add = (sx, sz, x, z, color) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, h, sz), mat(color)); m.position.set(x, 0.01 - h / 2, z); m.castShadow = m.receiveShadow = true; group.add(m); };
     if (def.id === 'watchtower') for (const x of [-0.7, 0.7]) for (const z of [-0.7, 0.7]) add(0.14, 0.14, x, z, TOWER_LEG());
     else if (def.id === 'pavilion') { const m = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, h, 6), mat('#7e7b71')); m.position.y = 0.01 - h / 2; m.castShadow = m.receiveShadow = true; group.add(m); }
-    else add(w - 0.06, d - 0.06, cx, cz, '#7e7b71');
+    else {
+      // Laid in courses, each a little wider than the one above, down the bank.
+      const rows = Math.max(1, Math.round(h / 0.26)), rh = h / rows, light = [], dark = [];
+      for (let i = 0; i < rows; i++) {
+        const out = Math.min(0.2, i * 0.035) - 0.06, g = new THREE.BoxGeometry(w + out, rh, d + out);
+        g.translate(cx, 0.01 - rh * (i + 0.5), cz); (i % 2 ? dark : light).push(g);
+      }
+      for (const [list, color] of [[light, '#8d8a80'], [dark, '#827f75']]) {
+        if (!list.length) continue;
+        const m = new THREE.Mesh(list.length > 1 ? mergeGeometries(list) : list[0], mat(color));
+        m.castShadow = m.receiveShadow = true; group.add(m);
+      }
+    }
   }
 
   add(b, animate) {
     const def = BUILDING_BY_ID[b.type];
-    const kit = buildModel(b.type, b.mat, b.grade || 0, isBedOfEarth(b) ? { crop: b.crop ?? null, stage: stageOf(b) } : {});
+    const kit = buildModel(b.type, b.mat, b.grade || 0, isBedOfEarth(b) ? { crop: b.crop ?? null, stage: stageOf(b) } : FENCES.has(b.type) ? { arms: this.armsOf(b) } : {});
     const group = new THREE.Group();
     group.add(kit.group);
     this.placeGroup(group, def, b.x, b.z, b.rot);

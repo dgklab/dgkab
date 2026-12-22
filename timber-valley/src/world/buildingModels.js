@@ -157,7 +157,14 @@ function shutters(k, wall, frame, spots, y) {
   }
 }
 
-export const MODELS = {
+export // Half a rail: from the middle of the tile out to its edge, rising `up`.
+const LEVEL = [[-1, 0, 0, true], [1, 0, 0, true]];
+function slat(x, z, up, h, d, long = 0.5) {
+  const g = new THREE.BoxGeometry(long, h, d); g.translate(long / 2, 0, 0);
+  const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + up * p.getX(i) / long);
+  g.rotateY(-Math.atan2(z, x)); return g;
+}
+const MODELS = {
   workbench(k, m) {
     const top = plankOf('pine'), leg = shade(woodOf('pine'), -0.15);
     k.box(0.86, 0.09, 0.46, top, 0, 0.55, 0);
@@ -202,11 +209,13 @@ export const MODELS = {
     k.box(0.06, 0.04, 0.96, shade(woodOf(m), -0.22), -0.38, -0.02, 0, { shadow: false });
     k.box(0.06, 0.04, 0.96, shade(woodOf(m), -0.22), 0.38, -0.02, 0, { shadow: false });
   },
-  fence(k, m) {
+  // A post in the middle and rails out to the sides, `arms`: [x, z, how much
+  // higher the fence is where they meet it, whether it ends there]. See `armsOf` in buildingView.js.
+  fence(k, m, { arms = LEVEL } = {}) {
     const c = plankOf(m), post = shade(woodOf(m), -0.15);
-    for (const x of [-0.45, 0.45]) k.box(0.08, 0.6, 0.08, post, x, 0, 0);
-    k.box(1.0, 0.06, 0.05, c, 0, 0.42, 0);
-    k.box(1.0, 0.06, 0.05, shade(c, -0.03), 0, 0.22, 0);
+    k.box(0.09, 0.8, 0.09, post, 0, -0.2, 0); k.box(0.11, 0.03, 0.11, shade(post, 0.06), 0, 0.6, 0);
+    for (const [x, z,, end] of arms) if (end) k.box(0.08, 0.76, 0.08, post, x * 0.46, -0.2, z * 0.46);
+    for (const [x, z, up] of arms) for (const [y, color] of [[0.45, c], [0.25, shade(c, -0.03)]]) k.add(slat(x, z, up, 0.06, 0.05), mat(color), 0, y, 0);
   },
   bench(k, m) {
     const c = plankOf(m), dark = shade(woodOf(m), -0.15);
@@ -505,8 +514,9 @@ export const MODELS = {
     k.gable(1.64, 1.6, 0.75, roof, 1.35, { courses: 5, endColor: wall, overhang: 0.2, z: -0.1 });
     k.glow(new THREE.BoxGeometry(0.03, 0.32, 0.32), '#ffb766', 0.83, 0.85, -0.3); k.box(0.36, 0.75, 0.05, plankOf('oak'), -0.4, 0.15, -0.84);
     // The wheel turns in a stone race with water in it, however low the stream runs.
-    for (const x of [-0.97, 0.97]) k.box(0.14, 0.75, 0.56, STONE, x, -0.72, 1.0);
-    k.box(2.08, 0.75, 0.12, STONE_D, 0, -0.72, 1.32); k.box(1.9, 0.6, 0.46, '#8cc3d4', 0, -0.72, 1.02);
+    for (const x of [-0.97, 0.97]) k.box(0.14, 1.65, 0.74, STONE, x, -1.7, 1.01);
+    for (let i = 0; i < 6; i++) k.box(2.08 + i * 0.02, 0.255, 0.12 + i * 0.02, shade(STONE, i % 2 ? 0.05 : 0.1), 0, -0.41 - i * 0.26, 1.37); k.box(1.84, 0.56, 0.56, '#8cc3d4', 0, -0.72, 1.04);
+    for (const [x, z] of [[-0.5, 1.2], [0.2, 0.84], [0.62, 1.18]]) k.box(0.3, 0.012, 0.03, '#d6eef2', x, -0.158, z, { shadow: false });
     const wheel = new THREE.Group(); wheel.position.set(0, 0.35, 0.98); k.group.add(wheel);
     const wood = (geo, c, x, y, z, r = {}) => k.add(geo, mat(c), x, y, z, { ...r, parent: wheel });
     for (const z of [-0.13, 0.13]) wood(new THREE.TorusGeometry(0.72, 0.045, 5, 16), beam, 0, 0, z);
@@ -777,21 +787,24 @@ export const MODELS = {
     // Slopes down towards -z (north) from a ridge at +z; rotate to face.
     const roof = shade(woodOf('cedar'), -0.05), rise = 0.62, run = 1.0;
     const ang = Math.atan2(rise, run), len = Math.hypot(rise, run) + 0.16;
-    const slab = k.box(1.04, 0.07, len, roof, 0, 0.1 + rise / 2 - 0.035, -0.02, { rx: -ang });
+    const slab = k.box(1.22, 0.07, len, roof, 0, 0.1 + rise / 2 - 0.035, -0.02, { rx: -ang });
     slab.position.y = 0.1 + rise / 2;
     for (let i = 1; i < 6; i++) {
       const t = i / 6;
-      const c = k.box(1.04, 0.025, 0.03, shade(roof, -0.07), 0, 0, 0, { shadow: false });
+      const c = k.box(1.22, 0.025, 0.03, shade(roof, -0.07), 0, 0, 0, { shadow: false });
       c.position.set(0, 0.1 + rise * t + 0.045, -0.5 + run * t - 0.02);
     }
     k.box(0.08, 0.08, 1.0, shade(woodOf(m), -0.15), 0, 0.02, 0, { ry: Math.PI / 2, shadow: false });
-    // Gable-end triangles close the space under the slope (hidden where roofs meet).
-    const tri = new THREE.BufferGeometry();
-    const v = [];
-    for (const x of [-0.5, 0.5]) v.push(x, 0, -0.5, x, 0, 0.5, x, 0.1 + rise, 0.5);
-    tri.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
-    tri.computeVertexNormals();
-    k.add(tri, mat(plankOf(m), { side: 'double' }), 0, 0, 0);
+    // Boards close the space under the slope, flush with the wall below them
+    // (inside the roof where two pieces meet).
+    const line = (y) => Math.max(-0.5, Math.min(0.5, -0.5 + (y - 0.09) / rise)), H = 0.09 + rise, n = 4;
+    for (let i = 0; i < n; i++) {
+      const y0 = H * i / n, y1 = H * (i + 1) / n - 0.012, z0 = line(y0), z1 = line(y1);
+      const s = new THREE.Shape([[0.5, y0], [0.5, y1], [z1, y1], [z0, y0]].map(([z, y]) => new THREE.Vector2(-z, y)));
+      if (y0 < 0.09) s.setFromPoints([[0.5, y0], [0.5, y1], [z1, y1], [-0.5, 0.09], [-0.5, y0]].map(([z, y]) => new THREE.Vector2(-z, y)));
+      const g = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: false }); g.translate(0, 0, -0.05); g.rotateY(Math.PI / 2); g.deleteAttribute('uv');
+      for (const x of [-0.5, 0.5]) k.add(x < 0 ? g : g.clone(), mat(shade(plankOf(m), i % 2 ? -0.03 : 0.015)), x, 0, 0);
+    }
   },
 
 };
@@ -931,10 +944,13 @@ export const POI_MODELS = {
     k.cone(0.09, 0.22, c, 0, 0.24, -0.42, { rx: -1.9, seg: 5 });
     for (let i = 0; i < 9; i++) { const x = Math.cos(i * 2.4) * 0.13, z = -0.08 + Math.sin(i * 2.4) * 0.17, y = 0.52 + (i % 3) * 0.04; k.add(new THREE.IcosahedronGeometry(0.05, 0), mat('#6a9048'), x, y - 0.05, z); k.add(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 7), mat('#fbf7f2'), x, y + 0.01, z); k.add(new THREE.SphereGeometry(0.014, 5, 4), mat('#f2c53c'), x, y + 0.02, z); }
   },
-  wattle(k) {
+  wattle(k, m, { arms = LEVEL } = {}) {
     const c = '#b08a55', d = '#8a6a3f', w = '#c7a26b';
-    for (let i = 0; i < 5; i++) k.cyl(0.025, 0.03, 0.62, d, -0.44 + i * 0.22, -0.03, 0, { seg: 5 });
-    for (let i = 0; i < 9; i++) for (let j = 0; j < 4; j++) k.box(0.235, 0.045, 0.022, (i + j) % 3 ? c : w, -0.33 + j * 0.22, 0.05 + i * 0.054, ((i + j) % 2 ? 1 : -1) * 0.026);
+    k.cyl(0.03, 0.035, 0.66, d, 0, -0.03, 0, { seg: 5 });
+    for (const [x, z, up] of arms) {
+      for (const r of [0.25, 0.5]) k.cyl(0.024, 0.028, r === 0.5 ? 0.6 : 0.63, d, x * r * 0.98, -0.03 + up * r * 2, z * r * 0.98, { seg: 5 });
+      for (let i = 0; i < 9; i++) for (const j of [0, 1]) { const o = ((i + j) % 2 ? 1 : -1) * 0.026; k.add(slat(x, z, up / 2, 0.045, 0.022, 0.25), mat((i + j) % 3 ? c : w), x * 0.25 * j + z * o, 0.072 + i * 0.054 + up * 0.5 * j, z * 0.25 * j + x * o); }
+    }
   },
   arbour(k, m) {
     const seat = plankOf(m), rod = '#8f9f55', dark = '#7a6d42', leaf = '#93b04f';

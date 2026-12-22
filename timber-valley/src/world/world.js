@@ -37,15 +37,17 @@ import { treeMaterial, treeMaterialInstanced, treeMaterialThin } from './materia
 // Night is moonlit rather than black: dark enough for windows and lanterns
 // to glow, light enough to find your way (median screen luminance ≥ 0.12).
 const KEYS = [
-  { t: 0.0, top: '#101a2e', hor: '#2b3858', sun: '#9cb2e0', si: 0.95, hs: '#5f73a0', hg: '#2c3444', hi: 1.1 },
-  { t: 0.17, top: '#1d2944', hor: '#4b4f6c', sun: '#a2b0d8', si: 0.85, hs: '#5f6e9a', hg: '#2c3240', hi: 1.05 },
-  { t: 0.23, top: '#6f86ad', hor: '#f2b38a', sun: '#ffb07a', si: 1.3, hs: '#c4b4b4', hg: '#5a4d44', hi: 1.2 },
+  { t: 0.0, top: '#101a2e', hor: '#2b3858', sun: '#9cb2e0', si: 0.95, hs: '#5f73a0', hg: '#2c3444', hi: 1.35 },
+  { t: 0.17, top: '#1d2944', hor: '#4b4f6c', sun: '#a2b0d8', si: 0.85, hs: '#5f6e9a', hg: '#2c3240', hi: 1.35 },
+  { t: 0.23, top: '#7288b4', hor: '#f2b89a', sun: '#ffb98e', si: 1.8, hs: '#c2b6cc', hg: '#66595a', hi: 1.65 },
   { t: 0.31, top: '#89aed2', hor: '#ece0c8', sun: '#fff0d6', si: 2.35, hs: '#c9dbe6', hg: '#787058', hi: 1.6 },
   { t: 0.5, top: '#86b4da', hor: '#dde9ea', sun: '#fffaf0', si: 2.65, hs: '#d2e3ee', hg: '#7f7a60', hi: 1.7 },
   { t: 0.72, top: '#93abcb', hor: '#f0d2a8', sun: '#ffdcb0', si: 2.15, hs: '#d4d8d4', hg: '#786a55', hi: 1.55 },
-  { t: 0.81, top: '#5a6690', hor: '#e8a080', sun: '#ffa07a', si: 1.1, hs: '#a8a2b4', hg: '#48424a', hi: 1.1 },
-  { t: 0.88, top: '#1f2a48', hor: '#5a4a68', sun: '#a2b0d8', si: 0.85, hs: '#5f6e9a', hg: '#2c3240', hi: 1.05 },
-  { t: 1.0, top: '#101a2e', hor: '#2b3858', sun: '#9cb2e0', si: 0.95, hs: '#5f73a0', hg: '#2c3444', hi: 1.1 },
+  { t: 0.775, top: '#7d8bb6', hor: '#f3b98e', sun: '#ffc490', si: 2.35, hs: '#d0c3d4', hg: '#78655c', hi: 1.75 },
+  { t: 0.815, top: '#5f6a9a', hor: '#e8a088', sun: '#ffa988', si: 1.9, hs: '#b4a9d0', hg: '#5f5562', hi: 1.7 },
+  { t: 0.85, top: '#38426c', hor: '#96708a', sun: '#c8a4c4', si: 1.25, hs: '#8481b4', hg: '#413f54', hi: 1.6 },
+  { t: 0.88, top: '#1f2a48', hor: '#5a4a68', sun: '#a2b0d8', si: 0.85, hs: '#5f6e9a', hg: '#2c3240', hi: 1.45 },
+  { t: 1.0, top: '#101a2e', hor: '#2b3858', sun: '#9cb2e0', si: 0.95, hs: '#5f73a0', hg: '#2c3444', hi: 1.35 },
 ];
 const tmpA = new THREE.Color(), tmpB = new THREE.Color();
 function sample(t) {

@@ -230,7 +230,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 /* Toasts */
 .toasts { position: absolute; left: calc(12px + var(--safe-l)); bottom: calc(92px + var(--safe-b)); display: flex; flex-direction: column-reverse; gap: 6px; pointer-events: none !important; }
 .toast { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px; border-radius: 999px; background: var(--paper); box-shadow: 0 4px 14px rgba(35,28,20,.15); font-size: calc(13px * var(--ts)); animation: toastIn .3s ease; transition: opacity .5s, transform .5s; }
-.toast .ti { width: 28px; height: 28px; }
+.toast .ti { width: 28px; height: 28px; flex: none; display: grid; place-items: center; color: var(--moss); }
 .toast b { font-weight: 700; color: var(--moss); }
 .toast.rare { background: linear-gradient(90deg, #fff6df, var(--paper)); box-shadow: 0 0 0 1.5px var(--amber), 0 4px 14px rgba(35,28,20,.15); }
 .toast.out { opacity: 0; transform: translateX(-12px); }
@@ -240,7 +240,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 /* Banner (discoveries, level ups) */
 .banner { width: max-content; max-width: min(440px, calc(100vw - 48px)); position: absolute; top: calc(14px + 64px * var(--ts) + var(--safe-t)); left: 50%; transform: translateX(-50%); text-align: center; padding: 14px 26px 16px; border-radius: 20px; background: rgba(36, 33, 27, .82); color: #f7efdf; box-shadow: var(--shadow); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: bannerIn .6s cubic-bezier(.2, .9, .3, 1.2); max-width: calc(100vw - 32px); pointer-events: none !important; }
 .banner-k { font-size: calc(10.5px * var(--ts)); letter-spacing: .2em; text-transform: uppercase; opacity: .7; }
-.banner-t { font-family: var(--serif); font-size: calc(22px * var(--ts)); margin-top: 2px; }
+.banner-t { text-wrap: balance; font-family: var(--serif); font-size: calc(22px * var(--ts)); margin-top: 2px; }
 .banner-s { font-size: calc(13px * var(--ts)); opacity: .8; margin-top: 4px; max-width: 380px; line-height: 1.45; }
 .banner.out { opacity: 0; transform: translate(-50%, -10px); transition: opacity .6s, transform .6s; }
 @keyframes bannerIn { from { opacity: 0; transform: translate(-50%, -14px) scale(.96); } }

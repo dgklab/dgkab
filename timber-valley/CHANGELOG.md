@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.60.0 – Evenings and water
+
+- Water no longer has stripes. It lies still, with thin glints that come and go,
+  and the shallows follow the shore.
+- Evenings turn from gold to rose to blue instead of brown, and nights are a
+  little easier to see in.
+- Fences and wattle meet in corners and crossings, end with a post, and follow
+  the ground up and down a slope.
+- The gables of houses you build piece by piece are boarded up, and their roofs
+  reach out a little past the wall.
+- Houses on a bank stand on courses of stone. The watermill has water in its race.
+- Small leaves in messages sit in the middle.
+
 ## 1.59.0 – Pictures for the journal
 
 - Every animal and every fish in Journal › Wildlife has its picture. The ones

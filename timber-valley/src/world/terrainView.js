@@ -14,6 +14,15 @@ const C = {
   bank: new THREE.Color('#6e6247'), under: new THREE.Color('#58625a'),
 };
 
+// Every square is folded along the diagonal that lies most level, so that a
+// shore running aslant is a line and not the teeth of a saw.
+function fold(geo, w, d, height) {
+  for (let z = 0, q = 0; z < d; z++) for (let x = 0; x < w; x++, q += 6) {
+    const a = z * (w + 1) + x, b = a + w + 1, c = b + 1, e = a + 1;
+    if (Math.abs(height(a) - height(c)) < Math.abs(height(b) - height(e))) [a, b, c, a, c, e].forEach((v, k) => geo.index.setX(q + k, v));
+  }
+}
+
 export function buildTerrain(terrain, scene) {
   const { W, H, heights, tiles, region, seed } = terrain;
   const noise = makeNoise(seed ^ 0x1234);
@@ -70,13 +79,7 @@ export function buildTerrain(terrain, scene) {
     colors[i * 3] = tmp.r * v; colors[i * 3 + 1] = tmp.g * v; colors[i * 3 + 2] = tmp.b * v;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  // Every square is folded along the diagonal that lies most level, so that a
-  // shore running aslant is a line and not the teeth of a saw.
-  const ix = geo.index, VX = GW + 1;
-  for (let z = 0, q = 0; z < GH; z++) for (let x = 0; x < GW; x++, q += 6) {
-    const a = z * VX + x, b = a + VX, c = b + 1, d = a + 1;
-    if (Math.abs(pos.getY(a) - pos.getY(c)) < Math.abs(pos.getY(b) - pos.getY(d))) [a, b, c, a, c, d].forEach((v, k) => ix.setX(q + k, v));
-  }
+  fold(geo, GW, GH, (i) => pos.getY(i));
   const n = pos.count;
   geo.setAttribute('aLeaf', new THREE.BufferAttribute(new Float32Array(n).fill(LEAF.GRASS), 1));
   geo.setAttribute('aAutumn', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -105,6 +108,7 @@ export function buildWater(terrain, scene) {
     const inside = x >= 0 && z >= 0 && x <= W && z <= H;
     depth[i] = inside ? Math.max(0, -heightAt(terrain, x, z)) : 1.5;
   }
+  fold(geo, xs.length - 1, zs.length - 1, (i) => depth[i]);
   geo.setAttribute('aDepth', new THREE.BufferAttribute(depth, 1));
   const material = new THREE.MeshStandardMaterial({ color: '#4f8a8b', roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.9, depthWrite: false });
   material.onBeforeCompile = (shader) => {
@@ -123,13 +127,24 @@ export function buildWater(terrain, scene) {
         float d = clamp(vDepth / 0.9, 0.0, 1.0);
         diffuseColor.rgb = mix(uShallow, uDeep, d);
         diffuseColor.rgb = mix(diffuseColor.rgb, uSky, 0.22);
-        float rip = sin(vWPos.x * 2.1 + uTime * 1.3) * sin(vWPos.z * 2.4 - uTime * 1.1) + 0.6 * sin((vWPos.x + vWPos.z) * 3.7 + uTime * 2.0);
-        diffuseColor.rgb += vec3(0.05) * rip * (1.0 - d * 0.5);
+        // Broad patches where the wind lies, and thin glints here and there that
+        // come and go. Waves in even rows made the lake striped like an old television.
+        vec2 w = vWPos.xz + 0.9 * vec2(sin(vWPos.z * 0.61 + uTime * 0.23), sin(vWPos.x * 0.53 - uTime * 0.19));
+        float calm = sin(w.x * 0.37 + w.y * 0.21 + uTime * 0.11) * sin(w.y * 0.43 - w.x * 0.13 - uTime * 0.09);
+        vec2 q = w + 0.35 * vec2(sin(w.y * 2.3 + uTime * 0.8), sin(w.x * 1.9 - uTime * 0.7));
+        vec2 rt = normalize(vec2(viewMatrix[0][0], viewMatrix[2][0]));
+        vec2 uv = vec2(dot(vWPos.xz, rt), dot(vWPos.xz, vec2(-rt.y, rt.x)) + 0.05 * sin(dot(vWPos.xz, rt) * 2.0 + uTime * 0.7)) * vec2(0.62, 1.55);
+        uv.x += 0.37 * floor(uv.y);
+        vec2 id = floor(uv); float h1 = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453), h2 = fract(h1 * 57.31), h3 = fract(h1 * 113.7);
+        vec2 at = fract(uv) - vec2(0.3 + 0.4 * h2, 0.25 + 0.5 * h3);
+        float shine = max(0.0, sin(uTime * (0.35 + 0.3 * h2) + h1 * 40.0));
+        float glint = step(0.45, h3) * shine * smoothstep(1.0, 0.75, length(at / vec2((0.1 + 0.18 * h2) * (0.5 + 0.5 * shine), 0.055)));
+        diffuseColor.rgb += vec3(0.035) * calm + uSky * 0.36 * glint;
         float foam = smoothstep(0.16, 0.0, vDepth) * (0.6 + 0.4 * sin(uTime * 2.0 + vWPos.x * 5.0 + vWPos.z * 3.0));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 0.92), foam * 0.55);
         diffuseColor.a = mix(0.55, 0.92, d) ;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        vec3 wn = vec3(sin(vWPos.x * 3.0 + uTime * 1.7) * 0.06 + sin(vWPos.z * 5.1 - uTime) * 0.03, 1.0, cos(vWPos.z * 2.6 + uTime * 1.4) * 0.06);
+        vec3 wn = vec3(sin(q.x * 2.3 + uTime * 1.1) * 0.03 + calm * 0.02, 1.0, cos(q.y * 2.1 + uTime * 0.9) * 0.03);
         normal = normalize((viewMatrix * vec4(normalize(wn), 0.0)).xyz);`);
   };
   const mesh = new THREE.Mesh(geo, material);

@@ -11,6 +11,12 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.60.0 · Evenings and water
+
+- **Why:** The graphics review, asked for by the player, went on with fences, houses built piece by piece, water and the light over the day.
+- **How:** `armsOf` in `buildingView.js` tells a fence which neighbours it meets and how high they stand. `m_roof` closes the gable with boards flush with the wall. The water shader draws one short glint per cell, at its own place and pace, turned to the camera; squares of the water are folded along the most level diagonal, as the ground is. `KEYS` has two more steps for the evening; midnight had two different brightnesses and jumped. The foot of the watermill had counted in the race and covered its water.
+- **Tests:** 285/285 pass. **Playtests:** none of this version. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.59.0 · Pictures for the journal
 
 - **Why:** The graphics review went on from the world to what lies over it: every panel, sideways and on a tablet, and placing things among trees.
