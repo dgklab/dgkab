@@ -34,6 +34,22 @@ Scores may only go up when there is new evidence.
   - Prototype of the commissions board (B05/B06).
   - First playtest on an iPhone (B01/B02).
 
+## 2026-12-22 · 0.7.1 · Softer sound (first player feedback)
+
+- **Report:** "It sounds cutting when trees are felled, and the background sounds more like hiss." This is the first human feedback on the game.
+- **Measured** by rendering offline in Chromium (`tools/sound-check.mjs`), before and after:
+
+| Sound | Share above 4 kHz (before → after) | Peak (before → after) |
+|---|---|---|
+| Tree falls | 84% → 0% | +0.9 → −20 dBFS |
+| Tree lands | 2% → 0% | −11 → −10 dBFS |
+| Forest ambience | 1% → 0% (no constant bed; steadiness 0.63 → 0.35) | −18 → −22 dBFS |
+| By the stream | 9% → 0% | −15 → −18 dBFS |
+| Rain | 16% → 1% | −14 → −19 dBFS |
+
+- **Cause:** the creak was a sawtooth with a 23 Hz wobble plus white noise above 2.5 kHz, and it clipped. The ambience had a constant white-noise leaf bed at 3.2 kHz and a white-noise stream.
+- **Still open:** whether it now sounds good can only be judged by ear. The numbers only show that it is no longer harsh.
+
 ## 2026-12-22 · 0.7.0 · A home to live in
 
 - **Change:**

@@ -23,3 +23,5 @@ jobs:
         run: npm install --no-save playwright && npx playwright install --with-deps chromium
       - name: Draw-call budget
         run: npm run budget
+      - name: Sound check (no harsh or clipping sounds)
+        run: npm run sound

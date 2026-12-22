@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.1 – Softer sound
+
+From a player report: felling sounded cutting, and the background sounded like hiss.
+- **A falling tree:** the trunk now groans low, the fibres snap faster and faster, and the crown sweeps down with a soft whoosh. The old sound was a buzzing sawtooth and bright white noise. It put 84% of its energy above 4 kHz and clipped (+0.9 dBFS); now it puts almost none there and peaks at −20 dBFS. The landing rustle is soft too.
+- **The background breathes:** wind and leaves come in gusts with calm spells between, instead of a constant hiss. The stream is a low wash with small bubbles, and the rain is softer. The ambience and the reverb tail are gently filtered above 6 kHz and 3.8 kHz.
+- Strikes: resin and bark crackles sit lower, silverwood's ring has no high overtone, and the saw rasps rather than hisses.
+- `npm run sound` renders the game's sounds offline and fails if any puts more than 5% of its energy above 4 kHz or peaks above −3 dBFS. CI runs it.
+
 ## 0.7.0 – A home to live in
 
 - **Stairs:** a new free-build piece. Put a floor where they arrive and the forester can climb to upper storeys and balconies and back down; tap any floor to walk there. When you are inside a house, everything above your storey is cut away so you can see in. Placing stairs tells you if a wall blocks their foot or no floor awaits them yet.

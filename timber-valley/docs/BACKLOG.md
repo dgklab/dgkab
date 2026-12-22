@@ -69,4 +69,4 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
     - Open: stairs whose foot opens straight onto a door leave the rest of that ground floor out of reach, as real stairs would. The placement note helps, but players may still build it. Watch for it in playtests.
 18. **Perks with real effects** – *done (0.7)*: all 27 perks now have an effect, and the 9 that had none are covered by tests. Whether players notice them is for the playtests to show.
 19. **Foley per timber** – *done (0.7)*: five synthesised voices, testably distinct, with a comparison row in Settings. Judging the sound itself needs ears and headphones.
-
+20. **Harsh felling sound and hissing ambience** – *fixed (0.7.1)*, from the first player report. Measured and guarded by `npm run sound` in CI.

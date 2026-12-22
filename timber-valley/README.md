@@ -56,6 +56,12 @@ npm run budget
 
 Renders the opening view and a built-up yard at night in headless Chromium (needs Playwright) and fails if the built world in either goes over its draw-call budget (160 and 260); animals and particles, which move at random, are counted separately (limit 60). CI runs both on every push that touches the game.
 
+```
+npm run sound
+```
+
+Renders the game's sounds offline and fails if any of them is harsh (more than 5% of its energy above 4 kHz) or clips (peak above −3 dBFS). CI runs it too.
+
 ## Folders
 
 - `src/data/` – species, items, tools, recipes, buildings, landmarks, goals. Content lives here.

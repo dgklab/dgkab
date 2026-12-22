@@ -33,8 +33,13 @@ export class AudioEngine {
     this.music = ctx.createGain(); this.ambience = ctx.createGain(); this.sfx = ctx.createGain();
     this.reverb = this.makeReverb(3.2);
     this.reverbIn = ctx.createGain(); this.reverbIn.gain.value = 0.5;
-    this.reverbIn.connect(this.reverb).connect(this.master);
-    for (const b of [this.music, this.ambience, this.sfx]) b.connect(this.master);
+    // The reverb tail is made of white noise; a lowpass keeps it warm, not hissy.
+    const warm = ctx.createBiquadFilter(); warm.type = 'lowpass'; warm.frequency.value = 3800; warm.Q.value = 0.5;
+    this.reverbIn.connect(this.reverb).connect(warm).connect(this.master);
+    // The ambience is softened above ~6 kHz: nature has little real energy up there.
+    const soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 6000; soft.Q.value = 0.5;
+    this.ambience.connect(soft).connect(this.master);
+    for (const b of [this.music, this.sfx]) b.connect(this.master);
     this.music.connect(this.reverbIn);
     this.noise = this.makeNoise(4);
     this.brown = this.makeBrown(4);
@@ -83,12 +88,15 @@ export class AudioEngine {
 
   setupAmbience() {
     const a = this.amb;
-    a.wind = this.loopNoise(this.brown, 'lowpass', 500, 0.5, 0.25, this.ambience);
-    a.leaves = this.loopNoise(this.noise, 'bandpass', 3200, 0.7, 0.02, this.ambience);
-    a.stream = this.loopNoise(this.noise, 'bandpass', 1400, 0.4, 0.0, this.ambience);
-    a.stream2 = this.loopNoise(this.brown, 'lowpass', 300, 0.6, 0.0, this.ambience);
-    a.rain = this.loopNoise(this.noise, 'highpass', 2500, 0.3, 0.0, this.ambience);
-    a.rainLow = this.loopNoise(this.brown, 'lowpass', 800, 0.5, 0.0, this.ambience);
+    // No constant hiss: wind and leaves follow gusts (see update), the stream
+    // is a low wash with bubbles on top, and rain is soft rather than bright.
+    a.wind = this.loopNoise(this.brown, 'lowpass', 400, 0.5, 0, this.ambience);
+    a.leaves = this.loopNoise(this.brown, 'bandpass', 1300, 0.6, 0, this.ambience);
+    a.stream = this.loopNoise(this.brown, 'bandpass', 650, 0.7, 0, this.ambience);
+    a.stream2 = this.loopNoise(this.brown, 'lowpass', 300, 0.6, 0, this.ambience);
+    a.rain = this.loopNoise(this.noise, 'bandpass', 1500, 0.45, 0, this.ambience);
+    a.rainLow = this.loopNoise(this.brown, 'lowpass', 700, 0.5, 0, this.ambience);
+    this.gust = 0.3; this.gustGoal = 0.3; this.gustTimer = 0; this.bubbleTimer = 0;
     a.fire = this.loopNoise(this.brown, 'lowpass', 400, 0.7, 0.0, this.ambience);
     this.birdTimer = 1; this.cricketTimer = 0; this.owlTimer = 20; this.crackleTimer = 0; this.chimeTimer = 5;
   }
@@ -99,14 +107,27 @@ export class AudioEngine {
     const now = this.ctx.currentTime;
     const a = this.amb, s = this.settings;
     const set = (node, v, tc = 0.8) => node.g.gain.setTargetAtTime(v, now, tc);
-    const windAmt = (ctx.weather === 'rain' ? 1.6 : ctx.weather === 'cloudy' ? 1.2 : 1) * (0.7 + 0.3 * Math.sin(now * 0.13) + 0.2 * Math.sin(now * 0.37));
-    set(a.wind, 0.16 * windAmt);
-    a.wind.f.frequency.setTargetAtTime(350 + 250 * windAmt, now, 1);
-    set(a.leaves, (ctx.season === 'winter' ? 0.004 : 0.018) * windAmt * (s.asmr ? 1.6 : 1));
-    set(a.stream, 0.12 * ctx.waterNear);
-    set(a.stream2, 0.2 * ctx.waterNear);
-    set(a.rain, ctx.weather === 'rain' ? 0.07 : 0, 2);
-    set(a.rainLow, ctx.weather === 'rain' ? 0.16 : 0, 2);
+    // Gusts: the wind picks a new strength every few seconds and eases
+    // towards it, with long calm spells. Wind and leaves both follow it.
+    this.gustTimer -= dt;
+    if (this.gustTimer <= 0) {
+      this.gustTimer = 2.5 + Math.random() * 5;
+      this.gustGoal = Math.random() < 0.35 ? 0.05 + Math.random() * 0.15 : 0.3 + Math.random() * 0.7;
+    }
+    this.gust += (this.gustGoal - this.gust) * Math.min(1, dt * 0.6);
+    const weatherK = ctx.weather === 'rain' ? 1.5 : ctx.weather === 'cloudy' ? 1.2 : 1;
+    const g = this.gust * weatherK;
+    set(a.wind, 0.06 + 0.16 * g, 1.2);
+    a.wind.f.frequency.setTargetAtTime(220 + 300 * g, now, 1.2);
+    set(a.leaves, (ctx.season === 'winter' ? 0.01 : 0.05) * g * g * (s.asmr ? 1.5 : 1), 0.9);
+    a.leaves.f.frequency.setTargetAtTime(900 + 900 * g, now, 1);
+    set(a.stream, 0.1 * ctx.waterNear);
+    set(a.stream2, 0.16 * ctx.waterNear);
+    set(a.rain, ctx.weather === 'rain' ? 0.035 : 0, 2);
+    set(a.rainLow, ctx.weather === 'rain' ? 0.14 : 0, 2);
+    // The stream babbles: small rising bubbles over the low wash.
+    this.bubbleTimer -= dt;
+    if (ctx.waterNear > 0.15 && this.bubbleTimer <= 0) { this.bubbleTimer = 0.05 + Math.random() * 0.22; this.bubble(ctx.waterNear); }
     set(a.fire, 0.35 * ctx.fireNear * (s.asmr ? 1.4 : 1), 0.5);
 
     // Birdsong by day, crickets and owls by night.
@@ -247,7 +268,9 @@ export class AudioEngine {
     // The timber's own ring: a fundamental and a soft inharmonic partial.
     if (v.tone) {
       const [hz, tl, td] = v.tone;
-      for (const [mul, k] of [[1, 1], [2.76, 0.35]]) {
+      // A woody inharmonic partial for low tones; high tones get a soft octave
+      // instead, so nothing rings in the piercing range.
+      for (const [mul, k] of [[1, 1], hz * 2.76 < 2500 ? [2.76, 0.35] : [2, 0.2]]) {
         const r = ctx.createOscillator(); r.type = 'sine'; r.frequency.value = hz * mul;
         const rg = ctx.createGain(); rg.gain.setValueAtTime(tl * k * (clean ? 1.4 : 1), t); rg.gain.exponentialRampToValueAtTime(0.0001, t + td);
         r.connect(rg); rg.connect(this.sfx); rg.connect(this.reverbIn); r.start(t); r.stop(t + td + 0.02);
@@ -264,8 +287,8 @@ export class AudioEngine {
     for (let i = 0; i < n; i++) {
       const tt = t + 0.04 + Math.random() * 0.14;
       const c = ctx.createBufferSource(); c.buffer = this.noise; c.playbackRate.value = 0.8 + Math.random();
-      const cf = ctx.createBiquadFilter(); cf.type = 'bandpass'; cf.frequency.value = 2500 + Math.random() * 3500; cf.Q.value = 3;
-      const cg = ctx.createGain(); cg.gain.setValueAtTime(0.07, tt); cg.gain.exponentialRampToValueAtTime(0.0001, tt + 0.025);
+      const cf = ctx.createBiquadFilter(); cf.type = 'bandpass'; cf.frequency.value = 1400 + Math.random() * 1600; cf.Q.value = 3;
+      const cg = ctx.createGain(); cg.gain.setValueAtTime(0.06, tt); cg.gain.exponentialRampToValueAtTime(0.0001, tt + 0.025);
       c.connect(cf).connect(cg).connect(this.sfx); c.start(tt, Math.random() * 3, 0.04);
     }
   }
@@ -276,9 +299,10 @@ export class AudioEngine {
     for (let i = 0; i < 2; i++) {
       const st = t + i * 0.22;
       const src = ctx.createBufferSource(); src.buffer = this.noise;
-      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(v.saw, st); f.frequency.linearRampToValueAtTime(v.saw * (i ? 0.82 : 1.25), st + 0.2); f.Q.value = 3;
-      const g = ctx.createGain(); g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(0.22, st + 0.05); g.gain.linearRampToValueAtTime(0, st + 0.21);
-      src.connect(f).connect(g).connect(this.sfx); src.start(st, Math.random() * 3, 0.25);
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(v.saw, st); f.frequency.linearRampToValueAtTime(v.saw * (i ? 0.82 : 1.15), st + 0.2); f.Q.value = 2;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3000; lp.Q.value = 0.5; // rasp, not hiss
+      const g = ctx.createGain(); g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(0.3, st + 0.05); g.gain.linearRampToValueAtTime(0, st + 0.21);
+      src.connect(f).connect(lp).connect(g).connect(this.sfx); src.start(st, Math.random() * 3, 0.25);
     }
     if (v.tone) {
       const [hz, tl] = v.tone;
@@ -287,37 +311,60 @@ export class AudioEngine {
       r.connect(rg).connect(this.sfx); r.start(t); r.stop(t + 0.42);
     }
   }
+  bubble(amt) {
+    const ctx = this.ctx, t = ctx.currentTime;
+    const o = ctx.createOscillator(); o.type = 'sine';
+    const f0 = 280 + Math.random() * 420;
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * (1.6 + Math.random() * 0.6), t + 0.04);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.012 * amt, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    const pan = ctx.createStereoPanner(); pan.pan.value = Math.random() * 1.2 - 0.6;
+    o.connect(g).connect(pan).connect(this.ambience); o.start(t); o.stop(t + 0.07);
+  }
+  // The tree gives way: a low groan of the trunk, fibres snapping ever
+  // faster, and the crown sweeping through the air. Kept low and warm:
+  // nothing here sits in the piercing range above 4 kHz.
   creak() {
     if (!this.started) return;
     const ctx = this.ctx, t = ctx.currentTime;
-    const o = ctx.createOscillator(); o.type = 'sawtooth';
-    o.frequency.setValueAtTime(70, t); o.frequency.linearRampToValueAtTime(45, t + 1.1);
-    const lfo = ctx.createOscillator(); lfo.frequency.value = 23; const lg = ctx.createGain(); lg.gain.value = 18; lfo.connect(lg).connect(o.frequency);
-    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 600; f.Q.value = 4;
-    const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.1, t + 0.3); g.gain.linearRampToValueAtTime(0, t + 1.2);
-    o.connect(f).connect(g); g.connect(this.sfx); g.connect(this.reverbIn);
-    o.start(t); lfo.start(t); o.stop(t + 1.3); lfo.stop(t + 1.3);
-    // Rustle of the crown
-    const src = ctx.createBufferSource(); src.buffer = this.noise;
-    const nf = ctx.createBiquadFilter(); nf.type = 'highpass'; nf.frequency.value = 2500;
-    const ng = ctx.createGain(); ng.gain.setValueAtTime(0, t + 0.6); ng.gain.linearRampToValueAtTime(0.12, t + 1.3); ng.gain.linearRampToValueAtTime(0, t + 1.8);
-    src.connect(nf).connect(ng).connect(this.sfx); src.start(t, 0, 2);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420; lp.Q.value = 0.7;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16, t + 0.35); g.gain.linearRampToValueAtTime(0.0001, t + 1.25);
+    lp.connect(g); g.connect(this.sfx); g.connect(this.reverbIn);
+    for (const det of [1, 1.013]) {
+      const o = ctx.createOscillator(); o.type = 'triangle';
+      o.frequency.setValueAtTime(96 * det, t); o.frequency.exponentialRampToValueAtTime(58 * det, t + 1.2);
+      o.connect(lp); o.start(t); o.stop(t + 1.3);
+    }
+    // Fibres: short woody snaps, closer together as the cut gives.
+    let at = t + 0.12;
+    for (let i = 0; i < 8; i++) {
+      at += 0.2 * Math.pow(0.78, i) + Math.random() * 0.03;
+      const c = ctx.createBufferSource(); c.buffer = this.brown;
+      const cf = ctx.createBiquadFilter(); cf.type = 'bandpass'; cf.frequency.value = 600 + Math.random() * 700; cf.Q.value = 2.5;
+      const cg = ctx.createGain(); cg.gain.setValueAtTime(0.0001, at); cg.gain.linearRampToValueAtTime(0.35 + i * 0.03, at + 0.004); cg.gain.exponentialRampToValueAtTime(0.0001, at + 0.05);
+      c.connect(cf).connect(cg).connect(this.sfx); c.start(at, Math.random() * 3, 0.07);
+    }
+    // The crown sweeping down: a soft whoosh, low and rounded.
+    const src = ctx.createBufferSource(); src.buffer = this.brown;
+    const nf = ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.Q.value = 0.8;
+    nf.frequency.setValueAtTime(500, t + 0.7); nf.frequency.linearRampToValueAtTime(1400, t + 1.5);
+    const ng = ctx.createGain(); ng.gain.setValueAtTime(0, t + 0.7); ng.gain.linearRampToValueAtTime(0.22, t + 1.4); ng.gain.linearRampToValueAtTime(0, t + 1.8);
+    src.connect(nf).connect(ng).connect(this.sfx); src.start(t + 0.7, Math.random(), 1.2);
   }
   thud() {
     if (!this.started) return;
     const ctx = this.ctx, t = ctx.currentTime;
     const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(35, t + 0.5);
-    const g = ctx.createGain(); g.gain.setValueAtTime(0.75, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.7, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
     o.connect(g); g.connect(this.sfx); g.connect(this.reverbIn); o.start(t); o.stop(t + 0.8);
     const src = ctx.createBufferSource(); src.buffer = this.brown;
-    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900;
-    const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.6, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 700;
+    const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.55, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
     src.connect(f).connect(g2).connect(this.sfx); src.start(t, Math.random(), 1);
-    // Leaf hiss
-    const s2 = ctx.createBufferSource(); s2.buffer = this.noise;
-    const hf = ctx.createBiquadFilter(); hf.type = 'highpass'; hf.frequency.value = 3000;
-    const g3 = ctx.createGain(); g3.gain.setValueAtTime(0.1, t); g3.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
-    s2.connect(hf).connect(g3).connect(this.sfx); s2.start(t, Math.random(), 1.3);
+    // Branches and leaves settling: a short, soft rustle.
+    const s2 = ctx.createBufferSource(); s2.buffer = this.brown;
+    const hf = ctx.createBiquadFilter(); hf.type = 'bandpass'; hf.frequency.value = 1100; hf.Q.value = 0.6;
+    const g3 = ctx.createGain(); g3.gain.setValueAtTime(0.0001, t); g3.gain.linearRampToValueAtTime(0.18, t + 0.08); g3.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    s2.connect(hf).connect(g3).connect(this.sfx); s2.start(t, Math.random(), 1);
   }
   step(surface = 'grass') {
     if (!this.started) return;
