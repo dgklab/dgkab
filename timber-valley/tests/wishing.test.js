@@ -1,6 +1,7 @@
 // “Show me” for wishes: each of them can be shown, or says why not.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mulberry32 } from '../src/core/rng.js';
 import { newGame, findSpot, run } from './helpers.js';
 import { Game } from '../src/core/game.js';
 import { Visitors, askOver } from '../src/systems/visitors.js';
@@ -30,7 +31,9 @@ import { placeModule, planModule } from '../src/systems/modules.js';
 const lively = (g) => { g.visitors ??= new Visitors(g); g.cat ??= new Cat(g); return g; };
 
 // A forester with all the suggested goals done, a cabin, a dock and stations.
-function settled(seed = 12345) {
+let once = null; // made once, and copied for each wish
+const settled = () => { once ??= settle(); const g = lively(new Game(structuredClone(once.state), once.settings)); g.rnd = mulberry32(7); run(g, 2); return g; };
+function settle(seed = 12345) {
   const g = lively(newGame(seed)), s = g.state, c = g.terrain.start;
   for (const x of GOALS) s.goalsDone[x.id] = 1;
   Object.assign(s.tools ??= {}, {});
@@ -44,7 +47,8 @@ function settled(seed = 12345) {
     assert.ok(ok, id);
   }
   // A bridge that leads somewhere: to the silverwoods.
-  s.known.bridge = true; const pale = () => s.trees.some((t) => t.sp === 'silverwood' && (g.canStandBy(t.x, t.z) || g.treeInTheWay(s.player.x, s.player.z, [[t.x + 1, t.z]])));
+  const far = s.trees.filter((t) => t.sp === 'silverwood').flatMap((t) => [-3, -2, -1, 0, 1, 2, 3].map((d) => [t.x + d, t.z])).filter(([x, z]) => g.walkable(x, z) && g.regionAt(x, z) === 1);
+  s.known.bridge = true; const pale = () => { const on = g.ground(); return far.some(([x, z]) => on[z * g.terrain.W + x]); };
   for (let z = 1; z < g.terrain.H && !pale(); z++) for (let x = 1; x < g.terrain.W && !pale(); x++) for (const rot of [0, 1]) { const r = place(g, 'bridge', x, z, rot, 'pine'); if (!r.ok) continue; if (pale()) break; demolish(g, r.building.id); }
   assert.ok(pale(), 'over the stream');
   run(g, 2); return g;
