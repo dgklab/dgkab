@@ -58,3 +58,62 @@ export function simplify(path) {
   out.push(path[path.length - 1]);
   return out;
 }
+
+// A* over several storeys. Nodes are (x, z, lv). `lv.passable(x, z, l)` and
+// `lv.step(ax, az, bx, bz, l)` describe one storey; `lv.links(x, z, l)` lists
+// stairs connections to other storeys. Diagonal steps are allowed on a
+// storey where all four tiles and edges are clear and no stairs are involved.
+// Goals are [x, z, l]. Returns [[x, z, l], ...] or null.
+export function findPathLevels(W, H, lv, start, goals, maxNodes = 9000) {
+  const N = W * H;
+  const id = (x, z, l) => l * N + z * W + x;
+  const goalSet = new Set(goals.map(([x, z, l = 0]) => id(x, z, l)));
+  if (!goalSet.size) return null;
+  const [sx, sz, sl] = start;
+  const s0 = id(sx, sz, sl);
+  if (goalSet.has(s0)) return [[sx, sz, sl]];
+  const [gx, gz, gl = 0] = goals[0];
+  const h = (x, z, l) => { const dx = Math.abs(x - gx), dz = Math.abs(z - gz); return Math.max(dx, dz) + 0.41 * Math.min(dx, dz) + Math.abs(l - gl); };
+  const g = new Map([[s0, 0]]);
+  const came = new Map();
+  const open = [[h(sx, sz, sl), s0]];
+  const closed = new Set();
+  const ok = (x, z, l, i) => x >= 0 && z >= 0 && x < W && z < H && (lv.passable(x, z, l) || goalSet.has(i) || i === s0);
+  let n = 0;
+  while (open.length && n++ < maxNodes) {
+    let bi = 0;
+    for (let k = 1; k < open.length; k++) if (open[k][0] < open[bi][0]) bi = k;
+    const [, cur] = open[bi];
+    open[bi] = open[open.length - 1]; open.pop();
+    if (closed.has(cur)) continue;
+    closed.add(cur);
+    const cl = Math.floor(cur / N), cz = Math.floor((cur % N) / W), cx = cur % W;
+    if (goalSet.has(cur)) {
+      const path = [];
+      for (let c = cur; c !== undefined; c = came.get(c)) path.push([c % W, Math.floor((c % N) / W), Math.floor(c / N)]);
+      return path.reverse();
+    }
+    const push = (nx, nz, nl, cost) => {
+      const ni = id(nx, nz, nl);
+      const ng = g.get(cur) + cost;
+      if (ng < (g.get(ni) ?? Infinity)) { g.set(ni, ng); came.set(ni, cur); open.push([ng + h(nx, nz, nl), ni]); }
+    };
+    const onStairs = !!lv.stairs(cx, cz, cl);
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dz) continue;
+      const nx = cx + dx, nz = cz + dz;
+      if (!ok(nx, nz, cl, id(nx, nz, cl))) continue;
+      if (dx && dz) {
+        if (onStairs || lv.stairs(nx, nz, cl) || lv.stairs(cx + dx, cz, cl) || lv.stairs(cx, cz + dz, cl)) continue;
+        if (!lv.passable(cx + dx, cz, cl) || !lv.passable(cx, cz + dz, cl)) continue;
+        if (!lv.step(cx, cz, nx, cz, cl) || !lv.step(cx, cz, cx, nz, cl) || !lv.step(nx, cz, nx, nz, cl) || !lv.step(cx, nz, nx, nz, cl)) continue;
+        push(nx, nz, cl, 1.414);
+      } else {
+        if (!lv.step(cx, cz, nx, nz, cl)) continue;
+        push(nx, nz, cl, 1);
+      }
+    }
+    for (const [lx, lz, ll] of lv.links(cx, cz, cl)) push(lx, lz, ll, 1.6);
+  }
+  return null;
+}

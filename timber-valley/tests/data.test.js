@@ -58,3 +58,13 @@ test('rare species unlock genuinely different crafting, not just value', () => {
 test('goals have unique ids', () => {
   assert.equal(new Set(GOALS.map((g) => g.id)).size, GOALS.length);
 });
+
+test('each timber has its own voice', async () => {
+  const { FOLEY } = await import('../src/data/foley.js');
+  const SPECIES = SLICE_SPECIES; // the timbers growing in the playable vale
+  for (const sp of SPECIES) assert.ok(FOLEY[sp.id], `${sp.id} has a voice`);
+  const sig = (v) => `${v.thunk[0]}|${v.crack[0]}|${v.tone?.[0] ?? '-'}|${v.saw}`;
+  assert.equal(new Set(SPECIES.map((sp) => sig(FOLEY[sp.id]))).size, SPECIES.length, 'no two sound alike');
+  // Denser wood knocks deeper and longer.
+  assert.ok(FOLEY.oak.thunk[0] < FOLEY.pine.thunk[0] && FOLEY.oak.thunk[2] > FOLEY.birch.thunk[2]);
+});

@@ -79,7 +79,7 @@ export class Particles {
   ember(at) { this.glow.spawn({ pos: at.clone().add(v(rand(-0.08, 0.08), 0, rand(-0.08, 0.08))), vel: v(rand(-0.1, 0.1), rand(0.6, 1.1), rand(-0.1, 0.1)), size: rand(0.015, 0.03), age: 0, life: rand(0.8, 1.6), fade: 0.5, color: '#ffae4a', wobble: 1 }); }
   smoke(at) { this.dust.spawn({ pos: at.clone(), vel: v(rand(0.05, 0.2), rand(0.3, 0.5), rand(-0.05, 0.05)), size: rand(0.08, 0.14), grow: 0.9, age: 0, life: 3.5, fade: 2, color: '#d9d6d0' }); }
   firefly(at) { this.glow.spawn({ pos: at.clone(), vel: v(0, 0, 0), size: 0.03, age: 0, life: rand(4, 8), fade: 1.5, color: '#e9ff9a', wander: rand(0, 100), base: at.clone() }); }
-  mote(at) { this.glow.spawn({ pos: at.clone(), vel: v(rand(-0.05, 0.05), rand(0.02, 0.08), rand(-0.05, 0.05)), size: 0.018, age: 0, life: rand(4, 7), fade: 2, color: '#fff6d8', wander: rand(0, 100), base: at.clone(), loose: true }); }
+  mote(at, color = '#fff6d8', size = 0.018) { this.glow.spawn({ pos: at.clone(), vel: v(rand(-0.05, 0.05), rand(0.02, 0.08), rand(-0.05, 0.05)), size, age: 0, life: rand(4, 7), fade: 2, color, wander: rand(0, 100), base: at.clone(), loose: true }); }
   mist(at) { this.dust.spawn({ pos: at.clone(), vel: v(rand(0.05, 0.15), rand(0, 0.03), rand(-0.05, 0.05)), size: rand(0.6, 1.0), grow: 0.15, age: 0, life: rand(6, 9), fade: 3, color: '#eef3f0' }); }
 
   rainAround(center, n) {

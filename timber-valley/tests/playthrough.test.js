@@ -33,7 +33,10 @@ function obtain(g, id, n) {
     }
     const r = recipes[0];
     const times = Math.min(10, Math.ceil((n - (inv[id] || 0)) / r.out[id]));
-    for (const [k, v] of Object.entries(r.in)) obtain(g, k, v * times);
+    // Gathering one input can use up another (cord is made of bark), so loop.
+    for (let pass = 0; pass < 6 && !Object.entries(r.in).every(([k, v]) => (g.state.inventory[k] || 0) >= v * times); pass++) {
+      for (const [k, v] of Object.entries(r.in)) obtain(g, k, v * times);
+    }
     const res = enqueue(g, r.id, times);
     if (!res.ok) throw new Error(`craft ${r.id}: ${res.reason}`);
     run(g, r.time * times + 2, 1);

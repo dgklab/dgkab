@@ -62,3 +62,11 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 - Point lights are capped at six; very large villages show only the nearest lights at night (by design, but could fade more gracefully).
 - Path finding is grid A* without smoothing around corners.
 - Thumbnails render on first open of a panel; a brief stall on very slow devices.
+
+## 0.7 – a home to live in
+
+17. **Stairs to upper storeys** – *done (0.7)*: walking over several storeys, a cutaway inside houses and placement notes. A model test covers the climb, side entry and height; checked in the browser.
+    - Open: stairs whose foot opens straight onto a door leave the rest of that ground floor out of reach, as real stairs would. The placement note helps, but players may still build it. Watch for it in playtests.
+18. **Perks with real effects** – *done (0.7)*: all 27 perks now have an effect, and the 9 that had none are covered by tests. Whether players notice them is for the playtests to show.
+19. **Foley per timber** – *done (0.7)*: five synthesised voices, testably distinct, with a comparison row in Settings. Judging the sound itself needs ears and headphones.
+

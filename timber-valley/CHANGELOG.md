@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.7.0 – A home to live in
+
+- **Stairs:** a new free-build piece. Put a floor where they arrive and the forester can climb to upper storeys and balconies and back down; tap any floor to walk there. When you are inside a house, everything above your storey is cut away so you can see in. Placing stairs tells you if a wall blocks their foot or no floor awaits them yet.
+- **Every mastery perk now does what it says.** Nine perks had no effect; they do now:
+  - Architecture 2: each building leaves offcuts, a bundle of kindling.
+  - Architecture 3: building lights shine further and warmer.
+  - Architecture 4: free-build pieces take one board fewer, and removing a piece refunds exactly what was paid.
+  - Architecture 5: walls rise to a fourth storey.
+  - Cultivation 6: now and then a planted tree grows golden. It shimmers, and its timber is always figured.
+  - Exploration 2: landmarks you haven't visited shimmer faintly.
+  - Exploration 4: you notice wildlife from further off.
+  - Exploration 5: you walk faster still.
+  - Forestry 7: ancient trees nearby shimmer for you.
+  - The carpentry bonus now arrives at level 6, as its text says, not level 5.
+- **Voices of the woods:** each timber sounds different under the axe and saw. Pine is soft with crackling resin, birch is bright and papery, oak is a deep knock, cedar rings hollow and silverwood leaves a faint bell. Settings › Sound lets you hear all five.
+
 ## 0.6.0 – Torches and woodpiles
 
 - **Branch Torch** (4 branches, 2 bark, 1 resin): a small flickering flame on a stake, unlocked with the workbench, so even the first night has light of your own making. Unlike the lantern post it needs no oak.

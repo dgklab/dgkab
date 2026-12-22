@@ -34,15 +34,15 @@ export const WILDLIFE_BY_ID = Object.fromEntries(WILDLIFE.map((w) => [w.id, w]))
 
 export const SKILLS = [
   { id: 'forestry', name: 'Forestry', desc: 'Felling and reading timber.',
-    perks: ['', 'Clean strikes come a little easier', '+15% chance of a bonus log', 'Figured timber is easier to find', 'Clean strikes come easily', '+30% chance of a bonus log', 'You can sense ancient trees nearby'] },
+    perks: ['', 'Clean strikes come a little easier', '+15% chance of a bonus log', 'Figured timber is easier to find', 'Clean strikes come easily', '+30% chance of a bonus log', 'Ancient trees nearby shimmer for you'] },
   { id: 'carpentry', name: 'Carpentry', desc: 'Turning timber into useful things.',
     perks: ['', 'Station work 10% faster', 'Station work 20% faster', 'Occasional bonus output', 'Station work 30% faster', 'Frequent bonus output'] },
   { id: 'architecture', name: 'Architecture', desc: 'Designing and raising buildings.',
-    perks: ['', 'Construction is a joy', 'Demolishing returns every board', 'You see buildings in your sleep', 'Master builder'] },
+    perks: ['', 'Every building leaves offcuts: a bundle of kindling', 'Your lights shine further and warmer', 'Free-build pieces take one board fewer', 'Master builder: walls rise to a fourth storey'] },
   { id: 'cultivation', name: 'Cultivation', desc: 'Planting and tending the forest.',
-    perks: ['', 'Planted trees grow 10% faster', 'Planted trees grow 20% faster', 'Seeds drop more often', 'Planted trees grow 30% faster', 'Rare mutations appear in your plantings'] },
+    perks: ['', 'Planted trees grow 10% faster', 'Planted trees grow 20% faster', 'Seeds drop more often', 'Planted trees grow 30% faster', 'Now and then a planted tree grows golden'] },
   { id: 'exploration', name: 'Exploration', desc: 'Discovering the world and its creatures.',
-    perks: ['', 'Landmarks shimmer faintly', 'You walk a little faster', 'You notice wildlife sooner', 'Pathfinder'] },
+    perks: ['', 'Landmarks you haven’t visited shimmer faintly', 'You walk a little faster', 'You notice wildlife from further off', 'Pathfinder: you walk faster still'] },
 ];
 
 // XP needed to reach level n (n >= 1). Gentle, mostly linear, no inflation.

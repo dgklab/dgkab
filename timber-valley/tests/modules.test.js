@@ -15,7 +15,7 @@ import { BUILDING_BY_ID } from '../src/data/buildings.js';
 function site() {
   const g = newGame();
   const inv = g.state.inventory;
-  Object.assign(inv, { pine_plank: 400, pine_beam: 20, oak_beam: 20, cedar_shingle: 200, window_frame: 20, door: 10, birch_plank: 40, oak_plank: 40 });
+  Object.assign(inv, { pine_plank: 400, pine_beam: 20, oak_beam: 20, cedar_shingle: 200, window_frame: 20, door: 10, birch_plank: 40, oak_plank: 40, cord: 20 });
   g.state.seen.pine_log = true;
   build(g, 'carpentry', 'pine');
   const t = g.terrain;
@@ -124,4 +124,65 @@ test('free building survives a save and load, and v3 saves migrate', () => {
   assert.ok(loaded.modules.blocked(x, z, x, z - 1), 'walls still block after loading');
   const v3 = createNewState({ seed: 3 }); v3.version = 3; delete v3.modules;
   assert.deepEqual(deserialize(JSON.stringify(v3)).modules, []);
+});
+
+test('stairs lead up to a floor on the next storey and back down', async () => {
+  const { standHeight, makeLevels } = await import('../src/systems/modules.js');
+  const [g, x, z] = site();
+  room(g, x + 1, z + 1); // door on the south side of tile (x+1, z+2)
+  const stairs = must(placeModule(g, 'm_stairs', x + 1, z + 2, 0, 'pine')); // climbs north
+  assert.equal(stairs.lv, 0);
+  assert.equal(stairs.dir, 0);
+  for (const [tx, tz] of [[x + 1, z + 1], [x + 2, z + 1], [x + 2, z + 2]]) {
+    assert.equal(must(placeModule(g, 'm_floor', tx, tz, 0)).lv, 0);
+    assert.equal(must(placeModule(g, 'm_floor', tx, tz, 0)).lv, 1);
+  }
+  // The stairwell stays open: no floor straight above the stairs.
+  const above = planModule(g, 'm_floor', x + 1, z + 2, 0);
+  assert.ok(!above.ok || above.piece.lv !== 1, 'no floor over the stairs');
+
+  // From outside, through the door, up the stairs, to the far corner upstairs.
+  const up = g.path(x + 1.5, z + 5.5, [[x + 2, z + 2, 1]], 0);
+  assert.ok(up, 'a way up');
+  const at = (tx, tz, l) => up.some(([a, b, c]) => a === tx && b === tz && c === l);
+  assert.ok(at(x + 1, z + 2, 0) && at(x + 1, z + 1, 1), 'climbs the stairs to the landing');
+  assert.equal(up[up.length - 1][2], 1);
+  // And back down to the ground outside.
+  const down = g.path(x + 2.5, z + 2.5, [[x + 1, z + 5]], 1);
+  assert.ok(down && down[down.length - 1][2] === 0, 'a way down');
+
+  // Stairs are entered from behind only, not from the side.
+  const lv = makeLevels(g);
+  assert.equal(lv.step(x + 2, z + 2, x + 1, z + 2, 0), false);
+  assert.equal(lv.step(x + 1, z + 3, x + 1, z + 2, 0), true);
+
+  // Height climbs smoothly along the run.
+  const base = stairs.y + 0.1;
+  assert.ok(Math.abs(standHeight(g, x + 1.5, z + 2.99, 0) - base) < 0.05);
+  assert.ok(Math.abs(standHeight(g, x + 1.5, z + 2.5, 0) - (base + LEVEL_H / 2)) < 0.01);
+  assert.ok(Math.abs(standHeight(g, x + 1.5, z + 1.5, 1) - (base + LEVEL_H)) < 0.01);
+
+  // Without stairs there is no way up.
+  const g2 = site()[0];
+  assert.equal(g2.path(x + 1.5, z + 5.5, [[x + 2, z + 2, 1]], 0), null);
+});
+
+test('placing stairs says when a wall blocks their foot or no floor awaits them', () => {
+  const [g, x, z] = site();
+  room(g, x + 1, z + 1);
+  // Inside the room, climbing north from the south-east tile: the south wall is behind.
+  assert.match(planModule(g, 'm_stairs', x + 2, z + 2, 0).note, /wall blocks/);
+  // Climbing north from the door tile: the way in is clear, but nothing upstairs yet.
+  assert.match(planModule(g, 'm_stairs', x + 1, z + 2, 0).note, /floor/);
+});
+
+test('a piece built with Architecture 4 refunds what was paid, no more', async () => {
+  const { xpForLevel } = await import('../src/data/world.js');
+  const [g, x, z] = site();
+  g.state.mastery.architecture = xpForLevel(4);
+  const before = g.state.inventory.pine_plank;
+  const w = must(placeModule(g, 'm_wall', x + 1, z + 1, 0, 'pine'));
+  assert.equal(g.state.inventory.pine_plank, before - 2);
+  assert.ok(removeModule(g, w.id).ok);
+  assert.equal(g.state.inventory.pine_plank, before);
 });

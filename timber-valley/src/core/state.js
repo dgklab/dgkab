@@ -29,7 +29,7 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     playTime: 0,
     time: { day: 0, t: 0.3 }, // t: fraction of the current day (0.3 ≈ morning)
     weather: { type: 'clear', left: 240 },
-    player: { x: terrain.start.x + 0.5, z: terrain.start.z + 0.5 },
+    player: { x: terrain.start.x + 0.5, z: terrain.start.z + 0.5, lv: 0 },
     inventory: { hatchet: 1 },
     seen: { hatchet: true },
     trees,
@@ -106,6 +106,8 @@ export function validate(s) {
   s.jobs = Array.isArray(s.jobs) ? s.jobs : [];
   s.graded = s.graded ?? {};
   s.modules = Array.isArray(s.modules) ? s.modules : [];
+  // The storey the forester stands on (0 = ground); older saves have none.
+  s.player.lv = Number.isInteger(s.player.lv) && s.player.lv >= 0 && s.player.lv <= 3 ? s.player.lv : 0;
   const c = s.commissions && typeof s.commissions === 'object' ? s.commissions : {};
   s.commissions = { done: 0, seq: 0, wait: 0, ...c, open: Array.isArray(c.open) ? c.open.filter((n) => n && n.wants) : [] };
   s.known = s.known ?? {}; s.journal = s.journal ?? {}; s.poi = s.poi ?? {}; s.goalsDone = s.goalsDone ?? {};

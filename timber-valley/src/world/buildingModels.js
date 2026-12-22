@@ -485,6 +485,22 @@ export const MODELS = {
     k.box(1.0, 0.045, 0.045, p, 0, 0.44, 0);
     for (let i = 0; i < 4; i++) k.box(0.035, 0.58, 0.035, shade(p, -0.04), -0.3 + i * 0.2, 0.18, 0, { shadow: false });
   },
+  m_stairs(k, m) {
+    // Six treads climbing towards -z (north) from floor height to the next
+    // storey; rotated to face their direction. Matches LEVEL_H (1.25) plus
+    // the floor's thickness.
+    const p = plankOf(m), side = shade(woodOf(m), -0.14), H = 1.25, n = 6;
+    for (let i = 0; i < n; i++) {
+      const top = 0.1 + (i + 1) * H / n;
+      k.box(0.78, 0.05, 1 / n + 0.01, shade(p, i % 2 ? -0.03 : 0.02), 0, top - 0.05, 0.5 - (i + 0.5) / n);
+      k.box(0.74, top - 0.05, 0.03, shade(p, -0.12), 0, 0, 0.5 - (i + 1) / n + 0.015);
+    }
+    // Stringers along both sides, and a handrail on one.
+    const len = Math.hypot(1, H), ang = Math.atan2(H, 1);
+    for (const x of [-0.41, 0.41]) { const s = k.box(0.05, 0.22, len, side, x, 0, 0, { rx: ang }); s.position.set(x, 0.1 + H / 2 - 0.05, 0); }
+    for (const z of [0.42, -0.42]) k.box(0.05, 0.75, 0.05, side, 0.41, 0.1 + (0.5 - z) * H, z);
+    const rail = k.box(0.05, 0.05, len, p, 0.41, 0, 0, { rx: ang }); rail.position.set(0.41, 0.1 + H / 2 + 0.75, 0);
+  },
   m_roof(k, m) {
     // Slopes down towards -z (north) from a ridge at +z; rotate to face.
     const roof = shade(woodOf('cedar'), -0.05), rise = 0.62, run = 1.0;

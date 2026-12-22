@@ -8,6 +8,7 @@ import { ModuleView } from './moduleView.js';
 import { mergeRigid } from './merge.js';
 import { Character } from './character.js';
 import { Particles } from './particles.js';
+import { lightBoost } from '../systems/perks.js';
 import { Wildlife } from './wildlife.js';
 import { uniforms } from './materials.js';
 import { buildModel } from './buildingModels.js';
@@ -173,7 +174,8 @@ export class World {
     cam.top = viewH / 2; cam.bottom = -viewH / 2;
     cam.left = -viewH * this.aspect / 2; cam.right = viewH * this.aspect / 2;
     const dist = 60;
-    const ty = this.heightAt(this.target.x, this.target.z);
+    // Lifted with the forester on upper storeys, so they stay centred.
+    const ty = this.heightAt(this.target.x, this.target.z) + (this.lift || 0);
     const off = new THREE.Vector3(Math.sin(this.azimuth) * Math.cos(this.elev), Math.sin(this.elev), Math.cos(this.azimuth) * Math.cos(this.elev)).multiplyScalar(dist);
     const tx = this.target.x + n.x, tz = this.target.z + n.z;
     cam.position.set(tx, ty, tz).add(off);
@@ -307,7 +309,8 @@ export class World {
     this.pointLights.forEach((L, i) => {
       const s = src[i];
       if (!s) { L.intensity = 0; return; }
-      L.position.copy(s.pos); L.color.copy(s.color); L.distance = s.distance; L.intensity = s.intensity;
+      const boost = lightBoost(this.game.state);
+      L.position.copy(s.pos); L.color.copy(s.color); L.distance = s.distance * boost; L.intensity = s.intensity * boost;
     });
   }
 
@@ -333,7 +336,20 @@ export class World {
     this.target.lerp(this.targetGoal, Math.min(1, dt * (this.follow ? 4 : 10)));
     this.zoom += (this.zoomTarget - this.zoom) * Math.min(1, dt * 8);
     this.azimuth += (this.azimuthTarget - this.azimuth) * Math.min(1, dt * 6);
+    const liftGoal = this.follow ? Math.max(0, (ctx.onBridge || 0) - 0.3) : (this.lift || 0);
+    this.lift = (this.lift || 0) + (liftGoal - (this.lift || 0)) * Math.min(1, dt * 4);
     this.updateNudge(ctx.realDt ?? dt);
+    // Mastery shimmer: a slow trickle of motes over special trees and
+    // landmarks not yet visited.
+    this.shimmerT = (this.shimmerT || 0) - dt;
+    if (this.shimmerT <= 0 && ctx.shimmer?.length) {
+      this.shimmerT = this.settings.reducedMotion ? 1.2 : 0.35;
+      for (const sp of ctx.shimmer) {
+        const y = this.heightAt(sp.x, sp.z);
+        const c = sp.kind === 'golden' ? '#ffd36a' : sp.kind === 'ancient' ? '#f4e3a0' : '#e8f4ff';
+        this.particles.mote(new THREE.Vector3(sp.x + (Math.random() - 0.5) * 1.6, y + 0.4 + Math.random() * (sp.kind === 'landmark' ? 2 : 3.5), sp.z + (Math.random() - 0.5) * 1.6), c, 0.03);
+      }
+    }
     this.updateCamera();
 
     const { daylight, night } = this.updateAtmosphere(dt);

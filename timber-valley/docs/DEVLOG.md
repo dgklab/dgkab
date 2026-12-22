@@ -34,6 +34,27 @@ Scores may only go up when there is new evidence.
   - Prototype of the commissions board (B05/B06).
   - First playtest on an iPhone (B01/B02).
 
+## 2026-12-22 · 0.7.0 · A home to live in
+
+- **Change:**
+  - Stairs and walking over several storeys, with a cutaway inside houses.
+  - Nine perks that did nothing now have effects, and the carpentry threshold is fixed.
+  - Each species has its own chop and saw sound.
+- **Tests:** 58/58 pass. New tests cover:
+  - Stairs: up, down, no side entry, smooth height, no floor over a stairwell, placement notes.
+  - Every new perk effect, including a check that a discounted piece refunds only what was paid.
+  - That the five voices differ.
+  - The bot now gathers recipe inputs until all are present, which fixes a latent test bug that changed randomness exposed.
+- **Bot leftovers after 6 commissions:** 11 branches, 1 bark, 12 oak seeds, 11 pine seeds.
+- **Draw calls:** opening view 144, yard at night 234. Both within budget.
+- **Browser check (headless):**
+  - The forester climbs smoothly to storey 1 and down again, and the cutaway hides the roof and upper storey.
+  - With Exploration 2 and Forestry 7, landmarks and an ancient tree shimmer (glow particles 15 → 39).
+  - The five voice buttons fit on one iPhone row and play.
+  - No page errors.
+- **Playtests:** none yet.
+- **GQI:** no new score.
+
 ## 2026-12-21 · 0.6.0 · Torches and woodpiles
 
 - **Change:**

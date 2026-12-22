@@ -29,6 +29,8 @@ src/
   systems/quality.js  timber grades (pure)
   systems/modules.js  free-build pieces: snapping, storeys, support, walls for walking (pure)
   systems/commissions.js  notice board notes, delivery and gifts (pure; templates in data/commissions.js)
+  systems/perks.js    what each mastery level does; every perk in data/world.js is read from here (pure)
+  data/foley.js       the synthesised voice of each timber when struck or sawn
   world/moduleView.js draws all free-build pieces as merged meshes
   data/       content (pure data)
   core/       rng, events, worldgen, path, state (save format), storage, Game
@@ -54,6 +56,13 @@ Data flow: input → `main.js` → systems mutate `game.state` → systems `emit
 ## Free building
 
 Pieces are data entries in `data/buildings.js` with `module: 'tile' | 'edge'` and a `role`. `systems/modules.js` holds the rules: edges are stored canonically (the north or west edge of a tile) so the edge between two tiles has one slot; `ModuleIndex` maps slots and touched tiles; `supported()` says whether a piece is held up; `planModule()` picks the storey automatically and takes the base height from neighbouring pieces. Path finding takes an optional `edgeBlocked` callback, so walls block movement between tiles without blocking the tiles themselves.
+
+Stairs (0.7) make walking three-dimensional. The forester has a storey (`player.lv`). Once any stairs exist, `game.path()` runs `findPathLevels()`, an A* over (x, z, storey). `makeLevels()` supplies the rules for each storey and the stairs links between them:
+- Storey 0 is the ground.
+- Higher storeys are floors and stairs only.
+- Stairs are entered from behind and left at their landing.
+
+`standHeight()` gives the height along the run, so the climb is smooth. When the forester stands under or inside a house, the app hides that house's pieces above their storey (`ModuleView.setCut`), which works as a cutaway.
 
 ## Save format
 

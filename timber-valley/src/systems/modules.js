@@ -6,21 +6,25 @@
 //   x, z  – tile; for edges, the tile whose north (side 0) or west (side 3)
 //           edge it sits on. Edges are stored in this canonical form so the
 //           edge between two tiles has exactly one key.
-//   dir   – roofs only: the side the roof slopes down towards (0 N, 1 E, 2 S, 3 W)
+//   dir   – roofs: the side the roof slopes down towards (0 N, 1 E, 2 S, 3 W);
+//           stairs: the side they climb towards. Stairs on storey lv lead to
+//           the tile beyond that side on storey lv + 1 (the landing).
 //   lv    – storey (0 = ground)
 //   y     – ground height of the structure, shared by connected pieces so
 //           walls line up on sloping ground
 import { BUILDING_BY_ID, buildingCost } from '../data/buildings.js';
 import { TILE } from '../core/worldgen.js';
 import { hasAll, removeItems, addItem, addXp, isKnown, discover } from './progress.js';
+import { maxWallLevel, moduleCost } from './perks.js';
 
 export const LEVEL_H = 1.25;      // storey height, matching the cabin
 export const FLOOR_T = 0.1;       // floor thickness
-export const MAX_WALL_LV = 2;     // three storeys of walls (0, 1, 2)
+export const MAX_WALL_LV = 2;     // three storeys of walls (0, 1, 2); four with Architecture 5
 const WALLISH = new Set(['wall', 'window', 'door']);
 const BLOCKS = new Set(['wall', 'window', 'rail']);
 
 export const isModule = (id) => !!BUILDING_BY_ID[id]?.module;
+export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // N, E, S, W
 const roleOf = (m) => BUILDING_BY_ID[m.m].role;
 
 // Side 0 N, 1 E, 2 S, 3 W of tile (x, z) → canonical { x, z, side: 0 | 3 }.
@@ -58,19 +62,85 @@ export class ModuleIndex {
   tile(x, z, lv) { return this.slots.get(tileKey(x, z, lv)) ?? null; }
   edge(x, z, side, lv) { return this.slots.get(edgeKey(x, z, side, lv)) ?? null; }
   // Does a ground-floor wall, window or rail stand between two adjacent tiles?
-  blocked(ax, az, bx, bz) {
+  blocked(ax, az, bx, bz) { return this.wallOn(ax, az, bx, bz, 0); }
+  floorAt(x, z) { return this.tile(x, z, 0)?.m === 'm_floor' ? this.tile(x, z, 0) : null; }
+  stairsAt(x, z, lv) { const m = this.tile(x, z, lv); return m?.m === 'm_stairs' ? m : null; }
+  // A wall, window or rail on an edge at a given storey.
+  wallOn(ax, az, bx, bz, lv) {
     const e = edgeBetween(ax, az, bx, bz);
-    const m = this.edge(e.x, e.z, e.side, 0);
+    const m = this.edge(e.x, e.z, e.side, lv);
     return !!m && BLOCKS.has(roleOf(m));
   }
-  floorAt(x, z) { return this.tile(x, z, 0)?.m === 'm_floor' ? this.tile(x, z, 0) : null; }
+  get hasStairs() { for (const m of this.slots.values()) if (m.m === 'm_stairs') return true; return false; }
+}
+
+// Where stairs start (the tile behind them, same storey) and arrive (the
+// landing, one storey up).
+export function stairsEnds(s) {
+  const [dx, dz] = DIRS[s.dir ?? 0];
+  return { back: [s.x - dx, s.z - dz, s.lv], landing: [s.x + dx, s.z + dz, s.lv + 1] };
+}
+
+// Walking on several storeys. Storey 0 is the ground (with decks); higher
+// storeys are floors and stairs only. Stairs are entered from behind and
+// left at the landing, never from the side.
+export function makeLevels(game) {
+  const ix = game.modules;
+  const passable = (x, z, lv) => {
+    if (lv === 0) return game.walkable(x, z);
+    const m = ix.tile(x, z, lv);
+    return !!m && (m.m === 'm_floor' || m.m === 'm_stairs');
+  };
+  const step = (ax, az, bx, bz, lv) => {
+    if (ix.wallOn(ax, az, bx, bz, lv)) return false;
+    // In and out of stairs only along their run.
+    for (const [sx, sz, ox, oz] of [[ax, az, bx, bz], [bx, bz, ax, az]]) {
+      const s = ix.stairsAt(sx, sz, lv);
+      if (s) { const [bkx, bkz] = stairsEnds(s).back; if (ox !== bkx || oz !== bkz) return false; }
+    }
+    return true;
+  };
+  const links = (x, z, lv) => {
+    const out = [];
+    const up = ix.stairsAt(x, z, lv);
+    if (up) {
+      const [lx, lz, ll] = stairsEnds(up).landing;
+      if (passable(lx, lz, ll) && !ix.stairsAt(lx, lz, ll) && !ix.wallOn(x, z, lx, lz, ll)) out.push([lx, lz, ll]);
+    }
+    if (lv > 0) for (let d = 0; d < 4; d++) {
+      const [dx, dz] = DIRS[d];
+      const s = ix.stairsAt(x - dx, z - dz, lv - 1);
+      if (s && (s.dir ?? 0) === d && !ix.wallOn(s.x, s.z, x, z, lv)) out.push([s.x, s.z, lv - 1]);
+    }
+    return out;
+  };
+  return { passable, step, links, stairs: (x, z, lv) => ix.stairsAt(x, z, lv) };
+}
+
+// Height the forester stands at, for a position and storey. On stairs the
+// height follows the run, so walking up is a smooth climb.
+export function standHeight(game, x, z, lv) {
+  const ix = game.modules;
+  const tx = Math.floor(x), tz = Math.floor(z);
+  for (const l of [lv, lv - 1]) {
+    const s = l >= 0 ? ix.stairsAt(tx, tz, l) : null;
+    if (!s) continue;
+    const fx = x - tx, fz = z - tz;
+    const u = [1 - fz, fx, fz, 1 - fx][s.dir ?? 0];
+    return s.y + s.lv * LEVEL_H + FLOOR_T + Math.min(1, Math.max(0, u)) * LEVEL_H;
+  }
+  if (lv > 0) {
+    const m = ix.tile(tx, tz, lv);
+    if (m) return m.y + lv * LEVEL_H + FLOOR_T;
+  }
+  return null; // the ground: the caller uses terrain, decks and bridges
 }
 
 // Is a piece held up, given the index (which may exclude a piece being removed)?
 export function supported(ix, m) {
   const role = roleOf(m), lv = m.lv;
   const wallish = (e, l) => { const p = ix.edge(e.x, e.z, e.side, l); return p && WALLISH.has(roleOf(p)) ? p : null; };
-  if (role === 'floor') return lv === 0 || tileEdges(m.x, m.z).some((e) => wallish(e, lv - 1));
+  if (role === 'floor' || role === 'stairs') return lv === 0 || tileEdges(m.x, m.z).some((e) => wallish(e, lv - 1));
   if (role === 'roof') return lv >= 1 && tileEdges(m.x, m.z).some((e) => wallish(e, lv - 1));
   if (role === 'rail') return edgeTiles(m.x, m.z, m.side).some(([x, z]) => ix.tile(x, z, lv)?.m === 'm_floor');
   // walls, windows, doors
@@ -83,6 +153,7 @@ export function planModule(game, id, x, z, sideOrDir, mat) {
   const def = BUILDING_BY_ID[id];
   if (!def?.module) return { ok: false, reason: 'Not a building piece' };
   const ix = game.modules;
+  const top_lv = maxWallLevel(game.state);
   const piece = { m: id, x, z, mat: mat || def.slot.options[0], lv: 0 };
   if (def.module === 'edge') Object.assign(piece, canonEdge(x, z, sideOrDir));
   else if (def.role === 'roof') piece.dir = sideOrDir;
@@ -91,15 +162,20 @@ export function planModule(game, id, x, z, sideOrDir, mat) {
   // roofs sit on top of the highest wall around the tile.
   if (def.role === 'roof') {
     let top = -1;
-    for (const e of tileEdges(x, z)) for (let l = 0; l <= MAX_WALL_LV; l++) { const p = ix.edge(e.x, e.z, e.side, l); if (p && WALLISH.has(roleOf(p))) top = Math.max(top, l); }
+    for (const e of tileEdges(x, z)) for (let l = 0; l <= top_lv; l++) { const p = ix.edge(e.x, e.z, e.side, l); if (p && WALLISH.has(roleOf(p))) top = Math.max(top, l); }
     if (top < 0) return { ok: false, reason: 'A roof needs walls to rest on', piece };
     piece.lv = top + 1;
   } else {
-    const max = def.role === 'floor' ? MAX_WALL_LV + 1 : MAX_WALL_LV;
+    if (def.role === 'stairs') piece.dir = sideOrDir ?? 0;
+    const max = def.role === 'floor' ? top_lv + 1 : top_lv;
     let found = -1;
     for (let l = 0; l <= max; l++) {
       const taken = def.module === 'tile' ? ix.tile(piece.x, piece.z, l) : ix.edge(piece.x, piece.z, piece.side, l);
       if (taken) continue;
+      // The space over stairs stays open: no floor right above them, and
+      // stairs need that space free when they go in.
+      if (def.module === 'tile' && l > 0 && ix.stairsAt(piece.x, piece.z, l - 1)) continue;
+      if (def.role === 'stairs' && ix.tile(piece.x, piece.z, l + 1)) continue;
       if (supported(ix, { ...piece, lv: l })) { found = l; break; }
     }
     if (found < 0) {
@@ -129,7 +205,15 @@ export function planModule(game, id, x, z, sideOrDir, mat) {
   piece.y = baseHeight(game, piece, tiles);
   if (piece.y === null) return { ok: false, reason: 'The ground is too uneven here', piece };
   if (!isKnown(game.state, def)) return { ok: false, reason: 'Not yet discovered', piece };
-  return { ok: true, piece };
+  // Stairs may go in before the floor they reach, but say what they still need.
+  let note = '';
+  if (def.role === 'stairs') {
+    const { back, landing } = stairsEnds(piece);
+    const top = ix.tile(landing[0], landing[1], landing[2]);
+    if (ix.wallOn(back[0], back[1], piece.x, piece.z, piece.lv)) note = 'A wall blocks the foot · turn them';
+    else if (top?.m !== 'm_floor') note = 'Needs a floor where they arrive';
+  }
+  return { ok: true, piece, note };
 }
 
 function baseHeight(game, piece, tiles) {
@@ -150,7 +234,7 @@ export function placeModule(game, id, x, z, sideOrDir, mat) {
   const plan = planModule(game, id, x, z, sideOrDir, mat);
   if (!plan.ok) return plan;
   const def = BUILDING_BY_ID[id];
-  const cost = buildingCost(def, plan.piece.mat);
+  const { cost, saved } = moduleCost(game.state, def, plan.piece.mat);
   if (!hasAll(game.state, cost)) return { ok: false, reason: 'Not enough materials', piece: plan.piece };
   // Pieces on the ground can't sit lower than the terrain they cover.
   if (plan.piece.lv === 0) {
@@ -163,6 +247,7 @@ export function placeModule(game, id, x, z, sideOrDir, mat) {
   removeItems(game, cost);
   const s = game.state;
   const m = { id: s.nextId++, ...plan.piece, day: s.time.day };
+  if (saved) m.saved = saved; // Architecture 4: one board fewer was used
   s.modules.push(m);
   game.modules.add(m);
   s.stats.built[id] = (s.stats.built[id] || 0) + 1;
@@ -189,7 +274,9 @@ export function removeModule(game, id) {
   if (!c.ok) return c;
   s.modules.splice(s.modules.indexOf(m), 1);
   game.modules.remove(m);
-  for (const [item, n] of Object.entries(buildingCost(BUILDING_BY_ID[m.m], m.mat))) addItem(game, item, n, 'refund');
+  const def = BUILDING_BY_ID[m.m], back = buildingCost(def, m.mat);
+  if (m.saved && def.slot) back[`${m.mat}_${def.slot.tag}`] -= m.saved;
+  for (const [item, n] of Object.entries(back)) addItem(game, item, n, 'refund');
   game.emit('moduleRemoved', { module: m });
   return { ok: true };
 }
@@ -198,7 +285,7 @@ export function removeModule(game, id) {
 export function moduleTransform(m) {
   const def = BUILDING_BY_ID[m.m];
   const y = m.y + m.lv * LEVEL_H;
-  if (def.module === 'tile') return { x: m.x + 0.5, y, z: m.z + 0.5, ry: def.role === 'roof' ? -(m.dir ?? 0) * Math.PI / 2 : 0 };
+  if (def.module === 'tile') return { x: m.x + 0.5, y, z: m.z + 0.5, ry: def.role === 'roof' || def.role === 'stairs' ? -(m.dir ?? 0) * Math.PI / 2 : 0 };
   return m.side === 0 ? { x: m.x + 0.5, y, z: m.z, ry: 0 } : { x: m.x, y, z: m.z + 0.5, ry: Math.PI / 2 };
 }
 

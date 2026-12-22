@@ -16,6 +16,7 @@ import { exportSave } from '../core/state.js';
 import { boardOf, canFulfil, gradedOk, fulfil, setAside, PATRONS } from '../systems/commissions.js';
 import { errorLog, errorReport, clearErrors } from '../core/errlog.js';
 import { guideFor } from '../systems/guide.js';
+import { FOLEY } from '../data/foley.js';
 import { VERSION } from '../data/version.js';
 
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -390,6 +391,7 @@ export class UI {
     if (a === 'color') { this.app.settings[id] = b.dataset.c; this.app.applySettings(); this.rerender(); }
     if (a === 'rename') { const v = prompt('Name your forest', g.state.forestName); if (v && v.trim()) { g.state.forestName = v.trim().slice(0, 40); this.refreshHud(); this.app.save(); this.rerender(); } }
     if (a === 'export') { const box = this.sheet.querySelector('.save-box'); box.value = exportSave(g.state); box.select(); navigator.clipboard?.writeText(box.value).catch(() => {}); /* the text is selected in the box either way */ }
+    if (a === 'voice') { this.app.audio.chop(FOLEY[id], 'steel', true); this.toastNote(FOLEY[id].note); }
     if (a === 'errcopy') { const box = this.sheet.querySelector('.save-box'); box.value = errorReport({ version: VERSION, seed: g.state.seed, device: navigator.userAgent }); box.select(); navigator.clipboard?.writeText(box.value).catch(() => {}); /* the text is selected in the box either way */ this.toastNote('Error log copied'); }
     if (a === 'errclear') { clearErrors(); this.rerender(); }
     if (a === 'import') { const box = this.sheet.querySelector('.save-box'); this.app.importSave(box.value); }
@@ -586,6 +588,8 @@ export class UI {
       <div class="section-t">Sound</div>
       ${slider('master', 'Master')}${slider('music', 'Music')}${slider('ambience', 'Nature')}${slider('sfx', 'Effects')}
       ${toggle('asmr', 'Close listening', 'ASMR mode: richer chopping, footsteps and fire; quieter music')}
+      <div class="setting"><label>Voices of the woods<small>How each timber answers the axe</small></label></div>
+      <div class="row-btns voices">${Object.keys(FOLEY).map((sp) => `<button class="pill" data-a="voice" data-id="${sp}" title="${esc(FOLEY[sp].note)}">${esc(SPECIES_BY_ID[sp].short)}</button>`).join('')}</div>
       <div class="section-t">Comfort</div>
       ${toggle('reducedMotion', 'Reduced motion', 'Calmer camera, less sway and fewer particles')}
       ${toggle('showGoals', 'Show suggestions', 'The small card with something to do')}

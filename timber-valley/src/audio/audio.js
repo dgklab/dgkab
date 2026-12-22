@@ -4,6 +4,8 @@
 // Buses: master → { music, ambience, sfx }. ASMR mode lifts close, detailed
 // sounds (chopping, footsteps, fire, leaves) and lowers the music.
 
+import { foleyFor } from '../data/foley.js';
+
 const PENTA = [0, 2, 4, 7, 9]; // major pentatonic degrees
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
@@ -223,35 +225,66 @@ export class AudioEngine {
   }
 
   // ---------- Effects
-  chop(hardness = 6, tool = 'stone', clean = false) {
+  // A strike on a tree. `voice` is the species' entry in data/foley.js (a
+  // plain number, from older callers, means pine).
+  chop(voice, tool = 'stone', clean = false) {
     if (!this.started) return;
+    const v = voice && typeof voice === 'object' ? voice : foleyFor('pine');
     const ctx = this.ctx, t = ctx.currentTime;
-    const pitch = 1.25 - Math.min(0.6, hardness / 30);
-    // Thunk: short low sine drop
+    const steel = tool === 'steel';
+    // Body: a short falling knock, deeper and longer for dense timber.
+    const [f0, f1, dk] = v.thunk;
     const o = ctx.createOscillator(); o.type = 'sine';
-    o.frequency.setValueAtTime(180 * pitch * (tool === 'steel' ? 1.15 : 1), t); o.frequency.exponentialRampToValueAtTime(70 * pitch, t + 0.12);
-    const g = ctx.createGain(); g.gain.setValueAtTime(clean ? 0.6 : 0.42, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
-    o.connect(g).connect(this.sfx); o.start(t); o.stop(t + 0.2);
-    // Crack: filtered noise burst
+    o.frequency.setValueAtTime(f0 * (steel ? 1.12 : 1), t); o.frequency.exponentialRampToValueAtTime(f1, t + dk * 0.7);
+    const g = ctx.createGain(); g.gain.setValueAtTime(clean ? 0.6 : 0.42, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dk);
+    o.connect(g).connect(this.sfx); o.start(t); o.stop(t + dk + 0.02);
+    // Fibres: a burst of filtered noise.
+    const [fc, q, lvl, len] = v.crack;
     const src = ctx.createBufferSource(); src.buffer = this.noise;
-    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = (tool === 'steel' ? 2400 : 1600) * pitch; f.Q.value = 1.2;
-    const g2 = ctx.createGain(); g2.gain.setValueAtTime(clean ? 0.5 : 0.32, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
-    src.connect(f).connect(g2); g2.connect(this.sfx); g2.connect(this.reverbIn); src.start(t, Math.random() * 3, 0.12);
-    if (tool === 'steel' || clean) { // metallic ring
-      const r = ctx.createOscillator(); r.frequency.value = clean ? 1760 : 2350; r.type = 'sine';
-      const rg = ctx.createGain(); rg.gain.setValueAtTime(clean ? 0.03 : 0.012, t); rg.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
-      r.connect(rg).connect(this.sfx); r.start(t); r.stop(t + 0.4);
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fc * (steel ? 1.3 : 1); f.Q.value = q;
+    const g2 = ctx.createGain(); g2.gain.setValueAtTime(lvl * (clean ? 1.15 : 0.75), t); g2.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    src.connect(f).connect(g2); g2.connect(this.sfx); g2.connect(this.reverbIn); src.start(t, Math.random() * 3, len + 0.03);
+    // The timber's own ring: a fundamental and a soft inharmonic partial.
+    if (v.tone) {
+      const [hz, tl, td] = v.tone;
+      for (const [mul, k] of [[1, 1], [2.76, 0.35]]) {
+        const r = ctx.createOscillator(); r.type = 'sine'; r.frequency.value = hz * mul;
+        const rg = ctx.createGain(); rg.gain.setValueAtTime(tl * k * (clean ? 1.4 : 1), t); rg.gain.exponentialRampToValueAtTime(0.0001, t + td);
+        r.connect(rg); rg.connect(this.sfx); rg.connect(this.reverbIn); r.start(t); r.stop(t + td + 0.02);
+      }
+    }
+    // The steel of a good axe on a clean strike.
+    if (steel && clean) {
+      const r = ctx.createOscillator(); r.frequency.value = 1760; r.type = 'sine';
+      const rg = ctx.createGain(); rg.gain.setValueAtTime(0.02, t); rg.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      r.connect(rg).connect(this.sfx); r.start(t); r.stop(t + 0.36);
+    }
+    // Resin and bark: a few small crackles just after.
+    const n = Math.round(v.grit * (this.settings.asmr ? 5 : 3));
+    for (let i = 0; i < n; i++) {
+      const tt = t + 0.04 + Math.random() * 0.14;
+      const c = ctx.createBufferSource(); c.buffer = this.noise; c.playbackRate.value = 0.8 + Math.random();
+      const cf = ctx.createBiquadFilter(); cf.type = 'bandpass'; cf.frequency.value = 2500 + Math.random() * 3500; cf.Q.value = 3;
+      const cg = ctx.createGain(); cg.gain.setValueAtTime(0.07, tt); cg.gain.exponentialRampToValueAtTime(0.0001, tt + 0.025);
+      c.connect(cf).connect(cg).connect(this.sfx); c.start(tt, Math.random() * 3, 0.04);
     }
   }
-  saw(hardness = 6) {
+  saw(voice) {
     if (!this.started) return;
+    const v = voice && typeof voice === 'object' ? voice : foleyFor('pine');
     const ctx = this.ctx, t = ctx.currentTime;
     for (let i = 0; i < 2; i++) {
       const st = t + i * 0.22;
       const src = ctx.createBufferSource(); src.buffer = this.noise;
-      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(2200 - hardness * 30, st); f.frequency.linearRampToValueAtTime(i ? 1800 : 2800, st + 0.2); f.Q.value = 3;
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(v.saw, st); f.frequency.linearRampToValueAtTime(v.saw * (i ? 0.82 : 1.25), st + 0.2); f.Q.value = 3;
       const g = ctx.createGain(); g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(0.22, st + 0.05); g.gain.linearRampToValueAtTime(0, st + 0.21);
       src.connect(f).connect(g).connect(this.sfx); src.start(st, Math.random() * 3, 0.25);
+    }
+    if (v.tone) {
+      const [hz, tl] = v.tone;
+      const r = ctx.createOscillator(); r.frequency.value = hz;
+      const rg = ctx.createGain(); rg.gain.setValueAtTime(tl * 0.5, t); rg.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+      r.connect(rg).connect(this.sfx); r.start(t); r.stop(t + 0.42);
     }
   }
   creak() {

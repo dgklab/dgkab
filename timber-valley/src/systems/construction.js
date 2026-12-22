@@ -2,6 +2,7 @@
 import { BUILDING_BY_ID, BUILDINGS, buildingCost, footprint } from '../data/buildings.js';
 import { TILE } from '../core/worldgen.js';
 import { hasAll, removeItems, addItem, addXp, isKnown, discover, checkUnlocks } from './progress.js';
+import { offcuts } from './perks.js';
 import { takeBest, addGraded } from './quality.js';
 
 export function visibleBuildings(state) { return BUILDINGS.filter((b) => isKnown(state, b)); }
@@ -69,6 +70,8 @@ export function place(game, defId, x, z, rot = 0, slotSpecies = null) {
   // variety and beautiful layouts rather than spamming one object.
   addXp(game, 'architecture', n < 3 ? def.xp : Math.ceil(def.xp * 0.1));
   discover(game, `building:${defId}`, { title: def.name, kind: 'building', xp: 3 });
+  const kindling = offcuts(s, def);
+  if (kindling) addItem(game, 'kindling', kindling, 'offcuts');
   game.emit('built', { building: b, def });
   checkUnlocks(game); // e.g. free building opens up with the first workshop
   return { ok: true, building: b };

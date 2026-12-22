@@ -3,6 +3,7 @@ import { SPECIES_BY_ID, STAGE_SPROUT, STAGE_MATURE, STAGE_ANCIENT } from '../dat
 import { TOOLS } from '../data/tools.js';
 import { makeTree, TILE } from '../core/worldgen.js';
 import { addItem, addXp, discover, level, count } from './progress.js';
+import { GOLDEN_CHANCE } from './perks.js';
 import { gradeFor, addGraded, GRADES } from './quality.js';
 
 export const STUMP_SECONDS = 360;      // stumps rot away after this long
@@ -69,7 +70,7 @@ export function fell(game, tree, chop = { hits: 1, clean: 0 }) {
 
   const cleanRatio = chop.hits ? chop.clean / chop.hits : 0;
   const figChance = sp.figured.chance * (1 + (fl >= 4 ? 0.5 : 0) + 0.1 * (fl - 1)) * (cleanRatio >= 0.5 ? 1.6 : 1);
-  const figured = ancient || rnd.chance(figChance);
+  const figured = ancient || tree.golden || rnd.chance(figChance);
   if (figured) { give(`${sp.id}_figured`, 1); s.stats.figured++; }
   const grade = gradeFor(tree, chop);
   addGraded(s, sp.id, grade);
@@ -173,7 +174,12 @@ export function updateForest(game, dt) {
       if (tree.g >= 1) {
         tree.stage++; tree.g = tree.stage >= STAGE_MATURE ? 1 : 0;
         game.emit('grown', { tree });
-        if (tree.stage === STAGE_MATURE && tree.planted) addXp(game, 'cultivation', 6);
+        if (tree.stage === STAGE_MATURE && tree.planted) {
+          addXp(game, 'cultivation', 6);
+          // Cultivation 6: now and then a planted tree grows golden. Its
+          // timber is always figured.
+          if (level(s, 'cultivation') >= 6 && rnd.chance(GOLDEN_CHANCE)) { tree.golden = true; game.emit('golden', { tree }); }
+        }
       }
     } else if (tree.stage === STAGE_MATURE) {
       tree.age += dt;

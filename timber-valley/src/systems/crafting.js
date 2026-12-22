@@ -74,7 +74,7 @@ export function updateCrafting(game, dt) {
 function complete(game, r, times) {
   const s = game.state;
   const c = level(s, 'carpentry');
-  const bonusChance = c >= 5 ? 0.2 : c >= 4 ? 0.1 : 0;
+  const bonusChance = c >= 6 ? 0.2 : c >= 4 ? 0.1 : 0; // perks at 4 and 6
   for (const [id, n] of Object.entries(r.out)) {
     let amount = n * times;
     if (bonusChance && !/^mw_|felling_axe|bow_saw/.test(id)) for (let i = 0; i < times; i++) if (game.rnd.chance(bonusChance)) amount++;

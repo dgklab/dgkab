@@ -2,6 +2,7 @@
 // and are logged in the journal when noticed.
 import * as THREE from 'three';
 import { mat } from './materials.js';
+import { noticeMultiplier } from '../systems/perks.js';
 
 function deerModel(color = '#9a6b45') {
   const g = new THREE.Group();
@@ -102,6 +103,7 @@ export class Wildlife {
   }
 
   update(dt, playerPos, daylight, night, season, reduced) {
+    const near = noticeMultiplier(this.game.state); // Exploration 4
     const g = this.game;
     for (const a of this.animals) {
       const m = a.model;
@@ -116,7 +118,7 @@ export class Wildlife {
         const flap = Math.sin(performance.now() / 60 + a.r * 10) * (reduced ? 0.3 : 0.9);
         m.userData.wings[0].rotation.y = flap; m.userData.wings[1].rotation.y = -flap;
         m.visible = night < 0.5; // birds roost at night
-        if (m.visible && m.position.distanceTo(playerPos) < 9) g.seeWildlife('robin');
+        if (m.visible && m.position.distanceTo(playerPos) < 9 * near) g.seeWildlife('robin');
         continue;
       }
       if (a.kind === 'butterfly') {
@@ -129,7 +131,7 @@ export class Wildlife {
         m.rotation.y = a.t * 0.5;
         const f = Math.sin(a.t * 25) * 1.1;
         m.userData.wings[0].rotation.y = f; m.userData.wings[1].rotation.y = -f;
-        if (m.position.distanceTo(playerPos) < 5) g.seeWildlife('butterfly');
+        if (m.position.distanceTo(playerPos) < 5 * near) g.seeWildlife('butterfly');
         continue;
       }
       // Walkers: deer & fox
@@ -138,7 +140,7 @@ export class Wildlife {
       if (!activeFox) continue;
       const pos = m.position;
       const dp = Math.hypot(pos.x - playerPos.x, pos.z - playerPos.z);
-      if (dp < 7) g.seeWildlife(a.kind);
+      if (dp < 7 * near) g.seeWildlife(a.kind);
       if (dp < 2.6 && a.flee <= 0) {
         // Drift away from the player, calmly.
         const ax = pos.x - playerPos.x, az = pos.z - playerPos.z, l = Math.hypot(ax, az) || 1;
@@ -188,7 +190,7 @@ export class Wildlife {
         if (near.length) {
           const [x, z] = near[Math.floor(Math.random() * near.length)];
           this.particles.firefly(new THREE.Vector3(x, this.heightAt(x, z) + 0.5 + Math.random() * 0.6, z));
-          if (Math.hypot(x - playerPos.x, z - playerPos.z) < 8) g.seeWildlife('firefly');
+          if (Math.hypot(x - playerPos.x, z - playerPos.z) < 8 * near) g.seeWildlife('firefly');
         }
       }
     } else if (daylight > 0.5 && !reduced) {

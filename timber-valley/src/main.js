@@ -10,7 +10,9 @@ import { SPECIES_BY_ID } from './data/species.js';
 import { BUILDING_BY_ID, BUILDINGS, buildingCost, footprint } from './data/buildings.js';
 import { guideFor } from './systems/guide.js';
 import { installErrorLog, logError } from './core/errlog.js';
-import { planModule, placeModule, removeModule } from './systems/modules.js';
+import { planModule, placeModule, removeModule, standHeight, touchedTiles } from './systems/modules.js';
+import { shimmerSpots, walkMultiplier, moduleCost } from './systems/perks.js';
+import { foleyFor } from './data/foley.js';
 import { canFell, strike, bestTool, cleanWindow, clearStump, plant, canPlant, treeHp } from './systems/forest.js';
 import { canPlace, place, demolish, rotateBuilding } from './systems/construction.js';
 import { hasAll, count, level, isKnown } from './systems/progress.js';
@@ -131,7 +133,7 @@ class App {
     const g = this.game, a = this.audio, w = this.world;
     g.on('strike', ({ tree, clean, tool }) => {
       const sp = SPECIES_BY_ID[tree.sp];
-      if (tool.motion === 'saw') a.saw(sp.hardness); else a.chop(sp.hardness, tool.sound === 'steel' ? 'steel' : 'stone', clean);
+      if (tool.motion === 'saw') a.saw(foleyFor(sp.id)); else a.chop(foleyFor(sp.id), tool.sound === 'steel' ? 'steel' : 'stone', clean);
       if (!this.settings.reducedMotion) {
         // Hit-stop: the world holds still for a breath as the blade bites.
         this.hitStop = clean ? 0.07 : 0.035;
@@ -158,6 +160,11 @@ class App {
       this.save();
     });
     g.on('built', () => { a.build(); this.haptic('medium'); this.save(); });
+    g.on('golden', ({ tree }) => {
+      const at = new (w.character.group.position.constructor)(tree.x + 0.5, this.game.heightAt(tree.x + 0.5, tree.z + 0.5) + 1.6, tree.z + 0.5);
+      w.particles.sparkle(at, '#ffd36a', 22); a.sparkle();
+      this.ui.toastNote(`A planted ${SPECIES_BY_ID[tree.sp].short.toLowerCase()} has grown golden`, true);
+    });
     g.on('planted', ({ tree }) => { a.plant(); w.particles.dustPuff(new (w.character.group.position.constructor)(tree.x + 0.5, this.game.heightAt(tree.x + 0.5, tree.z + 0.5), tree.z + 0.5), '#8a6a48', 6, 0.12); });
     g.on('crafted', ({ recipe }) => { if (recipe.station !== 'hand') a.pickup(2); this.save(); });
     g.on('item', ({ id }) => { if (/axe|saw/.test(id) && ['felling_axe', 'bow_saw'].includes(id)) { w.character.setTool(bestTool(g.state).id); w.character.cheer = 1.2; } });
@@ -244,7 +251,13 @@ class App {
       if ((hit.kind === 'tree' && hit.tree === this.chopping.tree) || (ring && Math.hypot(ring.x - x, ring.y - y) < 90)) { this.chopping.tap = this.chopping.t; return; }
     }
     if (hit.kind === 'tree') return this.onTreeTap(hit.tree);
-    if (hit.kind === 'module') { this.select(null); this.ui.showContext('module', hit.module); return; }
+    if (hit.kind === 'module') {
+      this.select(null); this.ui.showContext('module', hit.module);
+      // Floors and stairs are somewhere to stand: walk there, on their storey.
+      const m = hit.module, role = BUILDING_BY_ID[m.m].role;
+      if (role === 'floor' || role === 'stairs') this.walkTo(m.x, m.z, null, m.lv);
+      return;
+    }
     if (hit.kind === 'building') { this.select(null); this.ui.showContext('building', hit.building); this.walkNear(hit.building.x, hit.building.z, null); return; }
     if (hit.kind === 'poi') { this.select(null); const p = this.game.terrain.pois[hit.poi]; this.ui.showContext('poi', hit.poi); this.walkNear(p.x, p.z, null); return; }
     this.select(null); this.ui.hideContext();
@@ -264,15 +277,15 @@ class App {
   treeHp(t) { return treeHp(t); }
 
   // ---------- Movement
-  walkTo(x, z, action = null) {
+  walkTo(x, z, action = null, lv = 0) {
     this.stopChopping();
     const p = this.game.state.player;
-    const path = this.game.path(p.x, p.z, [[x, z]]);
+    const path = this.game.path(p.x, p.z, [[x, z, lv]], p.lv);
     if (!path) {
       // Unreachable (water, across the stream, inside closed walls): walk as
       // close as we can. One search over nearby tiles; never recurses.
       const near = this.nearbyWalkable(x, z);
-      const alt = near.length ? this.game.path(p.x, p.z, near) : null;
+      const alt = near.length ? this.game.path(p.x, p.z, near, p.lv) : null;
       if (alt) this.setPath(alt, null, null);
       return;
     }
@@ -284,9 +297,9 @@ class App {
     const goals = [];
     for (const [dx, dz] of [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) if (this.game.walkable(x + dx, z + dz)) goals.push([x + dx, z + dz]);
     const px = Math.floor(p.x), pz = Math.floor(p.z);
-    if (Math.max(Math.abs(px - x), Math.abs(pz - z)) <= 1 && !(px === x && pz === z)) { this.path = null; this.action = action; this.walkTarget = null; return; }
+    if (!p.lv && Math.max(Math.abs(px - x), Math.abs(pz - z)) <= 1 && !(px === x && pz === z)) { this.path = null; this.action = action; this.walkTarget = null; return; }
     goals.sort((a, b) => Math.hypot(a[0] - px, a[1] - pz) - Math.hypot(b[0] - px, b[1] - pz));
-    const path = goals.length ? this.game.path(p.x, p.z, goals) : null;
+    const path = goals.length ? this.game.path(p.x, p.z, goals, p.lv) : null;
     if (!path) {
       if (action) this.ui.banner('', 'You can’t reach that from here', this.game.regionAt(x, z) === 1 ? 'It’s across the stream. A footbridge would help.' : '');
       return;
@@ -294,8 +307,8 @@ class App {
     this.setPath(path, action, null);
   }
   setPath(path, action, target) {
-    this.path = path.slice(1).map(([x, z]) => [x + 0.5, z + 0.5]);
-    if (target && this.path.length) this.path[this.path.length - 1] = target;
+    this.path = path.slice(1).map(([x, z, lv = 0]) => [x + 0.5, z + 0.5, lv]);
+    if (target && this.path.length) { const last = this.path[this.path.length - 1]; last[0] = target[0]; last[1] = target[1]; }
     this.action = action;
     this.walkTarget = this.path.length ? this.path[this.path.length - 1] : null;
     this.world.follow = true;
@@ -315,13 +328,16 @@ class App {
   updateMovement(dt) {
     const p = this.game.state.player, c = this.world.character;
     if (this.path && this.path.length) {
-      const [tx, tz] = this.path[0];
+      const [tx, tz, tl = 0] = this.path[0];
+      // Going up, take the new storey as the climb starts; going down, keep
+      // the old one until the foot of the stairs (see standHeight).
+      if (tl > p.lv) p.lv = tl;
       const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
-      const speed = WALK_SPEED * (level(this.game.state, 'exploration') >= 3 ? 1.12 : 1);
+      const speed = WALK_SPEED * walkMultiplier(this.game.state);
       const step = speed * dt;
       c.targetHeading = Math.atan2(dx, dz);
       c.moving = true;
-      if (d <= step) { p.x = tx; p.z = tz; this.path.shift(); }
+      if (d <= step) { p.x = tx; p.z = tz; p.lv = tl; this.path.shift(); }
       else { p.x += dx / d * step; p.z += dz / d * step; }
       this.footTimer = (this.footTimer || 0) - dt;
       if (this.footTimer <= 0) { this.footTimer = 0.32; this.audio.step(this.surface()); }
@@ -485,17 +501,17 @@ class App {
   updateModuleGhost() {
     const pl = this.placing, def = BUILDING_BY_ID[pl.type], s = this.game.state;
     const plan = planModule(this.game, pl.type, pl.x, pl.z, pl.side, pl.mat);
-    const cost = buildingCost(def, pl.mat);
+    const { cost } = moduleCost(s, def, pl.mat);
     const afford = hasAll(s, cost);
     const piece = plan.piece;
     piece.y ??= this.game.heightAt(pl.x + 0.5, pl.z + 0.5);
     this.world.modules.showGhost(piece, plan.ok && afford);
     const ok = plan.ok && afford;
-    const mats = def.slot.options.filter((sp) => s.seen[`${sp}_log`]).map((sp) => `<button class="mat-chip${sp === pl.mat ? ' on' : ''}${hasAll(s, buildingCost(def, sp)) ? '' : ' short'}" data-m="mat:${sp}"><i style="background:${SPECIES_BY_ID[sp].wood}"></i>${SPECIES_BY_ID[sp].short} <small>${count(s, `${sp}_${def.slot.tag}`)}/${def.slot.count}</small></button>`).join('');
+    const mats = def.slot.options.filter((sp) => s.seen[`${sp}_log`]).map((sp) => { const c = moduleCost(s, def, sp).cost; return `<button class="mat-chip${sp === pl.mat ? ' on' : ''}${hasAll(s, c) ? '' : ' short'}" data-m="mat:${sp}"><i style="background:${SPECIES_BY_ID[sp].wood}"></i>${SPECIES_BY_ID[sp].short} <small>${count(s, `${sp}_${def.slot.tag}`)}/${c[`${sp}_${def.slot.tag}`]}</small></button>`; }).join('');
     const pieces = BUILDINGS.filter((b) => b.module && isKnown(s, b)).map((b) => `<button class="mat-chip${b.id === pl.type ? ' on' : ''}" data-m="piece:${b.id}">${this.escape(b.name)}</button>`).join('');
     const where = plan.ok ? (piece.lv ? `storey ${piece.lv + 1}` : 'ground floor') : '';
-    const msg = !plan.ok ? plan.reason : !afford ? 'Not enough materials' : `Tap to move · ${where}`;
-    const turn = def.module === 'edge' ? 'Turn' : def.role === 'roof' ? 'Turn slope' : '';
+    const msg = !plan.ok ? plan.reason : !afford ? 'Not enough materials' : plan.note ? `${plan.note} · ${where}` : `Tap to move · ${where}`;
+    const turn = def.module === 'edge' ? 'Turn' : def.role === 'roof' ? 'Turn slope' : def.role === 'stairs' ? 'Turn stairs' : '';
     this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">${this.escape(def.name)}</span><span class="modebar-h${ok ? '' : ' bad'}">${this.escape(msg)}</span></div>
       <div class="modebar-row scrollrow">${pieces}</div>
       <div class="modebar-row scrollrow">${mats}</div>
@@ -623,6 +639,32 @@ class App {
   }
   newWorld() { clearGame(); location.href = location.pathname; }
 
+  // ---------- Storeys
+  // Keep the forester on something solid (a piece under them may have been
+  // taken away) and cut away the house above them when they are inside.
+  updateStorey() {
+    const g = this.game, p = g.state.player;
+    const tx = Math.floor(p.x), tz = Math.floor(p.z);
+    if (p.lv > 0 && !this.path && standHeight(g, p.x, p.z, p.lv) === null) {
+      p.lv = 0;
+      if (!g.walkable(tx, tz)) { const [nx, nz] = this.nearbyWalkable(tx, tz)[0] ?? [tx, tz]; p.x = nx + 0.5; p.z = nz + 0.5; }
+    }
+    const mods = g.state.modules;
+    let hide = new Set();
+    if (mods.length) {
+      const over = mods.find((m) => BUILDING_BY_ID[m.m].module === 'tile' && m.x === tx && m.z === tz && m.lv > p.lv);
+      if (over) {
+        // The house: every piece joined to this one through neighbouring tiles.
+        const near = (a, b) => touchedTiles(a).some(([ax, az]) => touchedTiles(b).some(([bx, bz]) => Math.abs(ax - bx) <= 1 && Math.abs(az - bz) <= 1));
+        const house = new Set([over]);
+        const queue = [over];
+        while (queue.length) { const a = queue.pop(); for (const b of mods) if (!house.has(b) && near(a, b)) { house.add(b); queue.push(b); } }
+        for (const m of house) if (m.lv > p.lv) hide.add(m.id);
+      }
+    }
+    this.world.modules.setCut(hide);
+  }
+
   // ---------- Loop
   loop(now) {
     const dt = Math.min(0.1, (now - this.last) / 1000);
@@ -634,6 +676,8 @@ class App {
       this.hintTimer = (this.hintTimer || 0) - dt;
       if (this.hintTimer <= 0) {
         this.hintTimer = 0.4;
+        this.updateStorey();
+        this.shimmer = shimmerSpots(this.game);
         this.hint = this.settings.showGoals ? guideFor(this.game, { panel: this.ui.panel, mode: this.mode, choppingId: this.chopping?.tree.id, prevTree: this.hint?.tree }) : null;
         this.ui.applyHint(this.hint);
       }
@@ -644,12 +688,13 @@ class App {
       for (const j of this.game.state.jobs) { const st = RECIPE_BY_ID[j.recipe]?.station; slots[st] = (slots[st] || 0) + 1; active.add(st); }
       const deck = this.game.modules.floorAt(Math.floor(p.x), Math.floor(p.z));
       const onDeck = deck ? Math.max(0, deck.y + 0.1 - this.game.heightAt(p.x, p.z)) : 0;
-      const onBridge = deck ? onDeck : (() => { const b = this.game.buildingAt(Math.floor(p.x), Math.floor(p.z)); if (!b || !BUILDING_BY_ID[b.type].place) return 0; return Math.max(0, this.world.buildings.baseY(BUILDING_BY_ID[b.type], b.x, b.z, b.rot) - this.game.heightAt(p.x, p.z)) + (b.type === 'bridge' ? 0.2 : 0.05); })();
+      const stand = standHeight(this.game, p.x, p.z, p.lv);
+      const onBridge = stand !== null ? stand - this.game.heightAt(p.x, p.z) : deck ? onDeck : (() => { const b = this.game.buildingAt(Math.floor(p.x), Math.floor(p.z)); if (!b || !BUILDING_BY_ID[b.type].place) return 0; return Math.max(0, this.world.buildings.baseY(BUILDING_BY_ID[b.type], b.x, b.z, b.rot) - this.game.heightAt(p.x, p.z)) + (b.type === 'bridge' ? 0.2 : 0.05); })();
       // During hit-stop the world animates at a crawl; the game clock and the
       // strike timing run on real time so rhythm and fairness are untouched.
       const wdt = this.hitStop > 0 ? dt * 0.12 : dt;
       this.hitStop = Math.max(0, (this.hitStop || 0) - dt);
-      this.world.update(wdt, { realDt: dt, selected: this.selected && !this.selected.stump ? this.selected : this.selected, walkTarget: this.walkTarget, activeStations: active, onBridge, hintTree: this.hint?.tree });
+      this.world.update(wdt, { realDt: dt, shimmer: this.shimmer, selected: this.selected && !this.selected.stump ? this.selected : this.selected, walkTarget: this.walkTarget, activeStations: active, onBridge, hintTree: this.hint?.tree });
       // Audio context
       const wd = this.waterDist[Math.floor(p.z) * t.W + Math.floor(p.x)] ?? 99;
       let fire = 0, chimes = 0;

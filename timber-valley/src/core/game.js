@@ -10,8 +10,8 @@ import { updateForest } from '../systems/forest.js';
 import { updateCrafting } from '../systems/crafting.js';
 import { tilesOf } from '../systems/construction.js';
 import { addItem, addXp, discover, checkUnlocks } from '../systems/progress.js';
-import { findPath, simplify } from './path.js';
-import { ModuleIndex } from '../systems/modules.js';
+import { findPath, findPathLevels, simplify } from './path.js';
+import { ModuleIndex, makeLevels } from '../systems/modules.js';
 import { updateCommissions } from '../systems/commissions.js';
 
 export class Game extends Emitter {
@@ -62,9 +62,15 @@ export class Game extends Emitter {
   }
   regionAt(x, z) { const t = this.terrain; return t.region[Math.floor(z) * t.W + Math.floor(x)]; }
 
-  path(fromX, fromZ, goals) {
+  // Goals are [x, z] (ground) or [x, z, storey]. With stairs in the world the
+  // search runs over every storey and returns [x, z, storey] points.
+  path(fromX, fromZ, goals, fromLv = 0) {
     const t = this.terrain;
     const sx = Math.floor(fromX), sz = Math.floor(fromZ);
+    if (fromLv > 0 || goals.some((g) => g[2] > 0) || this.modules.hasStairs) {
+      const p = findPathLevels(t.W, t.H, makeLevels(this), [sx, sz, fromLv], goals.map(([x, z, l = 0]) => [x, z, l]));
+      return simplifyLevels(p);
+    }
     const p = findPath(t.W, t.H, (x, z) => this.walkable(x, z) || (x === sx && z === sz), sx, sz, goals, 6000,
       this.modules.slots.size ? (ax, az, bx, bz) => this.modules.blocked(ax, az, bx, bz) : null);
     return simplify(p);
@@ -170,4 +176,18 @@ export class Game extends Emitter {
       collected,
     };
   }
+}
+
+// Straighten a multi-storey path, keeping every change of storey and the
+// steps on and off stairs as corners.
+function simplifyLevels(path) {
+  if (!path || path.length < 3) return path;
+  const out = [path[0]];
+  for (let i = 1; i < path.length - 1; i++) {
+    const [ax, az, al] = out[out.length - 1], [bx, bz, bl] = path[i], [cx, cz, cl] = path[i + 1];
+    if (al === bl && bl === cl && Math.sign(bx - ax) === Math.sign(cx - bx) && Math.sign(bz - az) === Math.sign(cz - bz)) continue;
+    out.push(path[i]);
+  }
+  out.push(path[path.length - 1]);
+  return out;
 }

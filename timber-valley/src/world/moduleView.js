@@ -22,6 +22,7 @@ export class ModuleView {
     scene.add(this.root);
     this.meshes = [];
     this.ghost = null;
+    this.hiddenIds = new Set(); // cut away to show the forester inside
     this.rebuild();
     game.on('moduleAdded', ({ module }) => { this.rebuild(); this.puff(module); });
     game.on('moduleRemoved', ({ module }) => { this.rebuild(); this.puff(module); });
@@ -42,6 +43,7 @@ export class ModuleView {
     this.meshes = [];
     const groups = new Map();
     for (const m of this.game.state.modules) {
+      if (this.hiddenIds.has(m.id)) continue;
       const g = pieceGroup(m);
       g.updateMatrixWorld(true);
       g.traverse((o) => {
@@ -68,6 +70,7 @@ export class ModuleView {
   pieceNear(point) {
     let best = null, bd = 0.9;
     for (const m of this.game.state.modules) {
+      if (this.hiddenIds.has(m.id)) continue;
       const t = moduleTransform(m);
       const def = BUILDING_BY_ID[m.m];
       const cy = t.y + (def.role === 'floor' ? 0.05 : def.role === 'roof' ? 0.35 : LEVEL_H * 0.45);
@@ -77,6 +80,16 @@ export class ModuleView {
     return best;
   }
   pickables() { return this.meshes; }
+
+  // Cutaway: hide the pieces of one house above the forester's storey, so
+  // they can be seen inside. Rebuilds only when the hidden set changes.
+  setCut(ids) {
+    const key = [...ids].sort((a, b) => a - b).join(',');
+    if (key === this.cutKey) return;
+    this.cutKey = key;
+    this.hiddenIds = ids;
+    this.rebuild();
+  }
 
   // --- Placement ghost
   showGhost(piece, ok) {
