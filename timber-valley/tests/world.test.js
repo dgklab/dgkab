@@ -37,3 +37,38 @@ test('the grove is reachable once a bridge is built', () => {
   const p = g.path(g.state.player.x, g.state.player.z, goal);
   assert.ok(p && p.length > 2, 'path exists after bridge');
 });
+
+test('paths go straight across open ground but never through a wall, a trunk or a corner', async () => {
+  const { straighten, clearWay } = await import('../src/core/path.js');
+  const { findPath } = await import('../src/core/path.js');
+  // An open field: one straight line, whatever the angle.
+  const all = () => true;
+  const p = findPath(20, 20, all, 1, 1, [[17, 7]]);
+  const s = straighten(p, [1.5, 1.5], (...a) => clearWay(all, null, ...a));
+  assert.deepEqual(s, [[1, 1], [17, 7]]);
+  // A block in the middle: shoulders keep clear of its corners.
+  const block = (x, z) => !(x >= 8 && x <= 10 && z >= 2 && z <= 5);
+  const q = straighten(findPath(20, 20, block, 1, 3, [[17, 4]]), [1.5, 3.5], (...a) => clearWay(block, null, ...a));
+  assert.ok(q.length >= 3 && q.length <= 5);
+  for (let i = 1; i < q.length; i++) for (let k = 0; k <= 100; k++) {
+    const x = q[i - 1][0] + 0.5 + (q[i][0] - q[i - 1][0]) * k / 100, z = q[i - 1][1] + 0.5 + (q[i][1] - q[i - 1][1]) * k / 100;
+    assert.ok(block(Math.floor(x), Math.floor(z)), `through the block at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+  }
+  // A wall on an edge stops a straight line; a gap in it does not.
+  const wall = (ax, az, bx, bz) => az === bz && Math.min(ax, bx) === 4 && az !== 9;
+  assert.equal(clearWay(all, wall, 2.5, 3.5, 7.5, 3.5), false);
+  assert.equal(clearWay(all, wall, 2.5, 9.5, 7.5, 9.5), true);
+  assert.equal(clearWay(all, wall, 2.5, 7.5, 7.5, 11), false, 'brushes the edge of the gap');
+  // In the real vale, from the start to every landmark on this side.
+  const g = newGame();
+  for (const id of ['elder_oak', 'old_cabin', 'lookout']) {
+    const poi = g.terrain.pois[id], goals = [[0, 2], [2, 0], [-2, 0], [0, -2]].map(([dx, dz]) => [poi.x + dx, poi.z + dz]).filter(([x, z]) => g.walkable(x, z));
+    const w = g.path(g.state.player.x, g.state.player.z, goals);
+    assert.ok(w, id);
+    let at = [g.state.player.x, g.state.player.z];
+    for (const [x, z] of w.slice(1)) {
+      for (let k = 0; k <= 200; k++) { const tx = Math.floor(at[0] + (x + 0.5 - at[0]) * k / 200), tz = Math.floor(at[1] + (z + 0.5 - at[1]) * k / 200); assert.ok(g.walkable(tx, tz), `${id}: ${tx}, ${tz}`); }
+      at = [x + 0.5, z + 0.5];
+    }
+  }
+});

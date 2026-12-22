@@ -320,15 +320,24 @@ export class World {
     return { daylight: this.night < 0.5 ? 1 - this.night : 0, night: this.night };
   }
 
-  assignLights() {
+  // Six real lights are shared by all lamps, windows and fires: the nearest
+  // ones have them. A light that moves on to another lamp fades out and in, so
+  // nothing blinks as you walk through a big village.
+  assignLights(dt) {
     const src = this.buildings.lightSources().filter((l) => l.intensity > 0.05);
     src.sort((a, b) => a.pos.distanceToSquared(this.target) - b.pos.distanceToSquared(this.target));
-    this.pointLights.forEach((L, i) => {
-      const s = src[i];
-      if (!s) { L.intensity = 0; return; }
-      const boost = lightBoost(this.game.state);
-      L.position.copy(s.pos); L.color.copy(s.color); L.distance = s.distance * boost; L.intensity = s.intensity * boost;
-    });
+    const near = new Set(src.slice(0, this.pointLights.length));
+    for (const L of this.pointLights) if (near.has(L.src)) near.delete(L.src); else L.fading = true;
+    const waiting = [...near], boost = lightBoost(this.game.state);
+    for (const L of this.pointLights) {
+      if (L.fading) {
+        L.k = Math.max(0, (L.k ?? 0) - dt * 2);
+        if (L.k === 0) { L.src = waiting.shift() ?? null; L.fading = false; }
+      } else L.k = Math.min(1, L.k + dt * 2);
+      const s = L.src;
+      if (!s) { L.intensity = 0; continue; }
+      L.position.copy(s.pos); L.color.copy(s.color); L.distance = s.distance * boost; L.intensity = s.intensity * boost * L.k;
+    }
   }
 
   // A small push of the view along the swing, felt more than seen. Decays in
@@ -385,7 +394,7 @@ export class World {
     this.forest.update(dt, playerPos, reduced);
     this.buildings.update(dt, this.clock, night, this.night, reduced, ctx.activeStations);
     this.lightTimer -= dt;
-    this.assignLights();
+    this.assignLights(dt);
     this.wildlife.update(dt, playerPos, daylight, night, this.game.season.id, reduced);
     // Weather particles
     const w = this.game.state.weather.type;

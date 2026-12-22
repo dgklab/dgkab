@@ -10,7 +10,7 @@ import { updateForest } from '../systems/forest.js';
 import { updateCrafting } from '../systems/crafting.js';
 import { tilesOf } from '../systems/construction.js';
 import { addItem, addXp, discover, checkUnlocks } from '../systems/progress.js';
-import { findPath, findPathLevels, simplify } from './path.js';
+import { findPath, findPathLevels, straighten, clearWay } from './path.js';
 import { ModuleIndex, makeLevels } from '../systems/modules.js';
 import { updateCommissions } from '../systems/commissions.js';
 
@@ -71,9 +71,10 @@ export class Game extends Emitter {
       const p = findPathLevels(t.W, t.H, makeLevels(this), [sx, sz, fromLv], goals.map(([x, z, l = 0]) => [x, z, l]));
       return simplifyLevels(p);
     }
-    const p = findPath(t.W, t.H, (x, z) => this.walkable(x, z) || (x === sx && z === sz), sx, sz, goals, 6000,
-      this.modules.slots.size ? (ax, az, bx, bz) => this.modules.blocked(ax, az, bx, bz) : null);
-    return simplify(p);
+    const open = (x, z) => this.walkable(x, z) || (x === sx && z === sz);
+    const wall = this.modules.slots.size ? (ax, az, bx, bz) => this.modules.blocked(ax, az, bx, bz) : null;
+    const p = findPath(t.W, t.H, open, sx, sz, goals, 6000, wall);
+    return straighten(p, [fromX, fromZ], (ax, az, bx, bz) => clearWay(open, wall, ax, az, bx, bz));
   }
 
   // ---------- Time, seasons, weather

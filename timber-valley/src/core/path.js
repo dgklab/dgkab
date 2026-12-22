@@ -46,17 +46,43 @@ export function findPath(W, H, walkable, sx, sz, goals, maxNodes = 6000, edgeBlo
   return null;
 }
 
-// Remove intermediate points that lie on straight lines (smoother walking).
-export function simplify(path) {
+// Walk straight wherever the way is open, instead of along the grid. `from` is
+// the exact starting point; the rest of the path is tile centres. `clear(ax,
+// az, bx, bz)` says whether one can walk straight between two points.
+export function straighten(path, from, clear) {
   if (!path || path.length < 3) return path;
   const out = [path[0]];
-  for (let i = 1; i < path.length - 1; i++) {
-    const [ax, az] = out[out.length - 1], [bx, bz] = path[i], [cx, cz] = path[i + 1];
-    if (Math.sign(bx - ax) === Math.sign(cx - bx) && Math.sign(bz - az) === Math.sign(cz - bz)) continue;
-    out.push(path[i]);
+  let at = from, i = 0;
+  while (i < path.length - 1) {
+    let j = i + 1;
+    while (j + 1 < path.length && clear(at[0], at[1], path[j + 1][0] + 0.5, path[j + 1][1] + 0.5)) j++;
+    out.push(path[j]); at = [path[j][0] + 0.5, path[j][1] + 0.5]; i = j;
   }
-  out.push(path[path.length - 1]);
   return out;
+}
+
+// Can someone with shoulders walk straight from a to b? Three lines are
+// followed: the middle and one along each side.
+const SHOULDER = 0.28;
+export function clearWay(walkable, edgeBlocked, ax, az, bx, bz) {
+  const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(len / 0.1));
+  const sx = -(bz - az) / (len || 1) * SHOULDER, sz = (bx - ax) / (len || 1) * SHOULDER;
+  for (const k of [0, -1, 1]) {
+    let px = null, pz = null;
+    for (let i = 0; i <= n; i++) {
+      const x = Math.floor(ax + (bx - ax) * i / n + sx * k), z = Math.floor(az + (bz - az) * i / n + sz * k);
+      if (x === px && z === pz) continue;
+      if (!walkable(x, z)) return false;
+      if (px !== null) {
+        if (x !== px && z !== pz) {
+          if (!walkable(x, pz) || !walkable(px, z)) return false;
+          if (edgeBlocked && (edgeBlocked(px, pz, x, pz) || edgeBlocked(px, pz, px, z) || edgeBlocked(x, pz, x, z) || edgeBlocked(px, z, x, z))) return false;
+        } else if (edgeBlocked?.(px, pz, x, z)) return false;
+      }
+      px = x; pz = z;
+    }
+  }
+  return true;
 }
 
 // A* over several storeys. Nodes are (x, z, lv). `lv.passable(x, z, l)` and
