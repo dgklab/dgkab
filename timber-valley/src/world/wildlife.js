@@ -118,6 +118,20 @@ function hedgehogModel() {
   return g;
 }
 
+// The house is most of it.
+function snailModel() {
+  const g = new THREE.Group(), skin = mat('#b9a184'), shell = mat('#a8693c'), pale = mat('#d9b27c'), dark = mat('#3b3029');
+  const add = (geo, m, x, y, z, parent = g) => { const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); mesh.castShadow = true; parent.add(mesh); return mesh; };
+  add(new THREE.IcosahedronGeometry(0.05, 1), skin, 0, 0.022, 0).scale.set(0.7, 0.42, 2);
+  const whorl = (r, w, m, y, z) => { const c = add(new THREE.CylinderGeometry(r, r, w, 10), m, 0, y, z); c.rotation.z = Math.PI / 2; };
+  whorl(0.062, 0.05, shell, 0.078, -0.022); whorl(0.043, 0.064, pale, 0.076, -0.018); whorl(0.024, 0.076, shell, 0.074, -0.014);
+  const neck = new THREE.Group(); neck.position.set(0, 0.035, 0.08); g.add(neck);
+  add(new THREE.IcosahedronGeometry(0.024, 1), skin, 0, 0.005, 0.01, neck);
+  for (const s of [-1, 1]) { const horn = add(new THREE.CylinderGeometry(0.003, 0.004, 0.05, 4), skin, s * 0.014, 0.04, 0.02, neck); horn.rotation.z = -s * 0.3; add(new THREE.IcosahedronGeometry(0.007, 0), dark, s * 0.022, 0.065, 0.02, neck); }
+  g.userData = { legs: [], neck };
+  return g;
+}
+
 // Long, low and wet.
 function otterModel() {
   const g = new THREE.Group(), fur = mat('#5f4634'), pale = mat('#c7ac8b'), dark = mat('#2c2420');
@@ -201,6 +215,7 @@ export class Wildlife {
     for (let i = 0; i < 7; i++) this.addBird(i);
     for (let i = 0; i < 6; i++) this.addButterfly(spawnNear(meadow[0], meadow[1], 9), i % 3 === 0 ? '#f3f0ea' : '#f2dd5a');
     }
+    this.addWalker('snail', snailModel(), spawnNear(t.start.x, t.start.z, 4), 0.07); this.last.model.scale.setScalar(1.9); this.last.model.visible = false;
     for (const c of game.state.sites ?? []) if (c.done) this.settle(SITE_BY_ID[c.id].brings, c);
     this.waterTiles = [];
     for (let z = 0; z < t.H; z++) for (let x = 0; x < t.W; x++) if (t.tiles[z * t.W + x] === 2) this.waterTiles.push([x + 0.5, z + 0.5]);
@@ -214,6 +229,11 @@ export class Wildlife {
       if (d < bd && !wet(x, z) && !this.game.isOccupied(x, z) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => wet(x + dx, z + dz))) { bd = d; best = [x + 0.5, z + 0.5]; }
     }
     return best;
+  }
+  // A free spot two or three steps away.
+  beside(p) {
+    for (let i = 0; i < 20; i++) { const a = Math.random() * 7, r = 1.2 + Math.random() * 1.3, x = Math.floor(p.x + Math.cos(a) * r), z = Math.floor(p.z + Math.sin(a) * r); if (this.game.walkable(x, z)) return [x + 0.5, z + 0.5]; }
+    return null;
   }
   addHeron([x, z]) {
     const m = heronModel(); m.scale.setScalar(1.35); m.position.set(x, this.heightAt(x, z), z); m.rotation.y = Math.random() * 6; this.scene.add(m);
@@ -254,7 +274,7 @@ export class Wildlife {
     this.animals.push({ kind: 'butterfly', model: m, base: new THREE.Vector3(x, 0, z), t: Math.random() * 100 });
   }
 
-  update(dt, playerPos, daylight, night, season, reduced) {
+  update(dt, playerPos, daylight, night, season, reduced, wet = 0) {
     const near = noticeMultiplier(this.game.state); // Exploration 4
     const g = this.game;
     for (const a of this.animals) {
@@ -302,13 +322,23 @@ export class Wildlife {
         if (Math.hypot(x - playerPos.x, z - playerPos.z) < 9 * near) g.seeWildlife('swan');
         continue;
       }
+      if (a.kind === 'snail') {
+        // Out as long as the ground is wet, never far from the forester, and
+        // not a bit afraid.
+        const out = wet > 0.3 && season !== 'winter', far = Math.hypot(m.position.x - playerPos.x, m.position.z - playerPos.z);
+        // Out of sight there is always another one.
+        if (out && (!m.visible || far > 16)) { const at = this.beside(playerPos); if (at) { m.position.set(at[0], 0, at[1]); a.target = null; a.idle = 1; m.visible = true; } }
+        if (wet < 0.12 && far > 5) m.visible = false;
+        if (!m.visible) continue;
+        a.flee = 1e-3;
+      }
       // Walkers: deer & fox
       const activeFox = a.kind === 'fox' || a.kind === 'hedgehog' ? (night > 0.2 || daylight < 0.5) : true;
-      m.visible = activeFox;
+      if (a.kind !== 'snail') m.visible = activeFox;
       if (!activeFox) continue;
       const pos = m.position;
       const dp = Math.hypot(pos.x - playerPos.x, pos.z - playerPos.z);
-      if (dp < 7 * near) g.seeWildlife(a.kind);
+      if (dp < (a.kind === 'snail' ? 3.5 : 7) * near) g.seeWildlife(a.kind);
       if (dp < 2.6 && a.flee <= 0) {
         // Drift away from the player, calmly.
         const ax = pos.x - playerPos.x, az = pos.z - playerPos.z, l = Math.hypot(ax, az) || 1;
@@ -356,9 +386,9 @@ export class Wildlife {
       this.fireflyTimer -= dt;
       if (this.fireflyTimer <= 0 && this.waterTiles.length) {
         this.fireflyTimer = 0.25;
-        const near = this.waterTiles.filter(([x, z]) => Math.hypot(x - playerPos.x, z - playerPos.z) < 14);
-        if (near.length) {
-          const [x, z] = near[Math.floor(Math.random() * near.length)];
+        const over = this.waterTiles.filter(([x, z]) => Math.hypot(x - playerPos.x, z - playerPos.z) < 14);
+        if (over.length) {
+          const [x, z] = over[Math.floor(Math.random() * over.length)];
           this.particles.firefly(new THREE.Vector3(x, this.heightAt(x, z) + 0.5 + Math.random() * 0.6, z));
           if (Math.hypot(x - playerPos.x, z - playerPos.z) < 8 * near) g.seeWildlife('firefly');
         }

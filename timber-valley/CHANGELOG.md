@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.37.0 – After the rain
+
+- **Puddles** gather in the hollows when it rains, and dry slowly afterwards.
+- **A rainbow** stands over the wood when the rain stops in the daytime.
+- **A garden snail** is out for as long as the ground is wet, usually close by. It has a page in the journal.
+- Fixed: fireflies were never written into the journal, however close you stood.
+
 ## 1.36.0 – Ask them over
 
 - **Ask friends over.** Open Journal › People, or tap a friend who has come ashore, and ask them over for an evening: one, or two together. They come the next evening you are at home, as long as there is a fire or a chair at a table.

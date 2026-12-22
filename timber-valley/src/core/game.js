@@ -129,8 +129,9 @@ export class Game extends Emitter {
       const winter = this.season.id === 'winter';
       const r = this.rnd();
       const type = r < 0.55 ? 'clear' : r < 0.8 ? 'cloudy' : winter ? 'snow' : 'rain';
+      const was = s.weather.type;
       s.weather = { type, left: 120 + this.rnd() * 260 };
-      this.emit('weather', { type });
+      this.emit('weather', { type, was });
     }
   }
 

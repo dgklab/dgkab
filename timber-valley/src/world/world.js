@@ -15,6 +15,7 @@ import { stoneAt } from '../systems/greetings.js';
 import { SeasonalView } from './seasonalView.js';
 import { patchAt } from '../systems/seasonal.js';
 import { SiteView } from './siteView.js';
+import { RainView } from './rainView.js';
 import { Sight } from './sight.js';
 import { CatView } from './catView.js';
 import { VisitorView } from './visitorView.js';
@@ -112,6 +113,7 @@ export class World {
     for (const b of game.state.buildings) {
       // decor under existing buildings is hidden by BuildingView
     }
+    this.rain = new RainView(game, scene, heightAt);
     this.sight = new Sight();
     this.sites = new SiteView(game, scene, this.terrainMesh, this.decor, heightAt);
     this.forest = new ForestView(game, scene, this.particles, heightAt, this.sight);
@@ -330,7 +332,7 @@ export class World {
     const dimT = weather === 'rain' ? 0.5 : weather === 'snow' ? 0.35 : weather === 'cloudy' ? 0.3 : 0;
     const wetT = weather === 'rain' ? 1 : 0;
     this.weatherFx.dim += (dimT - this.weatherFx.dim) * Math.min(1, dt * 0.3);
-    this.weatherFx.wet += (wetT - this.weatherFx.wet) * Math.min(1, dt * 0.15);
+    this.weatherFx.wet += (wetT - this.weatherFx.wet) * Math.min(1, dt * (wetT ? 0.06 : 0.016)); // the ground dries slowly
     const dim = this.weatherFx.dim;
     const grey = new THREE.Color('#9aa3a8');
     const top = new THREE.Color(k.top).lerp(grey, dim * 0.6), hor = new THREE.Color(k.hor).lerp(grey, dim * 0.5);
@@ -454,7 +456,8 @@ export class World {
     this.lightTimer -= dt;
     this.modules.update(dt, reduced);
     this.assignLights(dt, night);
-    this.wildlife.update(dt, playerPos, daylight, night, this.game.season.id, reduced);
+    this.wildlife.update(dt, playerPos, daylight, night, this.game.season.id, reduced, this.weatherFx.wet);
+    this.rain.update(dt, { target: this.target, azimuth: this.azimuth, wet: this.game.season.id === 'winter' ? 0 : this.weatherFx.wet, night, heightAt: this.heightAt });
     // Weather particles
     const w = this.game.state.weather.type;
     if (w === 'rain') this.particles.rainAround(this.target, Math.round(dt * 260));

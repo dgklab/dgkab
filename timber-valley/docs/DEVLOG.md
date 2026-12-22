@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.37.0 · After the rain
+
+- **Why:** weather came and went without leaving anything behind. Rain ought to be something to look forward to.
+- **How:** `world/rainView.js` lays up to 110 puddles in level hollows, the same ones every time, in one draw call; the rainbow is one more, and only while it is there. The ground now takes two minutes to dry rather than twenty seconds.
+- **Found by reading:** in the firefly code the list of nearby water had the same name as the distance at which animals are noticed, so the comparison was never true. A test now keeps the name single, and checks that every animal in the journal can be shown by the world.
+- **Tests:** 210/210 pass. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.36.0 · Ask them over
 
 - **Why:** evenings by the fire, food, and lines two patrons have for each other were all left to chance. Somebody who has cooked for Halvard wants to choose the evening.
