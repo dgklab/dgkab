@@ -17,6 +17,7 @@ import { tierOf } from '../systems/visitors.js';
 import { count, hasAll, levelProgress, isKnown } from '../systems/progress.js';
 import { canCraft, maxCraftable, stationCount, enqueue, cancelJob, scaled } from '../systems/crafting.js';
 import { exportSave } from '../core/state.js';
+import { nearby, whereIs } from '../systems/nearby.js';
 import { SEASONAL } from '../data/seasonal.js';
 import { READY_PLANS, MAX_PLANS, decodePlan, keepPlan, planCost, inWood } from '../systems/blueprints.js';
 import { boardOf, canFulfil, gradedOk, fulfil, setAside, PATRONS } from '../systems/commissions.js';
@@ -66,6 +67,7 @@ export class UI {
     r.innerHTML = '';
     this.hudTL = h(`<div class="hud-tl"><div class="chip"><div class="place-name serif"></div><div class="place-meta"></div></div></div>`);
     this.hudTR = h(`<div class="hud-tr">
+      <button class="icon-btn near-btn" data-act="near" aria-label="Around you: a list of what is near">${glyph('target')}</button>
       <button class="icon-btn" data-act="journal" aria-label="Journal">${glyph('book')}<span class="dot hidden"></span></button>
       <button class="icon-btn" data-act="settings" aria-label="Settings">${glyph('gear')}</button></div>`);
     this.cam = h(`<div class="cam-ctrl">
@@ -83,7 +85,8 @@ export class UI {
     this.toasts = h(`<div class="toasts" aria-live="polite"></div>`);
     this.strike = h(`<div class="strike hidden"><div class="r-out"></div><div class="r-in"></div></div>`);
     this.layer = h(`<div class="layer"></div>`);
-    for (const el of [this.strike, this.hudTL, this.hudTR, this.cam, this.goal, this.toasts, this.dock, this.layer]) r.appendChild(el);
+    this.live = h(`<div class="sr-only" role="status" aria-live="polite"></div>`); // read out, never seen
+    for (const el of [this.strike, this.hudTL, this.hudTR, this.cam, this.goal, this.toasts, this.dock, this.layer, this.live]) r.appendChild(el);
     this.ctx = null; this.modebar = null; this.bannerQ = []; this.bannerBusy = false;
     this.refreshHud(); this.refreshGoal();
   }
@@ -93,12 +96,15 @@ export class UI {
       const b = e.target.closest('button,[data-act],[role=button]');
       if (!b) return;
       if (b.dataset.panel) { this.app.audio.ui(); this.toggle(b.dataset.panel); }
+      else if (b.dataset.act === 'near') { this.app.audio.ui(); this.toggle('near'); }
       else if (b.dataset.act === 'journal') { this.app.audio.ui(); this.toggle('journal'); }
       else if (b.dataset.act === 'settings') { this.app.audio.ui(); this.toggle('settings'); }
       else if (b.dataset.act === 'photo') { this.app.audio.ui(); this.app.enterPhoto(); }
       else if (b.dataset.cam) { const w = this.app.world; ({ in: () => w.zoomBy(1.25), out: () => w.zoomBy(0.8), rot: () => w.rotate(1), home: () => w.recenter() })[b.dataset.cam](); }
     });
-    this.goal.addEventListener('click', () => { this.goal.classList.toggle('open'); });
+    const openGoal = () => { const on = this.goal.classList.toggle('open'); this.goal.setAttribute('aria-expanded', on); };
+    this.goal.addEventListener('click', openGoal);
+    this.goal.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openGoal(); } });
     const g = this.game;
     g.on('item', (e) => { if (e.source !== 'refund' || true) this.toastItem(e.id, e.n, e.source); if (this.panel) this.rerender(); this.refreshDockBadges(); });
     g.on('inventory', () => { if (this.panel) this.rerender(); });
@@ -156,7 +162,7 @@ export class UI {
   }
   refreshGoal() {
     const goal = this.game.currentGoal();
-    const show = goal && this.app.settings.showGoals;
+    const show = goal && this.app.settings.showGoals && !this.modebar;
     this.goal.classList.toggle('hidden', !show);
     if (!goal) return;
     this.goal.querySelector('.goal-t').textContent = goal.title;
@@ -215,15 +221,21 @@ export class UI {
     return true;
   }
   nextBanner() {
+    // News waits while a panel is open, rather than covering its heading.
+    if (this.panel && this.bannerQ.length) { this.bannerBusy = true; setTimeout(() => this.nextBanner(), 300); return; }
     const b = this.bannerQ.shift();
     if (!b) { this.bannerBusy = false; return; }
     this.bannerBusy = true;
     const el = h(`<div class="banner"><div class="banner-k">${esc(b.k)}</div><div class="banner-t">${esc(b.t)}</div>${b.s ? `<div class="banner-s">${esc(b.s)}</div>` : ''}</div>`);
     this.root.appendChild(el);
+    this.say([b.k, b.t, b.s].filter(Boolean).join('. '));
     // A longer queue moves along a little faster.
     const hold = (b.s ? 3600 : 2600) * (this.bannerQ.length > 1 ? 0.65 : 1);
     setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); this.nextBanner(); }, 600); }, hold);
   }
+
+  // For screen readers. The same words twice in a row are still read out.
+  say(text) { this.live.textContent = this.live.textContent === text ? `${text}\u00a0` : text; }
 
   // ---------- Strike ring
   showStrike(x, y, k, hit) {
@@ -305,7 +317,10 @@ export class UI {
       if (a === 'unbuild') { if (b.dataset.sure) this.app.removeModule(obj); else { b.dataset.sure = 1; b.innerHTML = 'Take down?'; } }
       if (a === 'demolish') { if (b.dataset.sure) this.app.demolish(obj); else { b.dataset.sure = 1; b.innerHTML = 'Take down?'; } }
     });
+    this.ctx.setAttribute('role', 'region');
+    this.ctx.setAttribute('aria-label', this.ctx.querySelector('.ctx-t')?.textContent ?? 'Selected');
     this.root.appendChild(this.ctx);
+    this.say([...this.ctx.querySelectorAll('.ctx-t, .ctx-s, .ctx-say')].map((e) => e.textContent).join('. '));
   }
   updateContext() {
     if (!this.ctx || this.ctx.dataset.kind !== 'tree') return;
@@ -328,10 +343,14 @@ export class UI {
 
   // ---------- Mode bar (placement / planting)
   showModebar(html, onClick) {
+    const held = this.modebar?.contains(document.activeElement) ? document.activeElement.dataset.m : null;
     this.hideModebar();
     this.modebar = h(`<div class="modebar">${html}</div>`);
     this.modebar.addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b) { this.app.audio.ui(); onClick(b.dataset.m, b); } });
     this.root.appendChild(this.modebar);
+    if (held) this.modebar.querySelector(`[data-m="${CSS.escape(held)}"]`)?.focus({ preventScroll: true });
+    const words = [...this.modebar.querySelectorAll('.modebar-t, .modebar-h')].map((e) => e.textContent).join('. ');
+    if (words !== this.modeWords) { this.modeWords = words; this.say(words); }
     this.dock.classList.add('hidden'); this.goal.classList.add('hidden');
   }
   hideModebar() { this.modebar?.remove(); this.modebar = null; this.dock.classList.remove('hidden'); this.refreshGoal(); }
@@ -353,6 +372,7 @@ export class UI {
   toggle(name) { if (this.panel === name) this.close(); else this.open(name); }
   open(name) {
     this.close(true);
+    this.opener = document.activeElement;
     this.panel = name;
     // Open on the tab the guide is pointing into.
     if (this.hint?.dock === name && this.app.settings.showGoals) {
@@ -364,17 +384,21 @@ export class UI {
     this.dock.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.panel === name));
     this.scrim = h(`<div class="scrim"></div>`);
     this.scrim.addEventListener('click', () => this.close());
-    this.sheet = h(`<section class="sheet" role="dialog" aria-label="${name}"><div class="sheet-h"><h2></h2><button class="icon-btn" data-close aria-label="Close">${glyph('close', 18)}</button></div><div class="tabs"></div><div class="sheet-b"></div></section>`);
+    this.sheet = h(`<section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"><div class="sheet-h"><h2 id="sheet-title" tabindex="-1"></h2><button class="icon-btn" data-close aria-label="Close">${glyph('close', 18)}</button></div><div class="tabs" role="tablist"></div><div class="sheet-b"></div></section>`);
     this.sheet.querySelector('[data-close]').addEventListener('click', () => { this.app.audio.ui(); this.close(); });
     this.sheet.addEventListener('click', (e) => this.onSheetClick(e));
     this.sheet.addEventListener('input', (e) => this.onSheetInput(e));
     this.layer.append(this.scrim, this.sheet);
+    this.root.querySelector('.banner')?.classList.add('out');
     this.hideContext();
     this.rerender();
+    this.sheet.querySelector('h2').focus({ preventScroll: true });
   }
   close(silent) {
     if (!this.panel) return;
+    const inside = this.sheet?.contains(document.activeElement);
     this.scrim?.remove(); this.sheet?.remove(); this.panel = null;
+    if (inside && this.opener?.isConnected) this.opener.focus({ preventScroll: true });
     this.dock.querySelectorAll('button').forEach((b) => b.classList.remove('active'));
     if (!silent) this.app.onPanelClosed?.();
   }
@@ -382,17 +406,21 @@ export class UI {
     if (!this.panel) return;
     const body = this.sheet.querySelector('.sheet-b');
     const scroll = body.scrollTop;
-    const fn = { bag: this.renderBag, craft: this.renderCraft, build: this.renderBuild, plant: this.renderPlant, journal: this.renderJournal, settings: this.renderSettings, board: this.renderBoard }[this.panel];
+    const fn = { bag: this.renderBag, craft: this.renderCraft, build: this.renderBuild, plant: this.renderPlant, journal: this.renderJournal, settings: this.renderSettings, board: this.renderBoard, near: this.renderNear }[this.panel];
     const { title, tabs, html } = fn.call(this);
     this.sheet.querySelector('h2').textContent = title;
     const tabEl = this.sheet.querySelector('.tabs');
-    tabEl.innerHTML = (tabs || []).map((t) => `<button class="tab${t.on ? ' on' : ''}" data-tab="${t.id}">${esc(t.name)}${t.n !== undefined ? `<span class="n">${t.n}</span>` : ''}</button>`).join('');
+    tabEl.innerHTML = (tabs || []).map((t) => `<button class="tab${t.on ? ' on' : ''}" role="tab" aria-selected="${!!t.on}" data-tab="${t.id}">${esc(t.name)}${t.n !== undefined ? `<span class="n">${t.n}</span>` : ''}</button>`).join('');
     tabEl.classList.toggle('hidden', !tabs?.length);
     const active = document.activeElement;
+    // Rebuilding the panel must not throw the reader back to the top: find the
+    // same button again afterwards.
+    const d = active && body.contains(active) ? active.dataset : null;
     const keepSearch = active?.classList?.contains('search');
     body.innerHTML = html;
     body.scrollTop = scroll;
     if (keepSearch) { const s = body.querySelector('.search'); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }
+    else if (d?.a) [...body.querySelectorAll(`[data-a="${d.a}"]`)].find((b) => b.dataset.id === d.id && b.dataset.mat === d.mat && b.dataset.n === d.n && b.dataset.c === d.c)?.focus({ preventScroll: true });
     if (this.hint) this.applyHint(this.hint);
   }
   tick() {
@@ -413,7 +441,7 @@ export class UI {
   }
   onSheetClick(e) {
     const t = e.target.closest('[data-tab]');
-    if (t) { this.app.audio.ui(); this.tab[this.panel] = t.dataset.tab; this.selItem = null; this.rerender(); return; }
+    if (t) { this.app.audio.ui(); this.tab[this.panel] = t.dataset.tab; this.selItem = null; this.rerender(); this.sheet.querySelector('.tab.on')?.focus({ preventScroll: true }); return; }
     const b = e.target.closest('[data-a]');
     if (!b) return;
     const a = b.dataset.a, id = b.dataset.id;
@@ -442,6 +470,7 @@ export class UI {
     if (a === 'newworld') { if (b.dataset.sure) this.app.newWorld(); else { b.dataset.sure = 1; b.textContent = 'Tap again to start over'; } }
     if (a === 'restore') { if (b.dataset.sure) this.app.restore(id); else { b.dataset.sure = 1; b.textContent = 'Tap again to restore'; } }
     if (a === 'goto') { this.close(); this.app.bookmarkGo(+id); }
+    if (a === 'near') { const e = this.around[+id]; this.close(); if (e) this.app.goNear(e); return; }
     if (a === 'house') { const plan = this.planBy(id); if (plan) { this.close(true); this.app.startHouse(plan, this.tab.wood || null); } }
     if (a === 'wood') { this.tab.wood = id; this.rerender(); }
     if (a === 'plancopy') { const box = this.sheet.querySelector('.save-box'); box.value = g.state.plans[+id].code; box.focus(); box.select(); navigator.clipboard?.writeText(box.value).catch(() => {}); this.toastNote('Code copied · send it to a friend'); }
@@ -455,6 +484,14 @@ export class UI {
     if (a === 'bookmark') { this.app.addBookmark(); this.rerender(); }
     if (a === 'deliver') { const r = fulfil(g, +id); if (r.ok) this.app.save(); this.rerender(); }
     if (a === 'aside') { if (b.dataset.sure) { setAside(g, +id); this.app.save(); this.rerender(); } else { b.dataset.sure = 1; b.textContent = 'Set aside?'; } }
+  }
+
+  // --- Around you
+  renderNear() {
+    const list = this.around = nearby(this.game);
+    const html = list.length ? list.map((e, i) => `<div class="jentry near"><div style="flex:1"><h4>${esc(e.name)}</h4><p>${esc([whereIs(e), e.note].filter(Boolean).join(' · '))}</p></div><button class="pill go" data-a="near" data-id="${i}" aria-label="${esc(`${e.verb}: ${e.name}, ${whereIs(e)}`)}">${e.verb}</button></div>`).join('')
+      : '<div class="empty">Only grass and quiet here.</div>';
+    return { title: 'Around you', tabs: [], html };
   }
 
   // --- Notice board
@@ -704,6 +741,7 @@ export class UI {
       <div class="section-t">Comfort</div>
       <div class="setting"><label>Text size</label><div class="seg">${[[1, 'Normal'], [1.15, 'Larger'], [1.3, 'Largest']].map(([v, n]) => `<button class="${(st.textSize || 1) === v ? 'on' : ''}" data-a="textsize" data-id="${v}" aria-pressed="${(st.textSize || 1) === v}">${n}</button>`).join('')}</div></div>
       ${toggle('reducedMotion', 'Reduced motion', 'No camera shake or drift, less sway and fewer particles')}
+      ${toggle('nearButton', '“Around you” button', 'A list of what is near, to use without aiming in the world')}
       ${toggle('showGoals', 'Show suggestions', 'The small card with something to do')}
       <div class="setting"><label for="v-day">Length of a day<small>${Math.round(st.dayLength / 60)} minutes</small></label><input id="v-day" type="range" min="300" max="1800" step="60" value="${st.dayLength}" data-set="dayLength"></div>
       <div class="setting"><label>Graphics</label><div class="seg">${['low', 'medium', 'high'].map((q) => `<button class="${st.quality === q ? 'on' : ''}" data-a="quality" data-id="${q}">${q[0].toUpperCase() + q.slice(1)}</button>`).join('')}</div></div>

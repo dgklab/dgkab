@@ -72,7 +72,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 20. **Harsh felling sound and hissing ambience** – *fixed (0.7.1)*, from the first player report. Measured and guarded by `npm run sound` in CI.
 21. **Import and New world were overwritten by the closing autosave** – *fixed (0.8)*.
 22. **Snapshots of the save** – *done (0.8)*: three copies, restorable from Settings, tested with both save and backup damaged.
-23. **Accessibility: text, colour, motion** – *first pass done (0.8)*, guarded by `npm run a11y`. Open: VoiceOver, and text straight on the 3D world.
+23. **Accessibility: text, colour, motion** – *first pass done (0.8)*, guarded by `npm run a11y`. Second pass – *done (1.4)*: an “Around you” list to play from, named controls, focus that stays put, events put into words, and a dark rim on text over the 3D world. Open: trying it with VoiceOver on a real iPhone, and with somebody who uses it daily.
 24. **Forester carries and rests** – *done (0.8)*.
 25. **Better design for the forester** – *done (0.9)*, asked for by the player; approval of the look is still open. Seen in close-ups before: the eyes are large dark spheres that read as sunglasses; the hat hides the brow; there is no nose, mouth or expression; arms and legs are single blocks without elbows or knees; the figure is very small and dark against the forest at the default zoom; the tool stays in the hand while resting.
 26. **Music with a cozy ASMR loop instead of background noise** – *done (0.9)*, asked for by the player. Night and winter tunes – *done (1.0)*. Open: whether it holds up over a long session.

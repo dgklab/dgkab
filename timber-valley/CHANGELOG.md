@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 – Around you
+
+- **Around you:** a list of what is near the forester, how far and in which direction, with one button each to fell, pick, use, talk or walk there. The whole game can be played from it, without aiming in the 3D world. It is always there for VoiceOver and keyboards (key N); Settings › Comfort shows its button to everybody.
+- **Read aloud:** news, cards and building hints are put into words for screen readers. Panels keep your place when they change, and hand it back when they close.
+- **Plant near me:** plants the seed on the closest open ground.
+- News no longer covers the heading of an open panel; it waits until you close it.
+- Words that float over the forest have a dark rim, so they can be read against snow.
+
 ## 1.3.0 – What the season brings
 
 - **Plants of the season:** wood anemones in spring, blueberries in summer, chanterelles in autumn and juniper in winter. Tap them to pick; they grow back overnight. Isa may ask you for some.

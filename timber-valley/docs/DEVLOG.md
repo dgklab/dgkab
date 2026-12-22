@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.4.0 · Around you
+
+- **Change:** second pass of accessibility (23): the Around you list, focus handling, names, spoken events.
+- **Measured:** `npm run a11y` now also checks that every control has a name, that focus enters, survives and leaves a panel, and that a tree can be felled from the list alone. All pass.
+- **Not measured:** real VoiceOver on a real iPhone. A checker can tell that a button has a name, not whether the game is pleasant to listen to.
+- **Tests:** 95/95 pass. **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.3.0 · What the season brings
 
 - **Change:** seasonal plants, wreaths, the Year Pole and one tree in its glory per season (backlog, Later). Panel pictures are drawn while idle (known issue). Save format v8.

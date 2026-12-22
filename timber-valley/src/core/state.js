@@ -13,7 +13,7 @@ export const SAVE_VERSION = 8;
 export const DEFAULT_SETTINGS = {
   master: 0.8, music: 0.7, ambience: 0, sfx: 0.85, soundV: 2,
   asmr: false, haptics: true, reducedMotion: false, quality: 'high', textSize: 1,
-  dayLength: 720, showGoals: true,
+  dayLength: 720, showGoals: true, nearButton: false,
   ...DEFAULT_LOOK,
 };
 

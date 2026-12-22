@@ -134,7 +134,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .strike .r-in { width: 46px; height: 46px; border: 2px solid rgba(255, 248, 228, .85); box-shadow: 0 0 0 1px rgba(0,0,0,.12); }
 .strike .r-out { width: 46px; height: 46px; border: 3px solid rgba(255, 214, 140, .95); }
 .strike.hit .r-in { border-color: #fff; box-shadow: 0 0 18px rgba(255, 236, 170, .9); }
-.strike-word { position: absolute; left: 0; top: -44px; transform: translateX(-50%); font-family: var(--serif); font-style: italic; color: #fffbea; text-shadow: 0 1px 6px rgba(0,0,0,.45); font-size: calc(17px * var(--ts)); white-space: nowrap; animation: floatUp 1s ease forwards; }
+.strike-word { position: absolute; left: 0; top: -44px; transform: translateX(-50%); font-family: var(--serif); font-style: italic; color: #fffbea; text-shadow: 0 0 2px rgba(24,18,12,.95), 0 0 5px rgba(24,18,12,.8), 0 1px 9px rgba(24,18,12,.6); font-size: calc(17px * var(--ts)); white-space: nowrap; animation: floatUp 1s ease forwards; }
 @keyframes floatUp { to { transform: translate(-50%, -22px); opacity: 0; } }
 
 /* Toasts */
@@ -345,6 +345,11 @@ body.reduced .dock button.hint, body.reduced .bcard.hint, body.reduced .recipe.h
 .thumb.plan { background: #f4efe2; padding: 10px; box-sizing: border-box; }
 .thumb.plan svg { width: 100%; height: 100%; }
 .plan-woods { margin: 0 4px 10px; flex-wrap: wrap; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Always there for VoiceOver and keyboards; seen when focused or asked for. */
+body:not(.near-on) .near-btn:not(:focus-visible) { position: absolute; width: 1px; height: 1px; min-width: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.sheet h2:focus { outline: none; }
 
 /* Visitors */
 .ctx.person { align-items: flex-start; }

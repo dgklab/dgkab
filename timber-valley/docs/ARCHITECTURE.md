@@ -33,6 +33,7 @@ src/
   systems/perks.js    what each mastery level does; every perk in data/world.js is read from here (pure)
   data/look.js        the forester's free appearance choices; turns settings of any age into a valid look (pure)
   data/music.js       the tunes as data (day, night, winter) and the Conductor that changes between them at phrase ends (pure)
+  systems/nearby.js   what is around the forester as a list, for VoiceOver, switches and keyboards (pure); App.goNear() acts on an entry as a tap would
   data/seasonal.js, systems/seasonal.js  the season's plants and the tree in its glory (pure); drawn by world/seasonalView.js and, for the tree, by gloryGeometry in world/treeModels.js
   data/restoration.js, systems/restoration.js  worn places: where they lie, what heals them (pure); drawn by world/siteView.js in the terrain's own vertex colours
   data/people.js      the patrons: looks, lines and what they remember

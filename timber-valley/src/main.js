@@ -1,5 +1,6 @@
 // Timber Valley – application controller: boot, input, player actions and the loop.
 import { gather } from './systems/seasonal.js';
+import { plantingSpot } from './systems/nearby.js';
 import { siteAt } from './systems/restoration.js';
 import { Visitors } from './systems/visitors.js';
 import { restSpot, inYard, REST_AFTER, CARRY_FOR } from './systems/rest.js';
@@ -31,6 +32,7 @@ const WALK_SPEED = 2.7;
 function applyComfort(settings) {
   document.documentElement.style.setProperty('--ts', String(settings.textSize || 1));
   document.body.classList.toggle('reduced', !!settings.reducedMotion);
+  document.body.classList.toggle('near-on', !!settings.nearButton);
 }
 
 class App {
@@ -252,7 +254,7 @@ class App {
       else if (k === '-') this.world.zoomBy(0.83);
       else if (k === ' ') { e.preventDefault(); this.world.recenter(); }
       else if (k === 'r' && this.mode === 'place') this.placeRotate();
-      else if (this.mode === 'normal' && { i: 1, c: 1, b: 1, p: 1, j: 1 }[k]) this.ui.toggle({ i: 'bag', c: 'craft', b: 'build', p: 'plant', j: 'journal' }[k]);
+      else if (this.mode === 'normal' && { i: 1, c: 1, b: 1, p: 1, j: 1, n: 1 }[k]) this.ui.toggle({ n: 'near', i: 'bag', c: 'craft', b: 'build', p: 'plant', j: 'journal' }[k]);
     });
   }
 
@@ -293,6 +295,17 @@ class App {
     const p = this.game.state.player;
     if (Math.hypot(p.x - v.x, p.z - v.z) > 1.9) this.walkNear(Math.floor(v.x), Math.floor(v.z), null);
     this.ui.showContext('person', { patron: v.patron, line });
+  }
+  // An entry from the "Around you" list (systems/nearby.js), as if tapped.
+  goNear({ kind, ref }) {
+    if (kind === 'person') return this.talk();
+    if (kind === 'tree') return this.onTreeTap(ref);
+    this.select(null);
+    if (kind === 'plant') return this.walkTo(ref.x, ref.z, { type: 'gather', patch: ref });
+    if (kind === 'building') this.walkNear(ref.x, ref.z, null);
+    if (kind === 'poi') { const p = this.game.terrain.pois[ref]; this.walkNear(p.x, p.z, null); if (!this.game.state.poi[ref]) return; }
+    if (kind === 'site') this.walkTo(ref.x, ref.z);
+    this.ui.showContext(kind, ref);
   }
   onTreeTap(tree) {
     this.select(tree);
@@ -472,7 +485,10 @@ class App {
     const sp = SPECIES_BY_ID[this.plantSp];
     const n = count(this.game.state, `${sp.id}_seed`);
     this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">Planting ${this.escape(sp.short.toLowerCase())}</span><span class="modebar-h${bad ? ' bad' : ''}">${this.escape(msg || `${n} ${n === 1 ? 'seed' : 'seeds'} left · tap open ground`)}</span></div>
-      <div class="modebar-row"><span class="spacer"></span><button class="pill go" data-m="done">${glyph('check', 16)} Done</button></div>`, (m) => { if (m === 'done') this.exitMode(); });
+      <div class="modebar-row"><button class="pill" data-m="here" ${n ? '' : 'disabled'}>Plant near me</button><span class="spacer"></span><button class="pill go" data-m="done">${glyph('check', 16)} Done</button></div>`, (m) => {
+      if (m === 'done') this.exitMode();
+      if (m === 'here') { const at = plantingSpot(this.game, canPlant); if (at) this.plantAt(...at); else this.renderPlantBar('No open ground close by', true); }
+    });
   }
   plantAt(x, z) {
     const c = canPlant(this.game, x, z);
@@ -688,7 +704,7 @@ class App {
   exitMode() {
     if (this.mode === 'place') { this.world.buildings.hideGhost(); this.world.modules.hideGhost(); }
     if (this.mode === 'photo') this.exitPhoto();
-    this.mode = 'normal'; this.placing = null;
+    this.mode = 'normal'; this.placing = null; this.ui.modeWords = null;
     this.ui.hideModebar();
   }
 

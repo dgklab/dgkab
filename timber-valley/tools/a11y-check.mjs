@@ -9,6 +9,11 @@
 //   3. Reduced motion: a strike gives no hit-stop or camera nudge, and the
 //      camera turns in one cut rather than a sweep.
 //
+//   4. Everything that can be pressed or filled in has a name, focus moves into
+//      a panel and back out of it, and stays put when the panel is redrawn.
+//   5. The first tree can be felled from the "Around you" list alone, with the
+//      keyboard, and what happens is put into words for a screen reader.
+//
 //   npm run a11y          (needs Playwright with Chromium)
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -53,7 +58,7 @@ const inspect = () => page.evaluate(() => {
   const scrollsX = (el) => { for (let e = el.parentElement; e; e = e.parentElement) { const o = getComputedStyle(e).overflowX; if (o === 'auto' || o === 'scroll') return true; } return false; };
   const out = { spills: [], low: [], onWorld: 0, inactive: 0, checked: 0, sheet: 0 };
   for (const el of document.querySelectorAll('body *')) {
-    if (el.closest('#world, canvas, svg')) continue;
+    if (el.closest('#world, canvas, svg, .sr-only')) continue; // drawn, or only read out
     // A picture cropped by its frame is only as wide as the frame.
     const cs = getComputedStyle(el), r = (el.tagName === 'IMG' && getComputedStyle(el.parentElement).overflowX === 'hidden' ? el.parentElement : el).getBoundingClientRect();
     if (cs.visibility === 'hidden' || cs.display === 'none' || r.width === 0 || r.height === 0) continue;
@@ -96,6 +101,11 @@ const inspect = () => page.evaluate(() => {
     if (el.closest('.sheet')) out.sheet++;
     if (ratio < need) out.low.push(`${label} ${ratio.toFixed(2)}:1 (needs ${need})`);
   }
+  for (const el of document.querySelectorAll('button, input, textarea, [role=button], [role=tab], [role=switch]')) {
+    if (getComputedStyle(el).display === 'none' || !el.getClientRects().length) continue;
+    const named = el.getAttribute('aria-label') || el.labels?.[0]?.textContent.trim() || (el.innerText || '').trim() || el.title;
+    if (!named) out.low.push(`no name for ${el.outerHTML.slice(0, 80)}`);
+  }
   return out;
 });
 
@@ -110,7 +120,7 @@ const tabs = await page.evaluate(async () => {
   s.plans = [{ code: encodePlan(READY_PLANS[1].plan) }];
   return { craft: [...new Set(RECIPES.map((r) => r.station))], build: [...new Set(BUILDINGS.filter((b) => b.category).map((b) => b.category))] };
 });
-for (const p of ['bag', 'plant', 'journal', 'settings', 'board']) views.push([p, p, null]);
+for (const p of ['near', 'bag', 'plant', 'journal', 'settings', 'board']) views.push([p, p, null]);
 for (const t of ['species', 'timber', 'places', 'people', 'wildlife', 'seasons', 'mastery', 'stats']) views.push([`journal › ${t}`, 'journal', t]);
 views.push(['talk to a visitor', 'card', null]);
 for (const t of tabs.craft) views.push([`craft › ${t}`, 'craft', t]);
@@ -164,6 +174,33 @@ const motion = await page.evaluate(async () => {
 const motionOk = !motion.shake && motion.cut && motion.bodyClass;
 failed ||= !motionOk;
 console.log(`${motionOk ? 'ok  ' : 'FAIL'} reduced motion         strike shake: ${motion.shake ? 'yes' : 'none'}, camera turn: ${motion.cut ? 'one cut' : 'sweeps'}`);
+
+// Keyboard and screen reader.
+const reach = await page.evaluate(async () => {
+  const a = window.__timberValley, ui = a.ui, g = a.game, out = {};
+  const frame = () => new Promise((r) => requestAnimationFrame(r));
+  a.exitMode(); ui.close(true);
+  Object.assign(g.state.player, { x: g.terrain.start.x + 0.5, z: g.terrain.start.z + 0.5, lv: 0 });
+  const opener = document.querySelector('.near-btn'); opener.focus(); opener.click();
+  out['focus enters the panel'] = document.activeElement.closest('.sheet') === ui.sheet;
+  ui.open('settings');
+  const sw = ui.sheet.querySelector('[data-a="toggle"][data-id="showGoals"]'); sw.focus(); sw.click(); 
+  out['focus survives a redraw'] = document.activeElement.dataset.id === 'showGoals' && document.activeElement !== sw;
+  document.activeElement.click(); ui.close();
+  opener.focus(); opener.click(); ui.close();
+  out['focus returns when it closes'] = document.activeElement === opener;
+  const trees = g.state.trees.length, felled = () => Object.values(g.state.stats.felled).reduce((x, y) => x + y, 0), before = felled();
+  opener.click();
+  const go = [...ui.sheet.querySelectorAll('[data-a="near"]')].find((b) => b.textContent === 'Fell');
+  out['the list offers a tree to fell'] = !!go;
+  go?.focus(); go?.click();
+  out['the tree is described'] = /pine|birch/i.test(ui.live.textContent);
+  // Walk and chop at speed: the game's own steps, without drawing.
+  for (let i = 0; i < 4000 && felled() === before; i++) { a.game.update(0.05); a.updateMovement(0.05); a.updateChopping(0.05); if (i % 400 === 399) await frame(); }
+  out['the tree is felled'] = felled() > before && trees > 0;
+  return out;
+});
+for (const [what, ok] of Object.entries(reach)) { failed ||= !ok; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); }
 if (errors.length) { failed = true; console.log('FAIL page errors:', errors); }
 
 await browser.close();

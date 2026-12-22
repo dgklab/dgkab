@@ -1,0 +1,52 @@
+// What is around the forester, as a list: the way to play with VoiceOver, a
+// switch or a keyboard, and for anyone who would rather not aim at things in
+// the 3D world. Pure; App.goNear() acts on an entry just as a tap would.
+//
+// Entries: { kind, name, note, verb, dist, dir, ref }, nearest first.
+import { SPECIES } from '../data/species.js';
+import { BUILDING_BY_ID } from '../data/buildings.js';
+import { POIS } from '../data/world.js';
+import { SITE_BY_ID } from '../data/restoration.js';
+import { ITEM_BY_ID } from '../data/items.js';
+import { canFell } from './forest.js';
+import { PATRONS } from '../data/commissions.js';
+import { seasonalNow } from './seasonal.js';
+
+const WINDS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
+export const windOf = (dx, dz) => WINDS[(Math.round(Math.atan2(dz, dx) / (Math.PI / 4)) + 8) % 8]; // north is -z
+
+export function nearby(game, { reach = 14, limit = 24 } = {}) {
+  const s = game.state, p = s.player, out = [];
+  const add = (kind, name, verb, x, z, ref, note = '', r = reach) => {
+    const dx = x - p.x, dz = z - p.z, dist = Math.hypot(dx, dz);
+    if (dist <= r) out.push({ kind, name, verb, note, dist, dir: windOf(dx, dz), ref });
+  };
+  const closest = (list, n, x = (o) => o.x + 0.5, z = (o) => o.z + 0.5) => list.map((o) => [Math.hypot(x(o) - p.x, z(o) - p.z), o]).sort((a, b) => a[0] - b[0]).slice(0, n).map((e) => e[1]);
+
+  const v = game.visitors?.now;
+  if (v && v.state !== 'gone') add('person', PATRONS[v.patron].name, 'Talk', v.x, v.z, null, PATRONS[v.patron].role, 40);
+  // Trees: the two nearest of every kind that are ready.
+  for (const sp of SPECIES) {
+    const grown = s.trees.filter((t) => t.sp === sp.id && !t.stump && t.stage >= 3 && t !== game.glory?.tree && game.regionAt(t.x, t.z) === game.regionAt(p.x, p.z));
+    for (const t of closest(grown, 2)) add('tree', `${t.stage === 4 ? 'Ancient ' : ''}${sp.name}`, canFell(s, t).ok ? 'Fell' : 'Look', t.x + 0.5, t.z + 0.5, t, canFell(s, t).ok ? '' : 'Needs a better tool');
+  }
+  const y = game.glory;
+  if (y) add('tree', s.forage.met ? y.def.tree.name : 'A tree unlike the others', 'Look', y.tree.x + 0.5, y.tree.z + 0.5, y.tree, '', 20);
+  for (const q of closest(game.openPatches ?? [], 3)) add('plant', ITEM_BY_ID[seasonalNow(s).plant].name, 'Pick', q.x + 0.5, q.z + 0.5, q, `${q.n} to pick`);
+  for (const b of closest(s.buildings, 8)) { const def = BUILDING_BY_ID[b.type]; add('building', def.name, def.station || b.type === 'notice_board' ? 'Use' : 'Go', b.x + 0.5, b.z + 0.5, b); }
+  for (const def of POIS) { const at = game.terrain.pois[def.id], known = !!s.poi[def.id]; add('poi', known ? def.name : 'Something you have not seen before', 'Go', at.x + 0.5, at.z + 0.5, def.id, '', known ? reach : 26); }
+  for (const c of s.sites ?? []) if (!c.done && s.journal[`site:${c.id}`] !== undefined) add('site', SITE_BY_ID[c.id].name, 'Go', c.x + 0.5, c.z + 0.5, c, 'Worn ground, to plant');
+  return out.sort((a, b) => a.dist - b.dist).slice(0, limit);
+}
+export const whereIs = (e) => (e.dist < 1.8 ? 'right beside you' : `${Math.round(e.dist)} steps ${e.dir}`);
+
+// The nearest tile where something can be planted, from where the forester is.
+export function plantingSpot(game, canPlant, r = 6) {
+  const px = Math.floor(game.state.player.x), pz = Math.floor(game.state.player.z);
+  let best = null, bd = Infinity;
+  for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+    const d = Math.hypot(dx, dz);
+    if (d >= 1 && d < bd && game.regionAt(px + dx, pz + dz) === game.regionAt(px, pz) && canPlant(game, px + dx, pz + dz).ok) { bd = d; best = [px + dx, pz + dz]; }
+  }
+  return best;
+}
