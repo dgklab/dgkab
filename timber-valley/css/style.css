@@ -409,6 +409,7 @@ body:not(.near-on) .near-btn:not(:focus-visible) { position: absolute; width: 1p
 body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 @keyframes string-still { 0% { background: #ffd98a; } 100% { background: #fbf4e2; } }
 .ctx.playing .ctx-actions { align-items: center; }
+@media (max-height: 480px) { .ctx.playing .ctx-actions .ctx-s { display: none; } }
 
 /* The story so far. */
 .story { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 18px 20px; font-family: var(--serif); }
@@ -423,3 +424,14 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 .toward::before { content: ''; position: absolute; inset: 11px; border-radius: 50%; background: radial-gradient(circle, #fff6d8 0 32%, rgba(255, 222, 140, .75) 60%, rgba(255, 214, 120, 0) 100%); box-shadow: 0 0 14px 4px rgba(255, 220, 140, .55); }
 .toward i { position: absolute; inset: 0; }
 .toward i::before { content: ''; position: absolute; right: 1px; top: 50%; margin-top: -6px; border: 6px solid transparent; border-left: 8px solid #fff3cc; border-right: 0; filter: drop-shadow(0 0 2px rgba(60, 40, 10, .7)); }
+
+/* A phone on its side: little height, so cards keep to the left and the dock
+   to the right, under the thumbs, and the middle stays free to play in. */
+@media (max-height: 480px) and (min-width: 560px) {
+  .dock { left: auto; right: calc(12px + var(--safe-r)); transform: none; }
+  .dock button { width: 58px; height: 52px; }
+  .ctx { left: calc(12px + var(--safe-l)); bottom: calc(12px + var(--safe-b)); transform: none; width: min(300px, 44vw); max-height: calc(100vh - 92px - var(--safe-t) - var(--safe-b)); overflow-y: auto; }
+  .cam-ctrl { top: calc(66px + var(--safe-t)); bottom: auto; transform: none; gap: 4px; }
+  .banner { top: calc(70px + var(--safe-t)); padding: 9px 20px 11px; }
+  .toasts { bottom: calc(80px + var(--safe-b)); }
+}

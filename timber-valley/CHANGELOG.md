@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.43.0 – On its side
+
+- **Holding the phone sideways** works properly now: cards keep to the left, the dock to the right under your thumb, and the forest between them is free. A card could cover the very thing you were being shown.
+- Fixed: the dock could come up underneath the building bar if something landed in your bag meanwhile.
+
 ## 1.42.0 – Follow the light
 
 - **Tap the light, get what it shows.** When the tree in the light stood behind another one, the tap used to land on the one in front: “too hard for your stone hatchet”.

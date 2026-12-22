@@ -389,6 +389,12 @@ class App {
     const at = hit.building ?? hit.tree;
     if (at) this.walkNear(at.x, at.z, null); else this.walkTo(hit.tile[0], hit.tile[1]);
   }
+  // “Show me”: the light of the first goals, for this one goal.
+  askTheWay() {
+    const goal = this.game.currentGoal();
+    this.asked = this.asked === goal?.id ? null : goal?.id;
+    this.hintTimer = 0;
+  }
   // A tap in the light means what the light stands on, even when something
   // else is in front of it.
   litAt(x, y) {
@@ -1134,7 +1140,7 @@ class App {
         this.hintTimer = 0.4;
         this.updateStorey();
         this.shimmer = this.home ? null : shimmerSpots(this.game);
-        this.hint = this.settings.showGoals && !this.home ? guideFor(this.game, { panel: this.ui.panel, mode: this.mode, choppingId: this.chopping?.tree.id, prevTree: this.hint?.tree }) : null;
+        this.hint = this.settings.showGoals && !this.home ? guideFor(this.game, { panel: this.ui.panel, mode: this.mode, choppingId: this.chopping?.tree.id, prevTree: this.hint?.tree, ask: this.asked, seed: this.plantSeed }) : null;
         this.ui.applyHint(this.hint);
       }
       const p = this.game.state.player;

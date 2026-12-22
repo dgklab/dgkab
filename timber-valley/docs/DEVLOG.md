@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.43.0 · On its side
+
+- **Why:** the newcomer of 1.42 was handed a phone held sideways, and got stuck at the felling axe in both worlds: a long card covered the light. iPads were fine, standing and lying.
+- **How:** one block of CSS for screens that are wide and low. The newcomer now plays one world each on a small phone, the same phone sideways, and an iPad.
+- **Checked:** 667 × 375, 568 × 320 and 844 × 390, two worlds each, all the way to the cabin; the accessibility check passes sideways with the largest text.
+- **Tests:** 223/223 pass. **Playtests:** none; no real device either. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.42.0 · Follow the light
 
 - **Why:** early on somebody could not build a workbench. The tests that play the opening have always gone by the rules of the game; none went by the screen.

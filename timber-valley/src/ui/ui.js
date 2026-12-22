@@ -6,6 +6,7 @@ import { DISH_BY_ID } from '../data/dishes.js';
 import { PAGES, PAGE_AT, LAST_PAGE, pagesFound, wholeNotebook } from '../data/notebook.js';
 import { canPlay } from '../systems/playing.js';
 import { STRINGS } from '../data/strings.js';
+import { canAsk } from '../systems/guide.js';
 import { chronicle, asText } from '../systems/chronicle.js';
 import { CROPS, CROP_BY_ID, STAGE_WORDS } from '../data/garden.js';
 import { stageOf, sow, pickAround } from '../systems/garden.js';
@@ -103,7 +104,9 @@ export class UI {
     this.goal = h(`<div class="goal chip"><span class="leaf">${glyph('leaf', 18)}</span><div><div class="goal-b" role="button" tabindex="0" aria-expanded="false"><div class="goal-k">Something to do</div><div class="goal-t"></div><div class="goal-h"></div></div></div></div>`);
     this.goalMore = h('<button class="pill goal-more hidden">Another idea</button>');
     this.goalMore.addEventListener('click', (e) => { e.stopPropagation(); this.app.audio.ui(); this.game.anotherWish(); this.refreshGoal(); });
-    this.goal.querySelector('.goal-b').after(this.goalMore); // beside the card's own button, not inside it
+    this.showMe = h('<button class="pill goal-more hidden" aria-pressed="false">Show me</button>');
+    this.showMe.addEventListener('click', (e) => { e.stopPropagation(); this.app.audio.ui(); this.app.askTheWay(); this.refreshGoal(); });
+    this.goal.querySelector('.goal-b').after(this.goalMore, this.showMe); // beside the card's own button, not inside it
     this.dock = h(`<nav class="dock" aria-label="Actions">
       <button data-panel="bag">${glyph('bag')}<span>Bag</span></button>
       <button data-panel="craft">${glyph('hammer')}<span>Craft</span><span class="badge hidden"></span></button>
@@ -208,7 +211,7 @@ export class UI {
       if (on && !first) b.classList.add('arrives');
     }
     this.tools = ready;
-    this.dock.classList.toggle('hidden', !Object.values(ready).some(Boolean));
+    this.dock.classList.toggle('hidden', !!this.modebar || this.app.mode === 'photo' || !Object.values(ready).some(Boolean));
   }
   refreshHud() {
     const g = this.game, s = g.state;
@@ -228,6 +231,8 @@ export class UI {
     this.goal.querySelector('.goal-k').textContent = wish ? 'Whenever you like' : 'Something to do';
     this.goal.querySelector('.goal-t').textContent = goal.title;
     this.goal.querySelector('.goal-h').textContent = `${goal.hint}${of > 1 ? ` ${Math.min(n, of)} of ${of} so far.` : ''}`;
+    const asked = this.app.asked === goal.id;
+    this.showMe.classList.toggle('hidden', wish || !canAsk(goal.id)); this.showMe.textContent = asked ? 'I’ll find it myself' : 'Show me'; this.showMe.setAttribute('aria-pressed', asked);
     this.goalMore.classList.toggle('hidden', !wish || g.openWishes().length < 2);
   }
   refreshDockBadges() {

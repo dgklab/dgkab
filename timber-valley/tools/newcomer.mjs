@@ -1,5 +1,5 @@
-// A newcomer with a phone. Plays the first goals in a real browser, on an
-// iPhone SE-sized screen, knowing nothing: it only touches what the game
+// A newcomer. Plays the first goals in a real browser, on a small phone, on the
+// same phone held sideways and on an iPad, knowing nothing: it only touches what the game
 // lights up, presses the button that stands out, and waits otherwise. If the
 // guide points at something that cannot be seen or pressed, it gets stuck, and
 // this fails. (tools/pacing.mjs plays by the rules; this one by the screen.)
@@ -28,8 +28,9 @@ const seeds = process.argv.slice(2).map(Number).filter(Boolean);
 if (!seeds.length) seeds.push(12345, 777, 12); // the last one gives no seed at first
 const SHOT = process.env.SHOT; // a folder for a picture of where it got stuck
 
-async function play(browser, seed) {
-  const page = await browser.newPage({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true }), errors = [];
+async function play(browser, seed, i) {
+  const [width, height] = (process.env.SIZE ?? ['375x667', '667x375', '820x1180'][i % 3]).split('x').map(Number);
+  const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true }), errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`http://localhost:${server.address().port}/?autostart&fresh&seed=${seed}`);
   await page.waitForFunction(() => window.__timberValley?.world);
@@ -77,6 +78,7 @@ async function play(browser, seed) {
       step(0.5); await new Promise((ok) => setTimeout(ok, 0));
       const h = a.hint, ui = a.ui;
       if (a.chopping || a.path) { waited = 0; if (a.chopping) { while (a.chopping && !a.chopping.resolved && a.chopping.t < a.chopping.interval * 0.6) step(0.05); if (a.chopping && a.ringPos && at(a.ringPos.x, a.ringPos.y) === canvas) touch(a.ringPos.x, a.ringPos.y); } continue; }
+      if (a.mode !== 'normal' && !ui.dock.classList.contains('hidden')) note('the dock shows under another bar');
       if (a.mode === 'place') { const go = document.querySelector('.modebar .go'); if (go?.disabled) await press(document.querySelector('.modebar [data-m=cancel]'), 'Cancel'); else await press(go, go?.textContent.trim()); step(1); continue; }
       if (a.mode === 'plant') { const near = document.querySelector('.modebar [data-m=here]'); if (near && !near.disabled && goal === 'g_plant') await press(near, 'Plant near me'); else await press(document.querySelector('.modebar [data-m=done]'), 'Done'); step(1); continue; }
       if (ui.panel) {
@@ -94,15 +96,15 @@ async function play(browser, seed) {
   }, { UNTIL, LIMIT });
   if (SHOT) { await page.evaluate(() => { const a = window.__timberValley; a.world.renderer.render(a.world.scene, a.world.camera); }); await page.screenshot({ path: join(SHOT, `newcomer-${seed}.png`) }); }
   await page.close(); server.unref();
-  return { ...r, errors };
+  return { ...r, errors, size: `${width} × ${height}` };
 }
 
 const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let bad = 0;
-await Promise.all(seeds.map(async (seed) => {
-  const r = await play(browser, seed), ok = r.done && !r.errors.length;
+await Promise.all(seeds.map(async (seed, i) => {
+  const r = await play(browser, seed, i), ok = r.done && !r.errors.length;
   if (!ok) bad++;
-  console.log(`${ok ? 'ok   ' : 'STUCK'} seed ${seed}: ${r.done ? 'a cabin' : `at ${r.goal}`} after ${r.min.toFixed(1)} min of play (${r.real.toFixed(0)} s)`);
+  console.log(`${ok ? 'ok   ' : 'STUCK'} seed ${seed}, ${r.size}: ${r.done ? 'a cabin' : `at ${r.goal}`} after ${r.min.toFixed(1)} min of play (${r.real.toFixed(0)} s)`);
   console.log(`      ${r.log.map((l) => `${l.goal?.slice(2)} ${(l.t / 60).toFixed(1)}`).join(' · ')}`);
   if (process.env.HIST && !ok) console.log(r.hist.slice(-40).join('\n'));
   for (const [k, n] of Object.entries(r.trouble)) console.log(`      ${n} × ${k}`);

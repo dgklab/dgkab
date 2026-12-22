@@ -14,7 +14,7 @@
 //   5. The first tree can be felled from the "Around you" list alone, with the
 //      keyboard, and what happens is put into words for a screen reader.
 //
-//   npm run a11y          (needs Playwright with Chromium)
+//   npm run a11y          (needs Playwright with Chromium; SIDEWAYS=1 turns the phone)
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -34,7 +34,7 @@ let pw;
 try { pw = await import('playwright'); } catch { pw = createRequire(join(execSync('npm root -g').toString().trim(), 'x.js'))('playwright'); }
 
 const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+const page = await browser.newPage({ viewport: process.env.SIDEWAYS ? { width: 667, height: 375 } : { width: 375, height: 667 }, hasTouch: true, isMobile: true });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 await page.addInitScript(() => localStorage.setItem('timbervalley.settings', JSON.stringify({ textSize: 1.3 })));

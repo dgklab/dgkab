@@ -8,8 +8,11 @@
 // building to place), following recipes a few levels down. Pure: no DOM.
 import { SPECIES_BY_ID } from '../data/species.js';
 import { RECIPES } from '../data/recipes.js';
-import { BUILDING_BY_ID, buildingCost } from '../data/buildings.js';
-import { canFell } from './forest.js';
+import { BUILDINGS, BUILDING_BY_ID, buildingCost } from '../data/buildings.js';
+import { canFell, canPlant } from './forest.js';
+import { boardOf, canFulfil } from './commissions.js';
+import { siteStatus } from './restoration.js';
+import { SITE_R } from '../data/restoration.js';
 import { isKnown, hasAll } from './progress.js';
 import { stationCount } from './crafting.js';
 
@@ -28,6 +31,21 @@ const TARGETS = {
   g_cabin: { build: 'cabin' },
 };
 export const GUIDED_GOALS = Object.keys(TARGETS);
+// After the cabin the light only comes when it is asked for (“Show me”).
+const ASKED = {
+  g_bridge: { build: 'bridge' },
+  g_workshop_ruin: { poi: 'workshop_ruin' },
+  g_saw: { make: 'bow_saw' },
+  g_silverwood: { fell: 'silverwood' },
+  g_carving: { build: 'carving' },
+  g_pavilion: { build: 'pavilion' },
+  g_board: { build: 'notice_board' },
+  g_commission: { board: true },
+  g_sail: { sail: true },
+  g_restore: { heal: true },
+  g_commissions: { board: true },
+};
+export const canAsk = (goalId) => !!ASKED[goalId];
 
 const inv = (s, id) => s.inventory[id] || 0;
 // Raw materials and the tree that gives them.
@@ -63,6 +81,7 @@ export function nextStep(game, wants, depth = 0) {
     const sp = log ? log[1] : SOURCE[id];
     if (sp) { if (nearestFellable(game, sp, 80)) return { fell: sp }; continue; }
     if (id === 'old_axe_head' && !s.poi.old_cabin) return { poi: 'old_cabin' };
+    if (id === 'saw_blade' && !s.poi.workshop_ruin) return { poi: 'workshop_ruin' };
     const r = recipeFor(s, id);
     if (!r) {
       // A recipe still hidden behind an item (cedar shingles behind a cedar
@@ -70,6 +89,9 @@ export function nextStep(game, wants, depth = 0) {
       const hidden = RECIPES.find((x) => x.out[id] && x.unlock?.item && !s.seen[x.unlock.item]);
       const via = hidden && nextStep(game, { [hidden.unlock.item]: 1 }, depth + 1);
       if (via) return via;
+      // Known, but there is nowhere to make it yet.
+      const idle = RECIPES.find((x) => x.out[id] && isKnown(s, x) && !stationCount(s, x.station)), at = idle && BUILDINGS.find((b) => b.station === idle.station && !b.place);
+      if (at) return { build: at.id };
       continue;
     }
     if (hasAll(s, r.in)) return { recipe: r.id };
@@ -88,6 +110,25 @@ export function likelyMaterial(s, def) {
   return opts.find((sp) => hasAll(s, buildingCost(def, sp))) ?? opts.slice().sort((a, b) => inv(s, `${b}_${def.slot.tag}`) - inv(s, `${a}_${def.slot.tag}`))[0];
 }
 
+// A worn place: go there, plant what it lacks, and fetch seeds in between.
+function heal(game, ctx, out, light) {
+  const s = game.state, p = s.player, far = (c) => Math.hypot(c.x + 0.5 - p.x, c.z + 0.5 - p.z);
+  const site = (s.sites ?? []).filter((c) => !c.done && game.canStandBy(c.x, c.z)).sort((a, b) => b.heal - a.heal || far(a) - far(b))[0];
+  if (!site) return;
+  const st = siteStatus(game, site), here = s.trees.filter((t) => !t.stump && Math.hypot(t.x - site.x, t.z - site.z) <= SITE_R);
+  if (st.trees >= st.needTrees && st.kinds >= st.needKinds) return; // now it only takes time
+  const lacks = (sp) => st.kinds >= st.needKinds || !here.some((t) => t.sp === sp);
+  const kinds = Object.keys(SPECIES_BY_ID), seed = kinds.find((sp) => inv(s, `${sp}_seed`) > 0 && lacks(sp)) ?? (st.trees < st.needTrees - (st.needKinds - st.kinds) ? kinds.find((sp) => inv(s, `${sp}_seed`) > 0) : null);
+  if (!seed) { const t = kinds.filter(lacks).map((sp) => nearestFellable(game, sp, 80)).filter(Boolean).sort((a, b) => far(a) - far(b))[0]; if (t) light(t.sp); return; }
+  if (ctx.panel === 'plant') { out.seed = seed; return; }
+  if (ctx.panel || ctx.choppingId || ctx.mode === 'place') return;
+  if (far(site) > 5) { out.tree = { x: site.x, z: site.z }; return; }
+  if (ctx.mode !== 'plant' || (ctx.seed && ctx.seed !== seed)) { out.dock = 'plant'; return; }
+  const spots = []; const r = Math.floor(SITE_R);
+  for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (Math.hypot(dx, dz) <= SITE_R && canPlant(game, site.x + dx, site.z + dz).ok) spots.push({ x: site.x + dx, z: site.z + dz });
+  out.tree = spots.sort((a, b) => far(a) - far(b))[0] ?? null;
+}
+
 // Returns { tree, dock, card, recipe, seed } (any may be null). `tree` is any
 // { x, z } to light: a tree or a landmark. `ctx` tells what the player is doing
 // now: { panel, mode, choppingId, prevTree }.
@@ -95,7 +136,7 @@ export function guideFor(game, ctx = {}) {
   const none = { tree: null, dock: null, card: null, recipe: null, seed: null };
   const s = game.state;
   const goal = game.currentGoal();
-  const target = goal && TARGETS[goal.id];
+  const target = goal && (TARGETS[goal.id] ?? (ctx.ask === goal.id ? ASKED[goal.id] : null));
   if (!target) return none;
   const out = { ...none };
   const busy = ctx.choppingId || ctx.panel || ctx.mode === 'place' || ctx.mode === 'plant';
@@ -103,10 +144,17 @@ export function guideFor(game, ctx = {}) {
     if (busy) return;
     const prev = ctx.prevTree;
     // Keep pointing at the same tree while it stands, so the light doesn't hop around.
-    out.tree = prev && !prev.stump && prev.sp === sp && s.trees.includes(prev) && game.canStandBy(prev.x, prev.z) ? prev : nearestFellable(game, sp, sp === 'pine' ? 18 : 80);
+    out.tree = prev && !prev.stump && prev.sp === sp && s.trees.includes(prev) && game.canStandBy(prev.x, prev.z) ? prev : nearestFellable(game, sp, 80);
   };
-  const apply = (step) => {
+  const raise = (id, depth = 0) => {
+    const def = BUILDING_BY_ID[id], cost = buildingCost(def, likelyMaterial(s, def));
+    if (hasAll(s, cost)) {
+      if (ctx.mode !== 'place') { if (ctx.panel === 'build') out.card = id; else out.dock = 'build'; }
+    } else if (depth < 3) apply(nextStep(game, cost), depth + 1);
+  };
+  const apply = (step, depth = 0) => {
     if (!step) return;
+    if (step.build) return raise(step.build, depth);
     if (step.fell) light(step.fell);
     else if (step.poi) { if (!busy) out.tree = game.terrain.pois[step.poi] ?? null; }
     else if (step.recipe) { if (ctx.panel === 'craft') out.recipe = step.recipe; else if (!ctx.mode || ctx.mode === 'normal') out.dock = 'craft'; }
@@ -126,11 +174,16 @@ export function guideFor(game, ctx = {}) {
     if (r && hasAll(s, r.in)) apply({ recipe: r.id });
     else apply(r ? nextStep(game, r.in) : nextStep(game, { [target.make]: 1 }));
   } else if (target.build) {
-    const def = BUILDING_BY_ID[target.build];
-    const cost = buildingCost(def, likelyMaterial(s, def));
-    if (hasAll(s, cost)) {
-      if (ctx.mode !== 'place') { if (ctx.panel === 'build') out.card = target.build; else out.dock = 'build'; }
-    } else apply(nextStep(game, cost));
-  }
+    raise(target.build);
+  } else if (target.sail) {
+    const dock = s.buildings.find((b) => b.type === 'dock');
+    if (dock) { if (!busy) out.tree = dock; } else raise('dock');
+  } else if (target.board) {
+    // A note that can be answered, or the first one we know how to answer.
+    const board = s.buildings.find((b) => b.type === 'notice_board'), notes = boardOf(s).open;
+    if (!board) raise('notice_board');
+    else if (notes.some((c) => canFulfil(s, c))) { if (!busy) out.tree = board; }
+    else for (const c of notes) { apply(nextStep(game, c.wants)); if (Object.values(out).some(Boolean)) break; }
+  } else if (target.heal) heal(game, ctx, out, light);
   return out;
 }
