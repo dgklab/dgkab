@@ -9,7 +9,7 @@ import { PLACE_BY_ID } from '../data/places.js';
 import { DEFAULT_LOOK } from '../data/look.js';
 import { generateTerrain, generateTrees } from './worldgen.js';
 
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 export const DEFAULT_SETTINGS = {
   master: 0.8, music: 0.7, ambience: 0, sfx: 0.85, soundV: 2,
@@ -59,6 +59,7 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     graded: {},       // species -> [fine, exquisite] timber set aside
     modules: [],      // free-build pieces (systems/modules.js)
     commissions: { open: [], done: 0, seq: 0, wait: 0 }, // notice board (systems/commissions.js)
+    frame: null,      // a house marked out, to be filled in (systems/outline.js)
     plans: [],        // house plans kept: [{ code }] (systems/blueprints.js)
     forage: null,     // seasonal plants picked and the tree in its glory (systems/seasonal.js)
     sites: null,      // worn places to restore, chosen on first load (systems/restoration.js)
@@ -120,6 +121,12 @@ export const MIGRATIONS = {
     s.version = 9;
     return s;
   },
+  // v10 adds houses marked out on the ground.
+  9: (s) => {
+    s.frame = null;
+    s.version = 10;
+    return s;
+  },
 };
 
 export function migrate(save) {
@@ -148,10 +155,12 @@ export function validate(s) {
   s.jobs = Array.isArray(s.jobs) ? s.jobs : [];
   s.graded = s.graded ?? {};
   s.modules = Array.isArray(s.modules) ? s.modules : [];
+  const frame = (f) => (f && typeof f.code === 'string' && [f.x, f.z].every(Number.isInteger) && Number.isFinite(f.y) ? { code: f.code, x: f.x, z: f.z, y: f.y } : null);
+  s.frame = frame(s.frame);
   if (!PLACE_BY_ID[s.place]) s.place = 'vale';
   // A place that cannot be read is made anew; the others are kept.
   s.elsewhere = Object.fromEntries(Object.entries(s.elsewhere ?? {}).filter(([id, p]) => PLACE_BY_ID[id] && id !== s.place && Array.isArray(p?.trees) && Number.isFinite(p.player?.x)).map(([id, p]) => [id, {
-    ...p, at: Number.isFinite(p.at) ? p.at : s.playTime || 0, buildings: Array.isArray(p.buildings) ? p.buildings : [], modules: Array.isArray(p.modules) ? p.modules : [], jobs: Array.isArray(p.jobs) ? p.jobs : [], bookmarks: Array.isArray(p.bookmarks) ? p.bookmarks : [], sites: Array.isArray(p.sites) ? p.sites : null, forage: p.forage ?? null }]));
+    ...p, at: Number.isFinite(p.at) ? p.at : s.playTime || 0, buildings: Array.isArray(p.buildings) ? p.buildings : [], modules: Array.isArray(p.modules) ? p.modules : [], jobs: Array.isArray(p.jobs) ? p.jobs : [], bookmarks: Array.isArray(p.bookmarks) ? p.bookmarks : [], sites: Array.isArray(p.sites) ? p.sites : null, forage: p.forage ?? null, frame: frame(p.frame) }]));
   // The storey the forester stands on (0 = ground); older saves have none.
   s.player.lv = Number.isInteger(s.player.lv) && s.player.lv >= 0 && s.player.lv <= 3 ? s.player.lv : 0;
   const c = s.commissions && typeof s.commissions === 'object' ? s.commissions : {};

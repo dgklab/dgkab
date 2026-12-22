@@ -35,6 +35,7 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 - House plans: raise a whole house at once, keep the plans of your own and send them to a friend as text.
 - People who come ashore, walk up to your notice board and remember what you made for them.
 - Playable without aiming in the 3D world: “Around you” lists what is near, for VoiceOver, keyboards and switches (key N, or a button from Settings › Comfort).
+- House plans to raise at once, or to mark out on the ground and fill in as the timber comes.
 - A second valley to sail to: mountains, a long lake, spruce forest, five landmarks, a watermill and a mountain lodge to build, and Ylva, who keeps the refuge there.
 - Something new in every season: anemones, blueberries, chanterelles and juniper to gather, wreaths to bind, and one tree in its glory to find.
 - Worn places to replant: bare ground that greens over as your trees grow, and an animal that moves back in.
@@ -55,7 +56,7 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 npm test
 ```
 
-Runs Node's built-in test runner (104 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, a scripted player that completes every goal, and one that reaches the cabin by following only the in-world guidance.
+Runs Node's built-in test runner (108 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, a scripted player that completes every goal, and one that reaches the cabin by following only the in-world guidance.
 
 ```
 npm run budget

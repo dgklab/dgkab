@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.0 – Bit by bit
+
+- **Mark out a house.** No need to gather everything first: find a house plan its place, mark it out, and the house stands there like chalk on the ground. Come back whenever you have timber, choose “Build on”, and every piece you can afford is set, from the ground up.
+- The marks wait as long as you like, keep seedlings away, and can be rubbed out for nothing. Pieces you set by hand count too. One house at a time in each valley.
+- A house plan is only red where it cannot stand, not when timber is missing.
+- The save format is now version 10.
+
 ## 1.6.0 – Neighbours in the north
 
 - **Ylva** keeps the snow refuge in the High Valley, and is at home when you call. Once you have met, notes from the refuge turn up on your board, and a good friend is given the plans for a **Snow Lantern**.

@@ -122,7 +122,7 @@ const tabs = await page.evaluate(async () => {
 });
 for (const p of ['near', 'bag', 'plant', 'journal', 'settings', 'board']) views.push([p, p, null]);
 for (const t of ['species', 'timber', 'places', 'people', 'wildlife', 'seasons', 'mastery', 'stats']) views.push([`journal › ${t}`, 'journal', t]);
-views.push(['talk to a visitor', 'card', null], ['set sail', 'dock', null]);
+views.push(['talk to a visitor', 'card', null], ['set sail', 'dock', null], ['a marked-out house', 'frame', null]);
 for (const t of tabs.craft) views.push([`craft › ${t}`, 'craft', t]);
 for (const t of tabs.build) views.push([`build › ${t}`, 'build', t]);
 
@@ -134,6 +134,11 @@ for (const [name, panel, tab] of views) {
     document.querySelector('.ctx')?.remove();
     if (!panel) { ui.close(true); return; }
     if (panel === 'card') { ui.close(true); ui.showContext('person', { patron: 'raskin', line: 'In a hundred years somebody will rest in that shade and never know our names. Good.' }); return; }
+    if (panel === 'frame') {
+      const a = window.__timberValley; ui.close(true);
+      a.game.state.known.m_floor = a.game.state.known.m_wall = a.game.state.known.m_roof = a.game.state.known.m_door = a.game.state.known.m_window = a.game.state.known.m_rail = a.game.state.known.m_stairs = true;
+      a.startHouse(ui.planBy('cottage'), 'silverwood'); a.markHouse(); return;
+    }
     if (panel === 'dock') { ui.close(true); ui.showContext('building', { type: 'dock', day: 0 }); return; }
     ui.open(panel);
     if (tab) { ui.tab[panel] = tab; ui.rerender(); }
@@ -150,7 +155,7 @@ for (const [name, panel, tab] of views) {
     }
   });
   const r = await inspect();
-  if (panel && !['card', 'dock'].includes(panel) && r.sheet < 2) r.spills.push(`the panel itself was not measured (${r.sheet} of its texts read)`);
+  if (panel && !['card', 'dock', 'frame'].includes(panel) && r.sheet < 2) r.spills.push(`the panel itself was not measured (${r.sheet} of its texts read)`);
   const fresh = [...r.spills.map((x) => x.startsWith('the panel') ? x : `spills off screen: ${x}`), ...r.low.map((x) => `low contrast: ${x}`)].filter((x) => !seen.has(x));
   fresh.forEach((x) => seen.add(x));
   failed ||= r.spills.length > 0 || r.low.length > 0;

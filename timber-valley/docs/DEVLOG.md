@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.7.0 · Bit by bit
+
+- **Change:** the outline first, the timber later. The largest ready-made plan needs about 100 planks, which used to be one long wait with nothing to see.
+- **Measured:** each ready-made house, filled in three boards at a time, costs exactly what it costs at once, and can be taken down again piece by piece.
+- **Watch in playtests:** whether the chalk house reads as “to come” rather than as a glitch.
+- **Tests:** 108/108 pass. **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.6.0 · Neighbours in the north
 
 - **Change:** answers the worry noted for 1.5, that a second empty valley could feel like starting over: somebody is there.

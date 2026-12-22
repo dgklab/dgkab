@@ -3,6 +3,7 @@ import { gather } from './systems/seasonal.js';
 import { travelTo, canSail } from './systems/travel.js';
 import { PLACE_BY_ID } from './data/places.js';
 import { plantingSpot } from './systems/nearby.js';
+import { markOut, unmark, buildOn } from './systems/outline.js';
 import { siteAt } from './systems/restoration.js';
 import { Visitors } from './systems/visitors.js';
 import { restSpot, inYard, REST_AFTER, CARRY_FOR } from './systems/rest.js';
@@ -312,6 +313,7 @@ class App {
     if (hit.kind === 'person') return this.talk();
     if (hit.kind === 'tree') return this.onTreeTap(hit.tree);
     if (hit.kind === 'plant') { this.select(null); this.walkTo(hit.plant.x, hit.plant.z, { type: 'gather', patch: hit.plant }); return; }
+    if (hit.kind === 'frame') { this.select(null); this.ui.showContext('frame', this.game.state.frame); this.walkTo(hit.tile[0], hit.tile[1]); return; }
     if (hit.kind === 'module') {
       this.select(null); this.ui.showContext('module', hit.module);
       // Floors and stairs are somewhere to stand: walk there, on their storey.
@@ -345,7 +347,7 @@ class App {
     if (kind === 'plant') return this.walkTo(ref.x, ref.z, { type: 'gather', patch: ref });
     if (kind === 'building') this.walkNear(ref.x, ref.z, null);
     if (kind === 'poi') { const p = this.game.terrain.pois[ref]; this.walkNear(p.x, p.z, null); if (!this.game.state.poi[ref]) return; }
-    if (kind === 'site') this.walkTo(ref.x, ref.z);
+    if (kind === 'site' || kind === 'frame') this.walkTo(ref.x, ref.z);
     this.ui.showContext(kind, ref);
   }
   onTreeTap(tree) {
@@ -589,16 +591,17 @@ class App {
     const pl = this.placing, s = this.game.state;
     const plan = inWood(turnPlan(pl.plan, pl.rot), pl.mat);
     const site = planHouse(this.game, plan, pl.x, pl.z), cost = planCost(s, plan), afford = hasAll(s, cost), ok = site.ok && afford;
-    this.world.modules.showHouse(`${pl.plan.name}|${pl.rot}|${pl.mat}|${plan.pieces.length}`, plan, pl.x, site.y, pl.z, ok);
+    this.world.modules.showHouse(`${pl.plan.name}|${pl.rot}|${pl.mat}|${plan.pieces.length}`, plan, pl.x, site.y, pl.z, site.ok);
     const woods = ['pine', 'birch', 'oak', 'cedar', 'silverwood', 'spruce'].filter((sp) => s.seen[`${sp}_log`]);
     const chip = (sp, name, dot = '') => `<button class="mat-chip${(pl.mat || '') === sp ? ' on' : ''}" data-m="mat:${sp}">${dot}${name}</button>`;
-    const msg = !site.ok ? `${site.reason} · tap the ground to move it` : !afford ? 'Not enough materials yet' : 'Tap to move · looks good here';
-    this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">${this.escape(pl.plan.name)}</span><span class="modebar-h${ok ? '' : ' bad'}">${this.escape(msg)}</span></div>
+    const msg = !site.ok ? `${site.reason} · tap the ground to move it` : !afford ? 'It fits here · build it bit by bit' : 'Tap to move · looks good here';
+    this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">${this.escape(pl.plan.name)}</span><span class="modebar-h${site.ok ? '' : ' bad'}">${this.escape(msg)}</span></div>
       <div class="modebar-row scrollrow">${chip('', 'As drawn')}${woods.map((sp) => chip(sp, SPECIES_BY_ID[sp].short, `<i style="background:${SPECIES_BY_ID[sp].wood}"></i>`)).join('')}</div>
       <div class="modebar-row scrollrow">${this.ui.costChips(cost)}</div>
-      <div class="modebar-row"><button class="pill" data-m="cancel">${glyph('close', 15)} Cancel</button><button class="pill" data-m="rot">${glyph('rotate', 15)} Turn</button><span class="spacer"></span><button class="pill go" data-m="place" ${ok ? '' : 'disabled'}>${glyph('check', 15)} Build here</button></div>`,
+      <div class="modebar-row"><button class="pill" data-m="cancel">${glyph('close', 15)} Cancel</button><button class="pill" data-m="rot">${glyph('rotate', 15)} Turn</button><span class="spacer"></span>${site.ok && !afford ? `<button class="pill go" data-m="mark">${glyph('pin', 15)} Mark it out</button>` : `<button class="pill go" data-m="place" ${ok ? '' : 'disabled'}>${glyph('check', 15)} Build here</button>`}</div>`,
     (m) => {
       if (m === 'cancel') this.exitMode();
+      else if (m === 'mark') this.markHouse();
       else if (m === 'rot') this.placeRotate();
       else if (m.startsWith('mat:')) { pl.mat = m.slice(4) || null; this.updateGhost(); }
       else if (m === 'place') this.confirmPlace();
@@ -713,6 +716,21 @@ class App {
       else if (m === 'place') this.confirmPlace();
     });
   }
+  // Chalk the house on the ground, and fill it in piece by piece.
+  markHouse() {
+    const pl = this.placing, r = markOut(this.game, inWood(turnPlan(pl.plan, pl.rot), pl.mat), pl.x, pl.z);
+    if (!r.ok) { this.updateGhost(); return; }
+    this.audio.plant(); this.haptic('light'); this.exitMode();
+    this.buildOnHouse(true);
+  }
+  buildOnHouse(first = false) {
+    const r = buildOn(this.game);
+    if (r.built) { this.audio.build(); this.haptic('success'); }
+    this.save();
+    if (r.done) { this.ui.hideContext(); return; }
+    this.ui.showContext('frame', this.game.state.frame, { said: r.built ? `${r.built} ${r.built === 1 ? 'piece' : 'pieces'} set.` : first ? 'Marked out.' : r.reason === 'Not enough materials' ? 'Not enough timber for the next piece yet.' : `${r.reason}.` });
+  }
+  unmarkHouse() { unmark(this.game); this.ui.hideContext(); this.save(); }
   confirmPlace() {
     const pl = this.placing, def = BUILDING_BY_ID[pl.type];
     if (pl.house) {

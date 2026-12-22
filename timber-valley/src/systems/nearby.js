@@ -10,6 +10,7 @@ import { SITE_BY_ID } from '../data/restoration.js';
 import { ITEM_BY_ID } from '../data/items.js';
 import { canFell } from './forest.js';
 import { PATRONS } from '../data/commissions.js';
+import { piecesLeft, frameStatus } from './outline.js';
 import { seasonalNow } from './seasonal.js';
 
 const WINDS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
@@ -34,6 +35,8 @@ export function nearby(game, { reach = 14, limit = 24 } = {}) {
   if (y) add('tree', s.forage.met ? y.def.tree.name : 'A tree unlike the others', 'Look', y.tree.x + 0.5, y.tree.z + 0.5, y.tree, '', 20);
   for (const q of closest(game.openPatches ?? [], 3)) add('plant', ITEM_BY_ID[seasonalNow(s).plant].name, 'Pick', q.x + 0.5, q.z + 0.5, q, `${q.n} to pick`);
   for (const b of closest(s.buildings, 8)) { const def = BUILDING_BY_ID[b.type]; add('building', def.name, def.station || b.type === 'notice_board' ? 'Use' : 'Go', b.x + 0.5, b.z + 0.5, b); }
+  const left = piecesLeft(game);
+  if (left.length) { const f = frameStatus(game), q = closest(left, 1)[0]; add('frame', f.name, 'Look', q.x + 0.5, q.z + 0.5, s.frame, `A house marked out, ${f.left} of ${f.total} pieces to go`); }
   for (const def of POIS) { const at = game.terrain.pois[def.id]; if (!at) continue; const known = !!s.poi[def.id]; add('poi', known ? def.name : 'Something you have not seen before', 'Go', at.x + 0.5, at.z + 0.5, def.id, '', known ? reach : 26); }
   for (const c of s.sites ?? []) if (!c.done && s.journal[`site:${c.id}`] !== undefined) add('site', SITE_BY_ID[c.id].name, 'Go', c.x + 0.5, c.z + 0.5, c, 'Worn ground, to plant');
   return out.sort((a, b) => a.dist - b.dist).slice(0, limit);

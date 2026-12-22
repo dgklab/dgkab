@@ -4,6 +4,7 @@ import { TOOLS } from '../data/tools.js';
 import { makeTree, TILE } from '../core/worldgen.js';
 import { addItem, addXp, discover, level, count } from './progress.js';
 import { GOLDEN_CHANCE } from './perks.js';
+import { inFrame } from './outline.js';
 import { isWorn } from './restoration.js';
 import { gradeFor, addGraded, GRADES } from './quality.js';
 
@@ -221,7 +222,7 @@ function naturalSeeding(game) {
     let neighbours = 0;
     for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) if (game.index.trees.has((z + dz) * game.terrain.W + x + dx)) neighbours++;
     if (neighbours > 5) continue;
-    if (game.nearBuilding(x, z, 1) || isWorn(s, x, z)) continue;
+    if (game.nearBuilding(x, z, 1) || isWorn(s, x, z) || inFrame(game, x, z)) continue;
     const t = makeTree(s.nextId++, parent.sp, x, z, STAGE_SPROUT, rnd);
     t.g = 0; addTree(game, t);
     return;

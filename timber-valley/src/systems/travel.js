@@ -8,7 +8,7 @@ import { PLACES, PLACE_BY_ID } from '../data/places.js';
 import { generateTerrain, generateTrees } from '../core/worldgen.js';
 
 // Everything that belongs to the ground rather than to the forester.
-export const OF_THE_PLACE = ['trees', 'buildings', 'modules', 'sites', 'forage', 'jobs', 'bookmarks'];
+export const OF_THE_PLACE = ['trees', 'buildings', 'modules', 'sites', 'forage', 'jobs', 'bookmarks', 'frame'];
 
 export const placeOf = (state) => PLACE_BY_ID[state.place] ?? PLACES[0];
 export const otherPlaces = (state) => PLACES.filter((p) => p.id !== placeOf(state).id);
@@ -37,7 +37,7 @@ export function travelTo(state, id) {
   const shift = state.nextId;
   for (const t of trees) t.id += shift;
   state.nextId = shift + nextId;
-  Object.assign(state, { trees, buildings: [], modules: [], sites: null, forage: null, jobs: [], bookmarks: [] });
+  Object.assign(state, { trees, buildings: [], modules: [], sites: null, forage: null, jobs: [], bookmarks: [], frame: null });
   state.player = { x: terrain.start.x + 0.5, z: terrain.start.z + 0.5, lv: 0 };
   return { first: true, since: 0 };
 }

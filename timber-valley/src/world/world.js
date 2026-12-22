@@ -263,6 +263,7 @@ export class World {
         const tree = o.userData.instTrees[h.instanceId];
         if (tree) return { kind: 'tree', tree, point, tile };
       }
+      if (o.userData.frame) return { kind: 'frame', point, tile };
       if (o.userData.modules) { const m = this.modules.pieceNear(h.point); if (m) return { kind: 'module', module: m, point, tile }; continue; }
       while (o) {
         if (o.userData.tree) return { kind: 'tree', tree: o.userData.tree, point, tile };

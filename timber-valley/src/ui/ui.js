@@ -4,6 +4,7 @@ import { ITEM_BY_ID, ITEMS, itemName } from '../data/items.js';
 import { SPECIES, SPECIES_BY_ID, STAGES, RARITY_LABEL } from '../data/species.js';
 import { RECIPES, STATIONS, RECIPE_BY_ID } from '../data/recipes.js';
 import { PLACES, PLACE_BY_ID } from '../data/places.js';
+import { frameStatus } from '../systems/outline.js';
 import { placeOf, otherPlaces } from '../systems/travel.js';
 import { BUILDINGS, BUILDING_BY_ID, CATEGORIES, buildingCost } from '../data/buildings.js';
 import { POIS, WILDLIFE, SKILLS } from '../data/world.js';
@@ -138,6 +139,7 @@ export class UI {
       // Folded goals keep the newest "next" hint.
       if (this.banner('Done', e.goal.title, next, { group: 'goal', k: 'Done', s: next })) this.app.audio.success();
     });
+    g.on('houseDone', ({ name }) => { this.banner('The last piece', name, 'It stands. Go in and have a look around.'); this.app.audio.success(); });
     g.on('gloryMet', ({ def, gift }) => { this.banner('A rare sight', def.tree.name, `It has shed one branch: ${itemName(gift)}.`); this.app.audio.discover(); });
     g.on('restored', ({ def }) => { this.banner('A place restored', def.name, `The ground is alive again, and a ${WILDLIFE.find((w) => w.id === def.brings).name.toLowerCase()} has moved in.`); this.app.audio.success(); });
     g.on('crafted', () => { this.refreshDockBadges(); });
@@ -254,7 +256,7 @@ export class UI {
   }
 
   // ---------- Context card
-  showContext(kind, obj) {
+  showContext(kind, obj, opts = {}) {
     this.hideContext();
     if (this.app.mode !== 'normal') return;
     let html = '';
@@ -293,6 +295,10 @@ export class UI {
       html = `<div class="ctx person"><div class="ctx-ico"><img alt="" src="${portraitOf(PEOPLE[obj.patron].look)}"></div><div class="ctx-body">
         <div class="ctx-t">${esc(p.name)}</div><div class="ctx-s">${esc(p.role)} · ${esc(TIER_NAMES[tierOf(g.state, obj.patron)].toLowerCase())}</div>
         <p class="ctx-say">“${esc(obj.line)}”</p></div></div>`;
+    } else if (kind === 'frame') {
+      const f = frameStatus(g);
+      html = `<div class="ctx tall"><div class="ctx-body"><div class="ctx-t">${esc(f.name)}</div><div class="ctx-s">${opts.said ? `${esc(opts.said)} ` : ''}${f.left} of ${f.total} pieces to go</div><div class="ctx-bar"><i style="width:${Math.round((1 - f.left / f.total) * 100)}%"></i></div>
+        <div class="reqs">${this.costChips(f.cost)}</div><div class="ctx-actions"><button class="pill" data-ctx="unmark">Rub out</button><span class="spacer"></span><button class="pill go" data-ctx="buildon">Build on</button></div></div></div>`;
     } else if (kind === 'site') {
       const def = SITE_BY_ID[obj.id];
       html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${esc(this.siteLine(obj))}</div><div class="ctx-bar"><i style="width:${Math.round(obj.heal * 100)}%"></i></div></div><div class="ctx-actions"><button class="pill go" data-ctx="plant">Plant</button></div></div>`;
@@ -309,6 +315,8 @@ export class UI {
       const b = e.target.closest('[data-ctx]'); if (!b) return;
       this.app.audio.ui();
       const a = b.dataset.ctx;
+      if (a === 'buildon') { this.app.buildOnHouse(); return; }
+      if (a === 'unmark') { if (b.dataset.sure) this.app.unmarkHouse(); else { b.dataset.sure = 1; b.textContent = 'Rub out the marks?'; } return; }
       if (a === 'sail') { this.app.sail(b.dataset.to); return; }
       if (a === 'clear') this.app.goClear(obj);
       if (a === 'craft') { this.tab.craft = BUILDING_BY_ID[obj.type].station; this.open('craft'); }
@@ -637,7 +645,7 @@ export class UI {
         ${own ? `<div class="modebar-row"><button class="pill" data-a="plancopy" data-id="${id}">Copy code</button><button class="pill" data-a="plandrop" data-id="${id}">Let go</button></div>` : ''}</div></div>`;
     };
     const own = s.plans.map((p, i) => [i, this.planBy(String(i))]).filter(([, p]) => p);
-    return `<div class="section-t">House plans</div><p class="jnote">A whole house at once, in the wood you like. Gather what it needs, then find it a place.</p>
+    return `<div class="section-t">House plans</div><p class="jnote">A whole house at once, in the wood you like. Find it a place, and raise it at once or mark it out and fill it in as the timber comes.</p>
       <div class="modebar-row plan-woods"><button class="mat-chip${wood ? '' : ' on'}" data-a="wood" data-id="">As drawn</button>${woods.map((sp) => `<button class="mat-chip${wood === sp.id ? ' on' : ''}" data-a="wood" data-id="${sp.id}"><i style="background:${sp.wood}"></i>${esc(sp.short)}</button>`).join('')}</div>
       <div class="bcards">${READY_PLANS.map((r) => card(r.id, r.plan, r.desc)).join('')}</div>
       <div class="section-t">Your plans ${own.length ? `· ${own.length} of ${MAX_PLANS}` : ''}</div>

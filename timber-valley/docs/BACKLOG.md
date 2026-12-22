@@ -17,7 +17,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
    - Free build: floors, walls, window walls, door walls, roof tiles and balcony rails, each in a timber of your choice. Walls snap to the tile edge you point at; floors and roofs to the tile. Pieces stack into up to three storeys of walls with a roof on top, and every piece of a house shares one base height so it stays level on slopes.
    - Walls, windows and rails block walking; doors and gaps let you in. Decks raise the forester. Pieces holding others up can't be removed; removing refunds everything.
    - Unlocks with the carpenter's workshop. Prefab buildings are unchanged; saves migrate to v4.
-   - Stairs – *done (0.7)*. House plans: keep, share as text and raise at once – *done (1.2)*.
+   - Stairs – *done (0.7)*. House plans: keep, share as text and raise at once – *done (1.2)*; mark a house out and fill it in as the timber comes – *done (1.7)*.
 5. **Timber quality** – *done*
    - Every fell is graded Common, Fine or Exquisite from the share of clean strikes (65%) and how long the tree had grown (35%); ancient trees are always Exquisite.
    - Fine and Exquisite timber is set aside per species and used by the next building made of that wood, which gets richer colour (and, for Exquisite, an occasional glint). Taking the building down returns it. Yields never change.

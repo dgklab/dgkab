@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { moduleTransform, LEVEL_H } from '../systems/modules.js';
+import { piecesLeft } from '../systems/outline.js';
 import { buildModel } from './buildingModels.js';
 import { mergeGeometries } from '../../vendor/addons/BufferGeometryUtils.js';
 
@@ -49,7 +50,9 @@ export class ModuleView {
     this.meshes = [];
     this.ghost = null;
     this.hiddenIds = new Set(); // cut away to show the forester inside
-    this.rebuild();
+    this.rebuild(); this.showFrame();
+    game.on('frame', () => this.showFrame());
+    for (const e of ['moduleAdded', 'moduleRemoved']) game.on(e, () => { if (game.state.frame) this.showFrame(); });
     game.on('moduleAdded', ({ module }) => { this.rebuild(); this.puff(module); });
     game.on('houseBuilt', ({ modules }) => { this.rebuild(); for (const m of modules) if (m.lv === 0) this.puff(m); });
     game.on('moduleRemoved', ({ module }) => { this.rebuild(); this.puff(module); });
@@ -84,7 +87,22 @@ export class ModuleView {
     }
     return best;
   }
-  pickables() { return this.meshes; }
+  pickables() { return [...this.meshes, ...(this.frame?.children ?? [])]; }
+
+  // The house that is marked out: what is still to come, faint as chalk.
+  showFrame() {
+    if (this.frame) { this.frame.removeFromParent(); for (const m of this.frame.children) { m.geometry.dispose(); m.material.dispose(); } this.frame = null; }
+    const left = piecesLeft(this.game);
+    if (!left.length) return;
+    this.frame = new THREE.Group();
+    for (const mesh of mergePieces(left)) {
+      mesh.userData = { frame: true }; mesh.castShadow = false;
+      mesh.material = mesh.material.clone(); Object.assign(mesh.material, { transparent: true, opacity: 0.32 });
+      mesh.material.color.lerp(new THREE.Color('#ffffff'), 0.4);
+      this.frame.add(mesh);
+    }
+    this.scene.add(this.frame);
+  }
 
   // Cutaway: hide the pieces of one house above the forester's storey, so
   // they can be seen inside. Rebuilds only when the hidden set changes.
