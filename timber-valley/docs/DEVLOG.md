@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.18.0 · Company by the fire
+
+- **Why:** friendship gave a keepsake and new lines at the board, but nobody ever came for the sake of coming.
+- **How:** at most one guest an evening, about three evenings in five; they use the same walking, talking and landing as the patrons with notes. New notes wait while somebody sits by the fire.
+- **To listen for in playtests:** whether the stories sound like the people who tell them.
+- **Tests:** 147/147 pass. **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.17.0 · Something to look at
 
 - **Change:** photo mode handed over a file and forgot the picture. Now there is something to come back to.

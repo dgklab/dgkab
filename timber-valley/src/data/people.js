@@ -18,6 +18,11 @@ export const PEOPLE = {
       ['I saved you the quiet spot by the big kiln, should you ever cross.', 'My father stacked wood the way you do. Bark down, and no hurry.'],
       ['I tell the apprentices about this vale. They think I made it up.', 'You know, I slept last night. All of it.'],
     ],
+    evenings: [
+      'Once I let a kiln burn too fast because I was listening to an owl. Worst charcoal of my life. Good owl.',
+      'A fire like this one wants nothing from you. The kilns always want something.',
+      'My grandmother could tell the wood from the crackle, in the dark, with her back turned. I am at four kinds.',
+    ],
     thanks: ['Each {item} caught on the first spark.', 'The last {item} saw me through the cold week.'],
   },
   isa: {
@@ -28,6 +33,11 @@ export const PEOPLE = {
       ['The new swarm has settled in. They like the smell of birch bark.', 'A bee told me you had been busy.'],
       ['I named a queen after your vale. She is very calm.', 'Linden honey this year. It tastes like the end of June.'],
       ['I think of this as the good valley. The others are only valleys.', 'If you hear humming in the oaks, that will be a cousin of mine.'],
+    ],
+    evenings: [
+      'The hives hum lower in the evening. If you put your ear to the wood it is like a very small choir.',
+      'I got lost up here as a child. I followed a bumblebee home. It was in no hurry, so nor was I.',
+      'They dance to tell each other where the flowers are. I have tried it at parties. Nobody found the food.',
     ],
     thanks: ['The {item} came home full, both trips.', 'I hung the {item} by the door. The bees approve.'],
   },
@@ -40,6 +50,11 @@ export const PEOPLE = {
       ['There was a wren on the ridge this morning. The first since the fire.', 'I leave the crooked ones standing. They have the best stories.'],
       ['You can hardly see the black any more. Come and look some day.', 'In a hundred years somebody will rest in that shade and never know our names. Good.'],
     ],
+    evenings: [
+      'The night of the fire we carried water until morning. Then it rained. We sat down in it and laughed.',
+      'I planted a row the day my sister was married. It is taller than her now. She is very cross.',
+      'You can hear a wood at night, if it is old enough. The new one is still learning.',
+    ],
     thanks: ['Nearly every {item} came up. Nearly every one!', 'I gave each {item} a stone for shelter from the wind.'],
   },
   maren: {
@@ -50,6 +65,11 @@ export const PEOPLE = {
       ['She rides higher since you mended her. The ferry, not me.', 'I can see your chimney smoke from the middle of the sound.'],
       ['People ask for this shore by name now.', 'I row past slowly at dusk, for the light in your windows.'],
       ['No fare for you. Not ever. Do not argue with a ferry.', 'Some days I cross with nobody aboard, only to look at the trees.'],
+    ],
+    evenings: [
+      'I carried a piano across once. Halfway over somebody began to play. I rowed very slowly after that.',
+      'There is a seal that follows the boat on still nights. We do not talk about it. We only nod.',
+      'In fog I steer by the smell of the shore. Yours smells of cut pine. I could find it asleep.',
     ],
     thanks: ['Every {item} went straight into the deck. Not a creak.', 'Dry feet for a week, and not one {item} has warped.'],
   },
@@ -62,6 +82,11 @@ export const PEOPLE = {
       ['Sixty-two will carry a leaf on her bow, for this place.', 'My knees say rain. My knees are often wrong.'],
       ['I was going to stop at sixty. Then I met your oak.', 'She is in the water. She did not even hesitate.'],
     ],
+    evenings: [
+      'My first boat sank at the quay. Very politely, while everybody was having cake.',
+      'I name each boat after somebody who was kind to me. I am not going to run out.',
+      'When a boat is done I sleep in her for one night, on land. So that she knows what it is to be a house.',
+    ],
     thanks: ['The {item} took the curve without complaint.', 'I ran my hand along the {item} for an hour before I dared to cut.'],
   },
   solve: {
@@ -72,6 +97,11 @@ export const PEOPLE = {
       ['I see how you did the joint now. I did not see it before.', 'The trick is to stop just before you want to. Is that right?'],
       ['Master hung one of mine in the window. At the back. But in the window!', 'I carved a wren. Raskin knew it was a wren!'],
       ['I start on my own piece this winter. It will be of this valley.', 'Someone asked who taught me. I said two people.'],
+    ],
+    evenings: [
+      'I carved a spoon by a fire like this. Then I dropped it in the soup. It floated! So it is also a boat.',
+      'Master never says that anything is good. Master just stops talking. Yesterday it was quiet for an hour!',
+      'If I sit really still I can see faces in the embers. I am going to carve that one. Do not let it go out.',
     ],
     thanks: ['I drew the {item} from every side.', 'The {item} is on my bench. I am not allowed to touch it before supper.'],
   },

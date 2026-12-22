@@ -84,3 +84,4 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 26. **Music with a cozy ASMR loop instead of background noise** – *done (0.9)*, asked for by the player. Night and winter tunes – *done (1.0)*. Open: whether it holds up over a long session.
 29. **Photo album** – *done (1.17)*: thirty pictures kept on the device, beside the save and not in it.
 30. **Postcard with the invitation** – *done (1.17)*: a picture and the name of the valley go with the code. Open: whether the phone’s messaging apps keep picture and text together.
+31. **Company in the evening** – *done (1.18)*: friends sit by the campfire at dusk and tell stories. Open: a tune for it; more than one guest at a time.

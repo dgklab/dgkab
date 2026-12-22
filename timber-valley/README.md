@@ -41,6 +41,7 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 - Something new in every season: anemones, blueberries, chanterelles and juniper to gather, wreaths to bind, and one tree in its glory to find.
 - Worn places to replant: bare ground that greens over as your trees grow, and an animal that moves back in.
 - Keepsakes from old friends: a kiln, bee skeps, a flowering rowboat and more.
+- Friends who come at dusk to sit by your campfire and tell a story.
 - A notice board where travellers pin commissions: deliver kindling, baskets, seeds, planks or fine heartwood for gifts and rare timber. Nothing expires.
 - Masterworks stand on display in the Moon Pavilion.
 - Construction with ghost preview, rotation, and a material choice that visibly changes the building (an oak cabin looks different from a birch one).
@@ -57,7 +58,7 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 npm test
 ```
 
-Runs Node's built-in test runner (143 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, a scripted player that completes every goal, and one that reaches the cabin by following only the in-world guidance.
+Runs Node's built-in test runner (147 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, a scripted player that completes every goal, and one that reaches the cabin by following only the in-world guidance.
 
 ```
 npm run budget

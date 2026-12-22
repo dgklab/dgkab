@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.18.0 – Company by the fire
+
+- **Friends come in the evening.** Now and then, at dusk, a friend of the vale rows over with no errand at all, sits down by your campfire and rows home in the dark. Say hello and you hear a story. There are eighteen.
+- They come only if you have a campfire and have done three commissions or more for them. If you are busy, nothing is missed: there are other evenings.
+- A new wish: an evening by the fire.
+
 ## 1.17.0 – Something to look at
 
 - **An album.** Pictures you take are kept in Journal › Album, up to thirty of them, on your device and outside the save. Look through them, save or send one, or let it go. When the album is full it says so; nothing is thrown out.

@@ -20,6 +20,9 @@ const SHY = 10;                    // nobody steps ashore closer to you than thi
 const FADE = 0.7;                  // seconds to come and go
 const TALK_FOR = 14;               // seconds a visitor waits while you talk
 
+const DUSK = [0.7, 0.8], HOME_BY = 0.93; // when friends come for the evening, and when they row home
+export const EVENINGS = 0.6;       // how often somebody does
+
 // How well you know a patron: 0–3.
 export function tierOf(s, patron) {
   const n = boardOf(s).by?.[patron] || 0;
@@ -98,8 +101,19 @@ export class Visitors {
     if (!b) return false;
     const spots = this.standAt(b);
     if (!spots.length) return false;
+    const way = this.land(spots, b);
+    if (!way) return false;
+    this.now = { ...way, patron: note.patron, note, state: 'come' };
+    g.emit('visitor', { patron: note.patron });
+    return true;
+  }
+
+  // Somewhere to step ashore with a way to one of the spots, near `to` but
+  // well away from the player: the start of a visit, or null.
+  land(spots, to) {
+    const g = this.game, p = g.state.player;
     const far = this.shore.filter(([x, z]) => g.walkable(x, z) && Math.hypot(x - p.x, z - p.z) >= SHY)
-      .sort((m, n) => Math.hypot(m[0] - b.x, m[1] - b.z) - Math.hypot(n[0] - b.x, n[1] - b.z));
+      .sort((m, n) => Math.hypot(m[0] - to.x, m[1] - to.z) - Math.hypot(n[0] - to.x, n[1] - to.z));
     // A few landing places, each a good way from the last one tried.
     const tried = [];
     for (const s of far) {
@@ -107,14 +121,40 @@ export class Visitors {
       tried.push(s);
       for (const spot of spots) {
         const path = g.path(s[0], s[1], [spot]);
-        if (!path) continue;
-        this.now = { patron: note.patron, note, x: s[0] + 0.5, z: s[1] + 0.5, from: s, heading: 0, state: 'come', path: way(path), t: 0, fade: 0, turn: 0, wave: 0, talk: 0, greeted: false, moving: true, stuck: 0 };
-        g.emit('visitor', { patron: note.patron });
-        return true;
+        if (path) return { x: s[0] + 0.5, z: s[1] + 0.5, from: s, heading: 0, path: way(path), t: 0, fade: 0, turn: 0, wave: 0, talk: 0, greeted: false, moving: true, stuck: 0 };
       }
       if (tried.length >= 4) break;
     }
-    return false;
+    return null;
+  }
+
+  // --- Evenings. Now and then a friend comes at dusk with no errand at all,
+  // sits down by your campfire for a while, and rows home in the dark.
+  seats(fire) {
+    const g = this.game, p = g.state.player, out = [];
+    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+      const x = fire.x + dx, z = fire.z + dz, d = Math.hypot(dx, dz);
+      if (d < 1 || d > 2.3 || !g.walkable(x, z) || g.modules.touches(x, z) || Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z) < 0.9) continue;
+      out.push([x, z, Math.abs(d - 1.4)]);
+    }
+    return out.sort((a, b) => a[2] - b[2]).map(([x, z]) => [x, z]);
+  }
+  fires() { return this.game.state.buildings.filter((b) => b.type === 'campfire'); }
+  friends() { const s = this.game.state; return Object.keys(PATRONS).filter((k) => !PATRONS[k].place && tierOf(s, k) >= 2); }
+  dusk() {
+    const g = this.game, s = g.state, t = s.time.t;
+    if (this.now || g.guest || (s.place ?? 'vale') !== 'vale' || t < DUSK[0] || t > DUSK[1] || this.asked === s.time.day) return;
+    this.asked = s.time.day; // once an evening, whether anybody comes or not
+    const friends = this.friends(), p = s.player;
+    if (!friends.length || g.rnd() > EVENINGS) return;
+    const patron = friends[s.time.day % friends.length];
+    for (const fire of this.fires().sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, 2)) {
+      const seats = this.seats(fire), way = seats.length ? this.land(seats, fire) : null;
+      if (!way) continue;
+      this.now = { ...way, patron, note: null, evening: true, fire, state: 'come' };
+      g.emit('visitor', { patron, evening: true });
+      return;
+    }
   }
 
   pin() {
@@ -128,6 +168,12 @@ export class Visitors {
     if (!v || v.state === 'gone') return null;
     v.greeted = true; v.talk = TALK_FOR; v.wave = 1.6;
     if (v.patron === 'host') return HOST_LINES[v.turn++ % HOST_LINES.length];
+    if (v.state === 'sit') {
+      if (!v.told) { v.told = true; const st = this.game.state.stats; st.evenings = (st.evenings || 0) + 1; this.game.emit('evening', { patron: v.patron }); }
+      // Every evening begins with another story.
+      const tales = PEOPLE[v.patron].evenings;
+      return tales[(Math.floor(this.game.state.time.day / Math.max(1, this.friends().length)) + v.turn++) % tales.length];
+    }
     return lineFor(this.game.state, v.patron, v.turn++);
   }
   farewell() { if (this.now) this.now.talk = 0; }
@@ -150,7 +196,7 @@ export class Visitors {
   reroute() {
     const v = this.now, g = this.game, b = this.board();
     if (v.home) { v.path = []; return false; }
-    const goals = v.state === 'come' ? (b ? this.standAt(b) : []) : [v.from];
+    const goals = v.state === 'come' ? (v.evening ? this.seats(v.fire) : b ? this.standAt(b) : []) : [v.from];
     const path = goals.length ? g.path(v.x, v.z, goals) : null;
     if (path && ++v.stuck < 6) { v.path = way(path).slice(1); return false; }
     // No way through: the note still gets there.
@@ -159,6 +205,7 @@ export class Visitors {
   }
 
   update(dt) {
+    this.dusk();
     const v = this.now, g = this.game;
     if (!v) return;
     const p = g.state.player, b = this.board(), near = Math.hypot(p.x - v.x, p.z - v.z);
@@ -167,8 +214,8 @@ export class Visitors {
     if (v.state === 'gone') { v.fade -= dt / FADE; if (v.fade <= 0) this.now = null; return; }
     v.fade = Math.min(1, v.fade + dt / FADE);
     // Talking, or saying hello in passing: stand still and face the forester.
-    if (v.talk > 0) { v.talk = near > 6 ? 0 : v.talk - dt; v.heading = Math.atan2(p.x - v.x, p.z - v.z); return; }
-    if (!v.greeted && near < 2.6 && v.state !== 'pin') { v.greeted = true; v.pause = GREET_TIME; v.wave = 1.6; }
+    if (v.talk > 0) { v.talk = near > 6 ? 0 : v.talk - dt; if (v.state !== 'sit') v.heading = Math.atan2(p.x - v.x, p.z - v.z); return; }
+    if (!v.greeted && near < 2.6 && v.state !== 'pin' && v.state !== 'sit') { v.greeted = true; v.pause = GREET_TIME; v.wave = 1.6; }
     if (v.pause > 0) { v.pause -= dt; v.heading = Math.atan2(p.x - v.x, p.z - v.z); return; }
 
     if (v.home) {
@@ -178,6 +225,13 @@ export class Visitors {
       v.t = 6 + g.rnd() * 12; v.stuck = 0;
       const path = g.path(v.x, v.z, [g.rnd.pick(this.yard)]);
       if (path) v.path = way(path).slice(1);
+      return;
+    }
+    if (v.evening && v.state !== 'leave') {
+      const t = g.state.time.t;
+      if (!g.state.buildings.includes(v.fire) || t > HOME_BY || t < DUSK[0]) { this.leave(); return; }
+      if (v.state === 'come' && this.walk(dt)) { v.state = 'sit'; v.t = 0; }
+      if (v.state === 'sit') v.heading = Math.atan2(v.fire.x + 0.5 - v.x, v.fire.z + 0.5 - v.z);
       return;
     }
     if (!b && v.state !== 'leave') { v.note = null; this.leave(); } // the board was taken down: never mind
