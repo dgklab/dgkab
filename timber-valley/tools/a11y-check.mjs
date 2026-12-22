@@ -49,7 +49,7 @@ const inspect = () => page.evaluate(() => {
   const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat([1]);
   const scrollsX = (el) => { for (let e = el.parentElement; e; e = e.parentElement) { const o = getComputedStyle(e).overflowX; if (o === 'auto' || o === 'scroll') return true; } return false; };
-  const out = { spills: [], low: [], onWorld: 0, inactive: 0, checked: 0 };
+  const out = { spills: [], low: [], onWorld: 0, inactive: 0, checked: 0, sheet: 0 };
   for (const el of document.querySelectorAll('body *')) {
     if (el.closest('#world, canvas, svg')) continue;
     const cs = getComputedStyle(el), r = el.getBoundingClientRect();
@@ -90,6 +90,7 @@ const inspect = () => page.evaluate(() => {
     const size = parseFloat(cs.fontSize), bold = Number(cs.fontWeight) >= 700;
     const need = size >= 24 || (bold && size >= 18.66) ? 3 : 4.5;
     out.checked++;
+    if (el.closest('.sheet')) out.sheet++;
     if (ratio < need) out.low.push(`${label} ${ratio.toFixed(2)}:1 (needs ${need})`);
   }
   return out;
@@ -114,9 +115,20 @@ for (const [name, panel, tab] of views) {
     ui.open(panel);
     if (tab) { ui.tab[panel] = tab; ui.rerender(); }
   }, [panel, tab]);
-  await page.waitForTimeout(900); // let the panel finish sliding in
+  // Wait for the panel to finish sliding in, however slow the machine is:
+  // text measured half-way through a fade is judged wrongly or skipped.
+  await page.evaluate(async () => {
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    await frame(); await frame();
+    for (;;) {
+      const live = document.getAnimations().filter((a) => a.playState === 'running' && a.effect.getComputedTiming().iterations !== Infinity && a.effect.target?.closest('.sheet, .scrim, .dock, .goal'));
+      if (!live.length) return;
+      await Promise.allSettled(live.map((a) => a.finished));
+    }
+  });
   const r = await inspect();
-  const fresh = [...r.spills.map((x) => `spills off screen: ${x}`), ...r.low.map((x) => `low contrast: ${x}`)].filter((x) => !seen.has(x));
+  if (panel && r.sheet < 2) r.spills.push(`the panel itself was not measured (${r.sheet} of its texts read)`);
+  const fresh = [...r.spills.map((x) => x.startsWith('the panel') ? x : `spills off screen: ${x}`), ...r.low.map((x) => `low contrast: ${x}`)].filter((x) => !seen.has(x));
   fresh.forEach((x) => seen.add(x));
   failed ||= r.spills.length > 0 || r.low.length > 0;
   console.log(`${r.spills.length || r.low.length ? 'FAIL' : 'ok  '} ${name.padEnd(22)} ${String(r.checked).padStart(3)} texts checked, ${r.onWorld} on the world, ${r.inactive} greyed out`);
