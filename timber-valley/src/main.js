@@ -254,6 +254,8 @@ class App {
     if (s.matured > 0) lines.push(`${s.matured} young ${s.matured === 1 ? 'tree has' : 'trees have'} grown tall.`);
     if (s.newTrees > 0) lines.push(`${s.newTrees} new ${s.newTrees === 1 ? 'seedling has' : 'seedlings have'} taken root.`);
     if (s.jobsDone > 0) lines.push(`Your workshops finished ${s.jobsDone} ${s.jobsDone === 1 ? 'job' : 'jobs'}.`);
+    for (const { id, says } of s.settled ?? []) lines.unshift(`At ${PATRONS[id].name.replace('Old ', '')}’s: ${says}.`);
+    if (this.game.state.folk.offer.length) lines.push('There are letters for you by the cabin door.');
     if (!lines.length) lines.push('Everything is just as you left it.');
     const el = document.createElement('div');
     el.className = 'modal';
@@ -314,6 +316,8 @@ class App {
       for (const b of [one, two]) { const [bw, bd] = footprint(BUILDING_BY_ID[b.type], b.rot), x = b.x + bw / 2, z = b.z + bd / 2; w.particles.sparkle(new (w.character.group.position.constructor)(x, this.game.heightAt(x, z) + 1, z), '#ffe9a8', 16); }
       a.sparkle(); this.save();
     });
+    g.on('movedIn', ({ id, building: b }) => { const V = w.character.group.position.constructor; w.particles.sparkle(new V(b.x + 1, this.game.heightAt(b.x + 1, b.z + 1) + 1.6, b.z + 1), '#ffe9a8', 30); a.success(); w.character.cheer = 1.2; this.save(); });
+    g.on('grew', () => this.save());
     g.on('ownTimber', ({ building: b }) => setTimeout(() => this.ui.toastNote(`This ${SPECIES_BY_ID[b.mat].short.toLowerCase()} you planted yourself, on day ${b.sown + 1}`, true), 900));
     g.on('built', () => { a.build(); this.haptic('medium'); this.save(); });
     // The ground greens over a little each time: a few motes rise.

@@ -9,6 +9,7 @@ import { treeGeometry } from './treeModels.js';
 import { treeMaterial } from './materials.js';
 import { mergeGeometries } from '../../vendor/addons/BufferGeometryUtils.js';
 import { vertexColorMaterial } from './merge.js';
+import { HOME_MODELS, TOUCH_MODELS } from './folkModels.js';
 
 const shade = (hex, l, s = 0) => '#' + new THREE.Color(hex).offsetHSL(0, s, l).getHexString();
 const STONE = '#8d8a80', STONE_D = '#6e6b63', IRON = '#5d6266', MOSS = '#66804a', ROOF_DARK = '#5b4636';
@@ -26,6 +27,7 @@ class Kit {
   }
   box(w, h, d, color, x, y, z, r = {}) { return this.add(new THREE.BoxGeometry(w, h, d), typeof color === 'string' ? mat(color, r) : color, x, y + h / 2, z, r); }
   cyl(rt, rb, h, color, x, y, z, r = {}) { return this.add(new THREE.CylinderGeometry(rt, rb, h, r.seg || 7), typeof color === 'string' ? mat(color, r) : color, x, y + h / 2, z, r); }
+  plainMat(color) { return mat(color); }
   cone(rad, h, color, x, y, z, r = {}) { return this.add(new THREE.ConeGeometry(rad, h, r.seg || 6), typeof color === 'string' ? mat(color, r) : color, x, y + h / 2, z, r); }
   rock(s, x, y, z, color = STONE) { return this.add(new THREE.DodecahedronGeometry(s, 0), mat(color, { rough: 1 }), x, y + s * 0.4, z, { rx: x * 3, ry: z * 5 }); }
   // Mark meshes that animations move, so flatten() leaves them separate.
@@ -1139,7 +1141,7 @@ function mergeWheel(group) {
 export function buildModel(type, material, grade = 0, opts = {}) {
   const k = new Kit();
   GRADE = grade; GRADE_SP = material || 'pine';
-  try { (MODELS[type] || POI_MODELS[type])(k, material || 'pine', opts); } finally { GRADE = 0; GRADE_SP = null; }
+  try { (MODELS[type] || HOME_MODELS[type] || TOUCH_MODELS[type] || POI_MODELS[type])(k, material || 'pine', opts); } finally { GRADE = 0; GRADE_SP = null; }
   if (grade === 2) k.lustre = true;
   return k.flatten();
 }

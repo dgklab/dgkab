@@ -22,19 +22,22 @@ class Figure {
     c.moving = v.moving; c.pace = PACE / 2.4; c.targetHeading = v.heading;
     c.wave = v.wave; c.setRest(v.state !== 'sit' ? null : v.seat ? 'bench' : 'fire');
     if (v.seat && v.state === 'sit') c.group.position.set(v.seat.x, v.seat.y, v.seat.z);
+    if (v.resident) { c.work = v.state === 'work' && !v.moving ? v.work : null; c.setCarry(v.carry); }
     c.update(dt, reduced);
   }
 }
 
 export class VisitorView {
-  constructor(game, scene, lift) { this.game = game; this.figures = [0, 1].map(() => new Figure(game, scene, lift)); }
-  get shown() { return this.figures.filter((f) => f.v && f.who?.group.visible); }
+  constructor(game, scene, lift) { this.game = game; this.figures = [0, 1].map(() => new Figure(game, scene, lift)); this.folk = new Map(); this.make = () => new Figure(game, scene, lift); }
+  get shown() { return [...this.figures, ...this.folk.values()].filter((f) => f.v && f.who?.group.visible); }
 
   update(dt, reduced) {
-    const people = [...(this.game.visitors?.people() ?? [])], [a, b] = this.figures;
+    const people = (this.game.visitors?.people() ?? []).filter((v) => !v.resident), [a, b] = this.figures;
     // Whoever is left alone keeps their own figure.
     if (people.length === 1 && b.patron === people[0].patron) people.unshift(null);
     a.update(people[0], dt, reduced); b.update(people[1], dt, reduced);
+    // Those who live here each have a figure of their own.
+    for (const v of this.game.folk?.list ?? []) { if (!this.folk.has(v.patron)) this.folk.set(v.patron, this.make()); this.folk.get(v.patron).update(v, dt, reduced); }
   }
   // The visitor at a screen point, or null. `project` turns a world point into pixels.
   hit(x, y, project) {

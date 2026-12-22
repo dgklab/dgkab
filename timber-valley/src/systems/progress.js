@@ -84,7 +84,7 @@ export function conditionMet(state, u) {
   return false;
 }
 
-export function isKnown(state, def) { return !def.unlock || !!state.known[def.id]; }
+export function isKnown(state, def) { if (def.settler) return state.folk?.next === def.settler; return !def.unlock || !!state.known[def.id]; }
 
 export function checkUnlocks(game) {
   const s = game.state;

@@ -27,6 +27,7 @@ export const GOALS = [
   { id: 'g_furniture', title: 'Furnish a home', hint: 'Make two birch chairs and veneer, then a birch furniture set.', check: (s) => crafted(s, 'furniture_set') || built(s, 'cabin') },
   { id: 'g_cabin', title: 'Build your forest cabin', hint: 'Oak beams, cedar shingles, windows, a door, birch furniture – and walls of your choosing.', check: (s) => built(s, 'cabin') },
   { id: 'g_yard', title: 'Look over the yard', hint: 'You have a home now. Would anything stand better somewhere else? Tap a building and choose Move. It costs nothing, and you can always change your mind.', check: (s) => (s.stats.moved || 0) > 0 },
+  { id: 'g_settler', title: 'Find somebody to share the valley with', hint: 'People have heard about your cabin, and written. There is room for three to stay for good, one at a time. Whom you choose, and where they live, makes this valley what it becomes.', check: (s) => Object.keys(s.folk?.who ?? {}).length > 0 },
   { id: 'g_saw', title: 'Make a bow saw', hint: 'The saw blade, birch planks and cord, at the workbench.', check: (s) => has(s, 'bow_saw') },
   { id: 'g_silverwood', title: 'Fell a silverwood', hint: 'The pale trees of the misty grove need a bow saw. Plant their seeds to keep them thriving.', check: (s) => felled(s, 'silverwood') },
   { id: 'g_carving', title: 'Open a carving studio', hint: 'Rare figured timber deserves a proper studio.', check: (s) => built(s, 'carving') },

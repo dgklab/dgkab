@@ -48,6 +48,7 @@ export const GUIDED_GOALS = Object.keys(TARGETS);
 // After the cabin the light only comes when it is asked for (“Show me”).
 const ASKED = {
   g_yard: { yard: true },
+  g_settler: { settler: true },
   g_saw: { make: 'bow_saw' },
   g_silverwood: { fell: 'silverwood' },
   g_carving: { build: 'carving' },
@@ -244,6 +245,10 @@ export function guideFor(game, ctx = {}) {
       // One of them is missing, or it stands too far away: its card can move it.
       const missing = target.near.find((t) => !s.buildings.some((b) => b.type === t));
       if (missing) raise(missing); else at(s.buildings.find((b) => b.type === target.near[0]));
+    } else if (target.settler) {
+      const f = s.folk;
+      if (f.next) raise(`home_${f.next}`);
+      else { const home = s.buildings.find((b) => b.type === 'cabin'); if (home && f.offer.length) at(home); }
     } else if (target.yard) {
       at(s.buildings.filter((b) => canMove(BUILDING_BY_ID[b.type])).sort((a, b) => Math.hypot(a.x - s.player.x, a.z - s.player.z) - Math.hypot(b.x - s.player.x, b.z - s.player.z))[0]);
     } else if (target.build) {

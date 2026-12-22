@@ -593,3 +593,14 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 /* What a building does together with the one beside it, and whose wood it is. */
 .ctx-s.near, .ctx-s.own { color: #4c6133; }
 .ctx:has(.near, .own) > .ctx-actions { flex-basis: 100%; }
+
+/* Letters from those who would like to move in */
+.letter-card { background: #fffdf6; border-radius: 14px; padding: 14px 16px; margin: 0 0 12px; box-shadow: 0 1px 0 rgba(80, 60, 30, .12); display: grid; grid-template-columns: 58px 1fr; gap: 4px 12px; align-items: center; }
+.letter-card img { width: 58px; height: 58px; object-fit: cover; border-radius: 50%; background: #efe6d2; }
+.letter-card b { display: block; font-family: var(--serif, Georgia, serif); font-size: calc(18px * var(--ts)); font-weight: 600; }
+.letter-card .lr { font-size: calc(13px * var(--ts)); color: var(--ink-2); }
+.letter-card p { grid-column: 1 / -1; margin: 4px 0 0; font-size: calc(14px * var(--ts)); line-height: 1.45; }
+.letter-card .q { font-family: var(--serif, Georgia, serif); font-size: calc(16px * var(--ts)); }
+.letter-card .lw { color: var(--ink-2); }
+.letter-card > button, .letter-card .lbtns { grid-column: 1 / -1; margin-top: 8px; }
+.letter-card .lbtns { display: flex; flex-wrap: wrap; gap: 8px; } .letter-card .lbtns button { flex: 1 1 150px; }

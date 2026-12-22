@@ -21,6 +21,8 @@ import { updateGarden } from '../systems/garden.js';
 import { nextPart } from '../data/legend.js';
 import { noteNeighbours, morningSeed } from '../systems/neighbours.js';
 import { updateSeasonal } from '../systems/seasonal.js';
+import { Folk } from '../systems/folk.js';
+import { tread, overgrow } from '../systems/trodden.js';
 import { updateCommissions } from '../systems/commissions.js';
 
 export class Game extends Emitter {
@@ -52,6 +54,7 @@ export class Game extends Emitter {
     // A world from before the legend: what you have seen is in the journal at once.
     if (!guest && state.legend.letter === undefined) while (nextPart(state)) { /* quietly */ }
     this.legendTimer = 6;
+    new Folk(this); // sets this.folk
     checkUnlocks(this);
   }
 
@@ -64,7 +67,7 @@ export class Game extends Emitter {
   unindexBuilding(b) { for (const [x, z] of tilesOf(BUILDING_BY_ID[b.type], b.x, b.z, b.rot)) if (this.index.buildings.get(z * this.terrain.W + x) === b) this.index.buildings.delete(z * this.terrain.W + x); }
   isOccupied(x, z) {
     const i = z * this.terrain.W + x;
-    return this.index.trees.has(i) || this.index.buildings.has(i) || this.reserved.has(i) || this.modules.tiles.has(i);
+    return this.index.trees.has(i) || this.index.buildings.has(i) || this.reserved.has(i) || this.modules.tiles.has(i) || !!this.folkTiles?.has(i);
   }
   nearBuilding(x, z, r) {
     for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (this.buildingAt(x + dx, z + dz)) return true;
@@ -77,7 +80,7 @@ export class Game extends Emitter {
     const b = this.index.buildings.get(i);
     if (b) return !!BUILDING_BY_ID[b.type].walkable;
     if (t.tiles[i] === TILE.WATER) return false;
-    if (this.blockedPoi.has(i)) return false;
+    if (this.blockedPoi.has(i) || this.folkTiles?.has(i)) return false;
     const tree = this.index.trees.get(i);
     if (tree && !tree.stump && tree.stage >= 2) return false;
     return !this.modules.furnished(x, z, 0);
@@ -155,7 +158,7 @@ export class Game extends Emitter {
       s.time.t -= 1; s.time.day++;
       const before = SEASONS[Math.floor((s.time.day - 1) / DAYS_PER_SEASON) % 4];
       this.emit('newDay', { day: s.time.day });
-      if (!this.guest) morningSeed(this);
+      if (!this.guest) { morningSeed(this); overgrow(s); this.folk.morning(); }
       if (before.id !== this.season.id) { this.emit('season', { season: this.season }); discover(this, `season:${this.season.id}`, { title: this.season.name, kind: 'season', xp: 4 }); }
     }
     s.weather.left -= dt;
@@ -224,7 +227,7 @@ export class Game extends Emitter {
 
   // ---------- Main update
   update(dt) {
-    this.state.playTime += dt;
+    this.state.playTime += dt; const s0 = this.state;
     this.updateTime(dt);
     if (this.guest) { this.visitors?.update(dt); return; }
     this.state.diary.t += dt;
@@ -234,7 +237,9 @@ export class Game extends Emitter {
     updateRestoration(this, dt);
     updateSeasonal(this, dt);
     updateGarden(this, dt);
-    this.visitors?.update(dt);
+    this.visitors?.update(dt); this.folk.update(dt);
+    if (!s0.player.lv) this.trod = tread(this, s0.player.x, s0.player.z, this.trod);
+    for (const v of this.folk.list) if (v.moving) v.trod = tread(this, v.x, v.z, v.trod, 0.5);
     this.cat?.update(dt);
     this.goalTimer += dt;
     if (this.goalTimer > 0.5) { this.goalTimer = 0; this.checkGoals(); this.checkPois(); }
@@ -265,12 +270,13 @@ export class Game extends Emitter {
       updateCommissions(this, step, true);
       updateRestoration(this, step); updateGarden(this, step);
     }
+    const settled = this.folk.away(seconds);
     off();
     // Time of day moves on, but only a little: you come back to roughly the
     // same light you left, which feels kinder than a sudden midnight.
     this.updateTime(Math.min(capped, 120));
     return {
-      seconds: capped,
+      seconds: capped, settled,
       matured: this.state.trees.filter((t) => t.stage >= 3).length - before.trees,
       newTrees: Math.max(0, this.state.trees.length - before.sprouts),
       jobsDone: before.jobs - this.state.jobs.length,

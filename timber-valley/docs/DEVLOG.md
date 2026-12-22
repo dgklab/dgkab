@@ -11,6 +11,15 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.65.0 · Somebody moves in
+- **Why:** the player asked for a game that is still fun after twenty minutes and that one wants to come back to. Until now nothing one did decided what the valley became.
+- **Question:** “Who shall live here, and what will it be like then?” and then, every time one passes, “What has happened over there?” Step 3 and 4. It gives rack, saw, campfire and garden beds a new meaning: they are places other people come to. Whoever does not care leaves the letters unopened.
+- **How:** `data/settlers.js`, `systems/folk.js` (letters, homes, growth, days), `systems/trodden.js` (paths), `world/folkModels.js` and `folkView.js` (one mesh a home), `renderLetters` in ui.js, goal `g_settler`.
+- **Found on the way:** a new board lacked its list of recent notes until the first note; the soak test found it when there were more buildings to choose from.
+- **Tests:** 309/309 pass (15 new in tests/folk.test.js). The soak test invites people too, and the simulated newcomer reads letters and builds a house.
+- **Playtests:** simulated only.
+- **GQI:** unchanged.
+
 ## 2026-12-22 · 1.64.0 · Good neighbours
 - **Why:** the player asked that the thought about the first twenty minutes be a rule from now on, and that everything already built be gone through from the beginning with it in mind. The rule is in CLAUDE.md, the walk-through in docs/DESIGN.md, “Keep a question open”.
 - **Question:** “What happens if I put this next to that?” It gives the bench, rack, woodpile, saw, workshops, campfire, benches, beds, planters and birdhouse a second meaning, and adds one new thing to make: none. Step 2, how do I make it work well. Whoever does not care loses nothing: every building works as before.

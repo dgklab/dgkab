@@ -144,6 +144,15 @@ export function plant(game, spId, x, z) {
   return { ok: true, tree };
 }
 
+// Somebody else puts a seedling in the ground (systems/folk.js).
+export function plantFor(game, spId, x, z) {
+  if (!canPlant(game, x, z).ok) return null;
+  const tree = makeTree(game.state.nextId++, spId, x, z, STAGE_SPROUT, game.rnd);
+  tree.g = 0; tree.planted = true;
+  addTree(game, tree);
+  return tree;
+}
+
 export function addTree(game, tree) {
   game.state.trees.push(tree);
   game.index.trees.set(tree.z * game.terrain.W + tree.x, tree);

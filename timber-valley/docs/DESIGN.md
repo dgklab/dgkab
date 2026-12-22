@@ -16,8 +16,8 @@ What wears out is not the content but the questions. While the player wonders so
 |---|---|---|
 | 1 | How do I do this? | Felling, sawing, the first bench |
 | 2 | How do I make it work well? | Good neighbours: where things stand (`data/neighbours.js`), moving them freely |
-| 3 | What do I want this place to become? | Open: choices that change the valley for good (backlog 71) |
-| 4 | What has it become? | Timber remembers who planted it (`systems/grown.js`); worn places heal; friends come by. Open: things you made seen in use (backlog 72) |
+| 3 | What do I want this place to become? | Who moves in, and where they live (`data/settlers.js`). Room for three of five, for good |
+| 4 | What has it become? | Paths wear where people walk (`systems/trodden.js`); homes gather boats, bees or lights round them; timber remembers who planted it; worn places heal. Open: things you made seen in use (backlog 72) |
 
 New *relations* between old things come before new things.
 
@@ -30,8 +30,8 @@ New *relations* between old things come before new things.
 | Plant a seed | An errand without consequence | **A tree of your own**: what is built of it says so, days later |
 | Abandoned cabin, axe, oak | A place to find, and what it opens | Unchanged; works |
 | Sawmill, beams, workshop, furniture, cabin | Five steps of making in a row: here the pattern shows | The stream and the forgotten workshop come in between. Saw, woodpile, rack and workshop affect each other, so each asks *where* |
-| After the cabin | Four more things to make | **Look over the yard** first: now that you know the pieces, what would you do differently? |
-| Moon Pavilion, notice board, commissions | Making, then people | Unchanged. The weakest stretch that is left: notes ask for goods and nothing in the valley changes (backlog 71) |
+| After the cabin | Four more things to make | **Look over the yard** first: now that you know the pieces, what would you do differently? Then **letters**: somebody wants to live here, and you choose who (1.65) |
+| Moon Pavilion, notice board, commissions | Making, then people | Unchanged. Notes ask for goods and nothing in the valley changes by them; since 1.65 the neighbours change it meanwhile |
 | Journal › Goals | A list of everything to come | Only what is next. What you have half of is put as a question |
 
 ## The feeling we design for
@@ -82,6 +82,17 @@ Exploration gates progress (the two relics), not grinding. The scripted playthro
 ## Monetisation principles (for the eventual iOS release)
 
 A single premium purchase. Later, optional paid **expansions** (new regions with their species, architecture and recipes) and purely cosmetic collections. Never sold: resources, boosts, progression, or relief from friction we created.
+
+## Somebody moves in
+
+After the cabin come letters. Five of the people you know would like to live here and there is room for three, so there are ten valleys to have, and more by the order they come in and where you let them build. Halvard brings boats, Isa bees and flowers, Tobben kilns and lights, Raskin trees, Sölve carvings of animals you have met. Rules:
+
+- Nobody is turned down. Whoever does not get a house goes on visiting, with all their stories. No choice is better than another, and the letters wait as long as you like.
+- What it means is said before you choose, in one sentence. What exactly will stand there is for you to find out.
+- Things appear by a home every five minutes of play, and at most two while you are away: something to come back to, nothing to miss.
+- Whatever stands there has open ground on all sides, never closes a way, and gives way itself when you build.
+- They live by the clock: at work in the morning, errands to *your* buildings, the fire at dusk, bed at night.
+- Paths belong to nobody. They wear in where you and your neighbours walk, and grass comes back where nobody does.
 
 ## The legend
 

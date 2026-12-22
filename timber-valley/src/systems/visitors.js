@@ -6,6 +6,7 @@
 // Nothing depends on the visit: if there is no way to the board, or the walk
 // is cut off, the note is pinned anyway. Visits are never saved: a game closed
 // half-way simply lets the patron set out again.
+import { livesHere } from './folk.js';
 import { hearVersion } from '../data/legend.js';
 import { isDue, hedvigSays, CUP } from '../data/hedvig.js';
 import { addItem } from './progress.js';
@@ -61,6 +62,7 @@ export const ASK_MAX = 2;
 export const mayAsk = (s, patron) => !!PATRONS[patron] && !PATRONS[patron].place && tierOf(s, patron) >= 2;
 export function askOver(game, patron) {
   const s = game.state, had = s.asked.includes(patron);
+  if (livesHere(s, patron)) return null; // they are at home, just over there
   if (game.guest || !mayAsk(s, patron) || (!had && s.asked.length >= ASK_MAX)) return null;
   s.asked = had ? s.asked.filter((k) => k !== patron) : [...s.asked, patron];
   if (!had && game.visitors) game.visitors.asked = null; // it may still be this evening
@@ -108,7 +110,7 @@ export class Visitors {
     this.now = { patron: 'host', look: h.look, home: true, note: null, x: hx + 0.5, z: hz + 0.5, from: [hx, hz], heading: 0, state: 'home', path: [], t: 4, fade: 1, turn: 0, wave: 0, talk: 0, greeted: false, moving: false, stuck: 0 };
   }
 
-  people() { return [this.now, this.second].filter(Boolean); }
+  people() { return [this.now, this.second, ...(this.game.folk?.people() ?? [])].filter(Boolean); }
   gone(v) { if (v === this.second) this.second = null; else { this.now = this.second; this.second = null; } }
   // Everybody home at once: night has fallen, or you have.
   clear() { this.pin(); this.now = null; this.second = null; }
@@ -123,7 +125,7 @@ export class Visitors {
 
   // Send the patron of this note on their way. False if they cannot get here.
   call(note) {
-    if (this.now?.home) return false; // the note comes by itself
+    if (this.now?.home || livesHere(this.game.state, note.patron)) return false; // the note comes by itself
     if (this.now) return true;
     const g = this.game, b = this.board(), p = g.state.player;
     if (!b) return false;
@@ -176,7 +178,7 @@ export class Visitors {
     const g = this.game, p = g.state.player;
     return g.state.modules.filter((m) => m.m === 'f_chair' && !m.lv && DIRS.some(([dx, dz]) => g.modules.furniture(m.x + dx, m.z + dz, 0)?.m === 'f_table') && Math.hypot(m.x + 0.5 - p.x, m.z + 0.5 - p.z) > 1.7 && !this.people().some((v) => v.fire === m));
   }
-  friends() { const s = this.game.state; return Object.keys(PATRONS).filter((k) => mayAsk(s, k)); }
+  friends() { const s = this.game.state; return Object.keys(PATRONS).filter((k) => mayAsk(s, k) && !livesHere(s, k)); }
   dusk() {
     const g = this.game, s = g.state, t = s.time.t;
     if (this.now || g.guest || (s.place ?? 'vale') !== 'vale' || t < DUSK[0] || t > DUSK[1] || this.asked === s.time.day) return;
@@ -238,6 +240,7 @@ export class Visitors {
   greet(v = this.now) {
     if (!v || v.state === 'gone') return null;
     v.greeted = true; v.talk = TALK_FOR; v.wave = 1.6;
+    if (v.resident && v.state !== 'sit') { v.answer = null; return this.game.folk.line(v); }
     if (v.patron === 'host') return HOST_LINES[v.turn++ % HOST_LINES.length];
     v.answer = null;
     if (v.family) {
@@ -292,7 +295,7 @@ export class Visitors {
 
   update(dt) {
     this.dusk(); this.family();
-    for (const v of this.people()) this.tend(v, dt);
+    for (const v of [this.now, this.second].filter(Boolean)) this.tend(v, dt);
   }
   tend(v, dt) {
     const g = this.game;

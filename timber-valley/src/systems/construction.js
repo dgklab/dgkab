@@ -2,6 +2,7 @@
 import { BUILDING_BY_ID, BUILDINGS, buildingCost, footprint } from '../data/buildings.js';
 import { TILE } from '../core/worldgen.js';
 import { hasAll, removeItems, addItem, addXp, isKnown, discover, checkUnlocks } from './progress.js';
+import { moveIn } from './folk.js';
 import { offcuts } from './perks.js';
 import { takeBest, addGraded } from './quality.js';
 import { takeGrown } from './grown.js';
@@ -107,6 +108,7 @@ export function place(game, defId, x, z, rot = 0, slotSpecies = null) {
   game.emit('built', { building: b, def });
   if (b.sown !== undefined && !s.stats.ownTimber) { s.stats.ownTimber = 1; game.emit('ownTimber', { building: b, def }); }
   noteNeighbours(game, b);
+  if (def.settler) moveIn(game, b);
   checkUnlocks(game); // e.g. free building opens up with the first workshop
   return { ok: true, building: b };
 }
@@ -117,6 +119,7 @@ export function demolish(game, buildingId) {
   if (i < 0) return false;
   const b = s.buildings[i];
   const def = BUILDING_BY_ID[b.type];
+  if (def.settler) return false; // somebody lives there; it can be moved
   s.buildings.splice(i, 1);
   game.unindexBuilding(b);
   for (const [id, n] of Object.entries(buildingCost(def, b.mat))) addItem(game, id, n, 'refund');

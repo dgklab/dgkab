@@ -19,6 +19,7 @@ import { RainView } from './rainView.js';
 import { Sight } from './sight.js';
 import { CatView } from './catView.js';
 import { VisitorView } from './visitorView.js';
+import { FolkView } from './folkView.js';
 import { standHeight } from '../systems/modules.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { FISH } from '../data/fish.js';
@@ -133,6 +134,7 @@ export class World {
     this.greetings = new GreetingView(game, scene, heightAt);
     this.seasonal = new SeasonalView(game, scene, this.particles, heightAt);
     this.fishing = new FishingView(scene);
+    this.folk = new FolkView(game, scene, this.particles, heightAt, this.decor, this.terrainMesh);
     this.visitors = new VisitorView(game, scene, (x, z) => this.groundLift(x, z, 0));
     this.cat = new CatView(game, scene, heightAt, (x, z) => this.groundLift(x, z, 0), this.particles);
     this.wildlife = new Wildlife(game, scene, heightAt, this.particles);
@@ -428,7 +430,7 @@ export class World {
   // ones have them. A light that moves on to another lamp fades out and in, so
   // nothing blinks as you walk through a big village.
   assignLights(dt, night) {
-    const src = [...this.buildings.lightSources(), ...this.modules.lightSources(night)].filter((l) => l.intensity > 0.05);
+    const src = [...this.buildings.lightSources(), ...this.modules.lightSources(night), ...this.folk.lights].filter((l) => l.intensity > 0.05);
     src.sort((a, b) => a.pos.distanceToSquared(this.target) - b.pos.distanceToSquared(this.target));
     const near = new Set(src.slice(0, this.pointLights.length));
     for (const L of this.pointLights) if (near.has(L.src)) near.delete(L.src); else L.fading = true;
@@ -497,7 +499,7 @@ export class World {
     const playerPos = c.group.position;
     this.sites.update(dt);
     this.seasonal.update(dt, playerPos, reduced);
-    this.visitors.update(dt, reduced);
+    this.visitors.update(dt, reduced); this.folk.update(dt, this.clock, night, reduced);
     this.cat.update(dt, this.clock, reduced);
     this.forest.update(dt, playerPos, reduced);
     this.buildings.update(dt, this.clock, night, this.night, reduced, ctx.activeStations);

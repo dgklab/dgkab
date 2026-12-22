@@ -1,5 +1,6 @@
 // A restless player: thousands of random but legal and illegal actions, in both
 // valleys, with saving in between. After each batch the world must still add up.
+import { invite } from '../src/systems/folk.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newGame, findSpot } from './helpers.js';
@@ -8,7 +9,7 @@ import { Game } from '../src/core/game.js';
 import { serialize, deserialize } from '../src/core/state.js';
 import { SPECIES } from '../src/data/species.js';
 import { ITEMS } from '../src/data/items.js';
-import { BUILDINGS, BUILDING_BY_ID } from '../src/data/buildings.js';
+import { BUILDINGS, BUILDING_BY_ID, buildingCost } from '../src/data/buildings.js';
 import { RECIPES } from '../src/data/recipes.js';
 import { strike, clearStump, plant } from '../src/systems/forest.js';
 import { place, demolish, rotateBuilding, canPlace } from '../src/systems/construction.js';
@@ -49,6 +50,7 @@ for (const seed of [3, 77, 2024]) test(`a restless player leaves a world that ad
     clear() { const t = g.state.trees.find((o) => o.stump); if (t) { clearStump(g, t); return true; } },
     plant() { const sp = pick(SPECIES).id, [x, z] = near(16); return plant(g, sp, x, z)?.ok; },
     build() { const d = pick(BUILDINGS.filter((b) => !b.module)), rot = Math.floor(rnd() * 4), [x, z] = rnd() < 0.3 ? findSpot(g, d.id, rot) ?? near(20) : near(20); return place(g, d.id, x, z, rot, d.slot ? pick(d.slot.options) : null).ok; },
+    settle() { const f = g.state.folk; if (f.offer.length && !f.next && rnd() < 0.5) return invite(g, pick(f.offer)); if (!f.next) { f.wait = 0; g.state.goalsDone.g_cabin = 1; return; } for (const [id, n] of Object.entries(buildingCost(BUILDING_BY_ID[`home_${f.next}`], 'pine'))) addItem(g, id, n, 'gift'); const at = findSpot(g, `home_${f.next}`, 0); return at && place(g, `home_${f.next}`, at[0], at[1], 0, 'pine').ok; },
     turn() { const b = pick(g.state.buildings); return b && rotateBuilding(g, b.id); },
     demolish() { const b = pick(g.state.buildings); return b && b.type !== 'notice_board' && demolish(g, b.id); },
     module() { const d = pick(BUILDINGS.filter((b) => b.module)), m = rnd() < 0.7 && pick(g.state.modules), [x, z] = m ? [m.x + Math.floor(rnd() * 3) - 1, m.z + Math.floor(rnd() * 3) - 1] : near(12); return placeModule(g, d.id, x, z, Math.floor(rnd() * 4), pick(d.slot.options)).ok; },

@@ -135,6 +135,9 @@ try {
     for (const t of [...s.trees]) if (Math.abs(t.x - st.x) < 14 && Math.abs(t.z - st.z) < 14) removeTree(g, t);
     const kinds = ['cabin', 'pavilion', 'workbench', 'lantern', 'woodpile', 'campfire', 'bench', 'planter', 'carving', 'torch', 'log_rack', 'fence'];
     let n = 0;
+    // Three who have moved in, with everything they gather round them.
+    Object.assign(s.inventory, { oak_beam: 99, cedar_shingle: 99, pine_plank: 99 });
+    for (const [id, dx, dz] of [['halvard', -8, 6], ['isa', 7, 6], ['tobben', 0, -9]]) { s.folk.next = id; place(g, `home_${id}`, st.x + dx, st.z + dz, 0, 'pine'); for (let i = 0; i < 14 && s.folk.who[id]; i++) g.folk.grow(id, true); }
     for (let z = -11; z < 12; z += 2) for (let x = -11; x < 12; x += 2) for (let i = 0; i < kinds.length; i++) {
       for (const sp of ['pine', 'birch', 'oak', 'cedar', 'silverwood']) for (const k of ['log', 'plank', 'beam']) s.inventory[`${sp}_${k}`] = 900;
       for (const k of ['cord', 'resin', 'cedar_shingle', 'furniture_set', 'window_frame', 'door', 'silver_chime', 'branch', 'bark']) s.inventory[k] = 900;

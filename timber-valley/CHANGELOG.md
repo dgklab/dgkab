@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.65.0 – Somebody moves in
+- Once your cabin stands, letters come. Halvard, Isa, Tobben, Raskin and Sölve would all like to live in the valley, and there is room for three. You choose who, and where their house stands.
+- What they bring changes the valley for good: boats that are built plank by plank and end up in the water, hives and flowers, kilns and lights, new trees, or carved animals in unexpected places.
+- Neighbours have their own days. They work, fetch logs from your rack, look in on each other, sit by the fire at dusk and go home to bed.
+- Paths wear into the grass where people walk, you too. Leave one alone and it grows over.
+- When you come back after a while, you hear what has happened at your neighbours’.
+
 ## 1.64.0 – Good neighbours
 - Where things stand now matters. Six pairs of buildings do more side by side: a log rack by the bench, a workshop beside the saw, a seat by the fire … Some you are shown, the others are yours to find. The journal asks a question once you have one half of a pair.
 - With a log rack beside the bench, the forester fetches the next log from it and carries it back.

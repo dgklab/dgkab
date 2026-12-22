@@ -148,6 +148,9 @@ export const BUILDINGS = [
     desc: 'A lakeside home of your own: oak frame, cedar roof, birch-furnished rooms and walls of whatever timber you love.',
     cost: { oak_beam: 6, cedar_shingle: 12, furniture_set: 1, window_frame: 2, door: 1 },
     slot: { tag: 'plank', count: 14, label: 'Wall timber', options: TIMBER } },
+  // The homes of those who move in: known while somebody is on the way (data/settlers.js).
+  ...[['halvard', 'Halvard’s House', 'A slate roof, a blue door and an oar above it. Give it some room: there will be boats.'], ['isa', 'Isa’s House', 'Straw on the roof and something climbing by the door. Bees will move in before the furniture does.'], ['tobben', 'Tobben’s House', 'Low and dark and warm, with wood along the wall. The lamp by the door is always lit.'], ['raskin', 'Raskin’s House', 'Turf on the roof. Two small trees have already settled there, and are allowed to stay.'], ['solve', 'Sölve’s House', 'The sign is a little crooked. It is supposed to be, now.']]
+    .map(([who, name, desc]) => ({ id: `home_${who}`, settler: who, name, desc, category: 'home', size: [2, 2], light: { color: '#ffb766', intensity: 5, height: 0.9, windows: true }, xp: 50, cost: { oak_beam: 2, cedar_shingle: 6 }, slot: { tag: 'plank', count: 8, label: 'Wall timber', options: TIMBER } })),
   { id: 'bridge', name: 'Footbridge', category: 'utility', size: [1, 4], place: 'bridge', walkable: true, xp: 30,
     desc: 'An arched oak bridge with branches under the boards. Place it across the stream to reach the far bank.', cost: { oak_beam: 4, cord: 2, branch: 10 },
     slot: { tag: 'plank', count: 6, label: 'Deck boards', options: TIMBER } },

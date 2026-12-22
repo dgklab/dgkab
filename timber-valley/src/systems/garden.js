@@ -1,5 +1,6 @@
 // Kitchen beds (data/garden.js). Pure. A bed remembers its crop and for how
 // long it has grown; ripe is as far as it goes, for as long as you like.
+import { livesHere, homeOf } from './folk.js';
 import { CROP_BY_ID, GROW, PICK } from '../data/garden.js';
 import { addItem, addXp } from './progress.js';
 import { neighboursOf } from './neighbours.js';
@@ -16,7 +17,7 @@ export function sow(game, b, crop) {
 export function pickBed(game, b) {
   if (stageOf(b) !== 3 || game.guest) return 0;
   b.grown = 0;
-  const n = PICK + (neighboursOf(game.state, b).some((q) => q.pair.id === 'bees') ? 1 : 0);
+  const n = PICK + (neighboursOf(game.state, b).some((q) => q.pair.id === 'bees') || beesNear(game.state, b) ? 1 : 0);
   addItem(game, b.crop, n, 'gather'); addXp(game, 'cultivation', 4);
   game.emit('rebuilt', { building: b }); game.emit('gardenPicked', { crop: b.crop, n });
   return n;
@@ -33,3 +34,6 @@ export function updateGarden(game, dt) {
     if (stageOf(b) !== was) game.emit('rebuilt', { building: b });
   }
 }
+
+// Isa's bees come to every bed within a good flight of the house.
+export const beesNear = (s, b) => { if (!livesHere(s, 'isa')) return false; const h = homeOf(s, 'isa'); return !!h && Math.hypot(h.x - b.x, h.z - b.z) < 12; };

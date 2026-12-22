@@ -5,6 +5,7 @@
 //
 // What it assumes: half the strikes are clean, 1.5 s to decide on a tap, 6 s to
 // find something in a panel. Real people wander more and hurry less.
+import { invite } from '../src/systems/folk.js';
 import { createNewState } from '../src/core/state.js';
 import { Game } from '../src/core/game.js';
 import { mulberry32 } from '../src/core/rng.js';
@@ -140,6 +141,7 @@ export function play(seed) {
   for (let i = 1; i < 20; i++) if (sow(seed1, Math.floor(g.state.player.x) + (i % 5) - 2, Math.floor(g.state.player.z) + 1 + Math.floor(i / 5))) break;
   poi('old_cabin'); get('felling_axe', 1); chop('oak'); build('sawmill'); get('pine_beam', 1); build('bridge', 'pine'); poi('workshop_ruin'); build('carpentry', 'birch'); get('furniture_set', 1); build('cabin', 'oak');
   { const b = g.state.buildings[0], at = nearestSpot((x, z) => canPlace(g, b.type, x, z, 0, b.id).ok && (x !== b.x || z !== b.z), b.x, b.z, [0], 8); pass(PANEL, 'deciding'); moveBuilding(g, b.id, at.x, at.z, 0); pass(1, 'deciding'); }
+  pass(PANEL * 3, 'deciding'); invite(g, g.state.folk.offer[0]); build(`home_${g.state.folk.next}`, 'pine');
   get('bow_saw', 1); chop('silverwood'); build('carving', 'pine'); build('pavilion'); build('notice_board', 'pine'); pass(2, 'waiting');
   deliver(1);
   // Then the other valley, while new notes find their way to the board.

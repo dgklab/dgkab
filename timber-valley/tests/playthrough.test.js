@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newGame, fellOne, build, findSpot, run } from './helpers.js';
 import { enqueue, stationCount } from '../src/systems/crafting.js';
+import { invite } from '../src/systems/folk.js';
 import { place, moveBuilding } from '../src/systems/construction.js';
 import { plant } from '../src/systems/forest.js';
 import { RECIPES } from '../src/data/recipes.js';
@@ -76,6 +77,7 @@ test('a player can complete every guided goal', { timeout: 120000 }, () => {
   construct(g, 'cabin', 'oak');
   { const b = g.state.buildings[0]; assert.ok([[1, 0], [0, 1], [-1, 0], [0, -1], [2, 0], [0, 2], [-2, 0], [0, -2]].some(([dx, dz]) => moveBuilding(g, b.id, b.x + dx, b.z + dz, b.rot).ok), 'something can be moved'); }
 
+  run(g, 2, 1); assert.equal(g.state.folk.offer.length, 3, 'three have written'); invite(g, g.state.folk.offer[0]); construct(g, `home_${g.state.folk.next}`, 'birch');
   const mat = 'pine';
   for (const [k, v] of Object.entries(buildingCost(BUILDING_BY_ID.bridge, mat))) obtain(g, k, v);
   let spot = null, rot = 0;
