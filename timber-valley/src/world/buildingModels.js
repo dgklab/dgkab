@@ -685,6 +685,18 @@ export const MODELS = {
     k.add(new THREE.CylinderGeometry(0.1, 0.18, 0.24, 8), glowMatShared('#ffb766'), 0, 0.94, 0, { shadow: false });
     k.cyl(0.105, 0.105, 0.02, c, 0, 1.05, 0, { seg: 8 }); k.cyl(0.187, 0.187, 0.02, c, 0, 0.81, 0, { seg: 8 });
   },
+  f_stove(k, m) {
+    const iron = '#4a4f52', bark = barkOf(m), end = woodOf(m);
+    k.box(0.84, 0.05, 0.74, STONE, 0, 0.1, -0.06); // hearth stone
+    for (const x of [-0.2, 0.2]) for (const z of [-0.28, 0.08]) k.box(0.05, 0.1, 0.05, IRON, x, 0.15, z);
+    k.box(0.52, 0.44, 0.44, iron, 0, 0.24, -0.1); k.box(0.58, 0.04, 0.5, IRON, 0, 0.68, -0.1);
+    k.add(new THREE.BoxGeometry(0.28, 0.2, 0.02), glowMatShared('#ff9a4a'), 0, 0.45, 0.125, { shadow: false });
+    k.box(0.33, 0.03, 0.03, IRON, 0, 0.32, 0.13); k.box(0.33, 0.03, 0.03, IRON, 0, 0.56, 0.13); k.box(0.02, 0.24, 0.03, IRON, 0, 0.33, 0.135);
+    k.cyl(0.07, 0.07, 0.53, iron, 0, 0.71, -0.22);
+    k.cyl(0.09, 0.08, 0.1, '#a8483c', 0.14, 0.72, 0); // kettle
+    k.box(0.02, 0.05, 0.02, IRON, 0.14, 0.82, 0);
+    for (let i = 0; i < 3; i++) { const y = 0.2 + (i === 2 ? 0.1 : 0), x = 0.36 + (i === 1 ? 0.09 : i === 2 ? 0.045 : 0); k.cyl(0.05, 0.05, 0.4, bark, x, y - 0.2, -0.06, { rx: Math.PI / 2 }); k.cyl(0.04, 0.04, 0.41, end, x, y - 0.205, -0.06, { rx: Math.PI / 2, shadow: false }); }
+  },
   f_rug(k, m) {
     const c = new THREE.Color(woodOf(m)).lerp(new THREE.Color('#a8483c'), 0.45).getStyle();
     k.box(0.92, 0.015, 0.72, shade(c, 0.02), 0, 0.1, 0, { shadow: false });

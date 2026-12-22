@@ -265,7 +265,7 @@ export function wayToFace(game, id, x, z) {
   for (let d = 0; d < 4; d++) { // the back is towards DIRS[d]
     const [dx, dz] = DIRS[d];
     if (id === 'f_chair' && ix.furniture(x - dx, z - dz, lv)?.m === 'f_table') return d;
-    if ((id === 'f_shelf' || id === 'f_bed') && ix.wallOn(x, z, x + dx, z + dz, lv)) return d;
+    if (['f_shelf', 'f_bed', 'f_stove'].includes(id) && ix.wallOn(x, z, x + dx, z + dz, lv)) return d;
   }
   return null;
 }

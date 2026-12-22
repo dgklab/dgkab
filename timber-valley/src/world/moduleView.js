@@ -3,7 +3,7 @@
 // costs a few draw calls. Picking maps a hit back to the nearest piece.
 import * as THREE from 'three';
 import { BUILDING_BY_ID } from '../data/buildings.js';
-import { moduleTransform, LEVEL_H } from '../systems/modules.js';
+import { moduleTransform, DIRS, LEVEL_H } from '../systems/modules.js';
 import { piecesLeft } from '../systems/outline.js';
 import { buildModel } from './buildingModels.js';
 import { mergeGeometries } from '../../vendor/addons/BufferGeometryUtils.js';
@@ -75,12 +75,30 @@ export class ModuleView {
     for (const mesh of this.meshes) this.root.add(mesh);
     // The same lamp keeps the same light, so nothing blinks when you build.
     const lit = this.lampById ?? new Map(); this.lampById = new Map();
-    this.lamps = this.game.state.modules.filter((m) => m.m === 'f_lamp' && !this.hiddenIds.has(m.id)).map((m) => { const t = moduleTransform(m); const l = lit.get(m.id) ?? { pos: new THREE.Vector3(t.x, t.y + 1.15, t.z), color: new THREE.Color('#ffb766'), distance: 4.5, intensity: 0 }; this.lampById.set(m.id, l); return l; });
+    this.lamps = this.game.state.modules.filter((m) => ['f_lamp', 'f_stove'].includes(m.m) && !this.hiddenIds.has(m.id)).map((m) => { const t = moduleTransform(m); const l = lit.get(m.id) ?? this.lampOf(m, t); this.lampById.set(m.id, l); return l; });
   }
 
-  // The light of the floor lamps, for the few real lights of the world.
+  lampOf(m, t) {
+    if (m.m !== 'f_stove') return { pos: new THREE.Vector3(t.x, t.y + 1.15, t.z), color: new THREE.Color('#ffb766'), distance: 4.5, intensity: 0 };
+    const [dx, dz] = DIRS[(m.dir ?? 0) ^ 2]; // the way it faces
+    return { pos: new THREE.Vector3(t.x + dx * 0.35, t.y + 0.6, t.z + dz * 0.35), color: new THREE.Color('#ff9a4a'), distance: 4, intensity: 0, fire: true };
+  }
+  // Smoke above the roof over each stove, day and night.
+  update(dt, reduced) {
+    this.clock = (this.clock ?? 0) + dt;
+    if (Math.random() > dt * (reduced ? 0.4 : 1.1)) return;
+    const stoves = this.game.state.modules.filter((m) => m.m === 'f_stove'), m = stoves[Math.floor(Math.random() * stoves.length)];
+    if (!m) return;
+    let top = m.lv; while (this.game.modules.tile(m.x, m.z, top + 1)) top++;
+    const t = moduleTransform(m), roof = this.game.modules.tile(m.x, m.z, top)?.m === 'm_roof';
+    if (roof && this.hiddenIds.size) return; // looking in under the roof
+    this.particles.smoke(new THREE.Vector3(t.x, m.y + top * LEVEL_H + (roof ? 0.75 : 1.3), t.z));
+  }
+
+  // The light of lamps and stoves, for the few real lights of the world.
   lightSources(night) {
-    for (const l of this.lamps) l.intensity = 5 * night;
+    const t = this.clock ?? 0, flick = 0.9 + Math.sin(t * 12) * 0.06 + Math.sin(t * 5.3) * 0.06;
+    for (const l of this.lamps) l.intensity = l.fire ? (0.8 + 5 * night) * flick : 5 * night;
     return this.lamps;
   }
 

@@ -424,7 +424,7 @@ export class World {
     const c = this.character;
     c.group.position.set(p.x, this.heightAt(p.x, p.z) + (ctx.onBridge || 0), p.z);
     // Sitting on a bench: the forester sits on its seat, not beside it.
-    if (c.seat && c.rest === 'bench') c.group.position.set(c.seat.x, c.seat.y ?? this.heightAt(c.seat.x, c.seat.z), c.seat.z);
+    if (c.seat && (c.rest === 'bench' || c.rest === 'bed')) c.group.position.set(c.seat.x, c.seat.y ?? this.heightAt(c.seat.x, c.seat.z), c.seat.z);
     c.setNight(night);
     c.outline.visible = !ctx.photo;
     c.update(dt, reduced);
@@ -435,6 +435,7 @@ export class World {
     this.forest.update(dt, playerPos, reduced);
     this.buildings.update(dt, this.clock, night, this.night, reduced, ctx.activeStations);
     this.lightTimer -= dt;
+    this.modules.update(dt, reduced);
     this.assignLights(dt, night);
     this.wildlife.update(dt, playerPos, daylight, night, this.game.season.id, reduced);
     // Weather particles

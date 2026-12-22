@@ -62,6 +62,8 @@ const FURNITURE = [
     slot: { tag: 'plank', count: 4, label: 'Timber', options: TIMBER } },
   { id: 'f_lamp', name: 'Floor Lamp', desc: 'A warm light in the corner. Resin keeps it burning.', cost: { resin: 1, cord: 1 },
     slot: { tag: 'plank', count: 1, label: 'Stand', options: TIMBER } },
+  { id: 'f_stove', name: 'Wood Stove', desc: 'It ticks and glows. The smoke goes up through the roof by itself.', cost: { resin: 2 },
+    slot: { tag: 'log', count: 4, label: 'Firewood', options: TIMBER } },
   { id: 'f_rug', name: 'Woven Rug', desc: 'Bark cord on a wooden frame, soft underfoot. You can walk on it.', cost: { cord: 3 }, flat: true,
     slot: { tag: 'plank', count: 1, label: 'Colour', options: TIMBER } },
 ].map((m) => ({ category: 'furnish', role: 'furniture', module: 'tile', size: [1, 1], xp: 1, unlock: { floor: true }, ...m }));

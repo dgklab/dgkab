@@ -16,7 +16,7 @@ export const REST_AFTER = 8;       // seconds of stillness before sitting down
 export const CARRY_FOR = 60;       // seconds before a carried log is set down anyway
 const BENCH_REACH = 2.2;           // from the forester to the bench's centre
 const FIRE_REACH = 3;
-const CHAIR_REACH = 1.6;
+const CHAIR_REACH = 1.6, STOVE_REACH = 1.8;
 const YARD = ['woodpile', 'log_rack', 'cabin', 'workbench', 'sawmill', 'carpentry'];
 const YARD_REACH = 2.5;
 
@@ -36,6 +36,12 @@ export function restSpot(state, x, z, lv = 0, taken = null) {
     const d = Math.hypot(m.x + 0.5 - x, m.z + 0.5 - z);
     if (d > CHAIR_REACH || (best && best.rank <= d)) continue;
     best = { kind: 'bench', x: m.x + 0.5, z: m.z + 0.5, y: m.y + m.lv * LEVEL_H + FLOOR_T, heading: -(m.dir ?? 0) * Math.PI / 2, rank: d };
+  }
+  // Or on the floor in front of a stove.
+  for (const m of state.modules ?? []) {
+    if (m.m !== 'f_stove' || m.lv !== lv) continue;
+    const dx = m.x + 0.5 - x, dz = m.z + 0.5 - z, d = Math.hypot(dx, dz);
+    if (d <= STOVE_REACH && !(best && best.rank <= 10 + d)) best = { kind: 'fire', x, z, heading: Math.atan2(dx, dz), rank: 10 + d };
   }
   if (!lv) for (const b of state.buildings) {
     if (b.type !== 'bench' && b.type !== 'campfire') continue;

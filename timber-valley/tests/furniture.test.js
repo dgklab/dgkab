@@ -18,7 +18,7 @@ function home(id = null) {
   const g = newGame(12345), s = g.state;
   for (const b of BUILDINGS) if (b.module && b.role !== 'furniture') s.known[b.id] = true;
   for (const sp of ['pine', 'birch', 'oak', 'cedar', 'silverwood']) s.inventory[`${sp}_plank`] = 900;
-  Object.assign(s.inventory, { cord: 90, resin: 90, cedar_shingle: 300, window_frame: 40, door: 9 });
+  Object.assign(s.inventory, { pine_log: 90, cord: 90, resin: 90, cedar_shingle: 300, window_frame: 40, door: 9 });
   s.trees.length = 0; g.index.trees.clear();
   const plan = (READY_PLANS.find((p) => p.id === id) ?? READY_PLANS[0]).plan, at = g.terrain.start;
   for (let r = 0; r < 25; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (planHouse(g, plan, at.x + dx, at.z + dz).ok) { assert.ok(buildHouse(g, plan, at.x + dx, at.z + dz).ok); return { g, plan, x: at.x + dx, z: at.z + dz }; }
@@ -104,4 +104,13 @@ test('a door set in front of a table says so', () => {
   const { g } = home(); const wall = g.state.modules.find((m) => m.m === 'm_wall' && m.lv === 0 && [[m.x, m.z]].some(([x, z]) => planModule(g, 'f_table', x, z, 0, 'pine').ok));
   assert.ok(wall); placeModule(g, 'f_table', wall.x, wall.z, 0, 'pine'); g.modules.remove(wall); g.state.modules.splice(g.state.modules.indexOf(wall), 1);
   assert.match(planModule(g, 'm_door', wall.x, wall.z, wall.side, 'pine').note, /Furniture/);
+});
+
+test('the furnished plan comes ready to live in, and a stove is somewhere to sit', () => {
+  const { g, x, z } = home('home'), s = g.state, count = (m) => s.modules.filter((p) => p.m === m).length;
+  for (const m of ['f_bed', 'f_table', 'f_chair', 'f_stove', 'f_shelf', 'f_lamp', 'f_rug']) assert.equal(count(m), 1, m);
+  const by = nearby(g, { limit: 99, reach: 99 }).filter((e) => e.kind === 'module'); assert.ok(by.length >= 3);
+  // Everything can be reached from the door.
+  for (const m of s.modules.filter((p) => p.m.startsWith('f_') && p.m !== 'f_rug')) assert.ok(DIRS.some(([dx, dz]) => g.walkable(m.x + dx, m.z + dz) && !g.modules.blocked(m.x, m.z, m.x + dx, m.z + dz) && g.path(x + 2.5, z + 1.5, [[m.x + dx, m.z + dz]])), m.m);
+  const st = s.modules.find((p) => p.m === 'f_stove'), r = restSpot(s, st.x + 0.5, st.z + 1.5); assert.ok(r && r.kind !== null);
 });

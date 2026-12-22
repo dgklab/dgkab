@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.24.0 – At home in the evening
+
+- **A wood stove** that glows, ticks and smokes through the roof. Stand near it and you sit down to warm your hands.
+- **A tune for company:** when a friend sits down with you in the evening, somebody hums an old song by the fire.
+- **You can see yourself go to bed:** the forester walks over, lies down and closes their eyes before it goes dark.
+- **Forester’s Home,** a ready-made house plan with the furniture in it.
+
 ## 1.23.0 – Come in
 
 - **Friends sit down at your table.** Put a chair beside a table on the ground floor, and a friend who comes in the evening may walk in through the door and take a seat. By the fire one evening, at the table the next.

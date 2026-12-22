@@ -23,7 +23,7 @@ import { SPECIES_BY_ID } from './data/species.js';
 import { BUILDING_BY_ID, BUILDINGS, buildingCost, footprint } from './data/buildings.js';
 import { guideFor } from './systems/guide.js';
 import { installErrorLog, logError } from './core/errlog.js';
-import { planModule, placeModule, turnFurniture, wayToFace, removeModule, standHeight, touchedTiles } from './systems/modules.js';
+import { planModule, placeModule, turnFurniture, wayToFace, removeModule, standHeight, touchedTiles, DIRS, makeLevels, moduleTransform } from './systems/modules.js';
 import { drawPlan, turnPlan, inWood, planHouse, planCost, buildHouse, keepPlan } from './systems/blueprints.js';
 import { shimmerSpots, walkMultiplier, moduleCost } from './systems/perks.js';
 import { foleyFor } from './data/foley.js';
@@ -152,16 +152,28 @@ class App {
     return this.cross(state.forestName, () => { this.home = null; return { state, since: (performance.now() - left) / 1000, words: ['Home again', state.forestName, ''] }; });
   }
   // Sleep until morning (systems/sleep.js), behind the same soft dark.
-  async sleep() {
+  async sleep(bed = null, there = false) {
     if (this.sailing || this.home || !bedtime(this.game.state)) return;
+    // Your own bed: walk up to it first, if there is a way.
+    const p = this.game.state.player, c = this.world.character;
+    if (bed && !there && (p.lv || 0) === bed.lv && Math.hypot(bed.x + 0.5 - p.x, bed.z + 0.5 - p.z) > 1.5) {
+      const goals = DIRS.map(([dx, dz]) => [bed.x + dx, bed.z + dz, bed.lv]).filter(([x, z, l]) => makeLevels(this.game).passable(x, z, l) && !this.game.modules.wallOn(bed.x, bed.z, x, z, l));
+      const path = goals.length ? this.game.path(p.x, p.z, goals, p.lv) : null;
+      if (path) { this.ui.hideContext(); this.setPath(path, { type: 'sleep', bed }, null); return; }
+    }
     this.sailing = true;
     const quick = this.settings.reducedMotion, wait = (ms) => new Promise((r) => setTimeout(r, ms));
     this.exitMode(); this.stopChopping(); this.select(null); this.ui.hideContext(); this.ui.close();
     this.path = null; this.action = null; this.walkTarget = null; this.carry = null; this.world.character.setCarry(null);
     const veil = document.createElement('div');
     veil.className = 'veil'; veil.setAttribute('role', 'status'); veil.innerHTML = '<p>Good night</p>';
-    document.body.appendChild(veil);
     try {
+      if (bed && (p.lv || 0) === bed.lv && Math.hypot(bed.x + 0.5 - p.x, bed.z + 0.5 - p.z) <= 1.5) {
+        const t = moduleTransform(bed);
+        c.targetHeading = t.ry; c.seat = { x: t.x, z: t.z, y: t.y }; c.setRest('bed'); this.resting = { kind: 'bed' }; this.idle = 0;
+        await wait(quick ? 300 : 2200);
+      }
+      document.body.appendChild(veil);
       await wait(30); veil.classList.add('on'); await wait(quick ? 60 : 900);
       this.paused = true;
       const night = sleep(this.game);
@@ -170,6 +182,7 @@ class App {
       if (night) veil.innerHTML = `<div><p>Good morning</p><small>${this.escape(morningWords(night))}</small></div>`;
     } finally { this.paused = false; this.sailing = false; this.last = performance.now(); }
     await wait(1900); veil.classList.remove('on'); await wait(900); veil.remove();
+    if (this.resting?.kind === 'bed') { await wait(quick ? 0 : 700); this.resting = null; c.setRest(null); c.seat = null; }
   }
   async cross(name, go) {
     this.sailing = true;
@@ -550,6 +563,7 @@ class App {
       if (a.type === 'chop') this.startChopping(a.tree);
       if (a.type === 'clear') { this.face(a.tree); if (clearStump(this.game, a.tree)) { this.audio.chop(3, 'stone'); this.select(null); } }
       if (a.type === 'gather' && gather(this.game, a.patch)) { this.audio.step('grass'); this.haptic('light'); this.save(); }
+      if (a.type === 'sleep') this.sleep(a.bed, true);
       if (a.type === 'plant') this.doPlant(a.sp, a.x, a.z);
     }
   }
@@ -1021,10 +1035,12 @@ class App {
         if (b.type === 'campfire') fire = Math.max(fire, 1 - d / 7);
         if (b.type === 'pavilion') chimes = Math.max(chimes, 1 - d / 12);
       }
+      for (const m of this.game.state.modules) if (m.m === 'f_stove' && m.lv === (p.lv || 0)) fire = Math.max(fire, 0.7 - Math.hypot(m.x + 0.5 - p.x, m.z + 0.5 - p.z) / 6);
+      const guest = this.game.visitors?.now, company = guest?.state === 'sit' && Math.hypot(guest.x - p.x, guest.z - p.z) < 9;
       const wf = this.game.terrain.pois.waterfall;
       const dfall = wf ? Math.hypot(wf.x - p.x, wf.z - p.z) : 99;
       this.audio.update(dt, {
-        night: this.world.night, weather: this.game.state.weather.type, season: this.game.season.id, place: this.game.terrain.place,
+        night: this.world.night, weather: this.game.state.weather.type, season: this.game.season.id, place: this.game.terrain.place, company,
         waterNear: Math.max(Math.max(0, 1 - wd / 6), Math.max(0, 1.6 - dfall / 6)), fireNear: Math.max(0, fire), chimesNear: Math.max(0, chimes),
         birds: this.game.state.buildings.filter((b) => b.type === 'birdhouse').length,
         onOwl: () => { if (Math.random() < 0.5) this.game.seeWildlife('owl'); },

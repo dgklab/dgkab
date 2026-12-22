@@ -373,7 +373,7 @@ export class UI {
       if (a === 'rotate') this.app.rotateBuilding(obj);
       if (a === 'choose' || a === 'chosen') { this.showContext('module', obj, { choose: a === 'choose' }); return; }
       if (a === 'puton' || a === 'putaway') { if (setOut(this.game, obj, a === 'puton' ? b.dataset.to : null)) { this.app.haptic('light'); this.app.save(); } this.showContext('module', obj); return; }
-      if (a === 'sleep') { this.app.sleep(); return; }
+      if (a === 'sleep') { this.app.sleep(kind === 'module' ? obj : null); return; }
       if (a === 'turn') { this.app.turnFurniture(obj); return; }
       if (a === 'freebuild') { this.hideContext(); this.app.startPlacement(obj.m, obj.mat); return; }
       if (a === 'keep') { this.app.keepHouse(obj); return; }

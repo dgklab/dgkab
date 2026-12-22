@@ -124,10 +124,11 @@ const checks = async ({ seed, part }) => {
   out['music by night'] = measure(await music(() => NIGHT));
   out['music in winter'] = measure(await music(() => WINTER));
   out['music in the high valley'] = measure(await music(() => HIGH));
+  out['music in company'] = measure(await music(() => ({ ...NIGHT, company: true })));
   }
   // Changing tunes: render across the change and look at the loudness of each
   // second. The change must neither jump nor leave a hole.
-  if (part === 'music changes') for (const [name, a, b] of [['day to night', DAY, NIGHT], ['night to day', NIGHT, DAY], ['day to winter', DAY, WINTER], ['vale to high valley', DAY, HIGH]]) {
+  if (part === 'music changes') for (const [name, a, b] of [['day to night', DAY, NIGHT], ['night to day', NIGHT, DAY], ['day to winter', DAY, WINTER], ['vale to high valley', DAY, HIGH], ['night to company', NIGHT, { ...NIGHT, company: true }]]) {
     const x = await music((t) => (t < 2 ? a : b), 34), db = [];
     for (let s = 2; s + 2 <= 33; s++) { let e = 0; for (let i = 0; i < 2 * SR; i++) e += x[s * SR + i] ** 2; db.push(10 * Math.log10(e / (2 * SR) + 1e-12)); }
     let jump = 0; for (let i = 2; i < db.length; i++) jump = Math.max(jump, Math.abs(db[i] - db[i - 2]));

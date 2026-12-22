@@ -11,6 +11,12 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.24.0 · At home in the evening
+
+- **Why:** the pieces from 1.18–1.23 were there, but the evening had no middle: nothing warm in the room, no sound of its own, and bed was a black screen.
+- **The tune** is in F at 60 beats a minute, with a new hummed voice. Measured: no energy above 4 kHz, and the change from the night tune has no jump over 3.2 dB. Whether it is pleasant needs ears.
+- **Tests:** 165/165 pass. **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.23.0 · Come in
 
 - **Why:** the furniture and the evening guests were made the same day and did not know about each other.

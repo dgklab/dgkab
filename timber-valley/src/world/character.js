@@ -34,7 +34,8 @@ function outlineMaterial() {
   return m;
 }
 
-const ZERO = () => ({ y: 0, z: 0, lean: 0, twist: 0, roll: 0, headX: 0, headY: 0, brow: 0,
+const BED_Y = 0.36; // the forester's back, over the floor
+const ZERO = () => ({ lie: 0, y: 0, z: 0, lean: 0, twist: 0, roll: 0, headX: 0, headY: 0, brow: 0,
   armRx: 0, armRz: 0, foreR: 0, handR: 0, armLx: 0, armLz: 0, foreL: 0,
   legR: 0, legL: 0, legZ: 0, shinR: 0, shinL: 0 });
 
@@ -179,7 +180,11 @@ export class Character {
       grounded = false;
       if (this.rest === 'bench') Object.assign(p, { y: 0.012 + breath * 0.002, z: 0.045, lean: -0.05 + breath * 0.012, legR: -1.42, legL: -1.42, shinR: 1.15, shinL: 1.28, legZ: 0.07,
         armRx: -0.55, foreR: -0.75, armLx: -0.55, foreL: -0.75, armRz: 0.14, armLz: -0.14 });
-      else {
+      else if (this.rest === 'bed') {
+        // Flat on the back, head on the pillow, hands on the blanket.
+        Object.assign(p, { lie: 1, y: BED_Y - HIP + breath * 0.004, z: 0.27, legR: -0.95, legL: -0.8, shinR: 1.75, shinL: 1.5, armRx: -0.5, foreR: -1.0, armLx: -0.5, foreL: -1.0, armRz: 0.25, armLz: -0.25, headX: 0.12 });
+        return { p, k: reduced ? 1 : 1 - Math.exp(-4 * dt) };
+      } else {
         // By the fire: knees drawn up, palms towards the warmth.
         const warm = reduced ? 0 : Math.sin(this.idleT * 0.7) * 0.06;
         Object.assign(p, { y: -0.225 + breath * 0.002, lean: 0.14 + breath * 0.012, legR: -2.0, legL: -1.85, shinR: 1.75, shinL: 1.6, legZ: 0.12,
@@ -224,7 +229,7 @@ export class Character {
     const { p, k } = this.target(dt, reduced), q = this.pose, b = this.bones;
     for (const n in q) q[n] += (p[n] - q[n]) * k;
     b.hips.position.set(0, HIP + q.y, q.z);
-    b.hips.rotation.set(0, 0, q.roll);
+    b.hips.rotation.set(-Math.PI / 2 * q.lie, 0, q.roll);
     b.chest.rotation.set(q.lean, q.twist, -q.roll * 0.5);
     b.head.rotation.set(q.headX - q.lean * 0.6, q.headY - q.twist * 0.5, 0);
     b.armR.rotation.set(q.armRx, 0, q.armRz); b.foreR.rotation.x = q.foreR; b.handR.rotation.x = q.handR;
@@ -235,6 +240,6 @@ export class Character {
     // Blinking
     this.blink -= dt;
     if (this.blink < -0.12) this.blink = 2.2 + Math.random() * 3.5;
-    b.eyes.scale.y = this.blink < 0 ? 0.12 : 1;
+    b.eyes.scale.y = this.blink < 0 || this.rest === 'bed' ? 0.12 : 1;
   }
 }

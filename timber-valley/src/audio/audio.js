@@ -176,6 +176,7 @@ export class AudioEngine {
       case 'bass': this.felt(midi(key + n.n), 0.12, len, t, 420, 0); break;
       case 'felt': this.felt(midi(key + n.n - 12), 0.075 + Math.random() * 0.02, len, t + late, 1100, -0.2); break;
       case 'kalimba': this.kalimba(midi(key + n.n), 0.1 + Math.random() * 0.02, len, t + late); break;
+      case 'hum': this.hum(midi(key + n.n - 12), 0.06 + Math.random() * 0.008, len, t + late); break;
       case 'bell': this.bell(midi(key + n.n), 0.075 + Math.random() * 0.015, len, t + late); break;
       case 'tap': this.tap(n.pan, n.soft ? 0.1 : 0.2, t + late); break;
       case 'brush': this.brush(n.pan, t + late, secs * 2.4); break;
@@ -207,6 +208,18 @@ export class AudioEngine {
     this.puff(1100, 2, vol * 1.5, 0.03, t, out);
   }
   // A small glass bell, struck with a fingertip: slow to arrive, long to fade.
+  // Somebody humming with their mouth closed: slow to start, a little unsteady.
+  hum(freq, vol, len, t) {
+    const c = this.ctx, o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
+    const wob = c.createOscillator(), depth = c.createGain(), end = t + len * 0.95;
+    o.type = 'triangle'; o2.type = 'sine'; o.frequency.setValueAtTime(freq * 0.985, t); o.frequency.exponentialRampToValueAtTime(freq, t + 0.12); o2.frequency.value = freq * 2.003;
+    wob.frequency.value = 4.6 + Math.random() * 0.6; depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(freq * 0.006, t + Math.min(len, 0.9)); wob.connect(depth); depth.connect(o.frequency);
+    f.type = 'lowpass'; f.frequency.value = 720; f.Q.value = 0.8;
+    const g2 = c.createGain(); g2.gain.value = 0.16;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(0.16, len * 0.3)); g.gain.setValueAtTime(vol, Math.max(t + 0.17, end - 0.25)); g.gain.linearRampToValueAtTime(0.0001, end + 0.12);
+    o.connect(f); o2.connect(g2).connect(f); f.connect(g).connect(this.panTo(0.25));
+    for (const x of [o, o2, wob]) { x.start(t); x.stop(end + 0.15); }
+  }
   bell(freq, vol, len, t) {
     const ctx = this.ctx, out = this.panTo(-0.15), end = t + len + 2.2;
     for (const [mul, k, dur] of [[1, 1, end - t], [2.01, 0.22, 1.4], [3.02, 0.06, 0.5]]) {
