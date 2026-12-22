@@ -5,6 +5,7 @@ import { PLACE_BY_ID } from './data/places.js';
 import { plantingSpot } from './systems/nearby.js';
 import { markOut, unmark, buildOn } from './systems/outline.js';
 import { nearestSpot } from './systems/spots.js';
+import { FrameMeter, Sharpness } from './core/pace.js';
 import { siteAt } from './systems/restoration.js';
 import { Visitors } from './systems/visitors.js';
 import { restSpot, inYard, REST_AFTER, CARRY_FOR } from './systems/rest.js';
@@ -46,6 +47,7 @@ class App {
     this.mode = 'normal';
     this.path = null; this.action = null; this.chopping = null; this.selected = null;
     this.saveTimer = 0; this.hudTimer = 0;
+    this.meter = new FrameMeter(); this.sharp = new Sharpness();
     applyComfort(this.settings);
   }
 
@@ -114,6 +116,7 @@ class App {
     this.game.visitors = new Visitors(this.game);
     this.world = new World(this.game, $('#world'), this.settings);
     this.ui = new UI($('#ui'), this);
+    this.sharp.reset(); // another place, another load
     this.computeWaterDistance();
     this.bindInput();
     this.bindGameFx();
@@ -802,6 +805,7 @@ class App {
 
   // ---------- Photo mode
   enterPhoto() {
+    this.world.setSharpness(1); // pictures are taken at full sharpness
     this.ui.close(true); this.exitMode(); this.select(null);
     this.mode = 'photo';
     for (const el of $('#ui').children) if (!el.classList.contains('photo-bar')) el.classList.add('photo-hide', 'hidden');
@@ -831,6 +835,7 @@ class App {
     this.audio.pluck(1400, 0.05, this.audio.sfx, 0.2);
   }
   exitPhoto() {
+    this.world.setSharpness(this.sharp.scale);
     this.photoBar?.remove(); this.photoBar = null;
     this.world.photoTime = null;
     for (const el of $('#ui').querySelectorAll('.photo-hide')) el.classList.remove('photo-hide', 'hidden');
@@ -852,7 +857,7 @@ class App {
     saveSettings(this.settings);
     this.game.settings = this.settings;
     this.audio.applyVolumes();
-    if (this.world.quality !== this.settings.quality) this.world.applyQuality(this.settings.quality);
+    if (this.world.quality !== this.settings.quality) { this.sharp.reset(); this.world.sharp = 1; this.world.applyQuality(this.settings.quality); }
     this.world.character.setLook(this.settings);
     applyComfort(this.settings);
     this.ui.refreshGoal();
@@ -900,7 +905,15 @@ class App {
   // ---------- Loop
   loop(now) {
     if (this.paused) { requestAnimationFrame((t) => this.loop(t)); return; }
-    const dt = Math.min(0.1, (now - this.last) / 1000);
+    // Easy on the battery: every other picture is enough. A little early
+    // counts, since frames never arrive exactly on time.
+    const gap = now - this.last;
+    if (this.settings.saver && gap < 29) { requestAnimationFrame((t) => this.loop(t)); return; }
+    if (!document.hidden && !this.ui.panel && this.mode === 'normal') {
+      this.meter.frame(gap, `${this.home ? 'visit' : this.game.terrain.place === 'vale' ? 'vale' : 'high valley'}, ${this.game.isNight ? 'night' : 'day'}`);
+      if (this.sharp.frame(gap, 1000 / (this.settings.saver ? 30 : 60))) this.world.setSharpness(this.sharp.scale);
+    }
+    const dt = Math.min(0.1, gap / 1000);
     this.last = now;
     try {
       this.game.update(dt);

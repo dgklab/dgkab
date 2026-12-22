@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.0 – Light on its feet
+
+- **Keeps up by itself.** If the device cannot keep up, the picture is drawn a little less sharp, a step at a time, until it can. If that does not help, the sharp picture comes back. Photos are always taken at full sharpness.
+- **Easy on the battery**, in Settings: half as many pictures a second, while the game runs just as fast.
+- **Speed on this device**, in Settings: how many pictures a second you get by day and by night, with a report to copy when you help test.
+
 ## 1.9.0 – Come and see
 
 - **Visits.** Under Journal › Places you can copy an invitation: your valley as it is right now, as a text of a couple of thousand characters. A friend pastes it in and walks about in your forest, meets your forester and takes pictures. Nobody can change anything, and nothing passes through a server.

@@ -488,6 +488,11 @@ export class UI {
     if (a === 'rename') { const v = prompt('Name your forest', g.state.forestName); if (v && v.trim()) { g.state.forestName = v.trim().slice(0, 40); this.refreshHud(); this.app.save(); this.rerender(); } }
     if (a === 'export') { const box = this.sheet.querySelector('.save-box'); box.value = exportSave(g.state); box.select(); navigator.clipboard?.writeText(box.value).catch(() => {}); /* the text is selected in the box either way */ }
     if (a === 'voice') { this.app.audio.chop(FOLEY[id], 'steel', true); this.toastNote(FOLEY[id].note); }
+    if (a === 'speed') {
+      const box = this.sheet.querySelector('.save-box'), r = this.app.world.renderer, size = r.domElement;
+      box.value = this.app.meter.report({ version: VERSION, graphics: `${this.app.settings.quality}${this.app.settings.saver ? ', easy on the battery' : ''}`, picture: `${size.width} × ${size.height}, sharpness ${this.app.sharp.scale}`, built: `${g.state.buildings.length} buildings, ${g.state.modules.length} pieces`, device: navigator.userAgent });
+      box.select(); navigator.clipboard?.writeText(box.value).catch(() => {}); this.toastNote('Report copied · it is also in the box under Saves');
+    }
     if (a === 'errcopy') { const box = this.sheet.querySelector('.save-box'); box.value = errorReport({ version: VERSION, seed: g.state.seed, device: navigator.userAgent }); box.select(); navigator.clipboard?.writeText(box.value).catch(() => {}); /* the text is selected in the box either way */ this.toastNote('Error log copied'); }
     if (a === 'errclear') { clearErrors(); this.rerender(); }
     if (a === 'import') { const box = this.sheet.querySelector('.save-box'); this.app.importSave(box.value); }
@@ -754,6 +759,12 @@ export class UI {
   }
 
   // --- Settings
+  // Measured while you play, not while a panel is open.
+  speedLine() {
+    const { meter, sharp } = this.app, all = Object.keys(meter.kinds).map((w) => [w, meter.of(w)]).filter(([, r]) => r);
+    if (!all.length) return 'Play for a little while, then look again';
+    return `${all.map(([w, r]) => `${w}: ${r.fps} pictures a second, ${r.low} at the slowest`).join(' · ')}${sharp.scale < 1 ? ` · drawn at ${Math.round(sharp.scale * 100)} % sharpness to keep up` : ''}`;
+  }
   renderSettings() {
     const st = this.app.settings, s = this.game.state;
     const slider = (key, label, hint) => `<div class="setting"><label for="v-${key}">${label}${hint ? `<small>${hint}</small>` : ''}</label><input id="v-${key}" type="range" min="0" max="1" step="0.05" value="${st[key]}" data-vol="${key}"></div>`;
@@ -783,6 +794,8 @@ export class UI {
       ${toggle('showGoals', 'Show suggestions', 'The small card with something to do')}
       <div class="setting"><label for="v-day">Length of a day<small>${Math.round(st.dayLength / 60)} minutes</small></label><input id="v-day" type="range" min="300" max="1800" step="60" value="${st.dayLength}" data-set="dayLength"></div>
       <div class="setting"><label>Graphics</label><div class="seg">${['low', 'medium', 'high'].map((q) => `<button class="${st.quality === q ? 'on' : ''}" data-a="quality" data-id="${q}">${q[0].toUpperCase() + q.slice(1)}</button>`).join('')}</div></div>
+      ${toggle('saver', 'Easy on the battery', 'Half as many pictures a second. The game runs just as fast')}
+      <div class="setting"><label>Speed on this device<small>${esc(this.speedLine())}</small></label><button class="pill" data-a="speed">Copy report</button></div>
       <div class="section-t">Saves</div>
       <p style="font-size:calc(13px * var(--ts));color:var(--ink-2);margin:4px">Your world saves itself every few seconds on this device. Copy a save string to keep a backup or move to another device.</p>
       <textarea class="save-box" aria-label="Save string" placeholder="Paste a save string here to import"></textarea>

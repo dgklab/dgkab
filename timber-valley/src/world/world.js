@@ -162,7 +162,7 @@ export class World {
   applyQuality(q) {
     const r = this.renderer;
     const dpr = Math.min(window.devicePixelRatio || 1, q === 'high' ? 2 : q === 'medium' ? 1.5 : 1);
-    r.setPixelRatio(dpr);
+    this.dpr = dpr; r.setPixelRatio(dpr * (this.sharp ?? 1));
     r.shadowMap.enabled = q !== 'low';
     const size = q === 'high' ? 2048 : 1024;
     if (this.sun.shadow.mapSize.x !== size) { this.sun.shadow.mapSize.set(size, size); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; }
@@ -176,6 +176,8 @@ export class World {
     this.scene.traverse((o) => { if (o.isInstancedMesh) o.dispose(); });
     this.renderer.dispose(); this.renderer.forceContextLoss(); this.renderer.domElement.remove();
   }
+  // Draw fewer pixels when the device cannot keep up (core/pace.js).
+  setSharpness(k) { if (k !== (this.sharp ?? 1)) { this.sharp = k; this.renderer.setPixelRatio(this.dpr * k); } }
   resize() {
     const w = this.container.clientWidth, h = this.container.clientHeight;
     this.renderer.setSize(w, h);

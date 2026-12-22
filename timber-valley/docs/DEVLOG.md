@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.10.0 · Light on its feet
+
+- **Change:** nobody has yet measured the game on an iPhone (B02). Now it measures itself, and copes if the answer is bad.
+- **Measured:** JavaScript takes 0.6 ms a frame (median; 1.6 ms at the 95th percentile) with 56 buildings and 141 pieces of house, on a desktop processor. What is left to worry about is the graphics chip. A simulated slow device settles after two steps, at 72% sharpness; a phone held at 30 frames by Low Power Mode keeps its sharp picture.
+- **Not measured:** a real iPhone.
+- **Tests:** 123/123 pass. **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.9.0 · Come and see
 
 - **Change:** the first thing in the game to do together, without accounts, servers or anybody waiting for an answer.

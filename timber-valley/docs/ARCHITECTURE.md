@@ -40,6 +40,7 @@ src/
   systems/spots.js     the nearest place where something can stand, for any `fits(x, z, rot)`
   tests/soak.test.js   a bot that does everything in random order and checks the world after every step
   systems/visits.js    a valley as text (`TVV1…`), checked value by value on the way in; opened as a Game with `guest: true`, which never grows, finds or saves anything
+  core/pace.js         sharpness that gives way when frames come late, and the frame meter behind the speed report
   data/seasonal.js, systems/seasonal.js  the season's plants and the tree in its glory (pure); drawn by world/seasonalView.js and, for the tree, by gloryGeometry in world/treeModels.js
   data/restoration.js, systems/restoration.js  worn places: where they lie, what heals them (pure); drawn by world/siteView.js in the terrain's own vertex colours
   data/people.js      the patrons: looks, lines and what they remember
