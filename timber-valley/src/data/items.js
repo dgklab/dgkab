@@ -1,5 +1,6 @@
 // Item definitions. Timber items are generated per species so a new species
 // automatically gets logs, planks, beams, seeds and a figured variant.
+import { WHITTLED, whittledId } from './whittling.js';
 import { SPECIES } from './species.js';
 import { DISHES } from './dishes.js';
 import { CROPS } from './garden.js';
@@ -68,6 +69,8 @@ add({ id: 'mw_moon_crown', name: 'Moon Crown', kind: 'crown', species: 'silverwo
 add({ id: 'mw_spruce_fiddle', name: 'Resonance Fiddle', kind: 'fiddle', species: 'spruce', desc: 'A top of Resonance Spruce, thin as a leaf. It hums along when the wind is right.', tags: ['masterwork'] });
 add({ id: 'mw_ribbon_cradle', name: 'Ribbon Cradle', kind: 'cradle', species: 'willow', desc: 'Woven from Ribbon Willow around a willow frame. It rocks for a long time after you let go.', tags: ['masterwork'] });
 add({ id: 'mw_blossom_box', name: 'Blossom Music Box', kind: 'box', species: 'cherry', desc: 'Lift the lid of Blossom Cherry and it plays one spring, very quietly.', tags: ['masterwork'] });
+
+for (const w of WHITTLED) add({ id: whittledId(w.of), name: w.name, kind: whittledId(w.of), species: w.wood, desc: w.desc, tags: ['carving'] });
 
 export const ITEMS = items;
 export const ITEM_BY_ID = Object.fromEntries(items.map((i) => [i.id, i]));

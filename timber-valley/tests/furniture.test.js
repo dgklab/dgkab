@@ -91,7 +91,7 @@ test('things of your own stand on tables and shelves, and nothing is ever lost',
   const [c] = spots(g, 'f_chair'), chair = placeModule(g, 'f_chair', c.x, c.z, 0, 'pine').module; assert.equal(setOut(g, chair, 'carved_owl'), false);
   // Three.js does not load here, so the models are looked up by name.
   const models = readFileSync(new URL('../src/world/buildingModels.js', import.meta.url), 'utf8');
-  for (const it of ITEMS) if (canStandOut(it.id)) assert.ok(new RegExp(`\\b${it.kind}: (\\(k|wreath)`).test(models), `${it.id} has a model`);
+  for (const it of ITEMS) if (canStandOut(it.id)) assert.ok(new RegExp(`\\b${it.kind}: (\\(k|wreath|stood)`).test(models), `${it.id} has a model`);
 });
 
 test('furniture that does something is in the list of what is around, on its own storey', () => {

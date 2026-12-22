@@ -21,7 +21,7 @@ test('a new valley has a first page, and saves of every age have a story', () =>
 
 test('everything there is to remember makes a sentence', () => {
   const s = newGame(1).state, all = [...SPECIES.flatMap((x) => [`species:${x.id}`, `figured:${x.id}`, `ancient:${x.id}`, `exquisite:${x.id}`]), ...POIS.map((x) => `poi:${x.id}`), ...WILDLIFE.map((x) => `wildlife:${x.id}`),
-    ...BUILDINGS.map((x) => `building:${x.id}`), ...FISH.map((x) => `fish:${x.id}`), ...Object.keys(PATRONS).map((k) => `favourite:${k}`), 'letter:1', 'letter:2', 'glory:spring', 'freebuild', 'cat', 'season:summer', 'plant:anemone', 'site:burnt', 'nonsense:x', 'odd'];
+    ...BUILDINGS.map((x) => `building:${x.id}`), ...FISH.map((x) => `fish:${x.id}`), ...Object.keys(PATRONS).map((k) => `favourite:${k}`), ...Object.keys(PATRONS).map((k) => `keeps:${k}`), 'letter:1', 'letter:2', 'glory:spring', 'freebuild', 'cat', 'season:summer', 'plant:anemone', 'site:burnt', 'nonsense:x', 'odd'];
   all.forEach((k, i) => { s.journal[k] = i % 60; }); s.time.day = 70; s.cat = { coat: 'calico', day: 5, name: null }; sound(asText(s));
   s.journal = Object.fromEntries(all.map((k) => [k, 0])); sound(asText(s));
   s.journal = { 'species:pine': -4, 'poi:old_cabin': 'x', 'wildlife:robin': null }; assert.doesNotThrow(() => asText(s));

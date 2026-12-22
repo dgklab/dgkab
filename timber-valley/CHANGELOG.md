@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.48.0 – Neighbours on the shelf
+
+- **Whittle the animals you have met** from fallen branches (Craft › By hand, once you have a cabin): robin, deer, fox, hare, hedgehog, snail, heron, swan and otter. They stand on your tables and shelves.
+- **Give one away.** Friends keep them, and Journal › People remembers who has which. Everyone has one animal closest to heart, and will tell you why.
+- Fixed: *Copy the story* did nothing when pressed.
+
 ## 1.47.0 – A bird answers
 
 - Play a few notes on the kantele, and pause. **Somewhere in the woods a bird sings the last three back.** At night it is an owl, who only knows the one tune.

@@ -5,6 +5,7 @@
 //   2. Add a migration from the previous version to MIGRATIONS.
 //   3. Add a test in tests/save.test.js with an old save fixture.
 // Never remove a migration; old saves must always load.
+import { readGifts } from '../systems/gifts.js';
 import { readCat } from '../systems/cat.js';
 import { readTasted } from '../systems/table.js';
 import { readFishing, newFishing } from '../systems/fishing.js';
@@ -69,6 +70,7 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     asked: [],        // friends asked over for an evening (systems/visitors.js)
     cat: null,        // { coat, day, name } once one has moved in (systems/cat.js)
     tasted: {},       // patron -> dishes they have been offered
+    gifts: {},        // patron -> whittled animals they keep
     commissions: { open: [], done: 0, seq: 0, wait: 0 }, // notice board (systems/commissions.js)
     frame: null,      // a house marked out, to be filled in (systems/outline.js)
     plans: [],        // house plans kept: [{ code }] (systems/blueprints.js)
@@ -181,7 +183,7 @@ export function validate(s) {
   const c = s.commissions && typeof s.commissions === 'object' ? s.commissions : {};
   s.commissions = { done: 0, seq: 0, wait: 0, ...c, recent: Array.isArray(c.recent) ? c.recent.filter((n) => typeof n === 'string').slice(-9) : [], open: Array.isArray(c.open) ? c.open.filter((n) => n && n.wants) : [] };
   s.fishing = readFishing(s.fishing);
-  s.tasted = readTasted(s.tasted);
+  s.tasted = readTasted(s.tasted); s.gifts = readGifts(s.gifts);
   s.cat = readCat(s.cat);
   s.asked = Array.isArray(s.asked) ? [...new Set(s.asked.filter((k) => typeof k === 'string'))].slice(0, 2) : [];
   s.forage = s.forage && Number.isInteger(s.forage.n) ? { n: s.forage.n, picked: { ...s.forage.picked }, tree: s.forage.tree ?? null, met: !!s.forage.met } : null;

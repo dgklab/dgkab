@@ -101,6 +101,15 @@ const draw = {
   cup: (sp) => `<path d="M44 30c12-2 12 16-2 14" fill="none" stroke="${OUT}" stroke-width="4"/><path d="M14 26h32l-3 26H17z" fill="#efe6d2" stroke="${OUT}" stroke-width="1.6"/><ellipse cx="30" cy="26" rx="16" ry="5" fill="${sp.color}" stroke="${OUT}" stroke-width="1.4"/><path d="M25 17c4-4-4-6 0-10M35 17c4-4-4-6 0-10" fill="none" stroke="#a9a294" stroke-width="2" stroke-linecap="round"/>`,
   jar: (sp) => `<path d="M18 20h28l4 8v22q0 4-4 4H18q-4 0-4-4V28z" fill="${sp.color}" stroke="${OUT}" stroke-width="1.6"/><path d="M15 10h34l2 11H13z" fill="#efe6d2" stroke="${OUT}" stroke-width="1.6"/><rect x="20" y="32" width="24" height="13" rx="2" fill="#efe6d2" stroke="${OUT}" stroke-width="1"/>`,
   pie: (sp) => `<path d="M6 32h52l-7 17H13z" fill="#b87d42" stroke="${OUT}" stroke-width="1.6"/><ellipse cx="32" cy="32" rx="26" ry="11" fill="${sp.color}" stroke="#e0ad68" stroke-width="4"/><path d="M12 28l30 13M24 22l28 11M52 28L22 41M40 22L12 34" stroke="#e0ad68" stroke-width="3.4"/>`,
+  w_robin: (sp) => whittled(sp, '<path d="M14 40c0-13 10-20 20-20 4-7 14-8 17 0l6 3-6 3c0 14-8 22-20 22-7 0-11-2-14-5l-9 3z"/>', 45, 21),
+  w_deer: (sp) => whittled(sp, '<path d="M14 34c4-5 14-5 22-4l5-12 9 1 5 6-9 3-3 12v15h-4V42H22v13h-4V42l-4-3z"/><path d="M42 18l-4-9M45 18l3-10M40 12l-5-1M47 11l4-2" fill="none"/>', 46, 22),
+  w_fox: (sp) => whittled(sp, '<path d="M8 42c4-8 9-9 14-8 5-4 11-4 16-3l2-12 6 5 8 1 5 7-10 5c0 8-3 12-3 18h-5l-1-9H26l-1 9h-5l-1-10c-4 2-8 2-11-3z"/>', 49, 28),
+  w_hare: (sp) => whittled(sp, '<path d="M14 48c-3-14 8-20 19-19l3-9-4-14c5 1 7 7 8 12l3-11c4 4 2 11 1 15 7 2 9 9 4 13-4 2-5 5-5 10l4 6H18c-3 0-4-1-4-3z"/><circle cx="13" cy="45" r="4"/>', 45, 27),
+  w_hedgehog: (sp) => whittled(sp, '<path d="M8 48l2-9-3-3 6-3 0-6 6 1 3-6 5 4 5-6 4 6 6-3 1 7 6 1-1 6c4 2 8 5 9 8-3 3-8 3-12 3z"/><path d="M22 34l-3-4M30 33l-2-5M38 34v-5M26 42l-3-4M34 41l-2-5" fill="none"/>', 48, 42),
+  w_snail: (sp) => whittled(sp, '<path d="M7 53c0-4 6-5 12-5h24c5 0 6-6 6-12l-5-9 1-1 6 8h2l5-9 2 1-4 10c1 10-3 17-11 17z"/><circle cx="29" cy="34" r="15"/><path d="M29 34c0-4 7-3 7 2s-8 8-13 3-2-15 7-15" fill="none"/>', 53, 38),
+  w_heron: (sp) => whittled(sp, '<path d="M12 40c6-9 15-12 24-10 5-4 1-9 2-14 1-7 9-7 11-2l10 3-10 2c-4 3 2 9-1 15-3 7-12 11-20 10z"/><path d="M32 43v15M32 58h7M36 42l4 6-7 3" fill="none"/>', 46, 15),
+  w_swan: (sp) => whittled(sp, '<path d="M8 38c5-6 10-9 18-8 6 0 11 2 14 6 6-4 3-10 2-15-1-8 10-12 14-5l3 6-7-2c-3 1-1 6-1 11 1 13-8 20-22 20C17 51 11 46 8 38z"/>', 50, 16),
+  w_otter: (sp) => whittled(sp, '<path d="M4 44c8-1 12-7 20-8 8-2 14-1 19-3 2-7 13-8 16 0 2 7-3 11-9 11-7 6-16 8-26 6-7 0-13-2-20-6z"/><path d="M30 35l5-6 6 5" fill="none"/><circle cx="36" cy="28" r="3.5"/>', 53, 34),
   kantele: (sp) => `<path d="M6 22h44l8 8-6 14H12z" fill="#c89055" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="30" cy="33" r="4" fill="#4a3222"/>${[0, 1, 2, 3, 4].map((i) => `<path d="M${11 + i} ${25.5 + i * 4}L${50 - i * 1.4} ${25.5 + i * 4}" stroke="#fbf4e2" stroke-width="1.3"/>`).join('')}`,
   rod: () => `<path d="M12 54L46 8" stroke="#a9713f" stroke-width="4" stroke-linecap="round"/><circle cx="20" cy="45" r="5" fill="#d9cdb2" stroke="${OUT}" stroke-width="1.6"/><path d="M46 8C54 22 52 34 50 42" fill="none" stroke="#8a857a" stroke-width="1.6"/><circle cx="50" cy="46" r="5" fill="#d8452f" stroke="${OUT}" stroke-width="1.6"/>`,
   hatchet: () => `<path d="M20 54L40 20" stroke="#8a6040" stroke-width="5" stroke-linecap="round"/><path d="M34 12c8-2 14 2 16 10-6 2-12 0-16-4z" fill="#8b8f8a" stroke="${OUT}" stroke-width="1.6"/><path d="M36 20l6 4" stroke="#b08a5a" stroke-width="3"/>`,
@@ -118,6 +127,8 @@ const draw = {
     <circle cx="32" cy="14" r="3" fill="${sp.glow}"/><circle cx="14" cy="20" r="2.4" fill="${sp.glow}"/><circle cx="50" cy="20" r="2.4" fill="${sp.glow}"/>`,
 };
 
+// One piece of wood, one dark cut for an eye.
+function whittled(sp, shape, ex, ey) { return `<g fill="${sp.wood}" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${shape}</g><circle cx="${ex}" cy="${ey}" r="1.7" fill="${OUT}"/>`; }
 export function itemIcon(id) {
   if (cache.has(id)) return cache.get(id);
   const it = ITEM_BY_ID[id];

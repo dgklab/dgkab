@@ -8,6 +8,8 @@ import { canPlay } from '../systems/playing.js';
 import { STRINGS } from '../data/strings.js';
 import { canAsk } from '../systems/guide.js';
 import { onHomeScreen, canKeep } from '../core/home.js';
+import { canGive, giftsFor, keptBy } from '../systems/gifts.js';
+import { whittledId } from '../data/whittling.js';
 import { chronicle, asText } from '../systems/chronicle.js';
 import { CROPS, CROP_BY_ID, STAGE_WORDS } from '../data/garden.js';
 import { stageOf, sow, pickAround } from '../systems/garden.js';
@@ -168,7 +170,7 @@ export class UI {
     });
     g.on('journal', (e) => {
       if (['building', 'season'].includes(e.kind)) return;
-      if (['fish', 'letter', 'favourite', 'cat'].includes(e.kind)) { this.hudTR.querySelector('.dot').classList.remove('hidden'); return; } // the card by the water says it
+      if (['fish', 'letter', 'favourite', 'keeps', 'cat'].includes(e.kind)) { this.hudTR.querySelector('.dot').classList.remove('hidden'); return; } // the card by the water says it
       const k = { species: 'New species', figured: 'Rare timber', grade: 'Exquisite timber', ancient: 'Ancient tree', poi: 'Landmark discovered', wildlife: 'Wildlife spotted', site: 'A worn place', plant: 'In season', fish: 'A fish you had not met', letter: 'In the reeds' }[e.kind] || 'Journal';
       this.hudTR.querySelector('.dot').classList.remove('hidden');
       if (e.kind === 'glory' || (e.kind === 'figured' && this.game.state.forage?.met && this.game.state.journal[`glory:${this.game.season.id}`] === e.day)) return;
@@ -378,8 +380,8 @@ export class UI {
       html = `<div class="ctx person"><div class="ctx-ico"><img alt="" src="${portraitOf(PEOPLE[obj.patron]?.look ?? g.state.host.look)}"></div><div class="ctx-body">
         <div class="ctx-t">${esc(p.name)}</div><div class="ctx-s">${esc(p.role)}${PATRONS[obj.patron] ? ` · ${esc(TIER_NAMES[tierOf(g.state, obj.patron)].toLowerCase())}` : ''}</div>
         <p class="ctx-say">“${esc(obj.line)}”</p>${obj.answer ? `<p class="ctx-say"><b>${esc(PATRONS[obj.answer.patron].name)}:</b> “${esc(obj.answer.line)}”</p>` : ''}
-        ${opts.offer ? `<div class="modebar-row offers">${dishesIn(g.state).map((d) => `<button class="mat-chip" data-ctx="offer" data-to="${d.id}"><span class="mini">${itemIcon(d.id)}</span>${esc(d.name)}</button>`).join('')}</div>`
-          : canOffer(g, obj.v) || this.canAsk(obj) ? `<div class="ctx-actions">${canOffer(g, obj.v) ? '<button class="pill" data-ctx="offering">Offer something</button>' : ''}${this.canAsk(obj) ? '<button class="pill" data-ctx="askover">Ask over for an evening</button>' : ''}</div>` : ''}</div></div>`;
+        ${opts.offer ? `<div class="modebar-row offers">${[...(canOffer(g, obj.v) ? dishesIn(g.state).map((d) => d.id) : []), ...(canGive(g, obj.v) ? giftsFor(g.state, obj.patron).map((w) => whittledId(w.of)) : [])].map((id) => `<button class="mat-chip" data-ctx="offer" data-to="${id}" aria-label="${esc(itemName(id))}"><span class="mini">${itemIcon(id)}</span>${esc(itemName(id).replace('Whittled ', ''))}</button>`).join('')}</div>`
+          : canOffer(g, obj.v) || canGive(g, obj.v) || this.canAsk(obj) ? `<div class="ctx-actions">${canOffer(g, obj.v) || canGive(g, obj.v) ? '<button class="pill" data-ctx="offering">Offer something</button>' : ''}${this.canAsk(obj) ? '<button class="pill" data-ctx="askover">Ask over for an evening</button>' : ''}</div>` : ''}</div></div>`;
     } else if (kind === 'cat') {
       const c = g.state.cat;
       html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(c.name ?? 'A cat')}</div><div class="ctx-s">${g.guest ? 'Lives here, and has seen visitors before' : c.name ? `Moved in on day ${c.day + 1}` : 'Nobody knows where it came from. It seems to live here now.'}</div>
@@ -428,8 +430,7 @@ export class UI {
       if (a === 'askover') { if (askOver(this.game, obj.patron)) { this.app.audio.success(); this.app.save(); this.showContext('person', { ...obj, line: YES[obj.patron], answer: null }); } return; }
       if (a === 'offering') { this.showContext('person', obj, { offer: true }); return; }
       if (a === 'offer') { this.app.offer(obj.v, b.dataset.to); return; }
-      if (a === 'storycopy') { navigator.clipboard?.writeText(asText(g.state)).then(() => this.toastNote('The story is copied'), () => this.toastNote('This browser would not copy it. Please try again')); return; }
-    if (a === 'play') { this.hideContext(); this.app.goPlay(obj); return; }
+      if (a === 'play') { this.hideContext(); this.app.goPlay(obj); return; }
       if (a === 'byitself') { const on = obj.toggle(); b.setAttribute('aria-pressed', on); b.classList.toggle('go', on); return; }
       if (a === 'putaway2') { this.app.stopPlaying(); this.app.idle = -20; this.app.standUp(); return; }
       if (a === 'fish') { this.hideContext(); this.app.goFishing(obj); return; }
@@ -654,6 +655,7 @@ export class UI {
     if (a === 'textsize') { this.app.settings.textSize = Number(id); this.app.applySettings(); this.rerender(); }
     if (a === 'look') { this.app.settings[id] = b.dataset.c; this.app.applySettings(); this.rerender(); }
     if (a === 'rename') { const v = prompt('Name your forest', g.state.forestName); if (v && v.trim()) { g.state.forestName = v.trim().slice(0, 40); this.refreshHud(); this.app.save(); this.rerender(); } }
+    if (a === 'storycopy') { navigator.clipboard?.writeText(asText(g.state)).then(() => this.toastNote('The story is copied'), () => this.toastNote('This browser would not copy it. Please try again')); return; }
     if (a === 'export') { const box = this.sheet.querySelector('.save-box'); box.value = exportSave(g.state); box.select(); navigator.clipboard?.writeText(box.value).catch(() => {}); /* the text is selected in the box either way */ }
     if (a === 'voice') { this.app.audio.chop(FOLEY[id], 'steel', true); this.toastNote(FOLEY[id].note); }
     if (a === 'speed') {
@@ -993,7 +995,7 @@ export class UI {
       html = Object.entries(PEOPLE).map(([id, who]) => {
         const n = by[id] || 0, p = PATRONS[id];
         if (!n) return `<div class="jentry unknown"><div><h4>Someone beyond the vale</h4><p>You have not done anything for them yet.</p></div></div>`;
-        return `<div class="jentry"><div class="ico who"><img alt="" src="${portraitOf(who.look)}"></div><div><h4>${esc(p.name)}</h4><p class="q">${esc(p.role)} · ${esc(TIER_NAMES[tierOf(s, id)].toLowerCase())}</p><p>${esc(who.about)}</p><p>${n} ${n === 1 ? 'commission' : 'commissions'} fulfilled${n >= 3 ? ` · gave you the plans for: ${esc(BUILDINGS.find((b) => b.from === id).name)}` : ''}.</p>${J[`favourite:${id}`] !== undefined ? `<p>Would cross the water for: ${esc(Object.values(DISH_BY_ID).find((d) => d.fan === id).name.toLowerCase())}.</p>` : ''}${this.askRow(id)}</div></div>`;
+        return `<div class="jentry"><div class="ico who"><img alt="" src="${portraitOf(who.look)}"></div><div><h4>${esc(p.name)}</h4><p class="q">${esc(p.role)} · ${esc(TIER_NAMES[tierOf(s, id)].toLowerCase())}</p><p>${esc(who.about)}</p><p>${n} ${n === 1 ? 'commission' : 'commissions'} fulfilled${n >= 3 ? ` · gave you the plans for: ${esc(BUILDINGS.find((b) => b.from === id).name)}` : ''}.</p>${J[`favourite:${id}`] !== undefined ? `<p>Would cross the water for: ${esc(Object.values(DISH_BY_ID).find((d) => d.fan === id).name.toLowerCase())}.</p>` : ''}${keptBy(s, id).length ? `<p class="kept">${keptBy(s, id).map((a) => `<span class="mini">${itemIcon(whittledId(a))}</span>`).join('')}<span>Keeps your whittled ${esc(keptBy(s, id).join(', ').replace(/, (?=[^,]*$)/, ' and '))}.</span></p>` : ''}${this.askRow(id)}</div></div>`;
       }).join('');
     } else if (tab === 'seasons') {
       html = `<p class="jnote">Each season has a plant of its own, and one tree in its glory. They come back every year.</p>${SEASONAL.map((d) => {

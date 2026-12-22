@@ -157,7 +157,7 @@ for (const [name, panel, tab] of views) {
       s.cat = { coat: 'calico', day: 2, name: null }; s.commissions.by = { isa: 3, tobben: 6, maren: 3 };
       Object.assign(s.inventory, { pea_soup: 1, baked_potatoes: 1, rhubarb_crumble: 1, roast_squash: 1 });
       const fish = { id: 'pike', name: 'Pike', desc: 'Long, patient and full of opinions. It looks at you for a while before it goes.' }, bed = { id: 1, type: 'garden_bed', x: 30, z: 30, rot: 0, mat: 'silverwood', grade: 2, day: 0 }, line = 'The last crossing of the day is mine, and nobody is ever in a hurry on it.';
-      s.fishing.kinds.pike = [3, 88]; s.inventory.kantele = 1;
+      s.fishing.kinds.pike = [3, 88]; s.inventory.kantele = 1; for (const w of ['robin', 'deer', 'hedgehog', 'heron']) s.inventory[`w_${w}`] = 1; s.gifts.maren = ['swan', 'fox', 'hare'];
       ({
         'cat': () => ui.showContext('cat', { line: 'It looks at you as if you were the one who had moved in.' }),
         'naming the cat': () => ui.showContext('cat', { line: '' }, { naming: true }),

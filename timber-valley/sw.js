@@ -4,7 +4,7 @@
 // never mixed. A new build is fetched in the background while the old one is
 // being played, and takes over the next time the game is opened.
 // BUILD and FILES are written by tools/offline.mjs.
-const BUILD = 62;
+const BUILD = 63;
 const FILES = [
   'css/style.css',
   'icons/icon-180.png',
@@ -46,6 +46,7 @@ const FILES = [
   'src/data/strings.js',
   'src/data/tools.js',
   'src/data/version.js',
+  'src/data/whittling.js',
   'src/data/wishes.js',
   'src/data/world.js',
   'src/main.js',
@@ -58,6 +59,7 @@ const FILES = [
   'src/systems/fishing.js',
   'src/systems/forest.js',
   'src/systems/garden.js',
+  'src/systems/gifts.js',
   'src/systems/greetings.js',
   'src/systems/guide.js',
   'src/systems/modules.js',

@@ -39,6 +39,7 @@ import { canPlace, leadsAcross, place, demolish, rotateBuilding } from './system
 import { hasAll, count, level, isKnown } from './systems/progress.js';
 import { RECIPE_BY_ID } from './data/recipes.js';
 import { TILE } from './core/worldgen.js';
+import { give } from './systems/gifts.js';
 import { keepForOffline } from './core/home.js';
 
 const $ = (s) => document.querySelector(s);
@@ -467,7 +468,7 @@ class App {
   }
   // Something from the pot, for whoever is here.
   offer(v, id) {
-    const line = offer(this.game, v, id);
+    const line = offer(this.game, v, id) ?? give(this.game, v, id);
     if (!line) return;
     this.haptic('medium'); this.audio.pickup(2); this.save();
     this.ui.showContext('person', { patron: v.patron, line, v });

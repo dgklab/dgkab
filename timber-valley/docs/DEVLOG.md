@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.48.0 · Neighbours on the shelf
+
+- **Why:** meeting an animal left one line in a list, and most valleys have more branches than they know what to do with.
+- **How:** nine small models and pictures; each recipe is known once the real animal has been met and there is a home to put it in, so the first quarter of an hour is as calm as before. Gifts work like offering food: one a day, never two of the same, and nothing in return but what they say.
+- **A mistake of ours:** the button for copying the story, new in 1.41, was wired to the wrong place and never worked. Found by reading, fixed, and tried in a browser.
+- **Tests:** 233/233 pass. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.47.0 · A bird answers
 
 - **Why:** an instrument nobody hears is only half an instrument, and most of the time the forester plays alone.

@@ -7,6 +7,7 @@
 //   { cook: id }                – has had the ingredient, and a fire to cook at
 //   { built: type }            – has built at least one of a building
 // `time` is seconds of station work per batch. Jobs run in the background.
+import { WHITTLED, WHITTLED_TWIGS, whittledId } from './whittling.js';
 import { DISHES } from './dishes.js';
 
 export const STATIONS = {
@@ -24,6 +25,7 @@ const add = (x) => r.push({ time: 3, xp: 4, ...x });
 
 // --- By hand
 add({ id: 'cord', name: 'Twist bark cord', station: 'hand', in: { bark: 2 }, out: { cord: 1 }, time: 2, xp: 2 });
+for (const w of WHITTLED) add({ id: whittledId(w.of), name: `Whittle a ${w.name.split(' ')[1]}`, station: 'hand', in: { branch: WHITTLED_TWIGS }, out: { [whittledId(w.of)]: 1 }, time: 8, xp: 4, unlock: { met: w.of } });
 add({ id: 'kindling', name: 'Tie Kindling', station: 'hand', in: { branch: 6 }, out: { kindling: 1 }, time: 2, xp: 2, unlock: { built: 'notice_board' } });
 
 // Wreaths: one for each season, from what grows then.

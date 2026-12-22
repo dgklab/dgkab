@@ -7,6 +7,7 @@ import { SITE_BY_ID } from '../data/restoration.js';
 import { SEASONAL } from '../data/seasonal.js';
 import { FISH } from '../data/fish.js';
 import { DISH_BY_ID } from '../data/dishes.js';
+import { KEEPS } from '../data/whittling.js';
 import { PATRONS } from '../data/commissions.js';
 
 const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
@@ -69,6 +70,7 @@ function tell(e) {
   if (fish.length) out.push(`You sat by the water and met ${fish.length === 1 ? `your first ${fish[0]}` : `${number(fish.length)} kinds of fish`}, and let ${fish.length === 1 ? 'it' : 'them'} go.`);
   if (has('letter')) out.push(e.letter.length === 1 ? 'There was a letter in a bottle.' : `There were ${number(e.letter.length)} letters in bottles.`);
   for (const k of e.favourite ?? []) { const d = Object.values(DISH_BY_ID).find((q) => q.fan === k); if (d && PATRONS[k]) out.push(`${PATRONS[k].name} had some of your ${d.name.toLowerCase()}, and then some more.`); }
+  for (const k of e.keeps ?? []) if (PATRONS[k] && KEEPS[k]) out.push(`You gave ${PATRONS[k].name} a whittled ${KEEPS[k].of}, and saw that it was the right one.`);
   return out;
 }
 

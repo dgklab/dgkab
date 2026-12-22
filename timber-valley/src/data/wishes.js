@@ -5,6 +5,7 @@ import { SPECIES } from './species.js';
 import { POIS, WILDLIFE } from './world.js';
 import { ITEMS } from './items.js';
 import { BUILDING_BY_ID } from './buildings.js';
+import { WHITTLED, whittledId } from './whittling.js';
 
 const everywhere = (s, k) => [s, ...Object.values(s.elsewhere ?? {})].flatMap((p) => p[k] ?? []);
 const built = (s, type) => everywhere(s, 'buildings').filter((b) => b.type === type).length;
@@ -49,6 +50,8 @@ export const WISHES = [
     of: (s) => [s.cat?.name ? 1 : 0, 1] },
   { id: 'tune', title: 'A tune by the fire', hint: 'Somebody left the drawing of a kantele in the forgotten workshop. Make one, sit down somewhere, and play.',
     of: (s) => [s.stats.tunes || 0, 1] },
+  { id: 'whittle', title: 'Neighbours on the shelf', hint: 'Whittle the animals you have met, from fallen branches: see Craft › By hand. They like a shelf or a table.',
+    of: (s) => [WHITTLED.filter((w) => s.stats.crafted?.[whittledId(w.of)]).length, 5] },
   { id: 'evening', title: 'An evening in company', hint: 'Light a campfire, or put a chair to a table. Friends come at dusk now and then, or when you ask them: see Journal › People.',
     of: (s) => [s.stats.evenings || 0, 1] },
   { id: 'year', title: 'A year in the valley', hint: 'Bind a wreath for every season. All four can hang on a Year Pole.',
