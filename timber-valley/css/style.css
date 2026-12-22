@@ -416,3 +416,10 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 .story h4:first-child { margin-top: 0; }
 .story p { margin: 0; font-size: calc(15px * var(--ts)); line-height: 1.6; color: var(--ink-2); }
 .story .q { margin-top: 18px; font-style: italic; color: var(--muted); }
+
+/* A light outside the picture. */
+.toward { position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; border: 0; padding: 0; background: none; z-index: 4; cursor: pointer; pointer-events: auto; }
+.toward[hidden] { display: none; }
+.toward::before { content: ''; position: absolute; inset: 11px; border-radius: 50%; background: radial-gradient(circle, #fff6d8 0 32%, rgba(255, 222, 140, .75) 60%, rgba(255, 214, 120, 0) 100%); box-shadow: 0 0 14px 4px rgba(255, 220, 140, .55); }
+.toward i { position: absolute; inset: 0; }
+.toward i::before { content: ''; position: absolute; right: 1px; top: 50%; margin-top: -6px; border: 6px solid transparent; border-left: 8px solid #fff3cc; border-right: 0; filter: drop-shadow(0 0 2px rgba(60, 40, 10, .7)); }

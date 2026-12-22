@@ -232,6 +232,9 @@ export class World {
   zoomBy(f) { this.zoomTarget = THREE.MathUtils.clamp(this.zoomTarget * f, 0.45, 2.6); }
   rotate(dir) { this.azimuthTarget += dir * Math.PI / 2; }
   recenter() { this.follow = true; }
+  lookAt(x, z) { this.targetGoal.set(x, 0, z); this.follow = false; }
+  // Where on the screen the guiding light stands, if there is one.
+  lightAt() { return this.beacon.visible ? this.project(this.beacon.position) : null; }
 
   updateBeacon(dt, tree, reduced) {
     const b = this.beacon, u = b.userData;

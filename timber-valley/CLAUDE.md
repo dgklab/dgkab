@@ -19,7 +19,7 @@ language (usually Swedish); the game's own texts stay in English.
 ## Conventions
 
 - Plain ES modules, no build step. `npm test` must pass; `npm run budget`
-  must stay within its draw-call budget; `npm run sound` and `npm run a11y`
+  must stay within its draw-call budget; `npm run sound`, `npm run newcomer` and `npm run a11y`
   must pass.
 - iOS and web only, no Android. Haptics go through
   `window.webkit.messageHandlers.haptic`.

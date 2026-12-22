@@ -1,0 +1,112 @@
+// A newcomer with a phone. Plays the first goals in a real browser, on an
+// iPhone SE-sized screen, knowing nothing: it only touches what the game
+// lights up, presses the button that stands out, and waits otherwise. If the
+// guide points at something that cannot be seen or pressed, it gets stuck, and
+// this fails. (tools/pacing.mjs plays by the rules; this one by the screen.)
+//
+//   npm run newcomer [seed …]        (needs Playwright with Chromium)
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { execSync } from 'node:child_process';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const server = createServer(async (req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+  const file = path.endsWith('/') ? `${path}index.html` : path;
+  try { const body = await readFile(join(ROOT, file)); res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }); res.end(body); }
+  catch { res.writeHead(404); res.end(); }
+}).listen(0);
+let pw;
+try { pw = await import('playwright'); } catch { pw = createRequire(join(execSync('npm root -g').toString().trim(), 'x.js'))('playwright'); }
+
+const UNTIL = 'g_cabin', LIMIT = 60 * 60; // an hour of play is far too long
+const seeds = process.argv.slice(2).map(Number).filter(Boolean);
+if (!seeds.length) seeds.push(12345, 777, 12); // the last one gives no seed at first
+const SHOT = process.env.SHOT; // a folder for a picture of where it got stuck
+
+async function play(browser, seed) {
+  const page = await browser.newPage({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true }), errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`http://localhost:${server.address().port}/?autostart&fresh&seed=${seed}`);
+  await page.waitForFunction(() => window.__timberValley?.world);
+  await page.waitForTimeout(500);
+  const r = await page.evaluate(async ({ UNTIL, LIMIT }) => {
+    const a = window.__timberValley, g = a.game, w = a.world, loop = Object.getPrototypeOf(a).loop, V = w.camera.position.constructor;
+    // Time goes as fast as it can, and only the last picture is drawn.
+    a.loop = () => {}; await new Promise((ok) => setTimeout(ok, 100));
+    const draw = w.renderer.render; w.renderer.render = () => {}; w.renderer.domElement.setPointerCapture = () => {};
+    let now = a.last, t = 0; const start = performance.now();
+    const step = (sec) => { for (let i = 0; i < sec * 20; i++) { now += 50; t += 0.05; loop.call(a, now); } };
+    const settle = () => { w.scene.updateMatrixWorld(); w.camera.updateMatrixWorld(); w.camera.matrixWorldInverse.copy(w.camera.matrixWorld).invert(); };
+    const log = [], done = [], trouble = {}, hist = []; let last = '', since = 0, waited = 0;
+    const note = (what) => { trouble[what] = (trouble[what] || 0) + 1; };
+    const at = (x, y) => document.elementFromPoint(x, y);
+    const touch = (x, y) => { const el = at(x, y); if (!el) return false; const o = { clientX: x, clientY: y, pointerId: 1, pointerType: 'touch', bubbles: true, cancelable: true, isPrimary: true }; el.dispatchEvent(new PointerEvent('pointerdown', o)); el.dispatchEvent(new PointerEvent('pointerup', o)); el.dispatchEvent(new MouseEvent('click', o)); return true; };
+    // Presses a button where a finger would: scrolled into view, and not under anything else.
+    const press = async (el, name) => {
+      if (!el) return false;
+      const look = () => { const b = el.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2, top = at(x, y); return { b, x, y, top }; };
+      let { b, x, y, top } = look();
+      if (!top || (top !== el && !el.contains(top))) { el.scrollIntoView({ block: 'nearest' }); await new Promise((ok) => setTimeout(ok, 450)); ({ b, x, y, top } = look()); } // sheets slide in real time
+      if (!el.isConnected) return false;
+      if (!b.width || !top || (top !== el && !el.contains(top))) { note(`${name.replace(/\s+/g, ' ')} is covered by ${top?.className || top?.tagName}`); return false; }
+      last = name; hist.push(`${(t/60).toFixed(1)} press ${name}`); touch(x, y); return true;
+    };
+    const canvas = w.renderer.domElement;
+    // Looks for the light, the way one drags a map, and taps it.
+    const reach = async (x, z, name) => {
+      settle(); const y = w.heightAt(x, z);
+      let p = w.project(new V(x, y + 0.3, z)), drags = 0;
+      if (p.x < 0 || p.y < 0 || p.x > innerWidth || p.y > innerHeight - 90) {
+        const lamp = document.querySelector('.toward:not([hidden])');
+        if (!lamp) note('the light was outside the picture, and nothing said so');
+        else if (await press(lamp, 'the lamp at the edge')) { note('followed the lamp at the edge (fine)'); step(1.5); settle(); p = w.project(new V(x, y + 0.3, z)); }
+      }
+      while (at(p.x, p.y) !== canvas && drags++ < 40) { w.pan(Math.max(-90, Math.min(90, innerWidth / 2 - p.x)), Math.max(-90, Math.min(90, innerHeight * 0.42 - p.y))); step(0.3); settle(); p = w.project(new V(x, y + 0.3, z)); }
+      if (at(p.x, p.y) !== canvas) { note(`${name} could not be brought into view`); return; }
+      last = `tapped ${name}`; hist.push(`${(t/60).toFixed(1)} ${name} light=${JSON.stringify(w.lightAt())} p=${Math.round(p.x)},${Math.round(p.y)}`); touch(p.x, p.y); hist.push(`  path ${!!a.path} chop ${!!a.chopping} ctx ${a.ui.ctx?.textContent?.trim().slice(0,30)}`);
+    };
+    while (t < LIMIT && !g.state.goalsDone[UNTIL] && performance.now() - start < 150000) {
+      const goal = g.currentGoal()?.id;
+      if (goal !== log.at(-1)?.goal) { log.push({ goal, t }); since = t; }
+      if (t - since > 900) break;
+      step(0.5); await new Promise((ok) => setTimeout(ok, 0));
+      const h = a.hint, ui = a.ui;
+      if (a.chopping || a.path) { waited = 0; if (a.chopping) { while (a.chopping && !a.chopping.resolved && a.chopping.t < a.chopping.interval * 0.6) step(0.05); if (a.chopping && a.ringPos && at(a.ringPos.x, a.ringPos.y) === canvas) touch(a.ringPos.x, a.ringPos.y); } continue; }
+      if (a.mode === 'place') { const go = document.querySelector('.modebar .go'); if (go?.disabled) await press(document.querySelector('.modebar [data-m=cancel]'), 'Cancel'); else await press(go, go?.textContent.trim()); step(1); continue; }
+      if (a.mode === 'plant') { const near = document.querySelector('.modebar [data-m=here]'); if (near && !near.disabled && goal === 'g_plant') await press(near, 'Plant near me'); else await press(document.querySelector('.modebar [data-m=done]'), 'Done'); step(1); continue; }
+      if (ui.panel) {
+        const card = ui.layer.querySelector('.hint'), b = card && (card.matches('button') ? card : card.querySelector('button.go:not(:disabled)') ?? card.querySelector('button:not(:disabled)'));
+        if (b) { await press(b, `${b.textContent.trim()} › ${card.textContent.trim().slice(0, 24)}`); step(1); } else { step(0.6); if (!ui.layer.querySelector('.hint')) await press(ui.layer.querySelector('[data-close],.x,.close,[aria-label=Close]'), 'Close'); }
+        continue;
+      }
+      const lit = ui.dock.querySelector('.hint');
+      if (lit) { await press(lit, `dock › ${lit.dataset.panel}`); step(0.6); continue; }
+      if (h?.tree) { const tree = h.tree.sp ? h.tree : null, before = g.state.trees.length; await reach(h.tree.x + (tree ? 0.5 : 0), h.tree.z + (tree ? 0.5 : 0), tree ? `a ${tree.sp}` : goal); step(1); if (tree && !a.chopping && !a.path && before === g.state.trees.length) note(`nothing happened after tapping ${tree.sp}`); continue; }
+      waited += 0.5; if (waited > 30) { note('nothing lit for half a minute'); waited = 0; }
+    }
+    settle(); w.renderer.render = draw;
+    return { hist, done: !!g.state.goalsDone[UNTIL], min: t / 60, log, trouble, last, mode: a.mode, panel: a.ui.panel, hint: a.hint && { dock: a.hint.dock, card: a.hint.card, recipe: a.hint.recipe, tree: a.hint.tree?.sp ?? !!a.hint.tree }, goal: g.currentGoal()?.id, real: (performance.now() - start) / 1000 };
+  }, { UNTIL, LIMIT });
+  if (SHOT) { await page.evaluate(() => { const a = window.__timberValley; a.world.renderer.render(a.world.scene, a.world.camera); }); await page.screenshot({ path: join(SHOT, `newcomer-${seed}.png`) }); }
+  await page.close(); server.unref();
+  return { ...r, errors };
+}
+
+const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+let bad = 0;
+await Promise.all(seeds.map(async (seed) => {
+  const r = await play(browser, seed), ok = r.done && !r.errors.length;
+  if (!ok) bad++;
+  console.log(`${ok ? 'ok   ' : 'STUCK'} seed ${seed}: ${r.done ? 'a cabin' : `at ${r.goal}`} after ${r.min.toFixed(1)} min of play (${r.real.toFixed(0)} s)`);
+  console.log(`      ${r.log.map((l) => `${l.goal?.slice(2)} ${(l.t / 60).toFixed(1)}`).join(' · ')}`);
+  if (process.env.HIST && !ok) console.log(r.hist.slice(-40).join('\n'));
+  for (const [k, n] of Object.entries(r.trouble)) console.log(`      ${n} × ${k}`);
+  if (!ok) console.log(`      last: ${r.last}; mode ${r.mode}, panel ${r.panel}, lit ${JSON.stringify(r.hint)}${r.errors.length ? `, errors ${r.errors.slice(0, 3).join(' | ')}` : ''}`);
+}));
+await browser.close(); server.close();
+process.exit(bad ? 1 : 0);

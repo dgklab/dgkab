@@ -27,3 +27,5 @@ jobs:
         run: npm run sound
       - name: Accessibility check (text size, contrast, reduced motion)
         run: npm run a11y
+      - name: A newcomer who only follows the light reaches the cabin
+        run: npm run newcomer

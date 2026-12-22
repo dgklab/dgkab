@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.42.0 – Follow the light
+
+- **Tap the light, get what it shows.** When the tree in the light stood behind another one, the tap used to land on the one in front: “too hard for your stone hatchet”.
+- **The light only stands where you can go.** It could point at a tree shut in behind others.
+- **It never goes out half-way.** If the first pine gave no seed when it was time to plant one, nothing was lit at all. Now it shows the next pine.
+- **A small lamp at the edge of the screen** when the light is outside the picture. Tap it to look that way.
+
 ## 1.41.0 – The story so far
 
 - **Journal › Your story** tells what has happened in your valley, season by season: the trees you got to know, the places you found, what you raised, who moved in.

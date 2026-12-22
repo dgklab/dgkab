@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newGame, findSpot, run } from './helpers.js';
 import { guideFor, GUIDED_GOALS, likelyMaterial } from '../src/systems/guide.js';
-import { strike, plant } from '../src/systems/forest.js';
+import { strike, plant, addTree } from '../src/systems/forest.js';
 import { enqueue } from '../src/systems/crafting.js';
 import { place } from '../src/systems/construction.js';
 import { BUILDING_BY_ID } from '../src/data/buildings.js';
@@ -54,4 +54,22 @@ test('following only the guide leads from the first pine to the cabin', () => {
   const done = GUIDED_GOALS.filter((id) => g.state.goalsDone[id]);
   assert.deepEqual(done, GUIDED_GOALS);
   console.log(`# guide: cabin reached in ${steps} guided steps (${log.filter((l) => l === 'wait').length} waits)`);
+});
+
+test('without a seed, the light shows a pine that may have one', () => {
+  const g = newGame(); for (const id of ['g_fell_pine', 'g_workbench', 'g_planks']) g.state.goalsDone[id] = 1;
+  for (const k of Object.keys(g.state.inventory)) if (k.endsWith('_seed')) delete g.state.inventory[k];
+  assert.equal(g.currentGoal().id, 'g_plant'); assert.equal(guideFor(g).tree?.sp, 'pine');
+});
+
+test('the light never stands on a tree one cannot get to', () => {
+  const g = newGame(), p = g.state.player, lit = guideFor(g).tree; assert.ok(g.canStandBy(lit.x, lit.z));
+  // Wall that tree in with oaks, which a hatchet cannot fell.
+  for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+    const x = lit.x + dx, z = lit.z + dz, old = g.treeAt(x, z); if ((!dx && !dz) || (Math.floor(p.x) === x && Math.floor(p.z) === z)) continue;
+    if (old) Object.assign(old, { sp: 'oak', stage: 3, stump: false }); else if (g.walkable(x, z)) addTree(g, { id: 90000 + (dz + 2) * 5 + dx, sp: 'oak', x, z, stage: 3, g: 0, stump: false });
+  }
+  const next = guideFor(g, { prevTree: lit }).tree;
+  if (!g.canStandBy(lit.x, lit.z)) assert.notEqual(next, lit); else assert.fail('the oaks should shut it in');
+  assert.ok(g.canStandBy(next.x, next.z));
 });

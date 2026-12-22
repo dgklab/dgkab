@@ -100,6 +100,31 @@ export class Game extends Emitter {
   }
   // No way through the woods? The first tree on the way with the fewest of
   // them, or null if it is water or walls that stop you.
+  // Every tile one can walk to from here, for whoever only needs to know if a
+  // place can be reached at all. Worked out again when something has changed.
+  ground() {
+    const s = this.state, t = this.terrain, W = t.W, H = t.H, sx = Math.floor(s.player.x), sz = Math.floor(s.player.z);
+    const wall = this.modules.slots.size > 0, key = [s.trees.length, s.trees.reduce((n, q) => n + (q.stump ? 1 : 0) + q.stage * 7, 0), s.buildings.length, this.modules.slots.size].join();
+    const c = this.groundSeen;
+    if (c && c.key === key && c.t === t && c.on[sz * W + sx]) return c.on;
+    const on = new Uint8Array(W * H), q = [sz * W + sx]; on[q[0]] = 1;
+    for (let i = 0; i < q.length; i++) {
+      const x = q[i] % W, z = (q[i] - x) / W;
+      for (const [nx, nz] of [[x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]]) {
+        if (nx < 0 || nz < 0 || nx >= W || nz >= H || on[nz * W + nx] || !this.walkable(nx, nz) || (wall && this.modules.blocked(x, z, nx, nz))) continue;
+        on[nz * W + nx] = 1; q.push(nz * W + nx);
+      }
+    }
+    this.groundSeen = { key, t, on };
+    return on;
+  }
+  // Can one get to stand beside (x, z)?
+  canStandBy(x, z) {
+    if (this.state.player.lv) return true;
+    const on = this.ground(), W = this.terrain.W;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if ((dx || dz) && x + dx >= 0 && x + dx < W && on[(z + dz) * W + x + dx]) return true;
+    return false;
+  }
   treeInTheWay(fromX, fromZ, goals) {
     const W = this.terrain.W;
     const cost = (x, z) => { if (this.walkable(x, z)) return 0; const t = this.index.trees.get(z * W + x); return t && t.stage >= 3 && canFell(this.state, t).ok ? 20 : Infinity; };

@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.42.0 · Follow the light
+
+- **Why:** early on somebody could not build a workbench. The tests that play the opening have always gone by the rules of the game; none went by the screen.
+- **How:** `npm run newcomer` opens the game in a phone-sized browser, with time running as fast as it can, and only touches what is lit, checking that a finger could reach it. At first it got stuck in all three worlds it tried, sometimes through mistakes of its own, but three times because of the game: see the changelog.
+- **After:** nineteen worlds of nineteen reach the cabin, in five to six minutes of play. That is a newcomer who never stops to look; `npm run pacing` allows for thinking.
+- **Now part of CI**, with three worlds.
+- **Tests:** 223/223 pass. **Playtests:** none. This is no substitute: it finds what cannot be done, not what is hard to understand. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.41.0 · The story so far
 
 - **Why:** the journal was a collection of lists. What one remembers of a place is the order things happened in.

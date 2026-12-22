@@ -304,6 +304,20 @@ export class UI {
     this.strike.classList.toggle('hit', !!hit);
   }
   hideStrike() { this.strike.classList.add('hidden'); }
+  // The light is somewhere outside the picture: a small lamp at the edge, on
+  // the way there. A tap looks that way.
+  showToward(at) {
+    const W = innerWidth, H = innerHeight, out = at && (at.x < 4 || at.x > W - 4 || at.y < 60 || at.y > H - 96);
+    if (!out || !this.ctx?.classList.contains('hidden') && this.ctx?.isConnected) { if (this.toward) this.toward.hidden = true; return; }
+    if (!this.toward) {
+      this.toward = h('<button class="toward" aria-label="Look towards the light"><i></i></button>');
+      this.toward.addEventListener('click', () => { const t = this.hint?.tree; if (t) this.app.world.lookAt(t.x + 0.5, t.z + 0.5); });
+      this.root.appendChild(this.toward);
+    }
+    const x = Math.max(30, Math.min(W - 30, at.x)), y = Math.max(112, Math.min(H - 190, at.y));
+    this.toward.hidden = false; this.toward.style.transform = `translate(${x}px, ${y}px)`;
+    this.toward.firstChild.style.transform = `rotate(${Math.atan2(at.y - y, at.x - x)}rad)`;
+  }
   strikeWord(x, y, text) {
     const el = h(`<div class="strike" style="transform:translate(${x}px,${y}px)"><div class="strike-word">${esc(text)}</div></div>`);
     this.root.appendChild(el); setTimeout(() => el.remove(), 1000);

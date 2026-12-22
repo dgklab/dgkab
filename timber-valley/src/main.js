@@ -389,10 +389,20 @@ class App {
     const at = hit.building ?? hit.tree;
     if (at) this.walkNear(at.x, at.z, null); else this.walkTo(hit.tile[0], hit.tile[1]);
   }
+  // A tap in the light means what the light stands on, even when something
+  // else is in front of it.
+  litAt(x, y) {
+    const lit = this.hint?.tree, q = lit && this.world.lightAt();
+    if (!q || Math.abs(x - q.x) > 24 || y > q.y + 30 || y < q.y - 110) return null;
+    if (lit.sp) return { kind: 'tree', tree: lit };
+    const poi = Object.keys(this.game.terrain.pois).find((k) => this.game.terrain.pois[k] === lit);
+    return poi ? { kind: 'poi', poi } : null;
+  }
   tap(x, y) {
     if (this.mode === 'photo') return;
-    const hit = this.world.pick(x, y);
+    let hit = this.world.pick(x, y);
     if (this.home) return this.stroll(hit);
+    if (this.mode === 'normal' && !this.chopping && !['person', 'cat'].includes(hit.kind)) hit = this.litAt(x, y) ?? hit;
     if (this.mode === 'place') { this.moveGhostTo(x, y, hit); return; }
     if (this.mode === 'plant') { this.plantAt(hit.tile[0], hit.tile[1]); return; }
     // Timing tap during chopping: anywhere near the tree or the ring counts.
@@ -1156,6 +1166,7 @@ class App {
         birds: this.game.state.buildings.filter((b) => b.type === 'birdhouse').length,
         onOwl: () => { if (Math.random() < 0.5) this.game.seeWildlife('owl'); },
       });
+      this.ui.showToward(this.mode === 'normal' && !this.ui.panel && !this.path && !this.chopping ? this.world.lightAt() : null);
       this.hudTimer -= dt;
       if (this.hudTimer <= 0) { this.hudTimer = 1; this.ui.refreshHud(); }
       this.ui.tick();

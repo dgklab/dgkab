@@ -1,2 +1,2 @@
 // The game's version, shown in Settings and in error reports.
-export const VERSION = '1.41.0';
+export const VERSION = '1.42.0';

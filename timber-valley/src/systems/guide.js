@@ -33,16 +33,18 @@ const inv = (s, id) => s.inventory[id] || 0;
 // Raw materials and the tree that gives them.
 const SOURCE = { bark: 'pine', branch: 'pine', resin: 'pine' };
 
-// Nearest standing tree of a species the player can fell, by straight distance.
+// The nearest standing tree of a species the player can fell and get to. If
+// every one of them stands behind other trees, one that can be cleared the way to.
 export function nearestFellable(game, spId, maxDist = 18) {
   const s = game.state, p = s.player;
-  let best = null, bd = maxDist;
+  let best = null, bd = maxDist, behind = null, hd = maxDist;
   for (const t of s.trees) {
     if (t.stump || t.sp !== spId || t.stage < 3 || !canFell(s, t).ok) continue;
     const d = Math.hypot(t.x + 0.5 - p.x, t.z + 0.5 - p.z);
-    if (d < bd) { bd = d; best = t; }
+    if (d >= bd) continue;
+    if (game.canStandBy(t.x, t.z)) { bd = d; best = t; } else if (d < hd) { hd = d; behind = t; }
   }
-  return best;
+  return best ?? (behind && game.treeInTheWay(p.x, p.z, [[0, 1], [1, 0], [0, -1], [-1, 0]].map(([x, z]) => [behind.x + x, behind.z + z])));
 }
 
 // The best recipe for an item the player can use now (most output first).
@@ -101,7 +103,7 @@ export function guideFor(game, ctx = {}) {
     if (busy) return;
     const prev = ctx.prevTree;
     // Keep pointing at the same tree while it stands, so the light doesn't hop around.
-    out.tree = prev && !prev.stump && prev.sp === sp && s.trees.includes(prev) ? prev : nearestFellable(game, sp, sp === 'pine' ? 18 : 80);
+    out.tree = prev && !prev.stump && prev.sp === sp && s.trees.includes(prev) && game.canStandBy(prev.x, prev.z) ? prev : nearestFellable(game, sp, sp === 'pine' ? 18 : 80);
   };
   const apply = (step) => {
     if (!step) return;
@@ -118,6 +120,7 @@ export function guideFor(game, ctx = {}) {
   } else if (target.plant) {
     const seed = Object.keys(SPECIES_BY_ID).find((sp) => inv(s, `${sp}_seed`) > 0);
     if (seed && ctx.mode !== 'plant') { if (ctx.panel === 'plant') out.seed = seed; else out.dock = 'plant'; }
+    else if (!seed) light('pine'); // no seed yet: the next pine may have one
   } else if (target.make) {
     const r = recipeFor(s, target.make);
     if (r && hasAll(s, r.in)) apply({ recipe: r.id });
