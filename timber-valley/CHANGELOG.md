@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.54.0 – Less waiting
+
+- The workshops are quicker. The first of a batch takes its time, and each of the others takes half as long. The sawmill now really is faster than sawing by hand.
+- An empty notice board is not empty for long, and trees you plant in a worn place grow twice as fast.
+- Branches have more to do: they go into the notice board, the workshop, the footbridge, the carving studio and the dock. A tree gives one or two.
+- Six neighbours have their own version of a tale about Ember. Sit with them by the fire once you know it. They are kept in Journal › Story.
+- “Show me” knows how to answer a request for timber of a certain grade.
+
 ## 1.53.0 – The legend of Ember Stillwood
 
 Everything here comes from the first tester. Thank you!

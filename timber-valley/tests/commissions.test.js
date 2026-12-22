@@ -100,7 +100,7 @@ test('setting a note aside costs nothing and another comes along', () => {
 test('building the board reveals the kindling and basket recipes', () => {
   const g = newGame();
   assert.ok(!isKnown(g.state, RECIPE_BY_ID.kindling));
-  g.state.inventory.pine_plank = 4; g.state.inventory.cord = 1;
+  g.state.inventory.pine_plank = 4; g.state.inventory.cord = 1; g.state.inventory.branch = 4;
   g.state.known.notice_board = true; // normally revealed by building the cabin
   let r = null;
   for (let z = 0; z < 60 && !r?.ok; z++) for (let x = 0; x < 60 && !r?.ok; x++) r = place(g, 'notice_board', x, z, 0, null);

@@ -15,7 +15,7 @@ import { BUILDING_BY_ID } from '../src/data/buildings.js';
 function site() {
   const g = newGame();
   const inv = g.state.inventory;
-  Object.assign(inv, { pine_plank: 400, pine_beam: 20, oak_beam: 20, cedar_shingle: 200, window_frame: 20, door: 10, birch_plank: 40, oak_plank: 40, cord: 20 });
+  Object.assign(inv, { pine_plank: 400, pine_beam: 20, oak_beam: 20, cedar_shingle: 200, window_frame: 20, door: 10, birch_plank: 40, oak_plank: 40, cord: 20, branch: 20 });
   g.state.seen.pine_log = true;
   build(g, 'carpentry', 'pine');
   const t = g.terrain;

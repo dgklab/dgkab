@@ -109,7 +109,8 @@ export function updateCommissions(game, dt, away = false) {
   if (b.seq === 0) { pinNote(game); pinNote(game); return; } // a fresh board starts with two notes
   if (b.open.length >= BOARD_SIZE) { b.wait = 0; return; }
   b.wait += dt;
-  if (b.wait < NOTE_EVERY) return;
+  // The emptier the board, the sooner somebody comes by.
+  if (b.wait < NOTE_EVERY * (b.open.length ? 1 : 0.2)) return;
   if (!away && game.visitors) {
     if (game.visitors.now) return;
     const draft = draftNote(game);

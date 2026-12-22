@@ -67,7 +67,7 @@ export function fell(game, tree, chop = { hits: 1, clean: 0 }) {
   const bonus = fl >= 6 ? 0.3 : fl >= 3 ? 0.15 : 0;
   if (rnd.chance(bonus)) logs++;
   give(`${sp.id}_log`, logs);
-  give('branch', rnd.int(1, 3));
+  give('branch', rnd.int(1, 2));
   give('bark', rnd.int(1, 2));
   if (sp.resin && rnd.chance(sp.resin)) give('resin', rnd.int(1, 2));
   const seedChance = (sp.id === 'silverwood' ? 0.7 : 0.75) + (level(s, 'cultivation') >= 4 ? 0.2 : 0);
@@ -152,6 +152,7 @@ export function addTree(game, tree) {
 function growthMultiplier(game, tree) {
   let m = 1;
   if (tree.planted) {
+    if (isWorn(game.state, tree.x, tree.z)) m *= 2; // rested ground, and nobody to share it with
     const c = level(game.state, 'cultivation');
     m *= 1 + (c >= 5 ? 0.3 : c >= 3 ? 0.2 : c >= 2 ? 0.1 : 0);
   }

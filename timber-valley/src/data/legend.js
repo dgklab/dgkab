@@ -44,6 +44,23 @@ export const LEGEND = [
       `At the birthday on Sunday, somebody asked about the forester in ${s.forestName}. I said that you felled ${Math.max(100, felledIn(s))} trees before breakfast, that you planted ${Math.max(200, (s.stats.planted || 0) * 2)} with moonlight, and that you built your house in one night, singing.`,
       'None of it is quite true, of course. That is how one can tell that it is about family. We are coming in the spring, all of us. Put out the second cup.'] },
 ];
+// What the neighbours make of it. Each has a version of one tale, told by the
+// fire some evening once you know that part, and kept beside it in the journal.
+export const VERSIONS = {
+  tobben: { of: 'pines', line: 'A hundred pines before breakfast? My grandmother served it. It was four pines, and a very late breakfast.' },
+  isa: { of: 'axe', line: 'That axe was never sharp, if you ask the bees. They say it hummed. They were very taken with it.' },
+  raskin: { of: 'oak', line: 'Three days and nights against the oak? I heard it was a conversation, and that the oak did most of the talking.' },
+  solve: { of: 'workshop', line: 'Tools that work by themselves? Mine do the opposite. I think Ember just got up before anybody came to look.' },
+  halvard: { of: 'home', line: 'Built in one night! I held the ladder. It was a Tuesday, and then it was two years of Tuesdays.' },
+  maren: { of: 'boat', line: 'Over the mountains? My mother met that boat. Ember had taken a wrong turn in the fog, and was too polite to say so.' },
+};
+export const readHeard = (o) => (Array.isArray(o) ? [...new Set(o.filter((k) => typeof k === 'string' && Object.hasOwn(VERSIONS, k)))] : []);
+// The version this neighbour has been saving, or null; from now on it is heard.
+export function hearVersion(s, patron) {
+  const v = Object.hasOwn(VERSIONS, patron) ? VERSIONS[patron] : null;
+  if (!v || s.legend[v.of] === undefined || s.heard.includes(patron)) return null;
+  s.heard.push(patron); return v.line;
+}
 export const LETTER_END = 'Aunt Hedvig';
 export const PART = Object.fromEntries(LEGEND.map((c) => [c.id, c]));
 

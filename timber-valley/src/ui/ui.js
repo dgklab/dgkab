@@ -3,7 +3,7 @@
 import { ITEM_BY_ID, ITEMS, itemName } from '../data/items.js';
 import { SPECIES, SPECIES_BY_ID, STAGES, RARITY_LABEL } from '../data/species.js';
 import { DISH_BY_ID } from '../data/dishes.js';
-import { LEGEND, LETTER_END, partsKnown } from '../data/legend.js';
+import { LEGEND, LETTER_END, VERSIONS, partsKnown } from '../data/legend.js';
 import { PAGES, PAGE_AT, LAST_PAGE, pagesFound, wholeNotebook } from '../data/notebook.js';
 import { canPlay } from '../systems/playing.js';
 import { STRINGS } from '../data/strings.js';
@@ -42,7 +42,7 @@ import { SITES, SITE_BY_ID } from '../data/restoration.js';
 import { siteStatus } from '../systems/restoration.js';
 import { tierOf, mayAsk, askOver, ASK_MAX } from '../systems/visitors.js';
 import { count, hasAll, levelProgress, isKnown } from '../systems/progress.js';
-import { canCraft, maxCraftable, stationCount, enqueue, cancelJob, scaled } from '../systems/crafting.js';
+import { canCraft, maxCraftable, stationCount, enqueue, cancelJob, scaled, jobSeconds } from '../systems/crafting.js';
 import { exportSave } from '../core/state.js';
 import { nearby, whereIs, growsElsewhere } from '../systems/nearby.js';
 import { SEASONAL } from '../data/seasonal.js';
@@ -181,6 +181,7 @@ export class UI {
       const tab = { species: 'species', figured: 'timber', grade: 'timber', ancient: 'species', poi: 'places', wildlife: 'wildlife', site: 'places', plant: 'seasons', fish: 'wildlife', letter: 'wildlife' }[e.kind];
       this.tell(e.kind, k, e.kind === 'plant' ? itemName(e.title) : e.title, e.kind === 'plant' ? 'They grow back overnight, and return every year.' : sub, tab ? { go: ['journal', tab] } : {});
     });
+    g.on('version', () => this.hudTR.querySelector('.dot').classList.remove('hidden'));
     g.on('legend', ({ part }) => {
       this.hudTR.querySelector('.dot').classList.remove('hidden'); this.app.save();
       if (part.letter) { const wait = () => (this.panel || this.root.querySelector('.modal') ? setTimeout(wait, 1500) : this.root.isConnected && this.showLetter(part)); wait(); return; }
@@ -480,7 +481,7 @@ export class UI {
   telling(c) {
     const s = this.game.state;
     if (c.letter) return `<div class="letter">${c.letter(s.forester, s).map((l) => `<p>${esc(l)}</p>`).join('')}<p class="sign">— ${esc(LETTER_END)}</p></div>`;
-    return `<p class="q">They say: ${esc(c.tale)}</p><p>${esc(c.truth)}</p>`;
+    return `<p class="q">They say: ${esc(c.tale)}</p><p>${esc(c.truth)}</p>${s.heard.filter((k) => VERSIONS[k].of === c.id).map((k) => `<p><b>${esc(PATRONS[k].name)}:</b> “${esc(VERSIONS[k].line)}”</p>`).join('')}`;
   }
   // A letter comes by itself: at the very start, and at the very end.
   showLetter(c, done) {
@@ -847,7 +848,7 @@ export class UI {
       const out = Object.entries(r.out)[0];
       const reqs = Object.entries(r.in).map(([id, n]) => { const have = count(s, id); return `<span class="req${have < n ? ' short' : ''}"><span class="mini">${itemIcon(id)}</span><b>${have}</b>/${n} ${esc(itemName(id))}</span>`; }).join('');
       return `<div class="recipe${ok ? '' : ' locked'}"><div class="ico">${itemIcon(out[0])}</div><div><div class="recipe-t">${esc(r.name)} ${out[1] > 1 ? `<span class="x">→ ${out[1]}</span>` : ''}${this.fresh.has(r.id) ? '<span class="new-tag">NEW</span>' : ''}</div>
-        <div class="reqs">${reqs}</div>${this.growsNote(r.in)}<div class="recipe-m">${r.time}s per batch</div></div>
+        <div class="reqs">${reqs}</div>${this.growsNote(r.in)}<div class="recipe-m">${Math.max(1, Math.round(jobSeconds(s, r)))} s, and half that for each one more</div></div>
         <div class="recipe-a"><button class="pill go" data-a="craft" data-id="${r.id}" data-n="1" ${ok ? '' : 'disabled'}>Make</button>${max >= 3 ? `<button class="pill" data-a="craft" data-id="${r.id}" data-n="${max}">× ${max}</button>` : ''}</div></div>`;
     }).join('');
     if (hidden) html += `<div class="empty">${hidden} more ${hidden === 1 ? 'recipe waits' : 'recipes wait'} to be discovered here.</div>`;

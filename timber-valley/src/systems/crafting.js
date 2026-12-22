@@ -37,14 +37,20 @@ export function maxCraftable(state, recipe) {
 
 export const scaled = (cost, times) => Object.fromEntries(Object.entries(cost).map(([k, v]) => [k, v * times]));
 
+// The first of a batch takes its time; then the hands know how, and each of the
+// others takes half as long.
+export function jobSeconds(state, r, times = 1) {
+  const mill = r.station === 'sawmill' && state.buildings.some((b) => b.type === 'watermill') ? 0.5 : 1; // the river helps
+  return r.time * (1 + (times - 1) * 0.5) * speedMultiplier(state) * mill;
+}
+
 export function enqueue(game, recipeId, times = 1) {
   const r = RECIPE_BY_ID[recipeId];
   if (!r) throw new Error(`Unknown recipe ${recipeId}`);
   const c = canCraft(game.state, r, times);
   if (!c.ok) return c;
   removeItems(game, scaled(r.in, times));
-  const mill = r.station === 'sawmill' && game.state.buildings.some((b) => b.type === 'watermill') ? 0.5 : 1; // the river helps
-  const total = r.time * times * speedMultiplier(game.state) * mill;
+  const total = jobSeconds(game.state, r, times);
   const job = { id: game.state.nextId++, recipe: r.id, times, left: total, total };
   game.state.jobs.push(job);
   game.emit('jobStarted', { job, recipe: r });

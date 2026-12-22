@@ -49,7 +49,7 @@ test('the suggested bridge always leads to the other side', () => {
     // Built there, with the woods cleared, the far landmark can be walked to.
     g.state.trees.length = 0; g.index.trees.clear();
     const before = g.path(x + 0.5, z + 0.5, near(g, 'workshop_ruin')); assert.equal(before, null);
-    Object.assign(g.state.inventory, { pine_plank: 99, pine_beam: 99, pine_log: 99, oak_beam: 99, cord: 99, oak_plank: 99 });
+    Object.assign(g.state.inventory, { pine_plank: 99, pine_beam: 99, pine_log: 99, oak_beam: 99, cord: 99, oak_plank: 99, branch: 99 });
     const r = place(g, 'bridge', s.x, s.z, s.rot, 'pine'); assert.ok(r.ok, r.reason);
     assert.ok(g.path(x + 0.5, z + 0.5, near(g, 'workshop_ruin'))?.length, `seed ${i * 977}: across at last`);
   }

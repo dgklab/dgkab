@@ -6,6 +6,7 @@
 // Nothing depends on the visit: if there is no way to the board, or the walk
 // is cut off, the note is pinned anyway. Visits are never saved: a game closed
 // half-way simply lets the patron set out again.
+import { hearVersion } from '../data/legend.js';
 import { DIRS, FLOOR_T } from './modules.js';
 import { TILE } from '../core/worldgen.js';
 import { ITEM_BY_ID } from '../data/items.js';
@@ -219,6 +220,8 @@ export class Visitors {
       // Two who sit together have a word for each other first.
       const o = this.people().find((q) => q !== v && q.state === 'sit'), duet = o && !v.duet && duetOf(v.patron, o.patron);
       if (duet) { v.duet = o.duet = true; o.talk = TALK_FOR; v.answer = { patron: duet[0] === v.patron ? o.patron : v.patron, line: duet[2], by: duet[0] }; return duet[1]; }
+      const version = this.game.guest ? null : hearVersion(this.game.state, v.patron);
+      if (version) { this.game.emit('version', { patron: v.patron }); return version; }
       // Every evening begins with another story.
       const tales = PEOPLE[v.patron].evenings;
       return tales[(Math.floor(this.game.state.time.day / Math.max(1, this.friends().length)) + v.turn++) % tales.length];

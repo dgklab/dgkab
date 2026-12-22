@@ -11,6 +11,15 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.54.0 · Less waiting
+
+- **Measured first:** the simulated player of `npm run pacing` waited 37–41 % of the time. Over three quarters of that was for the workshops, the rest for new notes.
+- **Result, same simulated player, five worlds:** 23–25 % waiting, and about 17 minutes through all goals instead of 21–23. Real people do other things while a saw runs, so their share will differ.
+- **Branches:** left over at the end went from 65–80 to 2–24. One world of five is still above the target of 15.
+- **More at once:** goals come sooner, so more news falls in the first ten minutes (27–30 banners instead of 16–18), still at least six seconds apart. The pacing test now counts until the cabin stands, at about 7 minutes instead of 9, where the number is about the same as before. Whether it feels like too much is for testers to say.
+- **Found on the way:** the light could not help with Halvard's request for graded timber, and could wait for him for ever.
+- **Tests:** 278/278 pass. **Playtests:** none of this version. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.53.0 · The legend of Ember Stillwood
 
 - **Why:** five remarks from the first tester.

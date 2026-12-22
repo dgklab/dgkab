@@ -12,7 +12,7 @@ import { SPECIES_BY_ID } from '../data/species.js';
 import { RECIPES } from '../data/recipes.js';
 import { BUILDINGS, BUILDING_BY_ID, buildingCost } from '../data/buildings.js';
 import { canFell, canPlant } from './forest.js';
-import { boardOf, canFulfil } from './commissions.js';
+import { boardOf, canFulfil, gradedOk } from './commissions.js';
 import { placeOf } from './travel.js';
 import { siteStatus } from './restoration.js';
 import { SITE_R } from '../data/restoration.js';
@@ -59,7 +59,7 @@ export const canAsk = (goalId) => Object.hasOwn(ASKED, goalId) || Object.hasOwn(
 
 const inv = (s, id) => s.inventory[id] || 0;
 // Raw materials and the tree that gives them.
-const SOURCE = { bark: 'pine', branch: 'pine', resin: 'pine' };
+const SOURCE = { bark: ['pine', 'birch', 'oak', 'cedar'], branch: ['pine', 'birch', 'oak', 'cedar'], resin: ['pine', 'cedar'] };
 
 // The nearest standing tree of a species the player can fell and get to. If
 // every one of them stands behind other trees, one that can be cleared the way to.
@@ -95,7 +95,7 @@ export function nextStep(game, wants, depth = 0) {
   for (const [id, n] of Object.entries(wants)) {
     if (inv(s, id) >= n) continue;
     const log = id.match(/^(\w+)_(log|seed)$/);
-    const sp = log ? log[1] : SOURCE[id];
+    const from = SOURCE[id], sp = log ? log[1] : from?.find((k) => nearestFellable(game, k, 80)) ?? from?.[0];
     if (sp) {
       if (nearestFellable(game, sp, 80)) return { fell: sp };
       const home = SPECIES_BY_ID[sp]?.place ?? 'vale'; // it grows in another valley
@@ -250,7 +250,8 @@ export function guideFor(game, ctx = {}) {
       if (!board && boat) apply({ poi: boat }); // the board is at home
       else if (!board) raise('notice_board');
       else if (notes.some((c) => canFulfil(s, c))) at(board);
-      else for (const c of notes) { apply(nextStep(game, c.wants)); if (Object.values(out).some(Boolean)) break; }
+      // Timber of a certain grade comes from another tree of that kind, felled with care.
+      else for (const c of notes) { apply(nextStep(game, c.wants) ?? (!gradedOk(s, c) && hasAll(s, c.wants) && nearestFellable(game, c.graded[0], 80) ? { fell: c.graded[0] } : null)); if (Object.values(out).some(Boolean)) break; }
     } else if (target.heal) heal(game, ctx, out, light);
   };
   for (const t of [targets].flat()) { follow(t); if (Object.values(out).some(Boolean)) break; }

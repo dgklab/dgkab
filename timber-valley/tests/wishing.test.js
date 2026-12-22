@@ -84,7 +84,9 @@ function follow(g0, w, steps) {
       else { assert.ok(p.card, 'a card'); log.push(`build ${p.card}`); const def = BUILDING_BY_ID[p.card], mat = likelyMaterial(s, def); let ok = false;
         if (def.module) { for (const f of def.role === 'floor' ? Array.from({ length: g.terrain.W * g.terrain.H }, (_, k) => ({ x: k % g.terrain.W, z: Math.floor(k / g.terrain.W) })) : s.modules.filter((m) => m.m === 'm_floor')) if (planModule(g, p.card, f.x, f.z, 0, mat).ok && placeModule(g, p.card, f.x, f.z, 0, mat).ok) { ok = true; break; } }
         else for (let region = 0; region < 2 && !ok; region++) for (const rot of [0, 1, 2, 3]) { const at = findSpot(g, p.card, rot, region); if (at && place(g, p.card, at[0], at[1], rot, mat).ok) { ok = true; break; } }
-        assert.ok(ok, `room for ${p.card}`); run(g, 1); }
+        assert.ok(ok, `room for ${p.card}`); run(g, 1);
+        // Nobody stands still while walls go up around them.
+        if (g.ground().filter(Boolean).length < 20) near(g.terrain.pois.vale_landing ?? s.trees.find((t) => [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => g.walkable(t.x + a, t.z + b)))); }
     } else { assert.ok(h.say, `${w.id}: neither light nor word after ${log.slice(-5).join(' > ')}`); still = h.say; log.push('wait');
       // What the words ask for: a walk, or an invitation.
       if (/quiet walk/.test(h.say)) { const m = WILDLIFE.find((x) => x.when !== 'healed' && s.journal[`wildlife:${x.id}`] === undefined); if (m) discover(g, `wildlife:${m.id}`, {}); }

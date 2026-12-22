@@ -21,7 +21,7 @@ for (const s of SPECIES) {
     desc: s.figured.desc });
 }
 
-add({ id: 'branch', name: 'Branches', kind: 'branch', color: '#8a6a4a', desc: 'Kindling and small fixings.', tags: ['material'] });
+add({ id: 'branch', name: 'Branches', kind: 'branch', color: '#8a6a4a', desc: 'Kindling, torches, and the packing in walls and bridges.', tags: ['material'] });
 add({ id: 'bark', name: 'Bark', kind: 'bark', color: '#7a5a40', desc: 'Stripped bark. Its inner fibres twist into cord.', tags: ['material'] });
 add({ id: 'resin', name: 'Resin', kind: 'resin', color: '#d99a2b', desc: 'Golden sap from conifers. Seals, glues and glows.', tags: ['material'] });
 add({ id: 'cord', name: 'Bark Cord', kind: 'cord', color: '#b08a5a', desc: 'Strong twine twisted from bark fibre.', tags: ['material'] });

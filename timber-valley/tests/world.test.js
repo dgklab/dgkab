@@ -28,7 +28,7 @@ test('the grove is reachable once a bridge is built', () => {
   const ruin = g.terrain.pois.workshop_ruin;
   const goal = [[ruin.x + 2, ruin.z]];
   assert.equal(g.path(g.state.player.x, g.state.player.z, goal), null, 'no path before bridge');
-  Object.assign(g.state.inventory, { oak_beam: 4, cord: 2, pine_plank: 6 });
+  Object.assign(g.state.inventory, { oak_beam: 4, cord: 2, pine_plank: 6, branch: 10 });
   let spot = null, rot = 0;
   for (rot of [1, 0]) { spot = findSpot(g, 'bridge', rot); if (spot) break; }
   assert.ok(spot, 'a bridge spot exists');

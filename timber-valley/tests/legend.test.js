@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createNewState, serialize, deserialize } from '../src/core/state.js';
 import { Game } from '../src/core/game.js';
-import { LEGEND, PART, nextPart, cleanName } from '../src/data/legend.js';
+import { LEGEND, PART, VERSIONS, hearVersion, nextPart, cleanName } from '../src/data/legend.js';
+import { PATRONS } from '../src/data/commissions.js';
 import { PAGES } from '../src/data/notebook.js';
 import { POIS } from '../src/data/world.js';
 
@@ -43,4 +44,16 @@ test('the forester’s name and the legend are kept in the save, and cannot do h
   const read = deserialize(JSON.stringify(odd)); assert.equal(typeof read.forester, 'string'); assert.deepEqual(read.legend, { oak: 2 });
   delete odd.forester; delete odd.legend; const old = deserialize(JSON.stringify(odd)); assert.equal(old.forester, ''); assert.deepEqual(old.legend, {});
   assert.equal(cleanName('x'.repeat(60)).length, 24);
+});
+
+test('legend: each neighbour has a version of one tale, told once when you know it', () => {
+  const s = fresh(); assert.ok(Object.keys(VERSIONS).length >= 4);
+  for (const [who, v] of Object.entries(VERSIONS)) {
+    assert.ok(PATRONS[who] && !PATRONS[who].place && PART[v.of].tale, who); assert.ok(v.line.length < 125, `${who}: ${v.line.length}`);
+    assert.equal(hearVersion(s, who), null, 'not before you know the tale'); s.legend[v.of] = 1;
+    assert.equal(hearVersion(s, who), v.line); assert.equal(hearVersion(s, who), null, 'once');
+  }
+  assert.equal(hearVersion(s, 'constructor'), null);
+  const o = JSON.parse(serialize(s)); assert.deepEqual(deserialize(JSON.stringify(o)).heard, Object.keys(VERSIONS));
+  o.heard = ['isa', 'isa', 7, 'constructor']; assert.deepEqual(deserialize(JSON.stringify(o)).heard, ['isa']); delete o.heard; assert.deepEqual(deserialize(JSON.stringify(o)).heard, []);
 });
