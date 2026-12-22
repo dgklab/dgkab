@@ -18,7 +18,7 @@ import { createRequire } from 'node:module';
 // particles wander and spawn at random, and how far they get depends on the
 // frame rate of the machine, so they are reported separately with a
 // generous limit of their own instead of making the main number noisy.
-const BUDGET = { start: 160, village: 260 };
+const BUDGET = { start: 160, village: 260, valley: 160 };
 const LIVING_LIMIT = 60;
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
@@ -123,6 +123,19 @@ try {
   await settle(page);
   const v = await measure(page);
   report('village', v);
+  // Over the water: the other valley, after a trip there, back and there again,
+  // which must leave nothing of the worlds in between behind.
+  const trips = await page.evaluate(async () => {
+    const a = window.__timberValley;
+    a.game.state.buildings.push({ id: 9999999, type: 'dock', x: 1, z: 1, rot: 0, day: 0 });
+    a.settings.reducedMotion = true;
+    for (const to of ['alpine', 'vale', 'alpine']) await a.sail(to);
+    a.game.state.time.t = 0.4;
+    return { place: a.game.terrain.place, canvases: document.querySelectorAll('#world canvas').length, home: a.game.state.elsewhere.vale.buildings.length };
+  });
+  if (trips.place !== 'alpine' || trips.canvases !== 1 || trips.home < 10) { failed = true; console.log('FAIL sailing', JSON.stringify(trips)); }
+  await settle(page);
+  report('valley', await measure(page));
   if (process.env.SHOT) {
     await page.screenshot({ path: process.env.SHOT });
     if (process.env.CLOSE) { // a close look at a woodpile and torches at dusk

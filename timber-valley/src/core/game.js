@@ -13,6 +13,7 @@ import { addItem, addXp, discover, checkUnlocks } from '../systems/progress.js';
 import { findPath, findPathLevels, straighten, clearWay } from './path.js';
 import { ModuleIndex, makeLevels } from '../systems/modules.js';
 import { chooseSites, updateRestoration } from '../systems/restoration.js';
+import { placeOf, awayEverywhere } from '../systems/travel.js';
 import { updateSeasonal } from '../systems/seasonal.js';
 import { updateCommissions } from '../systems/commissions.js';
 
@@ -21,11 +22,11 @@ export class Game extends Emitter {
     super();
     this.state = state;
     this.settings = settings;
-    this.terrain = generateTerrain(state.seed);
+    this.terrain = generateTerrain(state.seed, placeOf(state).id);
     this.rnd = mulberry32((state.seed ^ Date.now()) >>> 0);
     this.reserved = poiTiles(this.terrain);
     // Landmark centres are solid (the elder oak's trunk, the boulders...).
-    this.blockedPoi = new Set(Object.entries(this.terrain.pois).filter(([id]) => id !== 'mist_pool' && id !== 'waterfall').map(([, p]) => p.z * this.terrain.W + p.x));
+    this.blockedPoi = new Set(Object.entries(this.terrain.pois).filter(([id]) => !['mist_pool', 'waterfall', 'alpine_landing', 'glacier'].includes(id)).map(([, p]) => p.z * this.terrain.W + p.x));
     this.chop = new Map();            // transient chopping progress per tree id
     this.index = { trees: new Map(), buildings: new Map() };
     for (const t of state.trees) this.index.trees.set(t.z * this.terrain.W + t.x, t);
@@ -113,6 +114,7 @@ export class Game extends Emitter {
     for (const def of POIS) {
       if (this.state.poi[def.id]) continue;
       const at = this.terrain.pois[def.id];
+      if (!at) continue; // in another valley
       if (Math.hypot(at.x + 0.5 - p.x, at.z + 0.5 - p.z) <= def.radius + 0.4) this.visitPoi(def.id);
     }
   }
@@ -158,6 +160,13 @@ export class Game extends Emitter {
     if (this.goalTimer > 0.5) { this.goalTimer = 0; this.checkGoals(); this.checkPois(); }
   }
 
+  // Let the forest and the workshops here have the time that passed while you
+  // were in another valley. The clock itself went on running.
+  growFor(seconds) {
+    const step = 5;
+    for (let t = 0; t < Math.min(seconds, 6 * 3600); t += step) { updateForest(this, step); updateCrafting(this, step); updateRestoration(this, step); }
+  }
+
   // Simulate time that passed while the game was closed. Nothing is ever lost
   // by being away: trees grow, stations finish their work.
   catchUp(seconds) {
@@ -166,6 +175,7 @@ export class Game extends Emitter {
     const before = { trees: this.state.trees.filter((t) => t.stage >= 3).length, jobs: this.state.jobs.length, sprouts: this.state.trees.length };
     const collected = {};
     const off = this.on('item', ({ id, n }) => { collected[id] = (collected[id] || 0) + n; });
+    awayEverywhere(this.state, capped);
     const step = 5;
     for (let t = 0; t < capped; t += step) {
       updateForest(this, step);

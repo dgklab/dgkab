@@ -36,6 +36,11 @@ export function canPlace(game, defId, x, z, rot = 0, ignoreId = null) {
     for (const [tx, tz] of tiles) if (t.tiles[tz * t.W + tx] === TILE.ROCK && def.size[0] * def.size[1] > 1) return { ok: false, reason: 'Too rocky to build on' };
     const hs = tiles.flatMap(([tx, tz]) => [game.heightAt(tx, tz), game.heightAt(tx + 1, tz + 1), game.heightAt(tx + 1, tz), game.heightAt(tx, tz + 1)]);
     if (Math.max(...hs) - Math.min(...hs) > 1.4) return { ok: false, reason: 'The ground is too steep' };
+  } else if (mode === 'waterside') {
+    if (water) return { ok: false, reason: 'The house itself needs dry ground' };
+    const a = -rot * Math.PI / 2, fx = Math.round(Math.sin(a)), fz = Math.round(Math.cos(a)), own = new Set(tiles.map(([tx, tz]) => tz * t.W + tx));
+    const front = tiles.filter(([tx, tz]) => !own.has((tz + fz) * t.W + tx + fx)).filter(([tx, tz]) => t.tiles[(tz + fz) * t.W + tx + fx] === TILE.WATER);
+    if (!front.length) return { ok: false, reason: 'Turn the wheel towards water' };
   } else if (mode === 'bridge') {
     const ends = [tiles[0], tiles[tiles.length - 1]];
     if (ends.some(([tx, tz]) => t.tiles[tz * t.W + tx] === TILE.WATER)) return { ok: false, reason: 'Both ends must rest on land' };

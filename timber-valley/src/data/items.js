@@ -56,6 +56,7 @@ add({ id: 'mw_birdseye_bowl', name: 'Birdseye Bowl', kind: 'bowl', species: 'bir
 add({ id: 'mw_tiger_chest', name: 'Tiger Oak Chest', kind: 'chest', species: 'oak', desc: 'A keepsake chest whose lid ripples with light.', tags: ['masterwork'] });
 add({ id: 'mw_flame_box', name: 'Flame Cedar Box', kind: 'box', species: 'cedar', desc: 'A scented box for letters and dried flowers.', tags: ['masterwork'] });
 add({ id: 'mw_moon_crown', name: 'Moon Crown', kind: 'crown', species: 'silverwood', desc: 'A circlet of Moonlit Silverwood. It never quite stops glowing.', tags: ['masterwork'] });
+add({ id: 'mw_spruce_fiddle', name: 'Resonance Fiddle', kind: 'fiddle', species: 'spruce', desc: 'A top of Resonance Spruce, thin as a leaf. It hums along when the wind is right.', tags: ['masterwork'] });
 
 export const ITEMS = items;
 export const ITEM_BY_ID = Object.fromEntries(items.map((i) => [i.id, i]));

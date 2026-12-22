@@ -155,7 +155,7 @@ function growthMultiplier(game, tree) {
     if (b.type === 'nursery' && Math.hypot(b.x + 1 - tree.x, b.z + 1 - tree.z) < 5) { m *= 2; break; }
   }
   const eo = game.terrain.pois.elder_oak;
-  if (Math.hypot(eo.x - tree.x, eo.z - tree.z) < 6) m *= 1.5;
+  if (eo && Math.hypot(eo.x - tree.x, eo.z - tree.z) < 6) m *= 1.5;
   return m;
 }
 

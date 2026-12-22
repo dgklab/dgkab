@@ -27,10 +27,10 @@ for (const [season, plant] of [['Spring', 'anemone'], ['Summer', 'blueberry'], [
 }
 
 // --- Workbench: slow hand-sawing, first tools, small components
-for (const sp of ['pine', 'birch', 'oak', 'cedar', 'silverwood']) {
+for (const sp of ['pine', 'birch', 'oak', 'cedar', 'silverwood', 'spruce']) {
   add({ id: `wb_${sp}_plank`, name: `Hand-saw ${sp === 'silverwood' ? 'Silverwood' : sp[0].toUpperCase() + sp.slice(1)} Planks`,
     station: 'workbench', in: { [`${sp}_log`]: 1 }, out: { [`${sp}_plank`]: 2 }, time: 4, xp: 3,
-    ...(sp === 'silverwood' ? { unlock: { item: 'silverwood_log' } } : {}) });
+    ...(['silverwood', 'spruce'].includes(sp) ? { unlock: { item: `${sp}_log` } } : {}) });
 }
 add({ id: 'shingles', name: 'Split Cedar Shingles', station: 'workbench', in: { cedar_log: 1 }, out: { cedar_shingle: 4 }, time: 4, xp: 4, unlock: { item: 'cedar_log' } });
 add({ id: 'varnish', name: 'Cook Resin Varnish', station: 'workbench', in: { resin: 2 }, out: { varnish: 1 }, time: 5, xp: 4, unlock: { item: 'resin' } });
@@ -40,14 +40,14 @@ add({ id: 'felling_axe', name: 'Felling Axe', station: 'workbench', in: { old_ax
 add({ id: 'bow_saw', name: 'Bow Saw', station: 'workbench', in: { saw_blade: 1, birch_plank: 2, cord: 2 }, out: { bow_saw: 1 }, time: 6, xp: 20, unlock: { item: 'saw_blade' } });
 
 // --- Sawmill: efficient planks, beams, veneer
-for (const sp of ['pine', 'birch', 'oak', 'cedar', 'silverwood']) {
+for (const sp of ['pine', 'birch', 'oak', 'cedar', 'silverwood', 'spruce']) {
   const nm = sp === 'silverwood' ? 'Silverwood' : sp[0].toUpperCase() + sp.slice(1);
   add({ id: `sm_${sp}_plank`, name: `Mill ${nm} Planks`, station: 'sawmill', in: { [`${sp}_log`]: 1 }, out: { [`${sp}_plank`]: 4 }, time: 5, xp: 3,
-    ...(sp === 'silverwood' ? { unlock: { item: 'silverwood_log' } } : {}) });
+    ...(['silverwood', 'spruce'].includes(sp) ? { unlock: { item: `${sp}_log` } } : {}) });
 }
-for (const sp of ['pine', 'oak', 'cedar']) {
+for (const sp of ['pine', 'oak', 'cedar', 'spruce']) {
   const nm = sp[0].toUpperCase() + sp.slice(1);
-  add({ id: `sm_${sp}_beam`, name: `Square ${nm} Beam`, station: 'sawmill', in: { [`${sp}_log`]: 2 }, out: { [`${sp}_beam`]: 1 }, time: 6, xp: 5 });
+  add({ id: `sm_${sp}_beam`, name: `Square ${nm} Beam`, station: 'sawmill', in: { [`${sp}_log`]: 2 }, out: { [`${sp}_beam`]: 1 }, time: 6, xp: 5, ...(sp === 'spruce' ? { unlock: { item: 'spruce_log' } } : {}) });
 }
 add({ id: 'veneer', name: 'Peel Birch Veneer', station: 'sawmill', in: { birch_log: 1 }, out: { birch_veneer: 3 }, time: 5, xp: 4 });
 
@@ -66,6 +66,7 @@ add({ id: 'mw_birdseye_bowl', name: 'Birdseye Bowl', station: 'carving', in: { b
 add({ id: 'mw_tiger_chest', name: 'Tiger Oak Chest', station: 'carving', in: { oak_figured: 1, oak_plank: 2, cord: 1 }, out: { mw_tiger_chest: 1 }, time: 12, xp: 34, unlock: { item: 'oak_figured' } });
 add({ id: 'mw_flame_box', name: 'Flame Cedar Box', station: 'carving', in: { cedar_figured: 1, resin: 1 }, out: { mw_flame_box: 1 }, time: 10, xp: 30, unlock: { item: 'cedar_figured' } });
 add({ id: 'mw_moon_crown', name: 'Moon Crown', station: 'carving', in: { silverwood_figured: 1, silver_chime: 1 }, out: { mw_moon_crown: 1 }, time: 14, xp: 40, unlock: { item: 'silverwood_figured' } });
+add({ id: 'mw_spruce_fiddle', name: 'Resonance Fiddle', station: 'carving', in: { spruce_figured: 1, birch_veneer: 1, varnish: 1 }, out: { mw_spruce_fiddle: 1 }, time: 14, xp: 36, unlock: { item: 'spruce_figured' } });
 
 export const RECIPES = r;
 export const RECIPE_BY_ID = Object.fromEntries(r.map((x) => [x.id, x]));

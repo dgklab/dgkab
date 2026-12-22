@@ -38,7 +38,7 @@ const draw = {
     <path d="M24 36 L56 24 L56 36 L24 48 Z" fill="${darken(sp.wood, 0.9)}" stroke="${OUT}" stroke-width="1.5" stroke-linejoin="round"/>
     <path d="M12 36l8 3M30 38l20-8" stroke="${darken(sp.wood, 0.7)}" stroke-width="1"/>`,
   seed: (sp) => {
-    if (sp.shape === 'pine' || sp.shape === 'cedar') return `
+    if (['pine', 'cedar', 'spruce'].includes(sp.shape)) return `
       <path d="M32 10c10 6 14 18 10 30-2 6-6 10-10 12-4-2-8-6-10-12-4-12 0-24 10-30z" fill="${darken(sp.bark, 1.1)}" stroke="${OUT}" stroke-width="1.6"/>
       <path d="M24 24c5 3 11 3 16 0M22 32c6 4 14 4 20 0M24 40c5 3 11 3 16 0" stroke="${darken(sp.bark, 0.7)}" stroke-width="1.5" fill="none"/>`;
     if (sp.shape === 'oak') return `
@@ -99,6 +99,7 @@ const draw = {
     <path d="M14 34l6 0M24 40l10 0M38 34l10 0M16 46l14 0" stroke="${darken(sp.wood, 0.7)}" stroke-width="1.2"/><rect x="29" y="28" width="6" height="8" rx="1" fill="#c9a24a" stroke="${OUT}" stroke-width="1"/>`,
   box: (sp) => `<path d="M10 26l22-10 22 10-22 10z" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.5"/><path d="M10 26v16l22 10V36z" fill="${darken(sp.wood, 0.8)}" stroke="${OUT}" stroke-width="1.5"/><path d="M54 26v16L32 52V36z" fill="${darken(sp.wood, 0.9)}" stroke="${OUT}" stroke-width="1.5"/>
     <path d="M18 38l8 4M36 44l10-5" stroke="#8a2f22" stroke-width="1.5"/>`,
+  fiddle: (sp) => `<path d="M32 26c-9 0-11 6-9 10 2 3 1 4-2 7-4 5 0 13 11 13s15-8 11-13c-3-3-4-4-2-7 2-4 0-10-9-10z" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.6"/><path d="M32 48V8M27 10h10M27 15h10" stroke="${OUT}" stroke-width="3" stroke-linecap="round"/>`,
   crown: (sp) => `<path d="M10 44l4-24 10 12 8-18 8 18 10-12 4 24z" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 44h44" stroke="${OUT}" stroke-width="3"/>
     <circle cx="32" cy="14" r="3" fill="${sp.glow}"/><circle cx="14" cy="20" r="2.4" fill="${sp.glow}"/><circle cx="50" cy="20" r="2.4" fill="${sp.glow}"/>`,
 };

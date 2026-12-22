@@ -424,6 +424,45 @@ export const MODELS = {
     k.box(0.72, 0.02, 0.72, mat('#cfe6ea', { opacity: 0.45, rough: 0.1 }), 0.45, 0.3, 0.45, { rx: -0.25, shadow: false });
     k.cyl(0.06, 0.07, 0.14, '#7d8a8e', -0.85, 0, 0.85, { metal: 0.5 });
   },
+  watermill(k, m) {
+    // Stands on the bank; the wheel hangs over the water in front (+z).
+    const wall = plankOf(m), beam = shade(woodOf('oak'), -0.15), roof = shade(woodOf('spruce'), -0.12);
+    k.box(1.8, 0.5, 1.7, STONE, 0, -0.35, -0.05);
+    for (let i = 0; i < 8; i++) k.box(1.64, 0.145, 1.44, shade(wall, i % 2 ? -0.04 : 0.02), 0, 0.15 + i * 0.15, -0.1);
+    for (const x of [-0.82, 0.82]) for (const z of [-0.82, 0.62]) k.box(0.14, 1.25, 0.14, beam, x, 0.12, z);
+    k.gable(1.64, 1.6, 0.75, roof, 1.35, { courses: 5, endColor: wall, overhang: 0.2, z: -0.1 });
+    k.glow(new THREE.BoxGeometry(0.03, 0.32, 0.32), '#ffb766', 0.83, 0.85, -0.3); k.box(0.36, 0.75, 0.05, plankOf('oak'), -0.4, 0.15, -0.84);
+    for (let i = 0; i < 4; i++) k.box(0.9, 0.05, 0.2, shade(plankOf('spruce'), i % 2 ? -0.03 : 0.02), 1.0, i * 0.05, 0.1, { ry: Math.PI / 2 });
+    const wheel = new THREE.Group(); wheel.position.set(0, 0.35, 0.98); k.group.add(wheel);
+    const wood = (geo, c, x, y, z, r = {}) => k.add(geo, mat(c), x, y, z, { ...r, parent: wheel });
+    for (const z of [-0.13, 0.13]) wood(new THREE.TorusGeometry(0.72, 0.045, 5, 16), beam, 0, 0, z);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; wood(new THREE.BoxGeometry(0.2, 0.03, 0.3), plankOf('oak'), Math.cos(a) * 0.74, Math.sin(a) * 0.74, 0, { rz: a }); }
+    for (let i = 0; i < 3; i++) wood(new THREE.BoxGeometry(1.4, 0.06, 0.06), beam, 0, 0, 0, { rz: i * Math.PI / 3 });
+    const one = mergeWheel(wheel); k.live(one); wheel.add(one);
+    k.anim.push((t, active) => { one.rotation.z = -t * (active ? 1.5 : 0.35); });
+    k.lightAt = [0.9, 0.9, -0.3];
+  },
+  mountain_lodge(k, m) {
+    const wall = plankOf(m), beam = shade(woodOf('spruce'), -0.2), roof = shade(woodOf('cedar'), -0.12);
+    k.box(2.7, 0.75, 2.3, STONE, 0, -0.1, -0.25);
+    for (let i = 0; i < 9; i++) k.rock(0.13, -1.3 + (i % 5) * 0.62, 0.05 + (i % 2) * 0.3, 0.9, i % 2 ? STONE_D : STONE);
+    for (let i = 0; i < 9; i++) k.box(2.5, 0.145, 2.1, shade(wall, i % 2 ? -0.04 : 0.02), 0, 0.65 + i * 0.15, -0.25);
+    for (const x of [-1.25, 1.25]) for (const z of [-1.3, 0.8]) k.box(0.15, 1.4, 0.15, beam, x, 0.62, z);
+    // A low, broad roof with stones on it, so the wind leaves it alone.
+    k.gable(2.5, 2.1, 0.85, roof, 2.0, { courses: 6, endColor: wall, overhang: 0.36, overhangZ: 0.55, z: -0.25 });
+    for (const [x, z] of [[-0.9, -0.9], [-1.0, 0.4], [0.9, -0.5], [1.05, 0.7]]) k.rock(0.1, x, 2.33, z, STONE_D);
+    // Balcony over the door
+    k.box(2.5, 0.08, 0.5, plankOf('spruce'), 0, 1.35, 1.05);
+    for (let i = 0; i < 9; i++) k.box(0.06, 0.32, 0.04, beam, -1.2 + i * 0.3, 1.43, 1.28);
+    k.box(2.5, 0.06, 0.07, beam, 0, 1.75, 1.28);
+    for (const x of [-1.15, 1.15]) k.box(0.1, 1.4, 0.1, beam, x, 0, 1.25);
+    k.box(0.42, 0.85, 0.05, plankOf('oak'), 0, 0.12, 0.93); k.box(0.7, 0.12, 0.35, STONE_D, 0, 0, 1.1);
+    for (const [x, y, z, ry] of [[-0.75, 1.55, 0.82, 0], [0.75, 1.55, 0.82, 0], [0, 1.6, 0.82, 0], [1.27, 1.25, -0.7, 1], [1.27, 1.25, 0.2, 1], [-1.27, 1.25, -0.7, 1], [-1.27, 1.25, 0.2, 1]]) k.glow(new THREE.BoxGeometry(0.34, 0.36, 0.04), '#ffb766', x, y, z, { ry: ry * Math.PI / 2 });
+    // Red flowers along the balcony, as there have to be
+    for (let i = 0; i < 6; i++) k.add(new THREE.IcosahedronGeometry(0.08, 0), mat(i % 2 ? '#c23b32' : '#dd6a52'), -1.05 + i * 0.42, 1.82, 1.32);
+    k.box(0.4, 1.3, 0.4, STONE, 0.7, 2.1, -0.75); k.box(0.48, 0.08, 0.48, STONE_D, 0.7, 3.4, -0.75);
+    k.lightAt = [0, 1.3, 1.2]; k.chimney = [0.7, 3.5, -0.75];
+  },
   cabin(k, m) {
     // Footprint 2 (x) by 3 (z). Walls of the chosen timber, oak frame, cedar roof.
     const wall = plankOf(m), oak = shade(woodOf('oak'), -0.12), roof = shade(woodOf('cedar'), -0.05);
@@ -667,6 +706,46 @@ export const POI_MODELS = {
     k.anim.push((t) => { fall.scale.x = 1 + Math.sin(t * 9) * 0.04; fall.material.emissiveIntensity = 0.15 + Math.sin(t * 6) * 0.05; });
     k.mist = [1.2, 0.2, 0.1];
   },
+  landing(k) {
+    const c = '#8a7358', d = '#5d4f42';
+    for (let i = 0; i < 11; i++) k.box(0.9, 0.06, 0.24, i % 2 ? c : '#7d684f', 0, 0.12, -0.3 + i * 0.28);
+    for (const z of [0.4, 1.5, 2.5]) for (const x of [-0.42, 0.42]) k.cyl(0.06, 0.06, 1.3, d, x, -0.9, z);
+    k.cyl(0.07, 0.07, 0.75, d, 0.42, 0.1, 2.55); k.glow(new THREE.BoxGeometry(0.12, 0.16, 0.12), '#ffc46b', 0.42, 0.93, 2.55);
+    // The boat, sail furled
+    const boat = new THREE.Group(); boat.position.set(-1.15, 0, 2.1); k.group.add(boat);
+    const put = (geo, color, x, y, z, r = {}) => k.add(geo, mat(color), x, y, z, { ...r, parent: boat });
+    const hull = new THREE.CylinderGeometry(0.42, 0.24, 0.34, 8, 1); hull.scale(0.8, 1, 2);
+    put(hull, '#7a4f34', 0, 0.12, 0); const inside = new THREE.CylinderGeometry(0.36, 0.36, 0.02, 8); inside.scale(0.8, 1, 2); put(inside, '#4f3626', 0, 0.295, 0);
+    put(new THREE.BoxGeometry(0.6, 0.04, 0.16), c, 0, 0.32, -0.2); put(new THREE.CylinderGeometry(0.03, 0.04, 1.7, 5), d, 0, 1.0, 0.15);
+    put(new THREE.CylinderGeometry(0.07, 0.07, 1.0, 6), '#efe6d2', 0, 1.35, -0.02, { rx: 1.25 });
+  },
+  refuge(k) {
+    for (let i = 0; i < 5; i++) { k.box(1.7, 0.21, 0.16, i % 2 ? STONE : STONE_D, 0, i * 0.2, -0.75); k.box(0.16, 0.21, 1.6, i % 2 ? STONE_D : STONE, -0.8, i * 0.2, 0); k.box(0.16, 0.21, 1.6, i % 2 ? STONE : STONE_D, 0.8, i * 0.2, 0); k.box(1.7, 0.21, 0.16, i % 2 ? STONE_D : STONE, 0, i * 0.2, 0.75); }
+    k.gable(1.7, 1.75, 0.6, '#6f6253', 1.0, { courses: 4, endColor: '#7f6a52', overhang: 0.2 });
+    k.box(0.4, 0.75, 0.05, '#a2452f', 0, 0, 0.85); k.glow(new THREE.BoxGeometry(0.22, 0.2, 0.04), '#ffc46b', 0.5, 0.62, 0.85);
+    for (let i = 0; i < 6; i++) k.cyl(0.07, 0.07, 0.5, barkOf('spruce'), 1.05, 0.02 + Math.floor(i / 3) * 0.13, -0.3 + (i % 3) * 0.15, { rx: Math.PI / 2 });
+  },
+  ruinMill(k) {
+    for (let i = 0; i < 9; i++) k.box(0.42, 0.25 + (i % 3) * 0.14, 0.36, i % 2 ? STONE : STONE_D, -0.9 + (i % 5) * 0.42, 0, i < 5 ? 0.7 : -0.8);
+    k.box(0.36, 0.9, 1.5, STONE_D, -0.95, 0, -0.05); k.box(1.5, 0.1, 0.12, '#5d4f42', -0.1, 0.45, 0, { rz: 0.35 });
+    const w = k.add(new THREE.TorusGeometry(0.75, 0.06, 5, 14), mat('#5d4f42'), 0.35, 0.62, -0.25, { rx: -0.3 });
+    for (let i = 0; i < 4; i++) k.add(new THREE.BoxGeometry(1.45, 0.06, 0.07), mat('#4f4339'), 0.35, 0.62, -0.25, { rx: -0.3, rz: i * Math.PI / 4 });
+    w.castShadow = true;
+    for (let i = 0; i < 6; i++) k.add(new THREE.IcosahedronGeometry(0.13, 0), mat(MOSS), Math.cos(i * 1.9) * 0.95, 0.15 + (i % 2) * 0.2, Math.sin(i * 1.9) * 0.8);
+  },
+  glacier(k) {
+    for (let i = 0; i < 12; i++) {
+      const a = i * 0.95, s = 0.55 + (i % 4) * 0.22;
+      k.add(new THREE.OctahedronGeometry(s, 0), mat(['#cfe6f2', '#a9d2e8', '#e6f3f9', '#7fb9da'][i % 4], { rough: 0.35 }), Math.cos(a) * (0.5 + i * 0.13), s * 0.45, -0.8 + Math.sin(a) * (0.3 + i * 0.08), { rx: i, ry: i * 2.1, rz: i * 0.7, sy: 1.25 });
+    }
+    k.glow(new THREE.IcosahedronGeometry(0.22, 0), '#8fd0f0', 0.5, 0.25, 0.35);
+    k.mist = [0.6, 0.2, 0.6];
+  },
+  highCairn(k) {
+    for (let i = 0; i < 9; i++) k.box(0.95 - i * 0.09, 0.2, 0.85 - i * 0.075, i % 2 ? STONE : STONE_D, Math.sin(i * 2) * 0.04, i * 0.19, Math.cos(i * 3) * 0.04, { ry: i * 0.7 });
+    k.cyl(0.03, 0.03, 0.8, '#6b5a45', 0.05, 1.65, 0); for (let i = 0; i < 3; i++) k.box(0.02, 0.12, 0.2, ['#c2452f', '#e9c24a', '#3f77a8'][i], 0.05, 2.2 - i * 0.16, 0.12);
+    for (let i = 0; i < 5; i++) k.rock(0.16, Math.cos(i * 1.3) * 0.85, 0, Math.sin(i * 1.3) * 0.8, STONE);
+  },
   lookout(k) {
     k.rock(0.7, 0, 0, 0, STONE); k.rock(0.5, 0.7, 0, 0.4, STONE_D); k.rock(0.45, -0.5, 0.1, 0.6, STONE); k.rock(0.35, 0.3, 0.75, -0.2, STONE_D);
     for (let i = 0; i < 4; i++) k.add(new THREE.IcosahedronGeometry(0.12, 0), mat('#b8b37a'), Math.cos(i * 1.7) * 0.5, 0.75 + (i % 2) * 0.2, Math.sin(i * 1.7) * 0.4);
@@ -680,6 +759,10 @@ export const POI_MODELS = {
 
 // Masterworks set out on plinths in the Moon Pavilion: one small model each.
 const MASTERWORK_MODELS = {
+  fiddle: (k, w, x, y, z) => {
+    k.add(new THREE.SphereGeometry(0.08, 8, 6), mat(w), x, y + 0.09, z, { sz: 0.4 }); k.add(new THREE.SphereGeometry(0.065, 8, 6), mat(w), x, y + 0.2, z, { sz: 0.4 });
+    k.box(0.025, 0.2, 0.025, shade(w, -0.3), x, y + 0.24, z); k.box(0.05, 0.03, 0.03, shade(w, -0.35), x, y + 0.42, z);
+  },
   fox: (k, w, x, y, z) => {
     k.add(new THREE.SphereGeometry(0.1, 8, 6), mat(w), x, y + 0.09, z, { sx: 1.4, sy: 0.85 });
     k.add(new THREE.SphereGeometry(0.065, 8, 6), mat(w), x + 0.12, y + 0.16, z);
@@ -707,6 +790,20 @@ export function masterworkDisplay(items) {
     MASTERWORK_MODELS[it.kind]?.(k, w, x, 0.6, z);
   });
   return k.flatten();
+}
+
+// Several boxes that turn as one, baked into a single mesh.
+function mergeWheel(group) {
+  const geos = [];
+  for (const o of [...group.children]) {
+    o.updateMatrix();
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrix); g.deleteAttribute('uv');
+    const n = g.attributes.position.count, c = o.material.color, col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); geos.push(g); o.removeFromParent();
+  }
+  const m = new THREE.Mesh(mergeGeometries(geos, false), vertexColorMaterial); m.castShadow = true; m.receiveShadow = true;
+  return m;
 }
 
 export function buildModel(type, material, grade = 0, opts = {}) {

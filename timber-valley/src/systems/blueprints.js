@@ -16,7 +16,7 @@ import { maxWallLevel, moduleCost } from './perks.js';
 export const MAX_PLANS = 12, MAX_SIZE = 24, MAX_PIECES = 500, NAME_LENGTH = 40;
 // Shared codes depend on these orders: only ever add at the end.
 const PIECES = ['m_floor', 'm_wall', 'm_window', 'm_door', 'm_roof', 'm_stairs', 'm_rail'];
-const WOODS = ['pine', 'birch', 'oak', 'cedar', 'silverwood'];
+const WOODS = ['pine', 'birch', 'oak', 'cedar', 'silverwood', 'spruce'];
 const isEdge = (m) => BUILDING_BY_ID[m.m].module === 'edge';
 
 // The corner points a piece reaches; pieces that share one belong together.

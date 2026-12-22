@@ -14,6 +14,8 @@ export const FOLEY = {
     note: 'Deep and dull: a heavy knock that you feel more than hear.' },
   cedar:      { thunk: [150, 70, 0.2], crack: [1300, 2.2, 0.38, 0.1], tone: [430, 0.05, 0.45], grit: 0.2, saw: 1900,
     note: 'Hollow and warm, with a woody ring like a drum.' },
+  spruce:     { thunk: [185, 82, 0.15], crack: [1750, 1.8, 0.42, 0.08], tone: [560, 0.035, 0.35], grit: 0.35, saw: 2000,
+    note: 'Light and ringing: the sound boards are made of.' },
   silverwood: { thunk: [160, 90, 0.15], crack: [2400, 2.6, 0.3, 0.06], tone: [1320, 0.03, 1.1], grit: 0, saw: 2300,
     note: 'Clear and glassy: a faint bell lingers in the air.' },
 };

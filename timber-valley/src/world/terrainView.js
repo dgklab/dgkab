@@ -10,6 +10,7 @@ const C = {
   grass: new THREE.Color('#86a957'), grassDry: new THREE.Color('#aab262'), grassDeep: new THREE.Color('#628a45'),
   forest: new THREE.Color('#566b3c'), grove: new THREE.Color('#5f7d63'),
   sand: new THREE.Color('#cdbb8c'), rock: new THREE.Color('#8b8a80'), rockDark: new THREE.Color('#6f6e66'),
+  alpine: new THREE.Color('#7f9f6a'), cliff: new THREE.Color('#6d7077'), scree: new THREE.Color('#8d9094'), snow: new THREE.Color('#f1f5f8'),
   bank: new THREE.Color('#6e6247'), under: new THREE.Color('#58625a'),
 };
 
@@ -54,6 +55,16 @@ export function buildTerrain(terrain, scene) {
     if (sand) tmp.lerp(C.sand, sand / 4 * 0.85);
     if (water) tmp.lerp(water === 4 ? C.under : C.bank, water === 4 ? 1 : 0.6);
     if (h < -0.4) tmp.lerp(C.under, 1);
+    if (terrain.place === 'alpine' && h > -0.2) {
+      // Cooler grass, bare scree above the trees and snow that never melts.
+      tmp.lerp(C.alpine, 0.35);
+      tmp.lerp(C.scree, 0.85 * Math.min(1, Math.max(0, (h - terrain.treeLine + 0.7) / 0.9)));
+      // Snow lies where it can; steep faces stay bare.
+      const at = (dx, dz) => heights[Math.min(H, Math.max(0, z + dz)) * VW + Math.min(W, Math.max(0, x + dx))] ?? h;
+      const steep = Math.hypot(at(1, 0) - at(-1, 0), at(0, 1) - at(0, -1)) / 2;
+      if (h > 2) tmp.lerp(C.cliff, 0.8 * Math.min(1, Math.max(0, (steep - 0.55) / 0.5)));
+      tmp.lerp(C.snow, Math.min(1, Math.max(0, (h - terrain.snowLine + (n - 0.5) * 1.6) / 0.35)) * Math.min(1, Math.max(0, (1.25 - steep) / 0.4)));
+    }
     const v = 1 + (n - 0.5) * 0.12;
     colors[i * 3] = tmp.r * v; colors[i * 3 + 1] = tmp.g * v; colors[i * 3 + 2] = tmp.b * v;
   }
@@ -186,7 +197,7 @@ export function buildDecor(terrain, scene, isFree) {
   const lists = { grass: [], flowerY: [], flowerW: [], flowerP: [], rock: [], bush: [], fern: [], mush: [], reed: [] };
   for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
     const t = tiles[z * W + x];
-    if (t === TILE.WATER) continue;
+    if (t === TILE.WATER || terrain.elevTile[z * W + x] > terrain.treeLine + 0.3) continue;
     const grove = region[z * W + x] === 1;
     const n = noise.fbm(x * 0.13, z * 0.13, 2);
     const k = 2 + Math.floor(rnd() * 3);

@@ -6,7 +6,8 @@
 // hardness  – hit points of a mature tree; tool power is subtracted per swing
 // growSec   – real seconds from sprout to mature (split over 3 stages)
 // habitat   – elevation / moisture ranges (0..1) used by world generation
-// inSlice   – grows in the current playable region (Timber Valley)
+// inSlice   – grows somewhere you can go today
+// place     – where, if not in Timber Valley (data/places.js)
 
 export const SPECIES = [
   {
@@ -60,11 +61,13 @@ export const SPECIES = [
     figured: { name: 'Moonlit Silverwood', desc: 'Grain that catches moonlight in slow ripples, like water seen from beneath.', chance: 0.08 },
   },
 
-  // ---- Species of future regions. Fully described so the journal can tease
+  // ---- Species of other regions. Only spruce can be reached so far.
+  // The rest are fully described so the journal can tease
   // them and so the data model is exercised, but they do not spawn yet. ----
-  { id: 'spruce', name: 'Norway Spruce', short: 'Spruce', rarity: 'common', region: 'Alpine Valleys',
-    desc: 'Straight and light, the mountain builder’s timber.', uses: 'Roofs, beams and cabins',
-    tier: 1, hardness: 6, shape: 'cedar', growSec: 260, logs: [2, 3], resin: 0.5,
+  { id: 'spruce', name: 'Norway Spruce', short: 'Spruce', rarity: 'common', inSlice: true, place: 'alpine',
+    epithet: 'It has carried snow for so long that it leans on nothing.',
+    desc: 'Straight, dark and light to lift: the mountain builder’s timber. It grows in the High Valley, but will take root anywhere.', uses: 'Mountain lodges, roofs and instruments',
+    tier: 1, hardness: 6, shape: 'spruce', growSec: 260, logs: [2, 3], resin: 0.5,
     bark: '#5a4a3c', wood: '#efd9ab', leaf: '#2f4f3a', leafAutumn: '#2f4f3a', habitat: { elev: [0.5, 1], moist: [0.3, 0.9] },
     figured: { name: 'Resonance Spruce', desc: 'Tight, even rings prized for instrument tops.', chance: 0.06 } },
   { id: 'maple', name: 'Japanese Maple', short: 'Maple', rarity: 'uncommon', region: 'Maple Terraces',

@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.5.0 · The High Valley
+
+- **Change:** the second region. `state` still holds one place, so no system had to learn about two; travel swaps what belongs to the ground.
+- **Measured:** terrain and trees of Timber Valley are byte for byte the same as in 1.4 for three seeds. In eight worlds every landmark in the High Valley can be reached, the river can be bridged, and 200–700 trees grow below the tree line. 64 draw calls there (budget 160). After three crossings only one canvas is left.
+- **Watch in playtests:** whether anyone finds the way without being told (the dock, the last goal and Journal › Places all mention it), and whether a second empty valley feels like an invitation or like starting over.
+- **Tests:** 102/102 pass. **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.4.0 · Around you
 
 - **Change:** second pass of accessibility (23): the Around you list, focus handling, names, spoken events.

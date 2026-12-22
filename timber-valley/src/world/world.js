@@ -154,7 +154,8 @@ export class World {
     this.weatherFx = { dim: 0, wet: 0 };
     this.photoTime = null;
     this.resize();
-    window.addEventListener('resize', () => this.resize());
+    this.onResize = () => this.resize();
+    window.addEventListener('resize', this.onResize);
     this.lightTimer = 0;
   }
 
@@ -169,6 +170,12 @@ export class World {
     this.quality = q;
   }
 
+  // Let go of everything the browser holds for this world.
+  dispose() {
+    window.removeEventListener('resize', this.onResize);
+    this.scene.traverse((o) => { if (o.isInstancedMesh) o.dispose(); });
+    this.renderer.dispose(); this.renderer.forceContextLoss(); this.renderer.domElement.remove();
+  }
   resize() {
     const w = this.container.clientWidth, h = this.container.clientHeight;
     this.renderer.setSize(w, h);
@@ -488,7 +495,8 @@ export function thumbnail(kind, id, material) {
   const holder = new THREE.Group(); holder.add(obj); thumbScene.add(holder);
   const box = new THREE.Box3().setFromObject(holder);
   const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
-  const r = Math.max(size.x, size.y, size.z) * 0.62;
+  // Wide models need more height than their size suggests, seen from above.
+  const r = Math.max(size.x, size.y, size.z, kind === 'building' ? (size.y * 0.87 + (size.x + size.z) * 0.35) * 0.86 : 0) * 0.62;
   const aspect = 192 / 144;
   thumbCam.left = -r * aspect; thumbCam.right = r * aspect; thumbCam.top = r; thumbCam.bottom = -r;
   thumbCam.position.copy(center).add(new THREE.Vector3(1, 0.8, 1).normalize().multiplyScalar(20));

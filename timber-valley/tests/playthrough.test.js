@@ -9,6 +9,8 @@ import { place } from '../src/systems/construction.js';
 import { plant } from '../src/systems/forest.js';
 import { RECIPES } from '../src/data/recipes.js';
 import { BUILDING_BY_ID, buildingCost } from '../src/data/buildings.js';
+import { Game } from '../src/core/game.js';
+import { travelTo, canSail } from '../src/systems/travel.js';
 import { GOALS } from '../src/data/goals.js';
 import { isKnown } from '../src/systems/progress.js';
 import { SITE_BY_ID } from '../src/data/restoration.js';
@@ -116,6 +118,19 @@ test('a player can complete every guided goal', { timeout: 120000 }, () => {
   const yard = ['woodpile', 'torch'].map((t) => `${g.state.buildings.filter((b) => b.type === t).length} ${t}`).join(', ');
   console.log(`# yard: ${yard}`);
   console.log(`# commissions: ${g.state.stats.commissions} done, ${asides} set aside, leftovers ${JSON.stringify(Object.fromEntries(['branch', 'bark', 'oak_seed', 'pine_seed'].map((k) => [k, g.state.inventory[k] || 0])))}`);
+
+  // Then across the water, by a dock of one's own.
+  for (const [k, v] of Object.entries(BUILDING_BY_ID.dock.cost)) obtain(g, k, v);
+  for (rot of [0, 1, 2, 3]) { spot = findSpot(g, 'dock', rot); if (spot) break; }
+  assert.ok(place(g, 'dock', spot[0], spot[1], rot).ok);
+  assert.ok(canSail(g.state));
+  travelTo(g.state, 'alpine');
+  const north = new Game(g.state, g.settings);
+  north.on('goal', ({ goal }) => order.push(goal.id));
+  const land = north.terrain.pois.alpine_landing;
+  Object.assign(north.state.player, { x: land.x + 0.5, z: land.z - 0.5 });
+  run(north, 2, 1);
+  travelTo(g.state, 'vale');
 
   const missing = GOALS.filter((x) => !g.state.goalsDone[x.id]).map((x) => x.id);
   assert.deepEqual(missing, [], `unfinished goals: ${missing}`);

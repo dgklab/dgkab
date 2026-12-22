@@ -2,7 +2,7 @@
 // choreography: shake, notch, creak, fall, thud, logs bouncing home.
 import * as THREE from 'three';
 import { SPECIES_BY_ID, STAGE_ANCIENT } from '../data/species.js';
-import { treeGeometry, gloryGeometry, stumpGeometry, logGeometry, trunkRadius } from './treeModels.js';
+import { treeGeometry, gloryGeometry, stumpGeometry, logGeometry, trunkRadius, isConifer } from './treeModels.js';
 import { treeMaterial, staticMaterial, treeMaterialInstanced, staticMaterialInstanced, mat } from './materials.js';
 
 const STAGE_SCALE = [1, 1, 0.62, 1, 1.75];
@@ -135,7 +135,7 @@ export class ForestView {
     if (clean) this.particles.chipsBurst(at, sp.bark, 5, dir, 0.9);
     this.shakes.set(tree.id, { t: 0, amp: clean ? 0.07 : 0.04, dir });
     // A few leaves shiver loose from the crown.
-    if (sp.shape !== 'pine' && sp.shape !== 'cedar') for (let i = 0; i < (clean ? 3 : 1); i++) this.particles.fallingLeaf(mesh.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.2, 2.2 * mesh.scale.y, (Math.random() - 0.5) * 1.2)), sp.leaf);
+    if (!isConifer(sp)) for (let i = 0; i < (clean ? 3 : 1); i++) this.particles.fallingLeaf(mesh.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.2, 2.2 * mesh.scale.y, (Math.random() - 0.5) * 1.2)), sp.leaf);
     // Visible notch that deepens with every strike.
     if (!this.notch || this.notch.userData.treeId !== tree.id) {
       if (this.notch) this.notch.removeFromParent();
@@ -206,7 +206,7 @@ export class ForestView {
         const sp = SPECIES_BY_ID[f.tree.sp];
         const h = f.mesh.scale.y;
         const crown = f.mesh.position.clone().addScaledVector(f.away, 2.2 * h); crown.y += 0.4;
-        this.particles.leafBurst(crown, sp.leaf, sp.shape === 'pine' || sp.shape === 'cedar' ? 10 : 22, 0.9 * h);
+        this.particles.leafBurst(crown, sp.leaf, isConifer(sp) ? 10 : 22, 0.9 * h);
         this.particles.dustPuff(f.mesh.position.clone().addScaledVector(f.away, 1.4 * h), '#cfc2a6', 14, 0.3);
         this.game.emit('fx', { type: 'thud', tree: f.tree });
         // Spawn logs along the trunk which then hop home to the player.

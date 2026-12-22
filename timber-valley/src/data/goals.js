@@ -28,4 +28,5 @@ export const GOALS = [
   { id: 'g_commission', title: 'Fulfil a commission', hint: 'Tap the notice board and read the notes. Deliver whatever you can; set aside the rest.', check: (s) => (s.stats.commissions || 0) >= 1 },
   { id: 'g_commissions', title: 'Become known beyond the vale', hint: 'Fulfil six commissions. Every third brings a gift of rare timber.', check: (s) => (s.stats.commissions || 0) >= 6 },
   { id: 'g_restore', title: 'Bring a worn place back to life', hint: 'Here and there the ground lies bare and brown. Plant trees of more than one kind there, and give them time. See Journal › Places.', check: (s) => (s.stats.restored || 0) >= 1 },
+  { id: 'g_sail', title: 'Sail to the High Valley', hint: 'Build a dock on the shore and tap it. A boat will take you there, and home again whenever you like.', check: (s) => !!s.poi.alpine_landing },
 ];

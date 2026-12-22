@@ -31,7 +31,7 @@ const read = (key) => { try { return deserialize(store.getItem(key)); } catch { 
 // The readable snapshots, newest first.
 export function listSnapshots() {
   return SNAPSHOTS.map((key) => ({ key, s: store.getItem(key) ? read(key) : null })).filter((x) => x.s)
-    .map(({ key, s }) => ({ key, name: s.forestName, seed: s.seed, savedAt: s.savedAt || 0, day: s.time.day, buildings: s.buildings.length + s.modules.length }))
+    .map(({ key, s }) => ({ key, name: s.forestName, seed: s.seed, savedAt: s.savedAt || 0, day: s.time.day, buildings: [s, ...Object.values(s.elsewhere)].reduce((n, p) => n + p.buildings.length + p.modules.length, 0) }))
     .sort((x, y) => y.savedAt - x.savedAt);
 }
 

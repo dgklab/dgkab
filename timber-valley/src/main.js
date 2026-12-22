@@ -1,5 +1,7 @@
 // Timber Valley – application controller: boot, input, player actions and the loop.
 import { gather } from './systems/seasonal.js';
+import { travelTo, canSail } from './systems/travel.js';
+import { PLACE_BY_ID } from './data/places.js';
 import { plantingSpot } from './systems/nearby.js';
 import { siteAt } from './systems/restoration.js';
 import { Visitors } from './systems/visitors.js';
@@ -90,13 +92,7 @@ class App {
     const away = (Date.now() - (state.savedAt || Date.now())) / 1000;
     this.game = new Game(state, this.settings);
     const summary = fresh ? null : this.game.catchUp(away);
-    this.game.visitors = new Visitors(this.game);
-    this.world = new World(this.game, $('#world'), this.settings);
-    this.ui = new UI($('#ui'), this);
-    this.computeWaterDistance();
-    this.bindInput();
-    this.bindGameFx();
-    this.world.character.setTool(bestTool(state).id);
+    this.settleIn();
     const boot = $('#boot');
     boot.classList.add('fade');
     setTimeout(() => boot.remove(), 1300);
@@ -109,6 +105,50 @@ class App {
     window.addEventListener('pagehide', () => this.save());
     this.save();
     window.__timberValley = this; // handy for debugging and automated tests
+  }
+
+  // Everything that is seen and touched, for the place the game is in now.
+  settleIn() {
+    this.game.visitors = new Visitors(this.game);
+    this.world = new World(this.game, $('#world'), this.settings);
+    this.ui = new UI($('#ui'), this);
+    this.computeWaterDistance();
+    this.bindInput();
+    this.bindGameFx();
+    this.world.character.setTool(bestTool(this.game.state).id);
+  }
+
+  // Take the boat to another valley. The picture fades, the other place is
+  // set up behind it, and everything here waits as it is.
+  async sail(id) {
+    if (this.sailing || !canSail(this.game.state)) return;
+    this.sailing = true;
+    const state = this.game.state, to = PLACE_BY_ID[id], quick = this.settings.reducedMotion;
+    this.exitMode(); this.stopChopping(); this.select(null); this.ui.hideContext(); this.ui.close();
+    this.path = null; this.action = null; this.walkTarget = null; this.carry = null; this.hint = null; this.shimmer = null;
+    const veil = document.createElement('div');
+    veil.className = 'veil'; veil.setAttribute('role', 'status');
+    veil.innerHTML = `<p>${to.name}</p>`;
+    document.body.appendChild(veil);
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    await wait(30); veil.classList.add('on'); await wait(quick ? 60 : 900);
+    try {
+      this.paused = true;
+      this.save(); // as it was on leaving, should anything go wrong on the way
+      const trip = travelTo(state, id);
+      this.wires.abort(); this.world.dispose();
+      const old = $('#ui'); old.replaceWith(old.cloneNode(false));
+      this.game = new Game(state, this.settings);
+      this.game.growFor(trip.since);
+      this.settleIn();
+      this.save();
+      this.last = performance.now();
+      setTimeout(() => this.ui.banner(trip.first ? 'A new valley' : 'Ashore again', to.name, to.line), 1200);
+    } catch (e) {
+      // The save from before the crossing is untouched: start from it.
+      console.error(e); logError(e, 'sail'); this.leave(); return;
+    } finally { this.paused = false; this.sailing = false; }
+    await wait(quick ? 60 : 500); veil.classList.remove('on'); await wait(900); veil.remove();
   }
 
   welcomeBack(s) {
@@ -200,6 +240,7 @@ class App {
 
   // ---------- Input
   bindInput() {
+    this.wires = new AbortController();
     const el = this.world.renderer.domElement;
     const pointers = new Map();
     let down = null, pinch = null;
@@ -255,7 +296,7 @@ class App {
       else if (k === ' ') { e.preventDefault(); this.world.recenter(); }
       else if (k === 'r' && this.mode === 'place') this.placeRotate();
       else if (this.mode === 'normal' && { i: 1, c: 1, b: 1, p: 1, j: 1, n: 1 }[k]) this.ui.toggle({ n: 'near', i: 'bag', c: 'craft', b: 'build', p: 'plant', j: 'journal' }[k]);
-    });
+    }, { signal: this.wires.signal });
   }
 
   tap(x, y) {
@@ -549,7 +590,7 @@ class App {
     const plan = inWood(turnPlan(pl.plan, pl.rot), pl.mat);
     const site = planHouse(this.game, plan, pl.x, pl.z), cost = planCost(s, plan), afford = hasAll(s, cost), ok = site.ok && afford;
     this.world.modules.showHouse(`${pl.plan.name}|${pl.rot}|${pl.mat}|${plan.pieces.length}`, plan, pl.x, site.y, pl.z, ok);
-    const woods = ['pine', 'birch', 'oak', 'cedar', 'silverwood'].filter((sp) => s.seen[`${sp}_log`]);
+    const woods = ['pine', 'birch', 'oak', 'cedar', 'silverwood', 'spruce'].filter((sp) => s.seen[`${sp}_log`]);
     const chip = (sp, name, dot = '') => `<button class="mat-chip${(pl.mat || '') === sp ? ' on' : ''}" data-m="mat:${sp}">${dot}${name}</button>`;
     const msg = !site.ok ? `${site.reason} · tap the ground to move it` : !afford ? 'Not enough materials yet' : 'Tap to move · looks good here';
     this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">${this.escape(pl.plan.name)}</span><span class="modebar-h${ok ? '' : ' bad'}">${this.escape(msg)}</span></div>
@@ -807,6 +848,7 @@ class App {
 
   // ---------- Loop
   loop(now) {
+    if (this.paused) { requestAnimationFrame((t) => this.loop(t)); return; }
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
     try {
@@ -842,7 +884,7 @@ class App {
         if (b.type === 'pavilion') chimes = Math.max(chimes, 1 - d / 12);
       }
       const wf = this.game.terrain.pois.waterfall;
-      const dfall = Math.hypot(wf.x - p.x, wf.z - p.z);
+      const dfall = wf ? Math.hypot(wf.x - p.x, wf.z - p.z) : 99;
       this.audio.update(dt, {
         night: this.world.night, weather: this.game.state.weather.type, season: this.game.season.id,
         waterNear: Math.max(Math.max(0, 1 - wd / 6), Math.max(0, 1.6 - dfall / 6)), fireNear: Math.max(0, fire), chimesNear: Math.max(0, chimes),

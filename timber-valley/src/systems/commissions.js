@@ -71,7 +71,7 @@ export function fulfil(game, id) {
   for (const [item, n] of Object.entries(c.gift || {})) addItem(game, item, n, 'gift');
   let rare = null;
   if (b.done % GIFT_EVERY === 0) {
-    const woods = ['pine', 'birch', 'oak', 'cedar', 'silverwood'].filter((sp) => s.seen[`${sp}_log`]);
+    const woods = ['pine', 'birch', 'oak', 'cedar', 'silverwood', 'spruce'].filter((sp) => s.seen[`${sp}_log`]);
     const sp = rngFor(s, 1000 + b.done).pick(woods.length ? woods : ['pine']);
     rare = `${sp}_figured`;
     addItem(game, rare, 1, 'gift');

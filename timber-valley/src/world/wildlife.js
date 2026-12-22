@@ -26,6 +26,14 @@ function deerModel(color = '#9a6b45') {
   return g;
 }
 
+// A deer's frame, shorter in the neck, with two horns that hook backwards.
+function chamoisModel() {
+  const g = deerModel('#7a6350'), { neck } = g.userData;
+  for (const s of [-1, 1]) { const horn = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.2, 4), mat('#2f2823')); horn.position.set(s * 0.03, 0.38, 0.05); horn.rotation.x = -0.35; neck.add(horn); }
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.03, 0.18), mat('#efe3cf')); stripe.position.set(0, 0.2, 0.085); neck.add(stripe);
+  return g;
+}
+
 function foxModel() {
   const g = new THREE.Group();
   const orange = mat('#c8632e'), white = mat('#f0e6d6'), dark = mat('#2f2622');
@@ -106,6 +114,14 @@ export class Wildlife {
       }
       return [cx, cz];
     };
+    this.fireflyTimer = 0; this.moteTimer = 0;
+    if (t.place === 'alpine') {
+      for (const [x, z] of [[14, 24], [22, 22], [48, 26]]) this.addWalker('chamois', chamoisModel(), spawnNear(x, z, 5), 1.2);
+      for (let i = 0; i < 4; i++) this.addBird(i);
+      this.addBird(3, '#4b3626', '#a8803f');
+      Object.assign(this.last, { species: 'eagle', center: new THREE.Vector3(t.lake.x, 0, t.lake.z), r: 11, h: 6.2, speed: 0.16 }); this.last.model.scale.setScalar(3.2);
+      for (let i = 0; i < 4; i++) this.addButterfly(spawnNear(t.start.x, t.start.z, 9), '#f3f0ea');
+    } else {
     const meadow = [26, 34];
     for (let i = 0; i < 2; i++) this.addWalker('deer', deerModel(i ? '#a5754c' : '#8f6340'), spawnNear(meadow[0], meadow[1], 7), 0.9);
     this.addWalker('deer', deerModel('#9a6b45'), spawnNear(48, 30, 6), 0.9);
@@ -113,7 +129,7 @@ export class Wildlife {
     for (let i = 0; i < 7; i++) this.addBird(i);
     for (let i = 0; i < 6; i++) this.addButterfly(spawnNear(meadow[0], meadow[1], 9), i % 3 === 0 ? '#f3f0ea' : '#f2dd5a');
     for (const c of game.state.sites ?? []) if (c.done) this.settle(SITE_BY_ID[c.id].brings, c);
-    this.fireflyTimer = 0; this.moteTimer = 0;
+    }
     this.waterTiles = [];
     for (let z = 0; z < t.H; z++) for (let x = 0; x < t.W; x++) if (t.tiles[z * t.W + x] === 2) this.waterTiles.push([x + 0.5, z + 0.5]);
   }
@@ -162,7 +178,7 @@ export class Wildlife {
         const flap = Math.sin(performance.now() / 60 + a.r * 10) * (reduced ? 0.3 : 0.9);
         m.userData.wings[0].rotation.y = flap; m.userData.wings[1].rotation.y = -flap;
         m.visible = night < 0.5; // birds roost at night
-        if (m.visible && m.position.distanceTo(playerPos) < 9 * near) g.seeWildlife(a.species ?? 'robin');
+        if (m.visible && m.position.distanceTo(playerPos) < (a.species === 'eagle' ? 13 : 9) * near) g.seeWildlife(a.species ?? 'robin');
         continue;
       }
       if (a.kind === 'butterfly') {

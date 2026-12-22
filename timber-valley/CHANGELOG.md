@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.0 – The High Valley
+
+- **A second valley.** Build a dock, tap it and set sail: mountains with snow that never melts, a long lake, a river from the ice, and spruce all the way up to the tree line. Five landmarks to find, one of them beyond the river.
+- **Both are yours.** What you carry, know and have been given comes along. The forest and the workshops at home go on while you are away, and are waiting when you sail back.
+- **Norway spruce:** a new timber for everything you build, with its own sound, a rare grain, and a masterwork to make of it. Bring seeds home if you like.
+- **Watermill:** a sawmill that the river works, twice as fast. **Mountain Lodge:** a stone foot, a broad roof and a balcony with flowers.
+- Chamois on the slopes, and a golden eagle over the lake.
+- The save format is now version 9. Older worlds load as before, and Timber Valley itself has not changed.
+
 ## 1.4.0 – Around you
 
 - **Around you:** a list of what is near the forester, how far and in which direction, with one button each to fell, pick, use, talk or walk there. The whole game can be played from it, without aiming in the 3D world. It is always there for VoiceOver and keyboards (key N); Settings › Comfort shows its button to everybody.

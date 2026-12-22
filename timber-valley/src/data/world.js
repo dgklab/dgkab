@@ -19,6 +19,22 @@ export const POIS = [
   { id: 'mist_pool', name: 'Moonlit Pool', kind: 'pool', radius: 2.4,
     desc: 'A still pool in the heart of the misty grove where silverwood seedlings gather.',
     found: 'The water is perfectly still. In it, the pale crowns of silverwood shimmer upside down.' },
+  // The High Valley
+  { id: 'alpine_landing', place: 'alpine', name: 'The Landing', kind: 'landing', radius: 3,
+    desc: 'A few boards and a mooring post, kept in order by whoever came last. The boat waits here.',
+    found: 'Somebody has tarred the boards this year. The boat knocks gently against the post, in no hurry.' },
+  { id: 'mountain_hut', place: 'alpine', name: 'The Snow Refuge', kind: 'refuge', radius: 2.4, loot: { spruce_seed: 3, varnish: 1 },
+    desc: 'Four stone walls and a door that is never locked. For anyone caught by the weather, for as long as it lasts.',
+    found: 'Inside: dry wood, a note that says “leave some for the next one”, and drawings of a much larger house.' },
+  { id: 'old_mill', place: 'alpine', name: 'The Stopped Mill', kind: 'ruinMill', radius: 2.4, loot: { cord: 3, resin: 2 },
+    desc: 'The river still runs past, but the wheel has not turned for fifty years.',
+    found: 'The axle is worn, not broken. You could build one like it; you only need a river.' },
+  { id: 'glacier', place: 'alpine', name: 'The Blue Ice', kind: 'glacier', radius: 2.8,
+    desc: 'Where the river begins. The ice is older than every tree in the valley, and bluer than the sky.',
+    found: 'You put your ear to it. Far in, water is running.' },
+  { id: 'high_cairn', place: 'alpine', name: 'The High Cairn', kind: 'cairn', radius: 2.2,
+    desc: 'One stone from each person who has made it up here. It is taller than you.',
+    found: 'You add a stone. On a clear day you can see all the way home.' },
 ];
 export const POI_BY_ID = Object.fromEntries(POIS.map((p) => [p.id, p]));
 
@@ -32,6 +48,8 @@ export const WILDLIFE = [
   { id: 'hare', name: 'Mountain Hare', desc: 'Sits so still that you walk past it twice. Came back with the young trees.', when: 'healed' },
   { id: 'woodpecker', name: 'Great Woodpecker', desc: 'Drums on whatever answers best. Came back when there were trunks to choose from.', when: 'healed' },
   { id: 'hedgehog', name: 'Hedgehog', desc: 'Busy, short-sighted and never in a hurry. Came back for the fallen leaves.', when: 'healed' },
+  { id: 'chamois', name: 'Chamois', desc: 'Stands where nothing should be able to stand, and looks at you as if you were the odd one. High Valley.', when: 'any' },
+  { id: 'eagle', name: 'Golden Eagle', desc: 'One slow circle above the lake, then another. High Valley.', when: 'day' },
   { id: 'moth', name: 'Moon Moth', desc: 'Pale green and silent. Came back with the mist.', when: 'healed' },
 ];
 export const WILDLIFE_BY_ID = Object.fromEntries(WILDLIFE.map((w) => [w.id, w]));

@@ -5,10 +5,11 @@
 //   2. Add a migration from the previous version to MIGRATIONS.
 //   3. Add a test in tests/save.test.js with an old save fixture.
 // Never remove a migration; old saves must always load.
+import { PLACE_BY_ID } from '../data/places.js';
 import { DEFAULT_LOOK } from '../data/look.js';
 import { generateTerrain, generateTrees } from './worldgen.js';
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 export const DEFAULT_SETTINGS = {
   master: 0.8, music: 0.7, ambience: 0, sfx: 0.85, soundV: 2,
@@ -37,6 +38,8 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     createdAt: now,
     savedAt: now,
     playTime: 0,
+    place: 'vale',    // where you are (data/places.js)
+    elsewhere: {},    // the other places, as you left them (systems/travel.js)
     time: { day: 0, t: 0.3 }, // t: fraction of the current day (0.3 ≈ morning)
     weather: { type: 'clear', left: 240 },
     player: { x: terrain.start.x + 0.5, z: terrain.start.z + 0.5, lv: 0 },
@@ -110,6 +113,13 @@ export const MIGRATIONS = {
     s.version = 8;
     return s;
   },
+  // v9 adds a second valley. Everything so far is in the first.
+  8: (s) => {
+    s.place = 'vale';
+    s.elsewhere = {};
+    s.version = 9;
+    return s;
+  },
 };
 
 export function migrate(save) {
@@ -138,6 +148,10 @@ export function validate(s) {
   s.jobs = Array.isArray(s.jobs) ? s.jobs : [];
   s.graded = s.graded ?? {};
   s.modules = Array.isArray(s.modules) ? s.modules : [];
+  if (!PLACE_BY_ID[s.place]) s.place = 'vale';
+  // A place that cannot be read is made anew; the others are kept.
+  s.elsewhere = Object.fromEntries(Object.entries(s.elsewhere ?? {}).filter(([id, p]) => PLACE_BY_ID[id] && id !== s.place && Array.isArray(p?.trees) && Number.isFinite(p.player?.x)).map(([id, p]) => [id, {
+    ...p, at: Number.isFinite(p.at) ? p.at : s.playTime || 0, buildings: Array.isArray(p.buildings) ? p.buildings : [], modules: Array.isArray(p.modules) ? p.modules : [], jobs: Array.isArray(p.jobs) ? p.jobs : [], bookmarks: Array.isArray(p.bookmarks) ? p.bookmarks : [], sites: Array.isArray(p.sites) ? p.sites : null, forage: p.forage ?? null }]));
   // The storey the forester stands on (0 = ground); older saves have none.
   s.player.lv = Number.isInteger(s.player.lv) && s.player.lv >= 0 && s.player.lv <= 3 ? s.player.lv : 0;
   const c = s.commissions && typeof s.commissions === 'object' ? s.commissions : {};

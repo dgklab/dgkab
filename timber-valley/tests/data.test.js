@@ -10,7 +10,7 @@ import { GOALS } from '../src/data/goals.js';
 
 test('content volume meets the vertical slice brief', () => {
   assert.ok(SPECIES.length >= 15, 'at least 15 species defined');
-  assert.equal(SLICE_SPECIES.length, 5, 'five species grow in the slice');
+  assert.equal(SLICE_SPECIES.length, 6, 'five species grow in the vale and one in the High Valley');
   assert.ok(RECIPES.length >= 20, `20+ recipes (have ${RECIPES.length})`);
   assert.ok(BUILDINGS.length >= 10, `10+ buildings (have ${BUILDINGS.length})`);
 });

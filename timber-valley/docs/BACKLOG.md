@@ -51,7 +51,8 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 
 ## Later
 
-- **Second region: Alpine Valleys** (spruce, Alpine architecture, mountain lodge, watermill).
+- **Second region: the High Valley** (spruce, mountain lodge, watermill) – *done (1.5)*. Reached by boat from any dock; each place keeps its own forest, buildings and jobs, and both grow while you are in the other. Open: worn places and people of its own up there, a tune of its own, and building tips for steep ground.
+- **Third region**: pick one of the species already described in data/species.js (maple terraces or river meadows) once players have been to the second.
 - **Seasonal plants and rare seasonal variants** – *done (1.3)*: a plant, a wreath and one tree in its glory for every season, and a pole for all four wreaths.
 - **Forest restoration** – *done (1.1)*: up to four worn places a world, healed by planting several kinds of trees; each brings an animal back.
 - **Character customisation** beyond hat and jacket.

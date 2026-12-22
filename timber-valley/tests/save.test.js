@@ -41,3 +41,10 @@ test('export / import string round-trips (unicode names too)', () => {
   const back = importSave(exportSave(s));
   assert.equal(back.forestName, 'Skogsgläntan 🌲');
 });
+
+test('version 8 saves wake up in Timber Valley, with nothing elsewhere', () => {
+  const s = createNewState({ seed: 7 }); s.version = 8; delete s.place; delete s.elsewhere;
+  const m = deserialize(JSON.stringify(s));
+  assert.equal(m.version, SAVE_VERSION); assert.equal(m.place, 'vale'); assert.deepEqual(m.elsewhere, {});
+  assert.equal(new Game(m).terrain.place, 'vale');
+});

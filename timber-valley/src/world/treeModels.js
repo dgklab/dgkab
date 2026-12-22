@@ -6,6 +6,7 @@ import { SPECIES_BY_ID } from '../data/species.js';
 import { tag, LEAF, jitterColors } from './materials.js';
 import { mulberry32 } from '../core/rng.js';
 
+export const isConifer = (sp) => ['pine', 'cedar', 'spruce'].includes(sp.shape);
 const cache = new Map();
 
 function place(geo, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1 } = {}) {
@@ -52,6 +53,16 @@ const builders = {
       parts.push(tag(place(new THREE.ConeGeometry(rad, 0.95, 8, 1), { y: y + 0.45, ry: r() * 3, rz: (r() - 0.5) * 0.06 }), leafColor(i % 2 ? lighten(sp.leaf, 0.03) : sp.leaf, r), LEAF.EVERGREEN));
     }
     parts.push(tag(place(new THREE.ConeGeometry(0.18, 0.6, 6), { y: 3.45 }), lighten(sp.leaf, 0.05), LEAF.EVERGREEN));
+    return parts;
+  },
+  // Narrow and many-tiered, with bare trunk showing at the foot.
+  spruce(sp, r) {
+    const parts = [tag(cyl(0.08, 0.14, 1), sp.bark)];
+    const tiers = 7, h = 3.3 + r() * 0.7;
+    for (let i = 0; i < tiers; i++) {
+      const t = i / (tiers - 1), rad = 0.72 * (1 - t) + 0.12 + (r() - 0.5) * 0.07;
+      parts.push(tag(place(new THREE.ConeGeometry(rad, 0.8 - t * 0.2, 7, 1), { y: 0.65 + t * (h - 1), ry: r() * 3, rz: (r() - 0.5) * 0.05 }), leafColor(i % 2 ? lighten(sp.leaf, 0.035) : sp.leaf, r, 0.05), LEAF.EVERGREEN));
+    }
     return parts;
   },
   birch(sp, r) {
@@ -118,7 +129,7 @@ const builders = {
 };
 
 function sproutParts(sp, stage, r) {
-  const conifer = sp.shape === 'pine' || sp.shape === 'cedar';
+  const conifer = isConifer(sp);
   const parts = [];
   if (stage === 0) {
     parts.push(tag(cyl(0.012, 0.018, 0.16, 4), '#7c8c4a'));

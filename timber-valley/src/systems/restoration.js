@@ -7,6 +7,7 @@
 import { TILE } from '../core/worldgen.js';
 import { mulberry32 } from '../core/rng.js';
 import { SITES, SITE_BY_ID, SITE_R } from '../data/restoration.js';
+import { placeOf } from './travel.js';
 import { addXp, discover } from './progress.js';
 
 const WEIGHT = [0.3, 0.55, 0.8, 1, 1]; // how much a tree of each stage gives the ground
@@ -14,6 +15,7 @@ const REACH = Math.ceil(SITE_R);
 const tiles = (x, z, r = SITE_R) => { const out = []; for (let dz = -REACH; dz <= REACH; dz++) for (let dx = -REACH; dx <= REACH; dx++) if (Math.hypot(dx, dz) <= r) out.push([x + dx, z + dz]); return out; };
 
 export function chooseSites(game) {
+  if (!placeOf(game.state).sites) return [];
   const s = game.state, t = game.terrain, rnd = mulberry32(s.seed ^ 0x51ce5);
   const untouched = !s.playTime && !s.buildings.length;
   const pois = Object.values(t.pois), chosen = [];

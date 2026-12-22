@@ -1,5 +1,6 @@
 // Crafting: recipes run as background jobs at stations. Each station building
 // works one job at a time; two sawmills work two jobs side by side.
+import { BUILDING_BY_ID } from '../data/buildings.js';
 import { RECIPES, RECIPE_BY_ID } from '../data/recipes.js';
 import { hasAll, removeItems, addItem, addXp, level, isKnown } from './progress.js';
 
@@ -7,7 +8,7 @@ export const MAX_BATCH = 10;
 
 export function stationCount(state, station) {
   if (station === 'hand') return 1;
-  return state.buildings.filter((b) => b.type === station).length;
+  return state.buildings.filter((b) => BUILDING_BY_ID[b.type]?.station === station).length;
 }
 
 export function speedMultiplier(state) {
@@ -41,7 +42,8 @@ export function enqueue(game, recipeId, times = 1) {
   const c = canCraft(game.state, r, times);
   if (!c.ok) return c;
   removeItems(game, scaled(r.in, times));
-  const total = r.time * times * speedMultiplier(game.state);
+  const mill = r.station === 'sawmill' && game.state.buildings.some((b) => b.type === 'watermill') ? 0.5 : 1; // the river helps
+  const total = r.time * times * speedMultiplier(game.state) * mill;
   const job = { id: game.state.nextId++, recipe: r.id, times, left: total, total };
   game.state.jobs.push(job);
   game.emit('jobStarted', { job, recipe: r });
