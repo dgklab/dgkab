@@ -11,6 +11,7 @@ import { RECIPES } from '../data/recipes.js';
 import { BUILDINGS, BUILDING_BY_ID, buildingCost } from '../data/buildings.js';
 import { canFell, canPlant } from './forest.js';
 import { boardOf, canFulfil } from './commissions.js';
+import { placeOf } from './travel.js';
 import { siteStatus } from './restoration.js';
 import { SITE_R } from '../data/restoration.js';
 import { isKnown, hasAll } from './progress.js';
@@ -177,11 +178,14 @@ export function guideFor(game, ctx = {}) {
     raise(target.build);
   } else if (target.sail) {
     const dock = s.buildings.find((b) => b.type === 'dock');
-    if (dock) { if (!busy) out.tree = dock; } else raise('dock');
+    if (game.terrain.pois.alpine_landing) apply({ poi: 'alpine_landing' }); // there already, a few steps from it
+    else if (dock) { if (!busy) out.tree = dock; } else raise('dock');
   } else if (target.board) {
     // A note that can be answered, or the first one we know how to answer.
     const board = s.buildings.find((b) => b.type === 'notice_board'), notes = boardOf(s).open;
-    if (!board) raise('notice_board');
+    const boat = placeOf(s).landing;
+    if (!board && boat) apply({ poi: boat }); // the board is at home
+    else if (!board) raise('notice_board');
     else if (notes.some((c) => canFulfil(s, c))) { if (!busy) out.tree = board; }
     else for (const c of notes) { apply(nextStep(game, c.wants)); if (Object.values(out).some(Boolean)) break; }
   } else if (target.heal) heal(game, ctx, out, light);

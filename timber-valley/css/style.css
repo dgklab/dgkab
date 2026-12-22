@@ -342,14 +342,14 @@ body.reduced *, body.reduced *::before, body.reduced *::after { animation-durati
 /* First-steps guidance: a soft breathing glow, never a modal. */
 @keyframes hintGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(242, 201, 110, 0); } 50% { box-shadow: 0 0 0 5px rgba(242, 201, 110, .45); } }
 .dock button.hint { animation: hintGlow 1.8s ease-in-out infinite; background: rgba(242, 201, 110, .22); color: var(--ink); }
-.bcard.hint, .recipe.hint, .slot.hint { animation: hintGlow 1.8s ease-in-out infinite; outline: 2px solid rgba(214, 168, 70, .75); outline-offset: -2px; }
+.bcard.hint, .recipe.hint, .slot.hint, .tab.hint { animation: hintGlow 1.8s ease-in-out infinite; outline: 2px solid rgba(214, 168, 70, .75); outline-offset: -2px; }
 body.reduced .dock button.hint, body.reduced .bcard.hint, body.reduced .recipe.hint, body.reduced .slot.hint { animation: none; box-shadow: 0 0 0 4px rgba(242, 201, 110, .4); }
 @media (prefers-reduced-motion: reduce) { .dock button.hint, .bcard.hint, .recipe.hint, .slot.hint { animation: none; box-shadow: 0 0 0 4px rgba(242, 201, 110, .4); } }
 
 /* The hint is also a shape, not only a warm colour: a small ink dot in the
    corner, which reads the same with any kind of colour vision. */
-.dock button.hint, .bcard.hint, .recipe.hint, .slot.hint { position: relative; }
-.dock button.hint::after, .bcard.hint::after, .recipe.hint::after, .slot.hint::after { content: ''; position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px #fff8e6; pointer-events: none; }
+.dock button.hint, .bcard.hint, .recipe.hint, .slot.hint, .tab.hint { position: relative; }
+.dock button.hint::after, .bcard.hint::after, .recipe.hint::after, .slot.hint::after, .tab.hint::after { content: ''; position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px #fff8e6; pointer-events: none; }
 
 /* Timber quality */
 .grade-note { font-size: calc(12px * var(--ts)); margin: 2px 0 8px; color: #8a6a2c; }

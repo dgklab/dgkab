@@ -402,13 +402,16 @@ class App {
     if (!q || Math.abs(x - q.x) > 24 || y > q.y + 30 || y < q.y - 110) return null;
     if (lit.sp) return { kind: 'tree', tree: lit };
     const poi = Object.keys(this.game.terrain.pois).find((k) => this.game.terrain.pois[k] === lit);
-    return poi ? { kind: 'poi', poi } : null;
+    if (poi) return { kind: 'poi', poi };
+    if (lit.type) return { kind: 'building', building: lit, tile: [lit.x, lit.z] };
+    const at = [Math.floor(lit.x), Math.floor(lit.z)]; // a worn place: open ground
+    return { kind: 'ground', tile: at, point: { x: at[0] + 0.5, y: 0, z: at[1] + 0.5 } };
   }
   tap(x, y) {
     if (this.mode === 'photo') return;
     let hit = this.world.pick(x, y);
     if (this.home) return this.stroll(hit);
-    if (this.mode === 'normal' && !this.chopping && !['person', 'cat'].includes(hit.kind)) hit = this.litAt(x, y) ?? hit;
+    if (this.mode === 'normal' && !this.chopping) hit = this.litAt(x, y) ?? hit;
     if (this.mode === 'place') { this.moveGhostTo(x, y, hit); return; }
     if (this.mode === 'plant') { this.plantAt(hit.tile[0], hit.tile[1]); return; }
     // Timing tap during chopping: anywhere near the tree or the ring counts.
@@ -1140,8 +1143,11 @@ class App {
         this.hintTimer = 0.4;
         this.updateStorey();
         this.shimmer = this.home ? null : shimmerSpots(this.game);
-        this.hint = this.settings.showGoals && !this.home ? guideFor(this.game, { panel: this.ui.panel, mode: this.mode, choppingId: this.chopping?.tree.id, prevTree: this.hint?.tree, ask: this.asked, seed: this.plantSeed }) : null;
+        this.hint = this.settings.showGoals && !this.home ? guideFor(this.game, { panel: this.ui.panel, mode: this.mode, choppingId: this.chopping?.tree.id, prevTree: this.hint?.tree, ask: this.asked, seed: this.plantSp }) : null;
         this.ui.applyHint(this.hint);
+        // Asked, and nothing to point at: say so on the card.
+        const h = this.hint, waiting = !!this.asked && !!h && this.mode === 'normal' && !this.ui.panel && !this.chopping && !h.tree && !h.dock;
+        if (waiting !== !!this.waiting) { this.waiting = waiting; this.ui.refreshGoal(); }
       }
       const p = this.game.state.player;
       const t = this.game.terrain;

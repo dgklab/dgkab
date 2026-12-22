@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.44.0 – Show me
+
+- **“Show me”.** After the cabin the vale leaves you to find your own way. If you would rather have a hand, tap the card with something to do and press *Show me*: the light comes back for that one goal, whether it is a bridge, a commission or a worn place to plant. “I’ll find it myself” puts it out again.
+- When there is nothing to do but wait, the card says so.
+- The light also shows **which tab** a recipe is under.
+- The goal card and the card about a tree no longer lie on top of each other.
+
 ## 1.43.0 – On its side
 
 - **Holding the phone sideways** works properly now: cards keep to the left, the dock to the right under your thumb, and the forest between them is free. A card could cover the very thing you were being shown.

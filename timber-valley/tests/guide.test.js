@@ -3,7 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newGame, findSpot, run } from './helpers.js';
-import { guideFor, GUIDED_GOALS, likelyMaterial } from '../src/systems/guide.js';
+import { guideFor, GUIDED_GOALS, canAsk, likelyMaterial } from '../src/systems/guide.js';
+import { GOALS } from '../src/data/goals.js';
+import { siteAt } from '../src/systems/restoration.js';
 import { strike, plant, addTree } from '../src/systems/forest.js';
 import { enqueue } from '../src/systems/crafting.js';
 import { place } from '../src/systems/construction.js';
@@ -72,4 +74,26 @@ test('the light never stands on a tree one cannot get to', () => {
   const next = guideFor(g, { prevTree: lit }).tree;
   if (!g.canStandBy(lit.x, lit.z)) assert.notEqual(next, lit); else assert.fail('the oaks should shut it in');
   assert.ok(g.canStandBy(next.x, next.z));
+});
+
+test('after the cabin the light comes only when asked for, and then it knows every goal', () => {
+  const later = GOALS.filter((x) => !GUIDED_GOALS.includes(x.id)); assert.equal(later.length, 11);
+  for (const goal of later) {
+    const g = newGame(); for (const x of GOALS) { if (x === goal) break; g.state.goalsDone[x.id] = 1; }
+    Object.assign(g.state.inventory, { felling_axe: 1, bow_saw: goal.id === 'g_saw' ? 0 : 1 }); for (const sp of ['pine', 'birch', 'oak', 'cedar', 'silverwood']) g.state.seen[`${sp}_log`] = 1;
+    assert.ok(canAsk(goal.id), goal.id);
+    assert.ok(!Object.values(guideFor(g)).some(Boolean), `${goal.id}: quiet until asked`);
+    assert.ok(!Object.values(guideFor(g, { ask: 'g_other' })).some(Boolean));
+    if (goal.id !== 'g_silverwood') assert.ok(Object.values(guideFor(g, { ask: goal.id })).some(Boolean), `${goal.id}: something to show`);
+  }
+  assert.ok(!canAsk('g_oak') && !canAsk('nonsense'));
+});
+
+test('a worn place: go there, then plant in it, a kind it lacks', () => {
+  const g = newGame(), s = g.state; for (const x of GOALS) { if (x.id === 'g_restore') break; s.goalsDone[x.id] = 1; }
+  s.inventory.birch_seed = 3; const at = guideFor(g, { ask: 'g_restore' }).tree, c = s.sites.find((q) => q.x === at.x && q.z === at.z); assert.ok(c);
+  s.player.x = c.x + 0.5; s.player.z = c.z + 0.5;
+  assert.equal(guideFor(g, { ask: 'g_restore' }).dock, 'plant'); assert.equal(guideFor(g, { ask: 'g_restore', panel: 'plant' }).seed, 'birch');
+  const spot = guideFor(g, { ask: 'g_restore', mode: 'plant', seed: 'birch' }).tree; assert.ok(plant(g, 'birch', spot.x, spot.z).ok); assert.ok(siteAt(s, spot.x + 0.5, spot.z + 0.5));
+  delete s.inventory.birch_seed; const next = guideFor(g, { ask: 'g_restore' }).tree; assert.ok(next.sp && next.sp !== 'birch', 'another kind than the one that stands there');
 });

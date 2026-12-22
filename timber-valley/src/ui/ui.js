@@ -139,7 +139,7 @@ export class UI {
       else if (b.dataset.act === 'photo') { this.app.audio.ui(); this.app.enterPhoto(); }
       else if (b.dataset.cam) { const w = this.app.world; ({ in: () => w.zoomBy(1.25), out: () => w.zoomBy(0.8), rot: () => w.rotate(1), home: () => w.recenter() })[b.dataset.cam](); }
     });
-    const openGoal = () => { this.refreshGoal(); const on = this.goal.classList.toggle('open'); this.goal.querySelector('.goal-b').setAttribute('aria-expanded', on); };
+    const openGoal = () => { this.refreshGoal(); const on = this.goal.classList.toggle('open'); if (on && !this.app.fishing && !this.app.playing) this.hideContext(); this.goal.querySelector('.goal-b').setAttribute('aria-expanded', on); };
     this.goal.addEventListener('click', openGoal);
     this.goal.querySelector('.goal-b').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openGoal(); } });
     const g = this.game;
@@ -230,7 +230,7 @@ export class UI {
     const [n, of] = wish ? goal.of(g.state) : [0, 1];
     this.goal.querySelector('.goal-k').textContent = wish ? 'Whenever you like' : 'Something to do';
     this.goal.querySelector('.goal-t').textContent = goal.title;
-    this.goal.querySelector('.goal-h').textContent = `${goal.hint}${of > 1 ? ` ${Math.min(n, of)} of ${of} so far.` : ''}`;
+    this.goal.querySelector('.goal-h').textContent = `${goal.hint}${of > 1 ? ` ${Math.min(n, of)} of ${of} so far.` : ''}${this.app.asked === goal.id && this.app.waiting ? ' Nothing to show just now: some things only take time.' : ''}`;
     const asked = this.app.asked === goal.id;
     this.showMe.classList.toggle('hidden', wish || !canAsk(goal.id)); this.showMe.textContent = asked ? 'I’ll find it myself' : 'Show me'; this.showMe.setAttribute('aria-pressed', asked);
     this.goalMore.classList.toggle('hidden', !wish || g.openWishes().length < 2);
@@ -330,6 +330,7 @@ export class UI {
 
   // ---------- Context card
   showContext(kind, obj, opts = {}) {
+    this.goal.classList.remove('open'); this.goal.querySelector('.goal-b').setAttribute('aria-expanded', false); // they share the corner
     this.hideContext();
     if (this.app.mode !== 'normal') return;
     let html = '';
@@ -539,7 +540,9 @@ export class UI {
     if (!this.panel || !this.layer) return;
     const want = hint?.card ? `[data-a=place][data-id="${hint.card}"]` : hint?.recipe ? `[data-a=craft][data-id="${hint.recipe}"]` : hint?.seed ? `[data-a=plant][data-id="${hint.seed}"]` : null;
     const cur = this.layer.querySelector('.hint');
-    const el = want ? this.layer.querySelector(want)?.closest('.bcard,.recipe,.slot') : null;
+    // On another tab? Then that tab is what to press.
+    const tab = hint?.recipe ? RECIPE_BY_ID[hint.recipe].station : hint?.card ? BUILDING_BY_ID[hint.card].category : null;
+    const el = want ? this.layer.querySelector(want)?.closest('.bcard,.recipe,.slot') ?? (tab && this.layer.querySelector(`.tab[data-tab="${tab}"]:not(.on)`)) : null;
     if (cur === el) return;
     cur?.classList.remove('hint');
     if (el) { el.classList.add('hint'); if (!this.hintScrolled) { this.hintScrolled = true; el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
@@ -553,7 +556,7 @@ export class UI {
     this.panel = name;
     // Open on the tab the guide is pointing into.
     if (this.hint?.dock === name && this.app.settings.showGoals) {
-      const h = guideFor(this.game, { panel: name });
+      const h = guideFor(this.game, { panel: name, ask: this.app.asked });
       if (name === 'craft' && h.recipe) this.tab.craft = RECIPE_BY_ID[h.recipe].station;
       if (name === 'build' && h.card) this.tab.build = BUILDING_BY_ID[h.card].category;
     }

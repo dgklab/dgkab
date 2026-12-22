@@ -31,3 +31,5 @@ jobs:
         run: SIDEWAYS=1 npm run a11y
       - name: A newcomer who only follows the light reaches the cabin
         run: npm run newcomer
+      - name: And all 23 goals by asking “Show me”
+        run: ALL=1 npm run newcomer

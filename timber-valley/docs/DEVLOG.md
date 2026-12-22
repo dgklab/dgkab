@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.44.0 · Show me
+
+- **Why:** the first twelve goals were lit and the last eleven had one line of text each. Whoever got stuck there had nowhere to turn.
+- **How:** the guide knows all 23 goals now, but says nothing about the later ones until asked, one goal at a time. For a worn place it also shows where to plant, and which kind of tree is missing.
+- **Checked:** `ALL=1 npm run newcomer` asks “Show me” every time and plays all 23 goals by touch: twelve worlds of twelve, in 18 to 23 minutes of play without pauses for thought. On the way it found a lit dock hidden behind a pavilion, a neighbour standing in front of the notice board, and a recipe under a tab that was not open.
+- **Correction:** the first half of this work slipped into 1.43, whose release was under way while it was being written. It did no harm that the tests could find, and is complete here.
+- **Tests:** 225/225 pass. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.43.0 · On its side
 
 - **Why:** the newcomer of 1.42 was handed a phone held sideways, and got stuck at the felling axe in both worlds: a long card covered the light. iPads were fine, standing and lying.
