@@ -14,6 +14,9 @@
 //   5. The first tree can be felled from the "Around you" list alone, with the
 //      keyboard, and what happens is put into words for a screen reader.
 //
+//   6. Everything that can be pressed takes a finger within 44 × 44 px, and no
+//      two buttons claim the same spot.
+//
 //   npm run a11y          (needs Playwright with Chromium; SIDEWAYS=1 turns the phone)
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -105,6 +108,18 @@ const inspect = () => page.evaluate(() => {
     if (getComputedStyle(el).display === 'none' || !el.getClientRects().length) continue;
     const named = el.getAttribute('aria-label') || el.labels?.[0]?.textContent.trim() || (el.innerText || '').trim() || el.title;
     if (!named) out.low.push(`no name for ${el.outerHTML.slice(0, 80)}`);
+  }
+  // Room for a finger: the button, and the margin (::before) that belongs to it.
+  const room = [];
+  for (const el of document.querySelectorAll('.sheet button, .sheet input, .sheet summary, .ctx button, .modebar button, .cam-ctrl button')) {
+    const r = el.getBoundingClientRect(), b = getComputedStyle(el, '::before');
+    if (!r.width || el.closest('.sr-only') || getComputedStyle(el).visibility === 'hidden' || r.width < 2 || el.closest('.strings')) continue; // eight strings side by side are one thing to play on
+    const extra = b.content !== 'none' && b.position === 'absolute', bw = parseFloat(getComputedStyle(el).borderLeftWidth) || 0;
+    const y = extra ? Math.min(0, (parseFloat(b.top) || 0) + bw) : 0, x = extra ? Math.min(0, (parseFloat(b.left) || 0) + bw) : 0;
+    const q = { el, l: r.left + x, r: r.right - x, t: r.top + y, b: r.bottom - y, row: el.closest('.scrollrow, .tabs, .sheet-b, .sheet-h, .cam-ctrl, .ctx, .modebar') };
+    if (q.r - q.l < 43.5 || q.b - q.t < 43.5) out.low.push(`small to press: ${el.className || el.tagName} "${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 20)}" ${Math.round(q.r - q.l)} × ${Math.round(q.b - q.t)}`);
+    for (const o of room.slice(-14)) if (o.row === q.row && Math.min(o.r, q.r) - Math.max(o.l, q.l) > 1.5 && Math.min(o.b, q.b) - Math.max(o.t, q.t) > 1.5) out.low.push(`two buttons share a spot: "${(o.el.textContent.trim() || o.el.getAttribute('aria-label')).slice(0, 16)}" and "${(el.textContent.trim() || el.getAttribute('aria-label')).slice(0, 16)}"`);
+    room.push(q);
   }
   // Words with a button on top of them.
   for (const card of document.querySelectorAll('.ctx')) {

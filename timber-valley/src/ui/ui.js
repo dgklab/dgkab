@@ -658,6 +658,7 @@ export class UI {
     body.innerHTML = html; body.dataset.for = title;
     if (pasted) { const box = body.querySelector('.save-box'); if (box) box.value = pasted; }
     body.scrollTop = scroll;
+    for (const el of body.querySelectorAll('.scrollrow .on')) if (el.offsetLeft + el.offsetWidth > el.parentElement.clientWidth) el.parentElement.scrollLeft = el.offsetLeft - 12;
     if (keepSearch) { const s = body.querySelector('.search'); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }
     else if (d?.a) [...body.querySelectorAll(`[data-a="${d.a}"]`)].find((b) => b.dataset.id === d.id && b.dataset.mat === d.mat && b.dataset.n === d.n && b.dataset.c === d.c)?.focus({ preventScroll: true });
     if (this.hint) this.applyHint(this.hint);
@@ -699,6 +700,7 @@ export class UI {
     }
     if (a === 'cancel') { cancelJob(g, +id); this.rerender(); }
     if (a === 'place') { this.fresh.delete(id); this.close(true); this.app.startPlacement(id, b.dataset.mat); }
+    if (a === 'fold') { this.tab[id] = !this.tab[id]; this.rerender(); }
     if (a === 'mat') { this.tab.mat = { ...(this.tab.mat || {}), [id]: b.dataset.mat }; this.rerender(); }
     if (a === 'play') { this.close(true); this.app.goPlay(); return; }
     if (a === 'eat') { const line = eat(this.game, id); if (line) { this.toastNote(line); this.say(line); this.app.haptic('light'); this.app.save(); this.rerender(); } return; }
@@ -904,7 +906,7 @@ export class UI {
       const cost = buildingCost(b, mat);
       const ok = hasAll(s, cost);
       const reqs = Object.entries(cost).map(([id, n]) => { const have = count(s, id); return `<span class="req${have < n ? ' short' : ''}"><span class="mini">${itemIcon(id)}</span><b>${have}</b>/${n}</span>`; }).join('');
-      const mats = b.slot ? `<div class="modebar-row">${options.map((sp) => `<button class="mat-chip${sp === mat ? ' on' : ''}${hasAll(s, buildingCost(b, sp)) ? '' : ' short'}" data-a="mat" data-id="${b.id}" data-mat="${sp}" title="${esc(SPECIES_BY_ID[sp].short)}"><i style="background:${SPECIES_BY_ID[sp].wood}"></i>${esc(SPECIES_BY_ID[sp].short)}</button>`).join('')}</div>` : '';
+      const mats = b.slot ? `<div class="modebar-row scrollrow">${options.map((sp) => `<button class="mat-chip${sp === mat ? ' on' : ''}${hasAll(s, buildingCost(b, sp)) ? '' : ' short'}" data-a="mat" data-id="${b.id}" data-mat="${sp}" title="${esc(SPECIES_BY_ID[sp].short)}"><i style="background:${SPECIES_BY_ID[sp].wood}"></i>${esc(SPECIES_BY_ID[sp].short)}</button>`).join('')}</div>` : '';
       const n = b.module ? s.modules.filter((x) => x.m === b.id).length : s.buildings.filter((x) => x.type === b.id).length;
       // A greyed-out button says what is missing instead of just refusing.
       const short = Object.entries(cost).find(([id, n]) => count(s, id) < n);
@@ -995,12 +997,20 @@ export class UI {
     if (!list.length) return '';
     return `<div class="section-t">Lately</div><div class="goal-list lately">${list.map((n, i) => `<div class="goal-row"><div style="flex:1"><small>${esc(n.k)}</small><div>${esc(n.t)}</div></div>${n.go ? `<button class="pill" data-a="lately" data-id="${i}" aria-label="${esc(`Show: ${n.t}`)}">Show</button>` : ''}</div>`).join('')}</div>${this.game.state.lately.length > 3 ? `<button class="pill" data-a="alllately">${this.allLately ? 'Fewer' : 'More'}</button>` : ''}<div class="section-t">Goals</div>`;
   }
+  // What is done is folded away, and stays open if you opened it.
+  fold(key, rows) {
+    if (!rows.length) return '';
+    const open = !!this.tab[key];
+    return `<button class="fold" data-a="fold" data-id="${key}" aria-expanded="${open}">${rows.length} done</button>${open ? `<div class="goal-list">${rows.join('')}</div>` : ''}`;
+  }
   renderWishes() {
-    const s = this.game.state, now = this.game.currentWish();
-    return `<div class="section-t">Whenever you like</div><p class="jnote">Things one might like to do. In any order, or not at all.</p><div class="goal-list">${WISHES.map((w) => {
-      const done = !!s.goalsDone[wishKey(w)], [n, of] = w.of(s);
-      return `<div class="goal-row${done ? ' done' : ''}${w === now ? ' cur' : ''}"><span class="g-c">${done ? '✓' : w === now ? '›' : '·'}</span><div style="flex:1"><div>${esc(w.title)}</div>${done ? '' : `<div class="wish-h">${esc(w.hint)}</div>${now && this.app.settings.showGoals ? `<button class="pill" data-a="showwish" data-id="${w.id}" aria-label="Show me: ${esc(w.title)}">Show me</button>` : ''}`}</div>${done || of < 2 ? '' : `<small>${Math.min(n, of)} of ${of}</small>`}</div>`;
-    }).join('')}</div>`;
+    const s = this.game.state, now = this.game.currentWish(), row = (w) => {
+      const done = !!s.goalsDone[wishKey(w)], [n, of] = w.of(s), count = done || of < 2 ? '' : `<small>${Math.min(n, of)} of ${of}</small>`;
+      const show = !done && now && this.app.settings.showGoals ? `<button class="pill" data-a="showwish" data-id="${w.id}" aria-label="Show me: ${esc(w.title)}">Show</button>` : '';
+      return `<div class="goal-row${done ? ' done' : ''}${w === now ? ' cur' : ''}"><span class="g-c">${done ? '✓' : w === now ? '›' : '·'}</span><div style="flex:1;min-width:0"><div>${esc(w.title)}</div>${done ? '' : `<div class="wish-h">${esc(w.hint)}</div>`}</div>${count || show ? `<div class="g-side">${show}${count}</div>` : ''}</div>`;
+    };
+    const left = WISHES.filter((w) => !s.goalsDone[wishKey(w)]);
+    return `<div class="section-t">Whenever you like</div><p class="jnote">Things one might like to do. In any order, or not at all.</p><div class="goal-list">${left.map(row).join('')}</div>${this.fold('doneWishes', WISHES.filter((w) => !left.includes(w)).map(row))}`;
   }
   renderJournal() {
     const g = this.game, s = g.state, J = s.journal;
@@ -1011,7 +1021,8 @@ export class UI {
     let html = '';
     if (tab === 'goals') {
       const cur = g.currentGoal();
-      html = `${this.renderLately()}<div class="goal-list">${GOALS.map((x) => `<div class="goal-row${s.goalsDone[x.id] ? ' done' : ''}${cur === x ? ' cur' : ''}"><span class="g-c">${s.goalsDone[x.id] ? '✓' : cur === x ? '›' : '·'}</span><div><div>${esc(x.title)}</div>${cur === x ? `<div style="color:var(--ink-2);font-size:calc(12.5px * var(--ts));margin-top:3px">${esc(x.hint)}</div>` : ''}</div></div>`).join('')}</div>${cur ? '' : this.renderWishes()}
+      const row = (x) => `<div class="goal-row${s.goalsDone[x.id] ? ' done' : ''}${cur === x ? ' cur' : ''}"><span class="g-c">${s.goalsDone[x.id] ? '✓' : cur === x ? '›' : '·'}</span><div><div>${esc(x.title)}</div>${cur === x ? `<div style="color:var(--ink-2);font-size:calc(12.5px * var(--ts));margin-top:3px">${esc(x.hint)}</div>` : ''}</div></div>`;
+      html = `${this.renderLately()}${cur ? `<div class="goal-list">${GOALS.filter((x) => !s.goalsDone[x.id]).map(row).join('')}</div>` : ''}${this.fold('doneGoals', GOALS.filter((x) => s.goalsDone[x.id]).map(row))}${cur ? '' : this.renderWishes()}
         <p class="empty" style="padding:20px">Goals are only suggestions. The vale has no clock and no ending.</p>`;
     } else if (tab === 'species') {
       html = `<div class="jgrid">${SPECIES.map((sp) => {

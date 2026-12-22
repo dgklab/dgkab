@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.57.0 – Easy to hit
+
+- Every button is easier to press. Many of them only looked big enough.
+- On a phone, designs in Build are rows with the picture beside them, so there is much less to scroll through.
+- Goals and wishes that are done are folded away. Tap to see them again.
+- The colours for your forester are larger.
+
 ## 1.56.0 – Aunt Hedvig comes to see
 
 - When you know the whole legend, Aunt Hedvig comes ashore the next day. She walks about by your cabin until the evening, and has something to say about what you have built.

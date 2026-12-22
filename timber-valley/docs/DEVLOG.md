@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.57.0 · Easy to hit
+
+- **Why:** measured on a 375 × 667 screen, about forty kinds of button were smaller than 44 × 44 px, some of them 25. Build › Garden was nineteen screens long, and the goals ten.
+- **How:** small buttons have an invisible margin that counts as the button. Garden is now twelve screens with everything known, the goals six.
+- **Guarded:** `npm run a11y` fails when a button is too small or two claim the same spot. The strings of the kantele are left out: eight of them have to fit side by side.
+- **Tests:** 285/285 pass. **Playtests:** none of this version. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.56.0 · Aunt Hedvig comes to see
 
 - **Why:** the last letter said that somebody was coming, and nobody did.
