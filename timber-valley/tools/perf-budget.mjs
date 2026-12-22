@@ -22,7 +22,7 @@ const TRIANGLES = 380_000; // a frame, shadows included; what is out of the pict
 const BUDGET = { start: 160, village: 200, town: 230, valley: 160, meadow: 160 };
 const LIVING_LIMIT = 60;
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
 async function loadPlaywright() {
   try { return await import('playwright'); } catch { /* not a local dependency */ }

@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 
 const root = path.resolve(import.meta.dirname, '..');
-const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const types = { '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.html': 'text/html', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((q, r) => {
   const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
   if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
@@ -94,10 +94,10 @@ async function sizes() {
           const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (at && at !== el && !el.contains(at)) note(`${what} is covered`);
           if (el.scrollWidth > el.clientWidth + 1 && el.tagName === 'BUTTON') note(`${what} is cut off`);
         }
-        const h1 = document.querySelector('.boot h1'), line = document.createRange(); line.selectNodeContents(h1);
-        if (h1.offsetParent && (line.getClientRects().length > 1 || line.getBoundingClientRect().right > W - 8)) note('the name of the game does not fit on a line');
+        const h1 = document.querySelector('.boot h1'), sign = document.querySelector('.sign').getBoundingClientRect();
+        if (h1.offsetParent && (sign.right > W - 6 || sign.left < 6 || sign.top < 0 || sign.width < 190)) note('the sign with the name of the game does not fit');
         const head = document.querySelector('.boot-head').getBoundingClientRect(), form = document.querySelector('.title-form').getBoundingClientRect();
-        if (head.height && head.bottom > form.top + 1) note('the name of the game runs into the menu');
+        if (head.height && head.bottom > form.top + 1 && head.left < form.right) note('the name of the game runs into the menu');
         return out;
       }, view));
     }

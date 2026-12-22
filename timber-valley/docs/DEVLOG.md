@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.54.1 · A sign over the valley
+
+- **Why:** the player found that the title looked wrong for a game about wood. Three designs were drawn on the real title screen; the player chose the sign and asked for the same lettering in the name fields.
+- **How:** the sign is an SVG in `index.html`, so it is there before anything else has loaded. The lettering is Chelsea Market (SIL Open Font License, text in `css/fonts`), 60 kB, kept for playing without a network. Letters it does not have fall back to the old serif.
+- **Found by the check of sizes:** the menu no longer fitted under the sign on a phone held sideways, and long names were cut off at 130 % text.
+- **Tests:** 278/278 pass. **Playtests:** none of this version. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.54.0 · Less waiting
 
 - **Measured first:** the simulated player of `npm run pacing` waited 37–41 % of the time. Over three quarters of that was for the workshops, the rest for new notes.

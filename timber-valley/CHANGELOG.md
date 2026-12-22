@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.54.1 – A sign over the valley
+
+- The name of the game on the title screen is carved in two boards that hang from ropes.
+- The names you write, for your forest and your forester, have the same lettering, and so do the names of your worlds.
+- On a phone held sideways the sign hangs over the lake, beside the menu.
+
 ## 1.54.0 – Less waiting
 
 - The workshops are quicker. The first of a batch takes its time, and each of the others takes half as long. The sawmill now really is faster than sawing by hand.
