@@ -277,7 +277,7 @@ export class UI {
     }
     const el = h(`<div class="toast${rare ? ' rare' : ''}" data-id="${id}" data-n="${n}"><span class="ti">${itemIcon(id)}</span><span><b>+${n}</b> ${esc(it.name)}</span></div>`);
     this.toasts.appendChild(el);
-    while (this.toasts.children.length > 5) this.toasts.firstElementChild.remove();
+    while (this.toasts.children.length > 5) this.toasts.querySelector('.toast:not(.stays)').remove();
     el._t = setTimeout(() => this.dropToast(el), rare ? 4200 : 2600);
     if (rare) this.app.audio.sparkle();
   }
