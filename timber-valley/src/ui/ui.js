@@ -3,6 +3,7 @@
 import { ITEM_BY_ID, ITEMS, itemName } from '../data/items.js';
 import { SPECIES, SPECIES_BY_ID, STAGES, RARITY_LABEL } from '../data/species.js';
 import { DISH_BY_ID } from '../data/dishes.js';
+import { CAT_NAMES } from '../data/cat.js';
 import { dishesIn, canOffer, eat } from '../systems/table.js';
 import { RECIPES, STATIONS, RECIPE_BY_ID } from '../data/recipes.js';
 import { PLACES, PLACE_BY_ID } from '../data/places.js';
@@ -156,7 +157,7 @@ export class UI {
     });
     g.on('journal', (e) => {
       if (['building', 'season'].includes(e.kind)) return;
-      if (['fish', 'letter', 'favourite'].includes(e.kind)) { this.hudTR.querySelector('.dot').classList.remove('hidden'); return; } // the card by the water says it
+      if (['fish', 'letter', 'favourite', 'cat'].includes(e.kind)) { this.hudTR.querySelector('.dot').classList.remove('hidden'); return; } // the card by the water says it
       const k = { species: 'New species', figured: 'Rare timber', grade: 'Exquisite timber', ancient: 'Ancient tree', poi: 'Landmark discovered', wildlife: 'Wildlife spotted', site: 'A worn place', plant: 'In season', fish: 'A fish you had not met', letter: 'In the reeds' }[e.kind] || 'Journal';
       this.hudTR.querySelector('.dot').classList.remove('hidden');
       if (e.kind === 'glory' || (e.kind === 'figured' && this.game.state.forage?.met && this.game.state.journal[`glory:${this.game.season.id}`] === e.day)) return;
@@ -180,6 +181,7 @@ export class UI {
     g.on('jobStarted', () => this.refreshDockBadges());
     g.on('notice', (e) => this.banner('', e.text, ''));
     g.on('visitor', ({ patron, evening, chair, other }) => this.toastNote(other ? `${PATRONS[patron].name} and ${PATRONS[other].name} are on the way to sit ${chair ? 'at your table' : 'by your fire'}` : chair ? `${PATRONS[patron].name} is on the way to sit at your table` : evening ? `${PATRONS[patron].name} is on the way to sit by your fire` : `${PATRONS[patron].name} has come ashore`));
+    g.on('catCame', () => this.toastNote('Somebody is sitting by your door'));
     g.on('note', ({ note }) => { this.toastNote(`${PATRONS[note.patron].name} pinned a note`); if (this.panel === 'board') this.rerender(); });
     g.on('commission', (e) => {
       this.tell('commission', 'Commission fulfilled', `${e.patron.name} sends thanks`, e.rare ? `…and a gift: ${ITEM_BY_ID[e.rare].name}.` : '');
@@ -346,6 +348,11 @@ export class UI {
         <p class="ctx-say">“${esc(obj.line)}”</p>${obj.answer ? `<p class="ctx-say"><b>${esc(PATRONS[obj.answer.patron].name)}:</b> “${esc(obj.answer.line)}”</p>` : ''}
         ${opts.offer ? `<div class="modebar-row offers">${dishesIn(g.state).map((d) => `<button class="mat-chip" data-ctx="offer" data-to="${d.id}"><span class="mini">${itemIcon(d.id)}</span>${esc(d.name)}</button>`).join('')}</div>`
           : canOffer(g, obj.v) ? '<div class="ctx-actions"><button class="pill" data-ctx="offering">Offer something</button></div>' : ''}</div></div>`;
+    } else if (kind === 'cat') {
+      const c = g.state.cat;
+      html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(c.name ?? 'A cat')}</div><div class="ctx-s">${c.name ? `Moved in on day ${c.day + 1}` : 'Nobody knows where it came from. It seems to live here now.'}</div>
+        ${opts.naming ? `<div class="modebar-row offers">${CAT_NAMES.map((n) => `<button class="mat-chip name" data-ctx="catname" data-to="${n}">${n}</button>`).join('')}<button class="mat-chip name" data-ctx="catname">Another name…</button></div>`
+          : `<p class="ctx-say cat">${esc(obj.line)}</p>${c.name ? '' : '<div class="ctx-actions"><button class="pill go" data-ctx="naming">Give it a name</button></div>'}`}</div></div>`;
     } else if (kind === 'water') {
       html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${WATERS[waterAt(g, ...obj)]}</div><div class="ctx-s">Sit down for a while, and let everything go again.</div></div><div class="ctx-actions"><button class="pill go" data-ctx="fish">Fish here</button></div></div>`;
     } else if (kind === 'fishing') {
@@ -377,6 +384,8 @@ export class UI {
       const b = e.target.closest('[data-ctx]'); if (!b) return;
       this.app.audio.ui();
       const a = b.dataset.ctx;
+      if (a === 'naming') { this.showContext('cat', obj, { naming: true }); return; }
+      if (a === 'catname') { const n = b.dataset.to ?? prompt('What is it called?', ''); if (n && this.game.cat.call(n)) { this.app.audio.purr(2.8); this.app.save(); this.showContext('cat', { line: `${this.game.state.cat.name}. It turns one ear. That will do.` }); } return; }
       if (a === 'offering') { this.showContext('person', obj, { offer: true }); return; }
       if (a === 'offer') { this.app.offer(obj.v, b.dataset.to); return; }
       if (a === 'fish') { this.hideContext(); this.app.goFishing(obj); return; }

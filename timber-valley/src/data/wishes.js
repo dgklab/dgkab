@@ -45,6 +45,8 @@ export const WISHES = [
     of: (s) => [['f_bed', 'f_table', 'f_chair'].filter((k) => everywhere(s, 'modules').some((m) => m.m === k)).length, 3] },
   { id: 'sleep', title: 'A good night’s sleep', hint: 'Tap a bed of your own, or your cabin, when evening has come.',
     of: (s) => [s.stats.nights || 0, 1] },
+  { id: 'cat', title: 'Somebody by the door', hint: 'Have a roof of your own: a cabin, or a house with a bed in it. Before long you may not be the only one living there.',
+    of: (s) => [s.cat?.name ? 1 : 0, 1] },
   { id: 'evening', title: 'An evening in company', hint: 'Light a campfire, or put a chair to a table. Now and then a friend comes at dusk and sits down. Say hello.',
     of: (s) => [s.stats.evenings || 0, 1] },
   { id: 'year', title: 'A year in the valley', hint: 'Bind a wreath for every season. All four can hang on a Year Pole.',

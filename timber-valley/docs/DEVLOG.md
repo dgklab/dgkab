@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.32.0 · Somebody by the door
+
+- **Why:** a home with nobody in it is a building. The rule from the start is that nothing here may use guilt, so the cat has no needs, no meter and no way to be lost.
+- **How:** `systems/cat.js` is a pure simulation with its own tests; only coat, day and name are saved. `world/catView.js` holds three merged figures (walking, sitting, curled up), one visible at a time. “Around you” lists it, so it can be stroked with VoiceOver.
+- **Held by tests:** no cat without a roof; an hour in three valleys without walking into water or walls, or more than 16 steps from home; it comes to whoever sits down and leaves when they get up.
+- **Sound:** the purr is a low, filtered tone with no hiss, and is part of the sound check.
+- **Tests:** 189/189 pass. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.31.0 · Something in the pot
 
 - **Why:** seasonal plants and seeds had few uses, tables stood mostly empty, and friends who sat down by the fire could only be spoken to.

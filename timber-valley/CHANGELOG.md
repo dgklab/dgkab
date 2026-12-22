@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.32.0 – Somebody by the door
+
+- **A cat moves in.** Once you have a cabin, or a house with a bed in it, somebody may be sitting by the door. Stroke it, and give it a name.
+- **It has days of its own.** It sleeps by the fire, on the bench, on your bed or your rug, and follows you about near the house. When you sit down it comes and sits beside you, and it takes a great interest in fishing.
+- **It asks for nothing.** It is never hungry, ill or offended, and it is there again however long you have been away.
+- Five coats; which one comes depends on the valley. It purrs.
+
 ## 1.31.0 – Something in the pot
 
 - **Cooking.** A campfire or a wood stove has room for a pot. Eight dishes, from what you gather through the year: roasted pine nuts, blueberry pie, chanterelle soup, juniper tea and more.

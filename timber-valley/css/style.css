@@ -389,3 +389,5 @@ body:not(.near-on) .near-btn:not(:focus-visible) { position: absolute; width: 1p
 .ctx-say { margin: 7px 0 0; font-family: var(--serif); font-size: calc(15px * var(--ts)); line-height: 1.35; }
 /* What you can offer a guest: all of it in sight. */
 .offers { flex-wrap: wrap; justify-content: flex-start; gap: 6px; margin-top: 8px; }
+.mat-chip.name { padding: 8px 12px; min-height: 36px; background: var(--paper-3, #efe8d8); }
+.ctx-say.cat { font-style: italic; }

@@ -15,6 +15,7 @@ import { stoneAt } from '../systems/greetings.js';
 import { SeasonalView } from './seasonalView.js';
 import { patchAt } from '../systems/seasonal.js';
 import { SiteView } from './siteView.js';
+import { CatView } from './catView.js';
 import { VisitorView } from './visitorView.js';
 import { standHeight } from '../systems/modules.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
@@ -120,6 +121,7 @@ export class World {
     this.seasonal = new SeasonalView(game, scene, this.particles, heightAt);
     this.fishing = new FishingView(scene);
     this.visitors = new VisitorView(game, scene, (x, z) => this.groundLift(x, z, 0));
+    this.cat = new CatView(game, scene, heightAt, (x, z) => this.groundLift(x, z, 0), this.particles);
     this.wildlife = new Wildlife(game, scene, heightAt, this.particles);
     // Small parts (ears, hooves, buttons, beaks) cast shadows nobody can see at
     // this camera distance; skipping them saves a draw call each in the shadow pass.
@@ -269,6 +271,7 @@ export class World {
     const tile = [Math.floor(point.x), Math.floor(point.z)];
     const person = this.visitors.hit(clientX - rect.left, clientY - rect.top, (v) => this.project(v));
     if (person) return { kind: 'person', person, point, tile };
+    if (this.cat.hit(clientX - rect.left, clientY - rect.top, (v) => this.project(v))) return { kind: 'cat', point, tile };
     for (const h of hits) {
       let o = h.object;
       if (h.instanceId !== undefined && o.userData.instTrees) {
@@ -441,6 +444,7 @@ export class World {
     this.sites.update(dt);
     this.seasonal.update(dt, playerPos, reduced);
     this.visitors.update(dt, reduced);
+    this.cat.update(dt, this.clock, reduced);
     this.forest.update(dt, playerPos, reduced);
     this.buildings.update(dt, this.clock, night, this.night, reduced, ctx.activeStations);
     this.lightTimer -= dt;

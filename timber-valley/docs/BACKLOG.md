@@ -91,3 +91,4 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 33. **Sleep until morning** – *done (1.22)*: in a bed of your own or the cabin, from dusk to dawn. The forester lying in bed – *done (1.24)*.
 34. **Fishing** – *done (1.30)*: sit by any water and wait; sixteen fish by water, place, season and hour, all let go again; eight letters in bottles. Nothing can be lost, and a lift in time only gives a longer fish. Open: whether it is as restful as it is meant to be.
 35. **Cooking** – *done (1.31)*: eight dishes at a campfire or stove, for eating, setting out or offering. Everyone has one favourite. No hunger, no bonuses, and the fish stay in the water. Open: commissions that ask for a dish.
+36. **A cat** – *done (1.32)*: moves in once there is a roof. Follows, sleeps in warm places, sits by whoever sits down. No needs, no upkeep, never gone. Open: cats in an invited valley, a basket of its own.

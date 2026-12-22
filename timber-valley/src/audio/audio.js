@@ -272,6 +272,19 @@ export class AudioEngine {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05 + size * 0.09, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14 + size * 0.12);
     o.connect(g).connect(this.sfx); o.start(t); o.stop(t + 0.3 + size * 0.12);
   }
+  // In and out, in and out: a low, round rumble.
+  purr(secs = 4.2) {
+    if (!this.started) return;
+    const ctx = this.ctx, t = ctx.currentTime + 0.05, o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 330; f.Q.value = 0.4;
+    g.gain.setValueAtTime(0, t);
+    for (let at = 0, i = 0; at < secs - 0.3; at += 0.7, i++) {
+      o.frequency.setValueAtTime(i % 2 ? 23 : 26, t + at);
+      g.gain.linearRampToValueAtTime(i % 2 ? 0.1 : 0.16, t + at + 0.3); g.gain.linearRampToValueAtTime(0.02, t + at + 0.68);
+    }
+    g.gain.linearRampToValueAtTime(0, t + secs);
+    o.connect(f).connect(g).connect(this.sfx); o.start(t); o.stop(t + secs + 0.05);
+  }
   pad(freq, dur, vol, t = this.ctx.currentTime) {
     const ctx = this.ctx;
     const g = ctx.createGain(); g.gain.setValueAtTime(0, t);

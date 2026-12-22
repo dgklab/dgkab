@@ -197,6 +197,7 @@ export class Game extends Emitter {
     updateRestoration(this, dt);
     updateSeasonal(this, dt);
     this.visitors?.update(dt);
+    this.cat?.update(dt);
     this.goalTimer += dt;
     if (this.goalTimer > 0.5) { this.goalTimer = 0; this.checkGoals(); this.checkPois(); }
   }

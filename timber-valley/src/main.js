@@ -12,6 +12,7 @@ import { nearestSpot } from './systems/spots.js';
 import { FrameMeter, Sharpness } from './core/pace.js';
 import { siteAt } from './systems/restoration.js';
 import { Visitors } from './systems/visitors.js';
+import { Cat } from './systems/cat.js';
 import { restSpot, inYard, REST_AFTER, CARRY_FOR } from './systems/rest.js';
 import { Game } from './core/game.js';
 import { createNewState, importSave as parseImport } from './core/state.js';
@@ -120,6 +121,7 @@ class App {
   // Everything that is seen and touched, for the place the game is in now.
   settleIn() {
     this.game.visitors = new Visitors(this.game);
+    this.game.cat = new Cat(this.game); this.sat = null;
     this.world = new World(this.game, $('#world'), this.settings);
     this.ui = new UI($('#ui'), this);
     this.sharp.reset(); // another place, another load
@@ -393,6 +395,7 @@ class App {
     }
     if (this.fishing?.lift()) return; // a bite: a tap anywhere will do
     if (hit.kind === 'person') return this.talk(hit.person);
+    if (hit.kind === 'cat') return this.petCat();
     if (hit.kind === 'tree') return this.onTreeTap(hit.tree);
     if (hit.kind === 'stone') { this.select(null); this.ui.showContext('stone', hit.stone); this.walkNear(hit.stone.x, hit.stone.z, null); return; }
     if (hit.kind === 'plant') { this.select(null); this.walkTo(hit.plant.x, hit.plant.z, { type: 'gather', patch: hit.plant }); return; }
@@ -426,6 +429,14 @@ class App {
     if (Math.hypot(p.x - v.x, p.z - v.z) > 1.9) this.walkNear(Math.floor(v.x), Math.floor(v.z), null);
     this.ui.showContext('person', v.answer ? { patron: v.answer.by, line, answer: v.answer, v } : { patron: v.patron, line, v });
   }
+  petCat() {
+    const line = this.game.cat.stroke(), p = this.game.state.player, c = this.game.cat;
+    if (!line) return;
+    this.select(null);
+    if (!this.fishing && Math.hypot(p.x - c.x, p.z - c.z) > 1.7) this.walkNear(Math.floor(c.x), Math.floor(c.z), null);
+    this.audio.purr(); for (let i = 0; i < 5; i++) setTimeout(() => this.haptic('light'), i * 420);
+    this.save(); this.ui.showContext('cat', { line });
+  }
   // Something from the pot, for whoever is here.
   offer(v, id) {
     const line = offer(this.game, v, id);
@@ -443,6 +454,7 @@ class App {
   // An entry from the "Around you" list (systems/nearby.js), as if tapped.
   goNear({ kind, ref }) {
     if (kind === 'person') return this.talk(ref);
+    if (kind === 'cat') return this.petCat();
     if (this.home) { const at = kind === 'poi' ? this.game.terrain.pois[ref] : ref; this.walkNear(at.x, at.z, null); return; }
     if (kind === 'tree') return this.onTreeTap(ref);
     this.select(null);
@@ -540,6 +552,9 @@ class App {
       this.carry.t += dt;
       if (this.chopping || this.carry.t > CARRY_FOR || (!this.path && inYard(s, p.x, p.z)) || this.resting) this.setDownLog();
     }
+    // Whoever sits down gets company, if there is a cat.
+    const sat = this.fishing ?? (this.resting?.kind === 'bed' ? null : this.resting);
+    if (sat !== this.sat) { this.sat = sat; this.game.cat.company = sat ? { kind: this.fishing ? 'fish' : 'rest', x: p.x, z: p.z } : null; }
     this.idle = busy ? 0 : (this.idle || 0) + dt;
     if (busy && this.resting) { this.resting = null; c.setRest(null); c.seat = null; }
     if (!this.resting && this.idle > REST_AFTER) {
