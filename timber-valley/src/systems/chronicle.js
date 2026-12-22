@@ -9,6 +9,7 @@ import { FISH } from '../data/fish.js';
 import { DISH_BY_ID } from '../data/dishes.js';
 import { KEEPS } from '../data/whittling.js';
 import { PATRONS } from '../data/commissions.js';
+import { DAY_BY_ID } from '../data/days.js';
 import { MOMENT_BY_ID, FEAST } from '../data/moments.js';
 
 const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
@@ -63,6 +64,8 @@ function tell(e, state) {
   const said = (e.said ?? []).map((id) => state?.folk?.done?.[id] && MOMENT_BY_ID[id]?.ways[state.folk.done[id][0]]?.says).filter(Boolean);
   if (said.length) out.push(`Somebody asked what you thought, and since then ${and(said.slice(0, 3))}.`);
   for (const k of e.feast ?? []) { const w = FEAST.ways.find((q) => q.key === k); if (w) out.push(`${w.says} came, and so did everybody.`); }
+  const days = (e.day ?? []).filter((id) => DAY_BY_ID[id]).length;
+  if (days) out.push(days === 1 ? 'One morning was not like the others.' : `There were ${number(days)} mornings that were not like the others.`);
   const glory = (e.glory ?? []).map((q) => SEASONAL.find((d) => d.season === q)).filter(Boolean);
   for (const d of glory) out.push(`You met the ${d.tree.name}.`);
   const old = names('ancient', SPECIES_BY_ID, (x) => `an ancient ${x.short.toLowerCase()}`);

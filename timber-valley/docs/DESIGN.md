@@ -104,6 +104,18 @@ Neighbours ask (`data/moments.js`): twenty questions with three answers each, an
 - One question at a time, about seven minutes apart, and never while there is something else to celebrate.
 - The evening for everybody is **tomorrow** when you have chosen what kind, waits if you sleep through it, and comes round once a year with a new choice.
 
+## No two days alike
+
+Once somebody lives here, nearly every morning has something small in it (`data/days.js`, `systems/days.js`): something lost, tracks that lead away, hats on stumps, a rope and a plank. Rules:
+
+- It is **never** felling, making or building. That is the whole point: a different thing to do with the same hands.
+- It takes a minute or two, and it is there until the next morning. Missing it costs nothing and is never mentioned; it comes back another day.
+- New ones first, then at least eight days between two of the same. Several belong to one season or one neighbour, so two valleys do not get the same year.
+- Every touch gets a line of its own. The reward is the line; the gift is small, and most have none.
+- Neighbours want to see it as well, so one often finds somebody standing there.
+- Some stay for good (a cairn, a swing, a very small door): small changes that nobody can order from the workbench.
+- Reckoned with `AFTER=150 node tools/pacing.mjs SEED`: how long since something that was never seen before?
+
 ## The legend
 
 The family tells tall tales about Ember Stillwood; the valley remembers something smaller and kinder. Every part is that contrast, and each points towards the last two: Ember was no blood relation, and the next legend is you. No part is ever missed, timed or needed for anything else.

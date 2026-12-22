@@ -3,6 +3,7 @@
 // that everything around a home can be drawn as one mesh.
 import * as THREE from 'three';
 import { SPECIES_BY_ID } from '../data/species.js';
+import { DAY_MODELS } from './dayModels.js';
 
 const tint = (hex, l, s = 0) => '#' + new THREE.Color(hex).offsetHSL(0, s, l).getHexString();
 const wood = (sp) => tint(SPECIES_BY_ID[sp]?.wood ?? '#d9b98a', -0.06, -0.04), bark = (sp) => SPECIES_BY_ID[sp]?.bark ?? '#6b5137';
@@ -229,6 +230,7 @@ export const TOUCH_MODELS = {
     if (!figure) k.glow(new THREE.BoxGeometry(0.09, 0.11, 0.09), '#ffcf86', 0, 0.62, 0.66);
   },
   ...MARK_MODELS,
+  ...DAY_MODELS,
   t_nets(k) {
     for (const z of [-0.45, 0.45]) k.cyl(0.03, 0.035, 0.95, wood('pine'), 0, 0, z);
     k.cyl(0.02, 0.02, 1.0, wood('pine'), 0, 0.4, 0, { rx: Math.PI / 2 });

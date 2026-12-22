@@ -345,7 +345,7 @@ export class World {
         o = o.parent;
       }
     }
-    const touch = this.folk.touchAt(point.x, point.z);
+    const touch = this.game.folk ? this.folk.touchAt(point.x, point.z) : null;
     if (touch) return { kind: 'touch', touch, point, tile };
     const stone = stoneAt(this.game.state, point.x, point.z);
     if (stone) return { kind: 'stone', stone, point, tile };

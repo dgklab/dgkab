@@ -219,6 +219,7 @@ export class UI {
     g.on('cup', () => this.tell('gift', 'From Aunt Hedvig', 'The second cup', 'Set it out on a table or a bookshelf, if you like.'));
     g.on('letters', ({ from }) => { const first = !folkHere(g.state).length; this.tell('friends', 'By the door', first ? 'Letters for you' : 'More letters', `${from.map((id) => PATRONS[id].name.replace('Old ', '')).join(', ').replace(/, ([^,]*)$/, ' and $1')} would like to live here.`, { go: ['letters'] }); });
     g.on('asks', ({ id, by }) => { this.tell('friends', 'Somebody to talk to', `${PATRONS[by].name} has something to ask you`, id === 'feast' ? 'It is about an evening for everybody.' : 'Go and hear what it is, when you like. Any answer will do.'); this.refreshGoal(); });
+    g.on('today', ({ day }) => { this.tell('friends', 'This morning', day.title, day.hint); this.refreshGoal(); });
     g.on('answered', ({ id, way }) => { if (way.says && id !== 'feast') this.toastNote(`From now on: ${way.says}`); this.refreshGoal(); });
     g.on('feast', ({ kind }) => this.tell('friends', 'This evening', FEAST.ways.find((w) => w.key === kind).says, 'Everybody is on their way to the fire. Come as you are.'));
     g.on('movedIn', ({ id }) => this.tell('friends', 'A new neighbour', `${PATRONS[id].name} has moved in`, 'They are at home from now on. Go and say hello when you like.'));
@@ -414,6 +415,10 @@ export class UI {
         <p class="ctx-say">“${esc(obj.line)}”</p>${obj.q ? `<div class="says" role="group" aria-label="What do you say?">${obj.q.ways.map((w, i) => `<button class="pill" data-ctx="say" data-to="${i}">${esc(w.say)}</button>`).join('')}</div>` : ''}${obj.said?.at ? '<div class="ctx-actions"><button class="pill go" data-ctx="lookthere">Show me</button></div>' : ''}${this.mayDance(obj) ? '<div class="ctx-actions"><button class="pill go" data-ctx="dance">Join the ring</button></div>' : ''}${obj.answer ? `<p class="ctx-say"><b>${esc(PATRONS[obj.answer.patron].name)}:</b> “${esc(obj.answer.line)}”</p>` : ''}
         ${opts.offer ? `<div class="modebar-row offers">${[...(canOffer(g, obj.v) ? dishesIn(g.state).map((d) => d.id) : []), ...(canGive(g, obj.v) ? giftsFor(g.state, obj.patron).map((w) => whittledId(w.of)) : [])].map((id) => `<button class="mat-chip" data-ctx="offer" data-to="${id}" aria-label="${esc(itemName(id))}"><span class="mini">${itemIcon(id)}</span>${esc(itemName(id).replace('Whittled ', ''))}</button>`).join('')}</div>`
           : !obj.q && !obj.said && !this.mayDance(obj) && (canOffer(g, obj.v) || canGive(g, obj.v) || this.canAsk(obj)) ? `<div class="ctx-actions">${canOffer(g, obj.v) || canGive(g, obj.v) ? '<button class="pill" data-ctx="offering">Offer something</button>' : ''}${this.canAsk(obj) ? '<button class="pill" data-ctx="askover">Ask over for an evening</button>' : ''}</div>` : ''}</div></div>`;
+    } else if (kind === 'today') {
+      const { t, r } = obj, who = r.by && PATRONS[r.by];
+      html = `<div class="ctx${who ? ' person' : ''}">${who ? `<div class="ctx-ico"><img alt="" src="${portraitOf(lookOfPerson(r.by))}"></div>` : ''}<div class="ctx-body"><div class="ctx-t">${esc(who ? who.name : t.says)}</div>
+        <p class="ctx-say">${who ? `“${esc(r.line)}”` : esc(r.line)}</p>${r.ways ? `<div class="says" role="group" aria-label="Which one do you take?">${r.ways.map((w, i) => `<button class="pill" data-ctx="taketoday" data-to="${i}">${esc(w.say)}</button>`).join('')}</div>` : ''}</div></div>`;
     } else if (kind === 'touch') {
       // Something that stands by somebody’s home, or that you had a say in.
       const cap = (t) => t && t[0].toUpperCase() + t.slice(1);
@@ -482,6 +487,7 @@ export class UI {
       if (a === 'letters') this.open('letters');
       if (a === 'say') { this.app.say(+b.dataset.to, obj.v); return; }
       if (a === 'lookthere') { this.app.lookAt(obj.said.at); return; }
+      if (a === 'taketoday') { this.app.touchToday(obj.t.key, +b.dataset.to); return; }
       if (a === 'dance') { this.app.dance(); return; }
       if (a === 'plant') { this.hideContext(); this.open('plant'); }
       if (a === 'move') { this.app.startMoving(obj); return; }

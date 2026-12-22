@@ -5,7 +5,9 @@
 //
 // What it assumes: half the strikes are clean, 1.5 s to decide on a tap, 6 s to
 // find something in a panel. Real people wander more and hurry less.
-import { invite } from '../src/systems/folk.js';
+import { invite, neighbours } from '../src/systems/folk.js';
+import { question, answer } from '../src/systems/moments.js';
+import { Visitors } from '../src/systems/visitors.js';
 import { createNewState } from '../src/core/state.js';
 import { Game } from '../src/core/game.js';
 import { mulberry32 } from '../src/core/rng.js';
@@ -26,7 +28,7 @@ import { SITE_BY_ID } from '../src/data/restoration.js';
 
 const WALK = 2.7, TAP = 1.5, PANEL = 6;
 
-export function play(seed) {
+export function play(seed, after = 0) {
   let g = new Game(createNewState({ seed }), { dayLength: 720 }); g.rnd = mulberry32(seed + 1);
   const rnd = mulberry32(seed + 2), news = [], goals = [], spent = { walking: 0, chopping: 0, waiting: 0, deciding: 0 };
   let felled = 0, desk = null, free = 0; const told = [], tools = {};
@@ -153,19 +155,48 @@ export function play(seed) {
   deliver(6);
   for (let i = 0; i < 200 && !g.state.sites.some((c) => c.done); i++) pass(20, 'waiting');
   pass(1, 'waiting');
+  // And then? Somebody who stays: strolls about, says what they think, lets
+  // people move in, does an errand now and then. What do they see that they
+  // have never seen before?
+  const fresh = [], once = new Set(), first = (k, t) => { if (!once.has(k)) { once.add(k); fresh.push([g.state.playTime, t]); } };
+  if (after) {
+    const hear = () => {
+      g.on('journal', (e) => first(`${e.kind}:${e.title}`, `${e.kind}: ${e.title}`)); g.on('goal', ({ goal }) => first(goal.id, `goal ${goal.title}`)); g.on('unlock', (e) => first(e.id, `new ${e.kind}: ${e.name}`)); g.on('levelup', (e) => first(`${e.skill}${e.level}`, `${e.skill} ${e.level}`));
+      g.on('letters', () => first(`l${neighbours(g.state).length}`, 'letters')); g.on('movedIn', ({ id }) => first(id, `${id} moved in`)); g.on('grew', ({ id, touch }) => touch && first(`${id}:${touch.key}:${touch.opts?.form ?? ''}`, `${id}: ${touch.says}`));
+      g.on('asks', ({ id }) => first(`ask ${id}${g.state.folk.feast?.n ?? ''}`, `question: ${id}`)); g.on('feast', ({ kind }) => first(`feast ${kind}`, `an evening: ${kind}`));
+      g.on('today', ({ id }) => first(`today ${id}`, `today: ${id}`)); g.on('tale', ({ id }) => first(`tale ${id}`, `tale: ${id}`));
+    };
+    hear(); g.visitors ??= new Visitors(g); const until = g.state.playTime + after * 60, start = g.state.playTime; fresh.push([start, 'the goals are done']);
+    for (let i = 0; g.state.playTime < until; i++) {
+      const s = g.state, p = s.player, f = s.folk;
+      if (f.offer.length && !f.next) { invite(g, f.offer[i % f.offer.length]); try { build(`home_${f.next}`, 'pine'); } catch { g.state.folk.wait = 600; invite(g, null); } }
+      const q = question(s); if (q) answer(g, i % q.ways.length);
+      const v = g.folk.list.filter((o) => o.state !== 'in')[i % Math.max(1, g.folk.list.length)]; if (v && i % 2) { walk(Math.floor(v.x), Math.floor(v.z)); g.visitors.greet(v); pass(8, 'deciding'); v.talk = 0; }
+      if (g.folk.today && !g.folk.today.done) for (const t of g.folk.touches.filter((o) => o.today)) { walk(t.x, t.z); g.folk.tapToday?.(t); pass(3, 'deciding'); }
+      if (i % 9 === 4) chop(['pine', 'birch', 'oak', 'cedar']);
+      const st = g.terrain.start; walk(st.x + Math.round((rnd() - 0.5) * 30), st.z + Math.round((rnd() - 0.5) * 30)); pass(12, 'waiting');
+    }
+  }
   const all = [0, ...news.map((e) => e[0]).sort((a, b) => a - b)];
   const gaps = all.slice(1).map((t, i) => ({ from: all[i], min: (t - all[i]) / 60 })).sort((a, b) => b.min - a.min);
-  return { left: { ...g.state.inventory }, seed, goals, news, told, tools, gaps, spent, felled, minutes: g.state.playTime / 60, missing: GOALS.filter((q) => !g.state.goalsDone[q.id]).map((q) => q.id) };
+  return { fresh, left: { ...g.state.inventory }, seed, goals, news, told, tools, gaps, spent, felled, minutes: g.state.playTime / 60, missing: GOALS.filter((q) => !g.state.goalsDone[q.id]).map((q) => q.id) };
 }
 
 if (process.argv[1]?.endsWith('pacing.mjs')) {
   const seeds = process.argv[2] ? [+process.argv[2]] : [12345, 7, 77, 2024, 31337], runs = [];
-  for (const s of seeds) { try { runs.push(play(s)); } catch (e) { console.log(`seed ${s}: ${e.message}`); process.exitCode = 1; } }
+  for (const s of seeds) { try { runs.push(play(s, +(process.env.AFTER ?? 0))); } catch (e) { console.log(`seed ${s}: ${e.message}`); process.exitCode = 1; } }
   const med = (a) => a.sort((x, y) => x - y)[Math.floor(a.length / 2)];
   console.log('minutes from one goal to the next, median and longest; trees felled for it');
   for (const q of GOALS) {
     const steps = runs.map((r) => { const i = r.goals.findIndex((o) => o.id === q.id); return i < 0 ? null : { m: (r.goals[i].t - (r.goals[i - 1]?.t ?? 0)) / 60, f: r.goals[i].felled - (r.goals[i - 1]?.felled ?? 0), t: r.goals[i].t / 60 }; }).filter(Boolean);
     if (steps.length) console.log(`${q.id.padEnd(16)} ${med(steps.map((o) => o.m)).toFixed(1).padStart(5)} ${Math.max(...steps.map((o) => o.m)).toFixed(1).padStart(5)}  ${String(med(steps.map((o) => o.f))).padStart(3)} trees   at ${med(steps.map((o) => o.t)).toFixed(0)} min`);
+  }
+  // AFTER=120: two hours on from the last goal.
+  for (const r of runs) if (r.fresh.length) {
+    const t0 = r.fresh[0][0], end = r.minutes * 60, at = [...r.fresh.map((e) => e[0]), end], gaps = at.slice(1).map((t, i) => [(t - at[i]) / 60, (at[i] - t0) / 60]).sort((a, b) => b[0] - a[0]);
+    if (process.env.SHOW) for (const [t, what] of r.fresh) console.log(`   ${((t - t0) / 60).toFixed(1).padStart(6)}  ${what}`);
+    const per = []; for (let h = 0; h < (end - t0) / 1800; h++) per.push(r.fresh.filter(([t]) => t - t0 >= h * 1800 && t - t0 < (h + 1) * 1800).length);
+    console.log(`seed ${r.seed}: things never seen before, for each half hour after the goals: ${per.join(', ')}; longest without any: ${gaps.slice(0, 3).map(([m, from]) => `${m.toFixed(1)} min (from ${from.toFixed(0)})`).join(', ')}`);
   }
   for (const r of runs) {
     const total = Object.values(r.spent).reduce((a, b) => a + b, 0);

@@ -13,8 +13,8 @@ import { TILE } from '../core/worldgen.js';
 import { SITE_R } from '../data/restoration.js';
 
 const SMOKES = { t_kiln: 0.75, t_oven: 1.0, t_sauna: 1.5, t_smokehouse: 1.6, t_shorefire: 0.5, t_bonfire: 0.6 };
-const GLOWS = { t_lantern: [1.2, 5], t_float: [0.3, 3], t_shorefire: [0.4, 7], t_bonfire: [0.5, 9], t_sauna: [0.6, 3], t_boatroof: [0.9, 4], t_oven: [0.5, 3] };
-const FRONT = new Set(['t_seat', 't_sign', 't_ember', 't_wave', 't_bear', 't_bearhive', 't_scarecrow', 't_gallery', 't_potatoes', 't_face', 't_mask', 't_ribbon', 't_oven', 't_warmseat', 't_sauna', 't_smokehouse', 't_hollow', 't_mast', 't_bunting', 't_carved', 't_hives', 't_skeps', 't_jars', 't_stack']);
+const GLOWS = { t_lantern: [1.2, 5], t_float: [0.3, 3], t_shorefire: [0.4, 7], t_bonfire: [0.5, 9], t_sauna: [0.6, 3], t_boatroof: [0.9, 4], t_oven: [0.5, 3], t_tinydoor: [0.4, 2] };
+const FRONT = new Set(['t_seat', 't_sign', 't_ember', 't_wave', 't_bear', 't_bearhive', 't_scarecrow', 't_gallery', 't_potatoes', 't_face', 't_mask', 't_ribbon', 't_oven', 't_warmseat', 't_sauna', 't_smokehouse', 't_hollow', 't_mast', 't_bunting', 't_lost', 't_tin', 't_nest', 't_napping', 't_snowhare', 't_hat', 't_pumpkin', 't_snowperson', 't_swing', 't_washing', 't_kitestuck', 't_kite', 't_initial', 't_tinydoor', 't_parcel', 't_picnic', 't_swap', 't_carved', 't_hives', 't_skeps', 't_jars', 't_stack']);
 const angleOf = (t) => (t.x * 73 + t.z * 31) % 8 * Math.PI / 4;
 
 export class FolkView {
@@ -55,8 +55,9 @@ export class FolkView {
       }
       if (SMOKES[t.model]) this.smoke.push(Object.assign(new THREE.Vector3(x, y + SMOKES[t.model], z), { night: t.model === 't_kiln' && night }));
       if (GLOWS[t.model]) this.lights.push({ pos: new THREE.Vector3(x, y + GLOWS[t.model][0], z), color: new THREE.Color('#ffb766'), distance: 4.5, intensity: 0, max: GLOWS[t.model][1] });
+      if (t.opts?.on && (t.model === 't_pumpkin' || t.model === 't_icelight')) this.lights.push({ pos: new THREE.Vector3(x, y + 0.4, z), color: new THREE.Color('#ffb766'), distance: 4, intensity: 0, max: 4 });
       if (t.model === 't_lamp') this.lights.push({ pos: new THREE.Vector3(x, y + 0.85, z), color: new THREE.Color('#ffb766'), distance: 4.5, intensity: 0, max: 5 });
-      if (fresh) { this.particles.dustPuff(new THREE.Vector3(x, y, z), '#d8cdb8', 10, 0.3); this.particles.sparkle(new THREE.Vector3(x, y + 0.6, z), '#ffe9a8', 10); }
+      if (fresh && !t.today && !t.keep) { this.particles.dustPuff(new THREE.Vector3(x, y, z), '#d8cdb8', 10, 0.3); this.particles.sparkle(new THREE.Vector3(x, y + 0.6, z), '#ffe9a8', 10); }
     }
     for (const { material, cast, geos } of groups.values()) {
       const m = new THREE.Mesh(geos.length === 1 ? geos[0] : mergeGeometries(geos, false), material);
@@ -71,6 +72,8 @@ export class FolkView {
 
   // Seats by the water look out over it; what has a front turns it to you.
   facing(t) {
+    if (t.model === 't_step') return t.opts.a;
+    if (t.model === 't_initial') return Math.PI / 4; // it is to be read
     if (t.where === 'shore' && ['t_seat', 't_sauna', 't_boatroof'].includes(t.model)) {
       let x = 0, z = 0; for (let b = -5; b <= 5; b++) for (let a = -5; a <= 5; a++) if (this.game.tileAt(t.x + a, t.z + b) === TILE.WATER) { const d = Math.hypot(a, b) || 1; x += a / d / d; z += b / d / d; }
       if (x || z) return Math.atan2(x, z);
@@ -83,7 +86,7 @@ export class FolkView {
   // little above the ground they stand on, which lies behind them.
   touchAt(x, z) {
     let best = null, near = 0.85;
-    for (const t of this.game.folk?.touches ?? []) { if (t.kind === 'flat' || t.kind === 'tree') continue; const d = Math.hypot(t.x + 0.5 - x, t.z + 0.5 - z); if (d < near) { near = d; best = t; } }
+    for (const t of this.game.folk?.touches ?? []) { if ((t.kind === 'flat' && !t.today) || (t.kind === 'tree' && !this.game.folk.fresh(t))) continue; const d = Math.hypot(t.x + 0.5 - x, t.z + 0.5 - z); if (d < near) { near = d; best = t; } }
     return best;
   }
 

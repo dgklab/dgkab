@@ -1,4 +1,5 @@
 // Stillwood Valley – application controller: boot, input, player actions and the loop.
+import * as THREE from 'three';
 import { Album, ALBUM_SIZE } from './core/album.js';
 import { gather } from './systems/seasonal.js';
 import { writeGreeting, layGreeting } from './systems/greetings.js';
@@ -471,6 +472,8 @@ class App {
     if (this.fishing?.lift()) return; // a bite: a tap anywhere will do
     if (hit.kind === 'person') return this.talk(hit.person);
     if (hit.kind === 'cat') return this.petCat();
+    if (hit.kind === 'tree' && this.game.folk) { const t = this.game.folk.touches.find((q) => q.kind === 'tree' && q.x === hit.tree.x && q.z === hit.tree.z && this.game.folk.fresh(q)); if (t) hit = { kind: 'touch', touch: t }; }
+    if (hit.kind === 'touch' && (hit.touch.today || hit.touch.keep)) return this.goToday(hit.touch);
     if (hit.kind === 'touch') { this.select(null); this.ui.showContext('touch', hit.touch); if (hit.touch.kind !== 'water') this.walkNear(hit.touch.x, hit.touch.z, null); return; }
     if (hit.kind === 'tree') return this.onTreeTap(hit.tree);
     if (hit.kind === 'stone') { this.select(null); this.ui.showContext('stone', hit.stone); this.walkNear(hit.stone.x, hit.stone.z, null); return; }
@@ -516,6 +519,22 @@ class App {
     this.ui.showContext('person', { patron: r.by, line: r.reply, v: by, said: r }); this.ui.refreshGoal();
   }
   // Look over there for a moment, without walking.
+  goToday(t) { this.select(null); this.ui.hideContext(); this.walkNear(t.x, t.z, { type: 'today', key: t.key }); }
+  // At whatever is going on today (systems/days.js). `way`: which one you take.
+  touchToday(key, way = null) {
+    const folk = this.game.folk, t = folk.touches.find((q) => q.key === key), r = t && folk.tapToday(t, way); if (!r) return;
+    const at = new THREE.Vector3(t.x + 0.5, this.world.heightAt(t.x + 0.5, t.z + 0.5) + 0.35, t.z + 0.5), P = this.world.particles, c = this.world.character;
+    this.face(t);
+    if (r.line !== 'The tracks go on.' && !r.old && !r.ways) {
+      this.haptic(r.done ? 'success' : 'light');
+      if (r.fx === 'leaves') { for (const col of ['#c98a45', '#b9543a', '#d9a441']) P.leafBurst(at, col, 12, 1.4); this.audio.step('grass'); } else if (r.fx === 'snow') { P.dustPuff(at, '#f2f6fa', 14, 0.35); this.audio.thud(); } else if (r.fx === 'stone') this.audio.thud(); else P.sparkle(at, r.fx === 'glow' ? '#ffb347' : '#ffe9a8', 14);
+      if (r.jump) c.cheer = 0.8;
+      if (r.done) { this.audio.success(); c.cheer = 1.2; if (r.by) { const v = folk.list.find((o) => o.patron === r.by); if (v) v.wave = 1.6; } }
+      else this.audio.pickup(r.line.length % 5);
+      this.save(); this.ui.refreshGoal();
+    }
+    this.ui.showContext('today', { t, r });
+  }
   lookAt([x, z]) { this.ui.hideContext(); this.world.lookAt(x + 0.5, z + 0.5, true); }
   // Into the ring round the fire, until you walk away.
   dance() { this.stopChopping(); this.stopFishing(); this.path = null; this.action = null; this.walkTarget = null; if (this.carry) this.setDownLog(); this.ui.hideContext(); this.game.folk.joined = true; this.world.follow = true; }
@@ -547,6 +566,7 @@ class App {
     if (kind === 'cat') return this.petCat();
     if (this.home) { const at = kind === 'poi' ? this.game.terrain.pois[ref] : ref; this.walkNear(at.x, at.z, null); return; }
     if (kind === 'tree') return this.onTreeTap(ref);
+    if (kind === 'today') return this.goToday(ref);
     this.select(null);
     if (kind === 'water') return this.goFishing(ref);
     if (kind === 'plant') return this.walkTo(ref.x, ref.z, { type: 'gather', patch: ref });
@@ -840,6 +860,7 @@ class App {
       if (a.type === 'play') this.startPlaying();
       if (a.type === 'work') this.working = { station: a.station, at: a.at, t: 0 };
       if (a.type === 'fetch') { this.face(a.rack); this.carry = { t: 0 }; c.setCarry(SPECIES_BY_ID[a.rack.mat]?.bark ?? '#7c5238'); this.audio.pickup(1); this.goWork(a.station, true); }
+      if (a.type === 'today') this.touchToday(a.key);
       if (a.type === 'sleep') this.sleep(a.bed, true);
       if (a.type === 'plant') this.doPlant(a.sp, a.x, a.z);
     }

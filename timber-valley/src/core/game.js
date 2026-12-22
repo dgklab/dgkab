@@ -22,6 +22,7 @@ import { nextPart } from '../data/legend.js';
 import { noteNeighbours, morningSeed } from '../systems/neighbours.js';
 import { updateSeasonal } from '../systems/seasonal.js';
 import { Folk } from '../systems/folk.js';
+import { DAY_BY_ID } from '../data/days.js';
 import { question, nick } from '../systems/moments.js';
 import { tread, overgrow } from '../systems/trodden.js';
 import { updateCommissions } from '../systems/commissions.js';
@@ -207,16 +208,21 @@ export class Game extends Emitter {
   currentGoal() { return GOALS.find((g) => !this.state.goalsDone[g.id]) ?? null; }
   // Once the goals are done: something one might like to do (data/wishes.js).
   // The player can ask for another idea, which is remembered in `state.wish`.
+  later = new Set(); // what you would rather do another time
   openWishes() { return WISHES.filter((w) => !this.state.goalsDone[wishKey(w)]); }
   currentWish() {
     if (this.currentGoal()) return null; const open = this.openWishes(), q = question(this.state);
     // Somebody has something to ask: that comes first, unless you would rather do something else.
-    if (q && this.later !== q.id) return { id: 'asked', title: `Hear what ${nick(q.by)} has to ask`, hint: 'There is no hurry, and no answer is wrong.', of: () => [0, 1] };
+    if (q && !this.later.has(q.id)) return { id: 'asked', title: `Hear what ${nick(q.by)} has to ask`, hint: 'There is no hurry, and no answer is wrong.', of: () => [0, 1] };
+    // Then whatever is going on today (systems/days.js).
+    const now = this.guest ? null : this.state.folk.today, day = now && !now.done && !this.later.has(now.id) ? DAY_BY_ID[now.id] : null;
+    if (day) return { id: 'today', title: day.title, hint: day.hint, of: () => [0, 1] };
     return open.find((w) => w.id === this.state.wish) ?? open[0] ?? null;
   }
   anotherWish() {
-    if (this.currentWish()?.id === 'asked') { this.later = question(this.state).id; return this.currentWish(); }
-    const open = this.openWishes(), i = open.indexOf(this.currentWish()); this.state.wish = open.length ? open[(i + 1) % open.length].id : null; return this.currentWish(); }
+    if (this.currentWish()?.id === 'asked') { this.later.add(question(this.state).id); return this.currentWish(); }
+    if (this.currentWish()?.id === 'today') { this.later.add(this.state.folk.today.id); return this.currentWish(); }
+    const open = this.openWishes(), i = open.indexOf(this.currentWish()); if (i === open.length - 1) this.later.clear(); this.state.wish = open.length ? open[(i + 1) % open.length].id : null; return this.currentWish(); }
   // Wishes that come true before the goals are done, or in a world from before
   // there were any, are simply ticked off.
   checkWishes(quiet) {

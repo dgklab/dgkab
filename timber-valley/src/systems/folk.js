@@ -18,6 +18,7 @@ import { addItem } from './progress.js';
 import { plantFor } from './forest.js';
 import { readMoments, updateMoments, marksOf, looks, echo, feastTouches, feastNow, feastLine, updateFeast } from './moments.js';
 import { PATRONS } from '../data/commissions.js';
+import { readDays, begin, follow, todayTouches, touchToday } from './days.js';
 import { WORN_SEEN } from './trodden.js';
 
 const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
@@ -30,7 +31,7 @@ export function readFolk(o) {
     who[id] = { day: num(r.day), b: num(r.b), n: Math.min(99, num(r.n) | 0), g: num(r.g), spots: Object.fromEntries(Object.entries(obj(r.spots)).filter(([, p]) => Array.isArray(p) && p.length === 2 && p.every(Number.isInteger))) };
     if (Array.isArray(r.of)) who[id].of = r.of.filter((a) => CARVABLE.includes(a)).slice(0, 12);
   }
-  return { next: SETTLER_IDS.includes(f.next) && !who[f.next] ? f.next : null, offer: Array.isArray(f.offer) ? f.offer.filter((k) => SETTLER_IDS.includes(k) && !who[k]).slice(0, 3) : [], wait: num(f.wait), who, ...readMoments(f, who) };
+  return { next: SETTLER_IDS.includes(f.next) && !who[f.next] ? f.next : null, offer: Array.isArray(f.offer) ? f.offer.filter((k) => SETTLER_IDS.includes(k) && !who[k]).slice(0, 3) : [], wait: num(f.wait), who, ...readMoments(f, who), ...readDays(f) };
 }
 export const livesHere = (s, id) => !!s.folk?.who?.[id];
 export const neighbours = (s) => Object.keys(s.folk?.who ?? {});
@@ -143,8 +144,8 @@ export class Folk {
     }
     // What you have said, and what is hung up for an evening.
     const had = s.folk.marks, kept = {};
-    for (const t of [...marksOf(s), ...feastTouches(s)]) {
-      const was = had[t.key], door = [-9, -9], at = was && this.fits(t, was, door, taken) ? was : this.seek(t, taken);
+    for (const t of [...marksOf(s), ...feastTouches(s), ...todayTouches(s)]) {
+      const was = had[t.key] ?? t.at, door = [-9, -9], at = t.fixed ?? (was && this.fits(t, was, door, taken) ? was : this.seek(t, taken));
       if (!at) continue;
       kept[t.key] = at; settle(t, t.id, at);
     }
@@ -199,6 +200,8 @@ export class Folk {
     const g = this.game, s = g.state, st = g.terrain.start, home = homeOf(s, t.id), other = t.with && homeOf(s, t.with), own = s.buildings.find((b) => b.type === 'cabin') ?? s.buildings.find((b) => b.type === 'workbench');
     const mine = own ? mid(own) : [st.x + 0.5, st.z + 0.5], a = home ? mid(home) : mine, along = (p, q) => [p[0] + (q[0] - p[0]) * t.f, p[1] + (q[1] - p[1]) * t.f];
     if (t.where === 'fire') { const f = this.hearth(); return { at: f, from: t.feast ? 2.9 : 2.6, reach: 10 }; }
+    if (t.where === 'end') return { at: mine, from: 11, reach: 21 };
+    if (t.where === 'far') return { at: mine, from: 6, reach: 15 };
     if (t.where === 'cabin') return { at: mine, from: 2.4, reach: 11 };
     if (t.where === 'with' && other) return { at: mid(other), from: 2, reach: 8 };
     if (t.where === 'mid' && other) { const b = mid(other), d = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.min(0.5, 8 / Math.max(1, d)); return { at: [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], from: 0, reach: 11 }; }
@@ -217,9 +220,28 @@ export class Folk {
     if (t.where === 'tree') return { at: a, from: 3.5, reach: 15 };
     return { at: a, from: 2, reach: 8 };
   }
+  // From your door to somewhere out of the way, a step at a time.
+  trail(n, key) {
+    const g = this.game, s = g.state, st = g.terrain.start, own = s.buildings.find((b) => b.type === 'cabin') ?? s.buildings.find((b) => b.type === 'workbench'), from = own ? besides(g, own)[0] : [st.x, st.z];
+    const taken = new Set(this.touches.filter((t) => t.kind === 'solid').flatMap((t) => [-1, 0, 1].flatMap((dz) => [-1, 0, 1].map((dx) => (t.z + dz) * g.terrain.W + t.x + dx))));
+    if (!from) return [];
+    for (let k = 0; k < 8; k++) {
+      const end = this.seek({ key: `${key}:${k}`, kind: 'solid', where: 'end', loose: 12 }, taken); if (!end) return [];
+      const way = g.path(from[0], from[1], [[0, 1], [1, 0], [0, -1], [-1, 0]].map(([x, z]) => [end[0] + x, end[1] + z]).filter((q) => g.walkable(...q)));
+      if (!way) continue;
+      const long = way.slice(1).reduce((q, p, i) => q + Math.hypot(p[0] - way[i][0], p[1] - way[i][1]), 0), out = [], step = Math.max(1.3, long / (n + 1)); if (long < 9 || long > 34) continue;
+      let left = step; for (let i = 1; i < way.length; i++) { const [ax, az] = way[i - 1], [bx, bz] = way[i], d = Math.hypot(bx - ax, bz - az); while (left <= d) { const p = [Math.round(ax + (bx - ax) * left / d), Math.round(az + (bz - az) * left / d)]; if (g.walkable(...p) && !g.isOccupied(...p) && !out.some((q) => q.join() === p.join())) out.push(p); left += step; } left -= d; }
+      return [...out.slice(0, 22), end];
+    }
+    return [];
+  }
+  get today() { return this.game.state.folk.today; }
+  // Something of today that nobody has touched yet.
+  fresh(t) { return !!t.today && !this.today?.done && !this.game.guest; }
+  tapToday(t, way = null) { return touchToday(this.game, t, way); }
   seek(t, taken) {
     const g = this.game, s = g.state, p = s.player, { at: [cx, cz], from, reach } = this.around(t), r = mulberry32(hashString(`${s.seed}:${t.key}`)), out = [];
-    const loose = t.where === 'tree' ? 7 : t.kind === 'flat' ? 3 : 1.6;
+    const loose = t.loose ? t.loose : t.where === 'far' ? 9 : t.where === 'tree' ? 7 : t.kind === 'flat' ? 3 : 1.6;
     for (let dz = -reach; dz <= reach; dz++) for (let dx = -reach; dx <= reach; dx++) {
       const x = Math.floor(cx + dx), z = Math.floor(cz + dz), d = Math.hypot(dx, dz);
       if (d > reach || d < from || (t.kind !== 'tree' && Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z) < 1.6) || this.list.some((v) => Math.hypot(x + 0.5 - v.x, z + 0.5 - v.z) < 1.2)) continue;
@@ -326,7 +348,7 @@ export class Folk {
   update(dt) {
     if (!this.on) return;
     const s = this.game.state;
-    updateLetters(this.game, dt); updateMoments(this.game, dt); updateFeast(this.game);
+    updateLetters(this.game, dt); updateMoments(this.game, dt); updateFeast(this.game); if (begin(this.game, this) || follow(s)) this.stale = true;
     if (feastNow(s) !== this.party) { this.stale = true; if (feastNow(s) === 'on') this.gather(); }
     if (this.stale) this.layout();
     for (const id of neighbours(s)) { const rec = this.rec(id); if (rec.n < LAST[id] && (rec.g += dt) >= GROW_EVERY) { rec.g = 0; this.grow(id); } }
@@ -401,7 +423,7 @@ export class Folk {
       if (calls?.walk(v, dt)) this.arrive(v); else if (!v.path.length) { v.state = 'home'; v.t = 2; v.goal = null; }
       return;
     }
-    if (v.state === 'sit') { if (night || t < 0.7 || !s.buildings.includes(v.fire)) { v.state = 'home'; v.t = 0; v.fire = null; } else { v.heading = Math.atan2(v.fire.x + 0.5 - v.x, v.fire.z + 0.5 - v.z); return; } }
+    if (v.state === 'sit') { if (v.fire?.free ? (v.t -= dt) < -30 || t > 0.72 || !this.touches.some((q) => q.today && q.x === v.fire.x && q.z === v.fire.z) : night || t < 0.7 || !s.buildings.includes(v.fire)) { v.state = 'home'; v.t = 0; v.fire = null; } else { v.heading = Math.atan2(v.fire.x + 0.5 - v.x, v.fire.z + 0.5 - v.z); return; } }
     if (v.state === 'work') v.work = v.pose;
     if ((v.t -= dt) > 0) return;
     v.work = null; this.next(v, night, t);
@@ -422,6 +444,9 @@ export class Folk {
       const seats = fire ? g.visitors?.seats(fire, v) ?? [] : [];
       if (seats.length && this.go(v, seats.slice(0, 3), { kind: 'fire', fire })) return;
     }
+    // Whatever is going on today, they want to see it as well.
+    const now = this.touches.find((q) => q.today && !q.i && q.kind === 'solid');
+    if (now && g.rnd() < (now.model === 't_picnic' ? 0.75 : 0.3) && this.go(v, [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => [now.x + x, now.z + z]).filter((a) => g.walkable(...a) && !this.list.some((o) => o !== v && Math.hypot(o.x - a[0] - 0.5, o.z - a[1] - 0.5) < 0.8)), now.model === 't_picnic' ? { kind: 'fire', fire: { x: now.x, z: now.z, free: true } } : { kind: 'look', at: [now.x + 0.5, now.z + 0.5] })) { if (v.state === 'sit') v.t = 40; return; }
     const r = g.rnd();
     if (r < 0.4) {
       // By one of their own things.

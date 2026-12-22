@@ -11,6 +11,16 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.67.0 · No two days alike
+- **Why:** measured for the first time what comes *after* the goals (`AFTER=150 node tools/pacing.mjs`): a simulated player who lets people move in and answers them saw 29 new things in the first half hour, 15 in the second, and then three or four, with up to 28 minutes without anything new. And when it came, it was mostly a new grade of the same tree.
+- **Question:** “What is it this morning?” Small, and it returns by itself. Step 3–4: the swing and the very small door change what the place is, without anybody having ordered them.
+- **How:** `data/days.js` (26, of six kinds: find, trail, collect, steps, one, swap), `systems/days.js`, places through `Folk.seek`, `world/dayModels.js`. Neighbours go and look as well.
+- **After:** the longest time without anything new is now 12 minutes (one day) in both worlds measured, down from 25 and 28.
+- **Found on the way:** two suggestions could take turns for ever when one asked for something else.
+- **Tests:** 343/343 pass (8 new in tests/days.test.js: each is found, done and spoken in two worlds). All were looked at in pictures, and hats, tracks and the table were played by tapping on a phone-sized screen.
+- **Playtests:** simulated only.
+- **GQI:** unchanged.
+
 ## 2026-12-22 · 1.66.0 · What do you think?
 - **Why:** more recipes do not help when it is the *doing* that has become familiar. Here one is asked for an opinion instead of for goods.
 - **Question:** “What will come of it if I say that?”, and once a year “What kind of evening shall it be?” Step 3. The answers give older things a new meaning: the path you wore gets potatoes with faces, the fire you built becomes the place where everybody dances, the shore becomes somewhere to sit. Whoever does not care leaves the question where it is.

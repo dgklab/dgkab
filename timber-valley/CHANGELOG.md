@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.67.0 – No two days alike
+- Once somebody has moved in, nearly every morning has something small in it: tracks that lead away from your door, hats on stumps, a key that Sölve has lost, a kite stuck in a tree. There are twenty-six of them, and none is about felling, making or building.
+- They are there until the next morning. If you have other plans, it will come back another day.
+- Some belong to one season or one neighbour. New ones come before those you have seen.
+- A few of them stay for good. There is a swing in it, if you want one.
+- “Around you” lists what is going on today, for whoever plays with a keyboard.
+- Saying “something else” to a suggestion now really gives you something else.
+
 ## 1.66.0 – What do you think?
 - Your neighbours ask you things. Where shall the swarm live? What is the boat called? Shall the straightest pine stand, or be a mast? There are twenty questions, and no answer is wrong.
 - Whatever you say can be seen in the valley afterwards: a sauna by the water, lamps along the path, a ring of young trees, potatoes with faces. Tap them to remember what you said.
