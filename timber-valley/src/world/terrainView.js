@@ -137,7 +137,7 @@ export const waterSky = { value: new THREE.Color('#bcd6dc') };
 function grassTuft() {
   const parts = [];
   for (let i = 0; i < 3; i++) {
-    const g = new THREE.ConeGeometry(0.035, 0.26 + i * 0.05, 3);
+    const g = new THREE.ConeGeometry(0.035, 0.26 + i * 0.05, 3, 1, true); // no foot: it stands in the ground
     g.translate(0, 0.13, 0);
     g.rotateZ((i - 1) * 0.35); g.rotateY(i * 2.1);
     g.translate((i - 1) * 0.04, 0, 0);
@@ -232,24 +232,26 @@ export function buildDecor(terrain, scene, isFree) {
     }
   }
   const meshes = [];
-  const byTile = new Map(); // tile -> [{ mesh, i, matrix }] so buildings can clear the ground
+  const byTile = new Map(); // tile -> [{ set, hidden, matrix }] so buildings can clear the ground
+  const sets = [];          // one per mesh: every plant it has, of which those in the picture are sent
   const make = (geo, list, mat, scale = [0.8, 1.3], shadow = false, level = null) => {
     if (!list.length) return;
     const mesh = new THREE.InstancedMesh(geo, mat, list.length);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler();
-    list.forEach(([x, z], i) => {
+    const set = { mesh, plants: [], shadow, stale: true }; sets.push(set);
+    list.forEach(([x, z]) => {
       const sc = scale[0] + rnd() * (scale[1] - scale[0]);
       p.set(x, level ?? heightAt(terrain, x, z) - 0.02, z);
       q.setFromEuler(e.set(0, rnd() * Math.PI * 2, 0));
       s.set(sc, sc, sc);
       m.compose(p, q, s);
-      mesh.setMatrixAt(i, m);
       const key = Math.floor(z) * W + Math.floor(x);
       if (!byTile.has(key)) byTile.set(key, []);
-      byTile.get(key).push({ mesh, i, matrix: m.clone() });
+      const plant = { set, hidden: false, matrix: m.clone(), x, y: p.y, z, k: sc };
+      set.plants.push(plant); byTile.get(key).push(plant);
     });
     mesh.castShadow = shadow; mesh.receiveShadow = true;
-    mesh.frustumCulled = false; // instances span the whole map
+    mesh.frustumCulled = false; mesh.count = 0;
     scene.add(mesh); meshes.push(mesh);
   };
   make(grassTuft(), lists.grass, treeMaterialInstanced, [0.7, 1.4]);
@@ -262,9 +264,16 @@ export function buildDecor(terrain, scene, isFree) {
   make(mushroom(), lists.mush, staticMaterialInstanced, [0.7, 1.3]);
   make(reed(), lists.reed, treeMaterialInstanced, wet ? [0.9, 1.7] : [0.8, 1.3]);
   make(lily(), lists.lily, staticMaterialInstanced, [0.8, 1.4], false, -0.045);
-  const zero = new THREE.Matrix4().makeScale(0, 0, 0);
-  const setTile = (x, z, visible) => {
-    for (const e of byTile.get(z * W + x) ?? []) { e.mesh.setMatrixAt(e.i, visible ? e.matrix : zero); e.mesh.instanceMatrix.needsUpdate = true; }
+  const setTile = (x, z, visible) => { for (const e of byTile.get(z * W + x) ?? []) if (e.hidden === visible) { e.hidden = !visible; e.set.stale = true; } };
+  // Send what `sight` sees. `touched`: only where buildings have come or gone.
+  const show = (sight, touched = false) => {
+    for (const set of sets) {
+      if (touched && !set.stale) continue;
+      set.stale = false;
+      let i = 0;
+      for (const e of set.plants) if (!e.hidden && sight.sees(e.x, e.y, e.z, 0.9 * e.k, 0.7 * e.k, set.shadow)) set.mesh.setMatrixAt(i++, e.matrix);
+      set.mesh.count = i; set.mesh.visible = i > 0; set.mesh.instanceMatrix.needsUpdate = true;
+    }
   };
-  return { meshes, hideTile: (x, z) => setTile(x, z, false), showTile: (x, z) => setTile(x, z, true) };
+  return { meshes, show, hideTile: (x, z) => setTile(x, z, false), showTile: (x, z) => setTile(x, z, true) };
 }

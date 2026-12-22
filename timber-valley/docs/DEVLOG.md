@@ -11,6 +11,15 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.35.0 · Only what you see
+
+- **Why:** a relaxing game should not warm the phone. The whole forest, 64 by 64 tiles, was sent to the graphics chip every frame, twice with shadows, though the picture shows a small part of it.
+- **How:** `world/sight.js` answers whether something of a given height is in the picture, or may throw a shadow into it, and is asked again only when the camera has moved a tile, turned or zoomed. Trees and undergrowth keep their batches, so the number of draw calls is as before or lower.
+- **Measured:** 431k triangles a frame became 146–315k in six views across the map, with 0 of 273,000 pixels different in each. Graphics memory after 25 building previews: 206 geometries became 89.
+- **Guard:** the performance budget now also limits triangles, to 380k a frame.
+- **Not measured:** battery and frame rate on a real iPhone. Settings › Speed on this device shows them.
+- **Tests:** 204/204 pass. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.34.0 · Something growing by the door
 
 - **Why:** the pot needed something to put in it all year round, and a home looks lived in when something grows beside it.

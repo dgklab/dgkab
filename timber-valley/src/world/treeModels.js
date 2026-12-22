@@ -116,7 +116,7 @@ const builders = {
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2 + r() * 0.3 + ring * 0.7, len = [1.3, 1.55, 1.35][ring] + r() * 0.6, w = 0.15 + r() * 0.05;
         const y = top + [0.2, 0.2, 0.1][ring] - len / 2;
-        parts.push(tag(place(new THREE.SphereGeometry(1, 5, 4), { x: cx + Math.cos(a) * d, y, z: Math.sin(a) * d, sx: w, sy: len / 2, sz: w, ry: a }), leafColor([sp.leaf, lighten(sp.leaf, -0.05), lighten(sp.leaf, 0.03)][(i + ring) % 3], r, 0.06), LEAF.DECIDUOUS, leafColor(sp.leafAutumn, r)));
+        parts.push(tag(place(new THREE.SphereGeometry(1, ring ? 5 : 4, ring ? 4 : 3), { x: cx + Math.cos(a) * d, y, z: Math.sin(a) * d, sx: w, sy: len / 2, sz: w, ry: a }), leafColor([sp.leaf, lighten(sp.leaf, -0.05), lighten(sp.leaf, 0.03)][(i + ring) % 3], r, 0.06), LEAF.DECIDUOUS, leafColor(sp.leafAutumn, r)));
       }
     }
     return parts;

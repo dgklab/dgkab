@@ -18,6 +18,7 @@ import { createRequire } from 'node:module';
 // particles wander and spawn at random, and how far they get depends on the
 // frame rate of the machine, so they are reported separately with a
 // generous limit of their own instead of making the main number noisy.
+const TRIANGLES = 380_000; // a frame, shadows included; what is out of the picture is not sent (world/sight.js)
 const BUDGET = { start: 160, village: 200, town: 230, valley: 160, meadow: 160 };
 const LIVING_LIMIT = 60;
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -53,7 +54,7 @@ const measure = (page) => page.evaluate(async () => {
     R.info.autoReset = false; R.info.reset();
     const t0 = performance.now(); let i = 0;
     await new Promise((res) => { const f = () => { if (++i < n) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
-    const out = { calls: Math.round(R.info.render.calls / i), ms: Math.round((performance.now() - t0) / i) };
+    const out = { calls: Math.round(R.info.render.calls / i), tris: Math.round(R.info.render.triangles / i), ms: Math.round((performance.now() - t0) / i) };
     R.info.autoReset = true;
     return out;
   };
@@ -64,7 +65,7 @@ const measure = (page) => page.evaluate(async () => {
   living.forEach((o) => { o.visible = false; });
   const world = await frames(10);
   living.forEach((o, i) => { o.visible = was[i]; });
-  return { calls: world.calls, living: Math.max(0, all.calls - world.calls), ms: all.ms };
+  return { tris: world.tris, calls: world.calls, living: Math.max(0, all.calls - world.calls), ms: all.ms };
 });
 
 const { chromium } = await loadPlaywright();
@@ -74,9 +75,9 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 let failed = false;
 const report = (name, r) => {
-  const over = r.calls > BUDGET[name], lover = r.living > LIVING_LIMIT;
+  const over = r.calls > BUDGET[name] || r.tris > TRIANGLES, lover = r.living > LIVING_LIMIT;
   failed ||= over || lover;
-  console.log(`${over ? 'OVER' : 'ok  '}  ${name.padEnd(8)} ${String(r.calls).padStart(4)} draw calls (budget ${BUDGET[name]}), animals and particles +${r.living}${lover ? ` OVER ${LIVING_LIMIT}` : ''}  ~${r.ms} ms/frame in software GL`);
+  console.log(`${over ? 'OVER' : 'ok  '}  ${name.padEnd(8)} ${String(r.calls).padStart(4)} draw calls (budget ${BUDGET[name]}), ${Math.round(r.tris / 1000)}k triangles (${TRIANGLES / 1000}k), animals and particles +${r.living}${lover ? ` OVER ${LIVING_LIMIT}` : ''}  ~${r.ms} ms/frame in software GL`);
 };
 
 try {

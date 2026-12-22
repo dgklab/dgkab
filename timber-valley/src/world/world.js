@@ -15,6 +15,7 @@ import { stoneAt } from '../systems/greetings.js';
 import { SeasonalView } from './seasonalView.js';
 import { patchAt } from '../systems/seasonal.js';
 import { SiteView } from './siteView.js';
+import { Sight } from './sight.js';
 import { CatView } from './catView.js';
 import { VisitorView } from './visitorView.js';
 import { standHeight } from '../systems/modules.js';
@@ -111,8 +112,9 @@ export class World {
     for (const b of game.state.buildings) {
       // decor under existing buildings is hidden by BuildingView
     }
+    this.sight = new Sight();
     this.sites = new SiteView(game, scene, this.terrainMesh, this.decor, heightAt);
-    this.forest = new ForestView(game, scene, this.particles, heightAt);
+    this.forest = new ForestView(game, scene, this.particles, heightAt, this.sight);
     this.buildings = new BuildingView(game, scene, this.particles, heightAt, this.decor);
     this.modules = new ModuleView(game, scene, this.particles, this.decor);
     this.character = new Character(settings);
@@ -209,6 +211,8 @@ export class World {
     cam.position.set(tx, ty, tz).add(off);
     cam.lookAt(tx, ty, tz);
     cam.updateProjectionMatrix();
+    if (this.sight?.look({ x: tx, y: ty, z: tz, az: this.azimuth, elev: this.elev, w: cam.right, h: cam.top })) this.decor.show(this.sight);
+    else this.decor?.show(this.sight, true);
   }
 
   // Convert a screen drag (pixels) to a world-space pan of the camera target.

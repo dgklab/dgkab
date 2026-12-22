@@ -91,7 +91,7 @@ export class BuildingView {
     const it = this.items.get(b.id);
     if (!it) return;
     this.items.delete(b.id); this.yard.touch(b);
-    it.group.removeFromParent();
+    it.group.removeFromParent(); it.group.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
     for (const [tx, tz] of tilesOf(it.def, b.x, b.z, b.rot)) this.decor?.showTile(tx, tz);
     if (!silent) this.particles.dustPuff(it.group.position.clone(), '#d8cdb8', 14, 0.3);
   }
@@ -134,7 +134,12 @@ export class BuildingView {
     this.ghost.marker.material.color.set(ok ? '#bfe8a8' : '#f0a08a');
     this.ghost.group.traverse((o) => { if (o.isMesh && o.userData.baseColor) o.material.color.copy(o.userData.baseColor).lerp(new THREE.Color(ok ? '#ffffff' : '#ff8a70'), ok ? 0 : 0.45); });
   }
-  hideGhost() { if (this.ghost) { this.ghost.group.removeFromParent(); this.ghost = null; } }
+  hideGhost() {
+    if (!this.ghost) return;
+    this.ghost.group.removeFromParent();
+    this.ghost.group.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); // the ghost has its own of both
+    this.ghost = null;
+  }
 
   update(dt, time, night, glow, reduced, activeStations) {
     this.yard.update(this.items.values());

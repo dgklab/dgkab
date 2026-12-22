@@ -8,7 +8,8 @@ import { treeMaterial, staticMaterial, treeMaterialInstanced, staticMaterialInst
 const STAGE_SCALE = [1, 1, 0.62, 1, 1.75];
 
 export class ForestView {
-  constructor(game, scene, particles, heightAt) {
+  constructor(game, scene, particles, heightAt, sight) {
+    this.sight = sight;
     this.game = game; this.scene = scene; this.particles = particles; this.heightAt = heightAt;
     this.root = new THREE.Group(); this.root.name = 'forest';
     scene.add(this.root);
@@ -72,8 +73,8 @@ export class ForestView {
     return m;
   }
   syncBatches() {
-    if (!this.dirty) return;
-    this.dirty = false;
+    if (!this.dirty && this.saw === this.sight.version) return;
+    this.dirty = false; this.saw = this.sight.version;
     for (const b of this.batches.values()) {
       const n = b.set.size;
       if (n > b.cap) {
@@ -81,19 +82,21 @@ export class ForestView {
         b.cap = Math.max(16, Math.ceil(n * 1.5));
         b.mesh = new THREE.InstancedMesh(b.geo, b.stump ? staticMaterialInstanced : treeMaterialInstanced, b.cap);
         b.mesh.castShadow = !b.stump; b.mesh.receiveShadow = true;
-        b.mesh.userData.instTrees = [];
+        b.mesh.userData.instTrees = []; b.mesh.frustumCulled = false; // only trees in the picture are sent
         this.root.add(b.mesh);
       }
       if (!b.mesh) continue;
       const list = b.mesh.userData.instTrees; list.length = 0;
       let i = 0;
       for (const p of b.set) {
+        const { x, y, z } = p.position, k = p.scale.y;
+        if (!this.sight.sees(x, y, z, 4.5 * k, 1.6 * k, !b.stump)) continue;
         p.updateMatrix();
         b.mesh.setMatrixAt(i++, p.matrix);
         list.push(p.userData.tree);
       }
-      b.mesh.count = n;
-      b.mesh.visible = n > 0;
+      b.mesh.count = i;
+      b.mesh.visible = i > 0;
       b.mesh.instanceMatrix.needsUpdate = true;
       b.mesh.boundingSphere = null; // recomputed lazily for culling and picking
     }

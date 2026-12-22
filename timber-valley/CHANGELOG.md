@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.35.0 – Only what you see
+
+- **Lighter on the phone.** Trees, grass and bushes outside the picture are no longer drawn: between a quarter and two thirds less work for the graphics chip, and exactly the same picture.
+- Previewing buildings no longer uses a little more memory each time.
+
 ## 1.34.0 – Something growing by the door
 
 - **Kitchen beds.** Peas, potatoes, rhubarb and squash, in a wooden frame. Sow a bed once and it keeps coming back. No watering, no weeds; what is ripe waits for you, and one “Pick” takes the whole garden.
