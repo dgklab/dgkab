@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.22.0 – Good night
+
+- **Sleep until morning.** Tap a bed of your own, or your cabin, in the evening or at night. Good for anyone who would rather not work in the dark.
+- The night passes as it would have anyway: trees grow, workshops work on, notes are pinned to the board. You gain nothing by sleeping and miss nothing by staying up.
+- A new wish: a good night’s sleep.
+
 ## 1.21.0 – Something you are proud of
 
 - **Set your own things out** on tables and bookshelves: carvings, masterworks, wreaths, baskets, and flowers or berries of the season. Tap the table and choose “Set out”.

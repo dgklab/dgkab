@@ -10,6 +10,7 @@ import { placeOf, otherPlaces } from '../systems/travel.js';
 import { BUILDINGS, BUILDING_BY_ID, CATEGORIES, buildingCost } from '../data/buildings.js';
 import { POIS, WILDLIFE, SKILLS } from '../data/world.js';
 import { toSetOut, setOut } from '../systems/shelf.js';
+import { bedtime } from '../systems/sleep.js';
 import { GREETINGS, isGreeting, layGreeting, letGo } from '../systems/greetings.js';
 import { ALBUM_SIZE, captionOf } from '../core/album.js';
 import { drawPostcard } from './postcard.js';
@@ -261,8 +262,9 @@ export class UI {
   }
   nextBanner() {
     clearTimeout(this.bannerWait); this.bannerBusy = false;
-    // News waits while a panel is open, rather than covering its heading.
-    const b = this.panel ? null : this.news.take(performance.now() / 1000);
+    // News waits while a panel is open, rather than covering its heading, and
+    // while everything is dark.
+    const b = this.panel || this.app.sailing ? null : this.news.take(performance.now() / 1000);
     if (!b) { if (this.news.queue.length) this.bannerWait = setTimeout(() => this.nextBanner(), 300); return; }
     this.bannerBusy = true;
     b.sound?.();
@@ -318,7 +320,7 @@ export class UI {
       const sp = obj.mat ? SPECIES_BY_ID[obj.mat] : null;
       html = `<div class="ctx"><div class="ctx-ico"><img alt="" src="${thumbnail('building', obj.type, obj.mat)}"></div><div class="ctx-body">
         <div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${sp ? `${obj.grade ? `${GRADES[obj.grade]} ` : ''}${esc(sp.short.toLowerCase())} · ` : ''}built on day ${obj.day + 1}</div></div>
-        <div class="ctx-actions">${def.station ? `<button class="pill go" data-ctx="craft">Craft</button>` : ''}${obj.type === 'dock' ? this.sailButtons() : ''}${obj.type === 'notice_board' ? `<button class="pill go" data-ctx="board">Read${boardOf(g.state).open.length ? ` · ${boardOf(g.state).open.length}` : ''}</button>` : ''}
+        <div class="ctx-actions">${def.bed && bedtime(g.state) ? '<button class="pill go" data-ctx="sleep">Sleep</button>' : ''}${def.station ? `<button class="pill go" data-ctx="craft">Craft</button>` : ''}${obj.type === 'dock' ? this.sailButtons() : ''}${obj.type === 'notice_board' ? `<button class="pill go" data-ctx="board">Read${boardOf(g.state).open.length ? ` · ${boardOf(g.state).open.length}` : ''}</button>` : ''}
         <button class="pill" data-ctx="rotate" aria-label="Rotate">${glyph('rotate', 16)}</button>
         <button class="pill warn" data-ctx="demolish" aria-label="Take down">${glyph('trash', 16)}</button></div></div>`;
     } else if (kind === 'module') {
@@ -329,7 +331,7 @@ export class UI {
         <div class="ctx-actions">${obj.on ? '<button class="pill" data-ctx="putaway">Put away</button>' : ''}<span class="spacer"></span><button class="pill" data-ctx="chosen">Done</button></div></div></div>`;
       else html = `<div class="ctx"><div class="ctx-ico"><img alt="" src="${thumbnail('building', obj.m, obj.mat)}"></div><div class="ctx-body">
         <div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${esc(sp.short)} · ${obj.on ? esc(itemName(obj.on).toLowerCase()) : obj.lv ? `storey ${obj.lv + 1}` : 'ground floor'}</div></div>
-        <div class="ctx-actions">${def.holds ? '<button class="pill go" data-ctx="choose">Set out</button>' : '<button class="pill go" data-ctx="freebuild">Build</button>'}
+        <div class="ctx-actions">${def.bed && bedtime(g.state) ? '<button class="pill go" data-ctx="sleep">Sleep</button>' : def.holds ? '<button class="pill go" data-ctx="choose">Set out</button>' : '<button class="pill go" data-ctx="freebuild">Build</button>'}
         ${def.role === 'furniture' ? `<button class="pill" data-ctx="turn" aria-label="Turn">${glyph('rotate', 16)}</button>` : '<button class="pill" data-ctx="keep" aria-label="Keep the plans of this house">Plans</button>'}
         <button class="pill warn" data-ctx="unbuild" aria-label="Take down">${glyph('trash', 16)}</button></div></div>`;
     } else if (kind === 'person') {
@@ -371,6 +373,7 @@ export class UI {
       if (a === 'rotate') this.app.rotateBuilding(obj);
       if (a === 'choose' || a === 'chosen') { this.showContext('module', obj, { choose: a === 'choose' }); return; }
       if (a === 'puton' || a === 'putaway') { if (setOut(this.game, obj, a === 'puton' ? b.dataset.to : null)) { this.app.haptic('light'); this.app.save(); } this.showContext('module', obj); return; }
+      if (a === 'sleep') { this.app.sleep(); return; }
       if (a === 'turn') { this.app.turnFurniture(obj); return; }
       if (a === 'freebuild') { this.hideContext(); this.app.startPlacement(obj.m, obj.mat); return; }
       if (a === 'keep') { this.app.keepHouse(obj); return; }

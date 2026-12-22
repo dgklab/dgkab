@@ -2,6 +2,7 @@
 import { Album, ALBUM_SIZE } from './core/album.js';
 import { gather } from './systems/seasonal.js';
 import { writeGreeting, layGreeting } from './systems/greetings.js';
+import { sleep, bedtime, morningWords } from './systems/sleep.js';
 import { travelTo, canSail, placeOf } from './systems/travel.js';
 import { PLACE_BY_ID } from './data/places.js';
 import { plantingSpot } from './systems/nearby.js';
@@ -149,6 +150,26 @@ class App {
     if (this.sailing || !this.home) return;
     const { state, left } = this.home;
     return this.cross(state.forestName, () => { this.home = null; return { state, since: (performance.now() - left) / 1000, words: ['Home again', state.forestName, ''] }; });
+  }
+  // Sleep until morning (systems/sleep.js), behind the same soft dark.
+  async sleep() {
+    if (this.sailing || this.home || !bedtime(this.game.state)) return;
+    this.sailing = true;
+    const quick = this.settings.reducedMotion, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    this.exitMode(); this.stopChopping(); this.select(null); this.ui.hideContext(); this.ui.close();
+    this.path = null; this.action = null; this.walkTarget = null; this.carry = null; this.world.character.setCarry(null);
+    const veil = document.createElement('div');
+    veil.className = 'veil'; veil.setAttribute('role', 'status'); veil.innerHTML = '<p>Good night</p>';
+    document.body.appendChild(veil);
+    try {
+      await wait(30); veil.classList.add('on'); await wait(quick ? 60 : 900);
+      this.paused = true;
+      const night = sleep(this.game);
+      if (night) this.save();
+      await wait(quick ? 700 : 900);
+      if (night) veil.innerHTML = `<div><p>Good morning</p><small>${this.escape(morningWords(night))}</small></div>`;
+    } finally { this.paused = false; this.sailing = false; this.last = performance.now(); }
+    await wait(1900); veil.classList.remove('on'); await wait(900); veil.remove();
   }
   async cross(name, go) {
     this.sailing = true;

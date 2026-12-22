@@ -372,6 +372,8 @@ body.reduced .dock button.hint, body.reduced .bcard.hint, body.reduced .recipe.h
 .veil { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: #1f2a26; color: #fffbea; opacity: 0; transition: opacity .8s ease; pointer-events: auto; }
 .veil.on { opacity: 1; }
 .veil p { font-family: var(--serif); font-size: calc(30px * var(--ts)); margin: 0; }
+.veil div { text-align: center; padding: 0 28px; }
+.veil small { display: block; margin-top: 10px; font-size: calc(15px * var(--ts)); opacity: .85; }
 .reduced .veil { transition-duration: .05s; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Always there for VoiceOver and keyboards; seen when focused or asked for. */

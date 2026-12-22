@@ -86,3 +86,4 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 30. **Postcard with the invitation** – *done (1.17)*: a picture and the name of the valley go with the code. Open: whether the phone’s messaging apps keep picture and text together.
 31. **Company in the evening** – *done (1.18)*: friends sit by the campfire at dusk and tell stories. Open: a tune for it; more than one guest at a time.
 32. **Furniture for free-build houses** – *done (1.20)*: six pieces, on any storey, carried by plans and invitations. Things of your own on tables and shelves – *done (1.21)*. Open: a stove; guests who sit on your chairs.
+33. **Sleep until morning** – *done (1.22)*: in a bed of your own or the cabin, from dusk to dawn. Open: the forester seen lying in the bed.

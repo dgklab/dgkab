@@ -11,6 +11,12 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.22.0 · Good night
+
+- **Why:** nights are pretty, but dark, and three and a half minutes long. The bed was there; now it is of use.
+- **How:** the clock, the woods, the workshops and the board run through the hours that are left, in one go behind a dark screen. Only from dusk to dawn, so it cannot be used to skip whole days.
+- **Tests:** 160/160 pass. **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.21.0 · Something you are proud of
 
 - **Why:** a carved owl, a wreath or an Amber Fox was a picture in the bag. Now it has somewhere to be.

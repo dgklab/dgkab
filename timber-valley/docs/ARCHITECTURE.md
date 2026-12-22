@@ -44,6 +44,7 @@ src/
   tools/pacing.mjs     plays through every goal in real time and prints when each was reached (`npm run pacing`)
   data/buildings.js     FURNITURE: pieces with role `furniture`, one per floor tile (`ModuleIndex.furniture`)
   systems/shelf.js      things set out on tables and shelves (`piece.on`)
+  systems/sleep.js      the night, passed in one go
   systems/greetings.js painted stones from guests (`state.greetings`); drawn by world/greetingView.js
   core/album.js        photo album in IndexedDB (never in the save); ui/postcard.js draws the postcard
   systems/news.js      which news is told and when, the “Lately” list (`state.lately`), and which dock buttons show
