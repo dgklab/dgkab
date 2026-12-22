@@ -197,7 +197,7 @@ export class BuildingView {
 
   update(dt, time, night, glow, reduced, activeStations) {
     this.yard.update(this.items.values());
-    for (const g of sharedGlowMaterials()) g.emissiveIntensity = 0.25 + night * 2.4; // free-build windows
+    for (const g of sharedGlowMaterials()) g.emissiveIntensity = 0.25 + night * 1.25; // free-build windows; brighter, and the amber turns to chalk
     for (const it of this.items.values()) {
       if (it.raise < 1) {
         it.raise = Math.min(1, it.raise + dt * (reduced ? 4 : 1.4));
@@ -213,10 +213,10 @@ export class BuildingView {
         it.light.intensity = (it.def.light.intensity * night * flick * (it.kit.fire ? 1 : 0.8) + (it.kit.fire ? 1.2 * flick : 0)) * Math.min(1, it.raise * 1.5);
       }
       if (it.display) for (const g of it.display.glows) g.emissiveIntensity = 0.4 + night * 2;
-      for (const g of it.kit.glows) g.emissiveIntensity = (it.kit.fire ? 2.2 : 0.25 + night * 2.4) * (it.kit.fire ? 0.9 + Math.sin(time * 11) * 0.15 : 1);
+      for (const g of it.kit.glows) g.emissiveIntensity = (it.kit.fire ? 1.0 : 0.25 + night * 1.25) * (it.kit.fire ? 0.9 + Math.sin(time * 11) * 0.15 : 1);
       // Exquisite timber catches the light now and then.
       if (it.kit.lustre && !reduced && Math.random() < dt * 0.5) { const p = it.group.position; this.particles.mote(new THREE.Vector3(p.x + (Math.random() - 0.5) * 1.6, p.y + 0.3 + Math.random() * 1.4, p.z + (Math.random() - 0.5) * 1.6)); }
-      if (it.kit.fire && Math.random() < dt * 6) this.particles.ember(it.group.position.clone().add(new THREE.Vector3(0, 0.35, 0)));
+      if (it.kit.fire && Math.random() < dt * 6) this.particles.ember(it.group.position.clone().add(new THREE.Vector3(0, it.def.id === 'torch' ? 1.2 : 0.45, 0)));
       if (it.kit.smoking && Math.random() < dt * (reduced ? 0.4 : 0.9)) this.particles.smoke(new THREE.Vector3(...it.kit.smoking).add(it.group.position));
       if (it.kit.chimney && night > 0.2 && Math.random() < dt * 1.2) {
         const c = it.kit.chimney;

@@ -395,6 +395,20 @@ export function removeModule(game, id) {
 }
 
 // World-space placement of a piece: centre position and rotation about y.
+// What a roof tile looks like among its neighbours; `at` finds the piece on a
+// tile. A slope goes on climbing over the tiles behind it (`up`), and it is
+// boarded up on the sides, and at its high back, where no roof goes on.
+const STEPS = 4; // longer slopes begin again from the eaves
+export function roofShape(m, at) {
+  const d = m.dir ?? 0, dirOf = (o) => o.dir ?? 0;
+  const roof = (p, dir, n) => { const [dx, dz] = DIRS[dir], o = at(p.x + dx * n, p.z + dz * n, m.lv); return o?.m === 'm_roof' && Math.abs((o.y ?? 0) - (m.y ?? 0)) < 0.01 ? o : null; };
+  const up = (p) => { let n = 0; for (let o; (o = roof(p, dirOf(p), n + 1)) && dirOf(o) === dirOf(p);) n++; return n % STEPS; };
+  const mine = up(m), open = (dir) => { const o = roof(m, dir, 1); return !(o && dirOf(o) === d && up(o) === mine); };
+  const behind = roof(m, (d + 2) % 4, 1);
+  const back = !behind || (dirOf(behind) === d ? mine === STEPS - 1 : dirOf(behind) !== (d + 2) % 4 || up(behind) < mine);
+  return { up: mine, right: open((d + 1) % 4), left: open((d + 3) % 4), back };
+}
+
 export function moduleTransform(m) {
   const def = BUILDING_BY_ID[m.m];
   const y = m.y + m.lv * LEVEL_H;

@@ -11,6 +11,12 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.61.0 · Roofs and fires
+
+- **Why:** The graphics review, asked for by the player, went on with houses as players build them, worn places, and evenings by the fire.
+- **How:** `roofShape` in `systems/modules.js` works out from the neighbours how high a slope begins and which sides are open; only the drawing changes, not saves or plans. The flutter of leaves pushed every face along its own normal, which pulled flat-shaded crowns apart; it now depends on position alone. Glow was so strong that tone mapping turned orange to pale pink. Embers from a torch rose from the middle of its pole.
+- **Tests:** 286/286 pass. **Playtests:** none of this version. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.60.0 · Evenings and water
 
 - **Why:** The graphics review, asked for by the player, went on with fences, houses built piece by piece, water and the light over the day.

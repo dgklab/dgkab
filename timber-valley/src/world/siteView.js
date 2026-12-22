@@ -36,8 +36,8 @@ export class SiteView {
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i), z = pos.getZ(i), d = Math.hypot(x - c.x - 0.5, z - c.z - 0.5);
         if (d > SITE_R + EDGE) continue;
-        const k = Math.min(1, (SITE_R + EDGE - d) / EDGE), ash = rnd();
-        verts.push({ i, k: k * (0.75 + rnd() * 0.25), ash, r: this.colors.getX(i), g: this.colors.getY(i), b: this.colors.getZ(i) });
+        const k = Math.min(1, (SITE_R + EDGE - d) / EDGE), ash = rnd(), at = Math.sin(x * 0.9 + c.x) * Math.sin(z * 0.8 + c.z * 1.7) + 0.35 * Math.sin((x + z) * 1.3);
+        verts.push({ i, k: k * (0.88 + rnd() * 0.12), ash: Math.max(0, Math.min(1, 0.3 + at * 0.55 + ash * 0.08)), r: this.colors.getX(i), g: this.colors.getY(i), b: this.colors.getZ(i) });
       }
       const spots = Array.from({ length: 34 }, () => { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * SITE_R; return [c.x + 0.5 + Math.cos(a) * r, c.z + 0.5 + Math.sin(a) * r, rnd()]; });
       const tiles = [];
@@ -67,10 +67,11 @@ export class SiteView {
     this.dirty = this.stale = false;
   }
   paint(s) {
-    const worn = 1 - s.shown, c = new THREE.Color();
+    const worn = 1 - s.shown, c = new THREE.Color(), soil = new THREE.Color();
     for (const v of s.verts) {
+      // Ash lies in broad drifts.
       const k = v.k * worn * 0.95;
-      c.setRGB(v.r, v.g, v.b).lerp(v.ash > 0.7 ? ASH : WORN, k);
+      c.setRGB(v.r, v.g, v.b).lerp(soil.copy(WORN).lerp(ASH, v.ash), k);
       this.colors.setXYZ(v.i, c.r, c.g, c.b);
     }
     this.colors.needsUpdate = true;
@@ -86,12 +87,12 @@ export class SiteView {
   }
   place() {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), sc = new THREE.Vector3();
-    const put = (mesh, i, [x, z, r], size) => { p.set(x, this.heightAt(x, z) - 0.02, z); q.setFromAxisAngle(up, r * 6.28); sc.setScalar(size * (0.8 + r * 0.5)); mesh.setMatrixAt(i, m.compose(p, q, sc)); };
+    const put = (mesh, i, [x, z, r], size, sunk = 0) => { p.set(x, this.heightAt(x, z) - 0.02 - sunk, z); q.setFromAxisAngle(up, r * 6.28); sc.setScalar(size * (0.8 + r * 0.5)); mesh.setMatrixAt(i, m.compose(p, q, sc)); };
     // Nothing stands inside a house: a stump needs room for the log beside it too.
     const g = this.game, W = g.terrain.W, taken = (x, z) => { const i = Math.floor(z) * W + Math.floor(x); return g.index.buildings.has(i) || g.modules.tiles.has(i) || g.index.trees.has(i); };
     const log = ([x, z, r]) => { const a = r * 6.28 - 0.35; return [x + Math.cos(a) * 0.75, z - Math.sin(a) * 0.75]; };
     this.sites.forEach((s, n) => {
-      for (let i = 0; i < 4; i++) put(this.snags, n * 4 + i, s.spots[i], taken(s.spots[i][0], s.spots[i][1]) || taken(...log(s.spots[i])) ? 0 : Math.max(0, 1 - s.shown * 1.15));
+      for (let i = 0; i < 4; i++) put(this.snags, n * 4 + i, s.spots[i], taken(s.spots[i][0], s.spots[i][1]) || taken(...log(s.spots[i])) || s.shown >= 0.87 ? 0 : 1, s.shown * 0.95); // they sink into the moss
       for (let i = 0; i < 30; i++) put(this.blooms, n * 30 + i, s.spots[4 + i], taken(s.spots[4 + i][0], s.spots[4 + i][1]) ? 0 : s.bloom);
     });
     this.snags.instanceMatrix.needsUpdate = this.blooms.instanceMatrix.needsUpdate = true;

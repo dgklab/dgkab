@@ -217,3 +217,22 @@ test('a piece built with Architecture 4 refunds what was paid, no more', async (
   assert.ok(removeModule(g, w.id).ok);
   assert.equal(g.state.inventory.pine_plank, before);
 });
+
+test('a deep house has one roof, closed all round', async () => {
+  const { roofShape } = await import('../src/systems/modules.js');
+  const roof = (rows, w = 3) => {
+    const list = rows.flatMap((dir, z) => (dir === null ? [] : Array.from({ length: w }, (_, x) => ({ m: 'm_roof', x, z, y: 1, lv: 1, dir }))));
+    const at = (x, z, lv) => list.find((m) => m.x === x && m.z === z && m.lv === lv);
+    return (x, z) => roofShape(at(x, z, 1), at);
+  };
+  const deep = roof([0, 0, 2, 2]);
+  assert.deepEqual([0, 1, 2, 3].map((z) => deep(1, z).up), [0, 1, 1, 0]);
+  assert.ok([0, 1, 2, 3].every((z) => !deep(1, z).back), 'the slopes meet at the ridge');
+  assert.ok(deep(0, 1).left && !deep(0, 1).right && !deep(1, 1).left && deep(2, 1).right, 'only the ends are boarded up');
+  assert.ok(deep(0, 2).right && !deep(0, 2).left, 'seen from the other slope, left is right');
+  const three = roof([0, 0, 2]);
+  assert.ok(three(1, 1).back, 'the higher slope is closed above the lower one');
+  assert.ok(!three(1, 2).back);
+  assert.ok(roof([0])(1, 0).back, 'a lean-to is closed at the back');
+  assert.ok(roof([0, 0, 0, 0, 0, 0])(1, 5).up < 4, 'a roof does not climb for ever');
+});

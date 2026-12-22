@@ -39,7 +39,9 @@ export function patchMaterial(mat, { instanced = false, sway = true, snow = true
         float ph = uTime * 1.6 + rootW.x * 0.45 + rootW.z * 0.31;
         transformed.x += (sin(ph) + 0.35 * sin(ph * 2.7 + 1.3)) * k;
         transformed.z += (cos(ph * 0.83 + 0.7) * 0.7) * k;
-        if (aLeaf > 0.5) { transformed += normal * sin(uTime * 3.1 + position.y * 4.0 + rootW.x) * 0.012 * uWind; }` : ''}`);
+        // The flutter depends on where a corner is and not on which face it
+        // belongs to, or the crowns come apart along their edges.
+        if (aLeaf > 0.5) { transformed += vec3(sin(uTime * 2.7 + position.z * 3.0 + rootW.z), sin(uTime * 3.1 + position.x * 4.0 + rootW.x), sin(uTime * 2.3 + position.y * 3.0 + rootW.x)) * 0.011 * uWind; }` : ''}`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform float uAutumn; uniform float uSnow; uniform float uBloom; uniform float uGlow; uniform float uWet;

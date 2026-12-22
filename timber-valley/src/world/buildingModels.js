@@ -164,6 +164,15 @@ function slat(x, z, up, h, d, long = 0.5) {
   const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + up * p.getX(i) / long);
   g.rotateY(-Math.atan2(z, x)); return g;
 }
+// A flame: round below, drawn out to a tip that leans a little.
+function flame(r, h) {
+  const g = new THREE.LatheGeometry([[0, 0], [0.75, 0.1], [1, 0.27], [0.72, 0.52], [0.34, 0.76], [0, 1]].map(([x, y]) => new THREE.Vector2(x * r, y * h)), 7), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const q = p.getY(i) / h; p.setX(i, p.getX(i) + Math.sin(q * 4.2) * r * 0.22 * q); }
+  return g;
+}
+
+export const ROOF_RISE = 0.62; // how much a roof climbs over one tile
+
 const MODELS = {
   workbench(k, m) {
     const top = plankOf('pine'), leg = shade(woodOf('pine'), -0.15);
@@ -182,8 +191,9 @@ const MODELS = {
     for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; k.rock(0.09 + (i % 3) * 0.015, Math.cos(a) * 0.3, -0.04, Math.sin(a) * 0.3, i % 2 ? STONE : STONE_D); }
     for (let i = 0; i < 3; i++) k.cyl(0.04, 0.05, 0.46, barkOf('pine'), 0, 0.02, 0, { rz: 1.25, ry: i * 2.1 });
     k.cone(0.08, 0.05, '#2f2a27', 0, 0, 0, { seg: 8 });
-    const f1 = k.glow(new THREE.ConeGeometry(0.13, 0.42, 6), '#ff8a2a', 0, 0.26, 0);
-    const f2 = k.glow(new THREE.ConeGeometry(0.08, 0.3, 5), '#ffd36a', 0.03, 0.22, 0.02);
+    // An orange flame that one sees the yellow heart of the fire through.
+    const f1 = k.glow(flame(0.17, 0.62), '#ff7a1e', 0, 0.06, 0), f2 = k.glow(flame(0.1, 0.36), '#ffc646', 0, 0.07, 0);
+    f1.material.transparent = true; f1.material.opacity = 0.72; f1.material.depthWrite = false;
     k.live(f1, f2);
     // A pot on its hook, while something is cooking.
     const pot = k.add(new THREE.SphereGeometry(0.17, 10, 6, 0, Math.PI * 2, Math.PI * 0.42, Math.PI * 0.58), mat('#33302e', { side: 'double' }), 0, 0.62, 0), hook = k.cyl(0.02, 0.025, 1.15, barkOf('pine'), 0.36, 0, -0.12, { rz: 0.32 }), soup = k.add(new THREE.CircleGeometry(0.155, 10), mat('#c98a3a'), 0, 0.655, 0, { rx: -Math.PI / 2, shadow: false });
@@ -312,7 +322,7 @@ const MODELS = {
     k.box(0.15, 0.02, 0.02, '#c9b48a', 0, 0.97, 0);
     // One flame (not two, as on the campfire): torches come in numbers, and
     // each animated part is a draw call of its own.
-    const f1 = k.glow(new THREE.ConeGeometry(0.07, 0.26, 6), '#ffa23a', 0, 1.2, 0);
+    const f1 = k.glow(flame(0.085, 0.34), '#ff8f26', 0, 1.06, 0);
     k.live(f1);
     k.anim.push((t) => { const s = 1 + Math.sin(t * 11 + 1) * 0.12 + Math.sin(t * 6.1) * 0.07; f1.scale.set(1, s, 1); f1.rotation.y = -t; });
     k.fire = true;
@@ -783,27 +793,35 @@ const MODELS = {
     for (const [z, w, col] of [[-0.24, 0.08, '#efe2c8'], [0, 0.16, '#44607d'], [0.24, 0.08, '#efe2c8']]) k.box(0.925, 0.018, w, col, 0, 0.1, z, { shadow: false });
     for (let i = 0; i < 7; i++) for (const x of [-0.49, 0.49]) k.box(0.05, 0.01, 0.025, '#efe2c8', x, 0.1, -0.3 + i * 0.1, { shadow: false });
   },
-  m_roof(k, m) {
+  // `up`: how many tiles of the same slope lie below this one, so that a deep
+  // house has one roof and not the teeth of a saw. The sides and the high back
+  // are boarded up unless another part of the roof is there.
+  m_roof(k, m, { up = 0, left = true, right = true, back = true } = {}) {
     // Slopes down towards -z (north) from a ridge at +z; rotate to face.
-    const roof = shade(woodOf('cedar'), -0.05), rise = 0.62, run = 1.0;
+    const roof = shade(woodOf('cedar'), -0.05), rise = ROOF_RISE, run = 1.0, foot = 0.1 + rise * up;
     const ang = Math.atan2(rise, run), len = Math.hypot(rise, run) + 0.16;
-    const slab = k.box(1.22, 0.07, len, roof, 0, 0.1 + rise / 2 - 0.035, -0.02, { rx: -ang });
-    slab.position.y = 0.1 + rise / 2;
+    const slab = k.box(1.22, 0.07, len, roof, 0, 0, -0.02, { rx: -ang });
+    slab.position.y = foot + rise / 2;
     for (let i = 1; i < 6; i++) {
       const t = i / 6;
       const c = k.box(1.22, 0.025, 0.03, shade(roof, -0.07), 0, 0, 0, { shadow: false });
-      c.position.set(0, 0.1 + rise * t + 0.045, -0.5 + run * t - 0.02);
+      c.position.set(0, foot + rise * t + 0.045, -0.5 + run * t - 0.02);
     }
-    k.box(0.08, 0.08, 1.0, shade(woodOf(m), -0.15), 0, 0.02, 0, { ry: Math.PI / 2, shadow: false });
-    // Boards close the space under the slope, flush with the wall below them
-    // (inside the roof where two pieces meet).
-    const line = (y) => Math.max(-0.5, Math.min(0.5, -0.5 + (y - 0.09) / rise)), H = 0.09 + rise, n = 4;
+    if (!up) k.box(0.08, 0.08, 1.0, shade(woodOf(m), -0.15), 0, 0.02, 0, { ry: Math.PI / 2, shadow: false });
+    // Boards flush with the wall below them.
+    const eave = foot - 0.01, H = eave + rise, n = 4 * (up + 1), tone = (i) => mat(shade(plankOf(m), i % 2 ? -0.03 : 0.015));
+    const line = (y) => Math.max(-0.5, Math.min(0.5, -0.5 + (y - eave) / rise));
     for (let i = 0; i < n; i++) {
-      const y0 = H * i / n, y1 = H * (i + 1) / n - 0.012, z0 = line(y0), z1 = line(y1);
-      const s = new THREE.Shape([[0.5, y0], [0.5, y1], [z1, y1], [z0, y0]].map(([z, y]) => new THREE.Vector2(-z, y)));
-      if (y0 < 0.09) s.setFromPoints([[0.5, y0], [0.5, y1], [z1, y1], [-0.5, 0.09], [-0.5, y0]].map(([z, y]) => new THREE.Vector2(-z, y)));
-      const g = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: false }); g.translate(0, 0, -0.05); g.rotateY(Math.PI / 2); g.deleteAttribute('uv');
-      for (const x of [-0.5, 0.5]) k.add(x < 0 ? g : g.clone(), mat(shade(plankOf(m), i % 2 ? -0.03 : 0.015)), x, 0, 0);
+      const y0 = H * i / n, y1 = H * (i + 1) / n - 0.012;
+      if (back) k.add(new THREE.BoxGeometry(1, y1 - y0, 0.1), tone(i), 0, (y0 + y1) / 2, 0.5);
+      if (!left && !right) continue;
+      const pts = [[0.5, y0], [0.5, y1], [line(y1), y1]];
+      if (y0 < eave && y1 > eave) pts.push([-0.5, eave]);
+      pts.push([line(y0), y0]);
+      const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(-z, y))), { depth: 0.1, bevelEnabled: false });
+      g.translate(0, 0, -0.05); g.rotateY(Math.PI / 2); g.deleteAttribute('uv');
+      if (left) k.add(g, tone(i), -0.5, 0, 0);
+      if (right) k.add(left ? g.clone() : g, tone(i), 0.5, 0, 0);
     }
   },
 

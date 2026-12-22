@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.61.0 – Roofs and fires
+
+- A house deeper than two tiles has one roof that goes on climbing to the ridge.
+  It used to be a row of small roofs with a gap at the top. Roofs that slope one
+  way are closed at the back. Houses you have already built change too.
+- The campfire has a flame worth sitting by, and so do torches. Windows and
+  lanterns are amber at night.
+- The crowns of trees no longer show bright cracks when the wind moves them.
+- Worn places have calm, bare ground, and their stumps sink into the moss as
+  the place heals.
+
 ## 1.60.0 – Evenings and water
 
 - Water no longer has stripes. It lies still, with thin glints that come and go,

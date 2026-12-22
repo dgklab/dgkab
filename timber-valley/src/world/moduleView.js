@@ -3,24 +3,26 @@
 // costs a few draw calls. Picking maps a hit back to the nearest piece.
 import * as THREE from 'three';
 import { BUILDING_BY_ID } from '../data/buildings.js';
-import { moduleTransform, DIRS, LEVEL_H } from '../systems/modules.js';
-import { piecesLeft } from '../systems/outline.js';
-import { buildModel } from './buildingModels.js';
+import { moduleTransform, roofShape, DIRS, LEVEL_H } from '../systems/modules.js';
+import { framePieces, piecesLeft } from '../systems/outline.js';
+import { buildModel, ROOF_RISE } from './buildingModels.js';
 import { mergeGeometries } from '../../vendor/addons/BufferGeometryUtils.js';
 
-function pieceGroup(m) {
-  const kit = buildModel(m.m, m.mat, 0, { upper: m.lv > 0, on: m.on });
+const finder = (list) => { const tiles = new Map(list.filter((m) => m.m === 'm_roof').map((m) => [`${m.x},${m.z},${m.lv}`, m])); return (x, z, lv) => tiles.get(`${x},${z},${lv}`); };
+
+function pieceGroup(m, at) {
+  const kit = buildModel(m.m, m.mat, 0, m.m === 'm_roof' ? roofShape(m, at) : { upper: m.lv > 0, on: m.on });
   const t = moduleTransform(m);
   kit.group.position.set(t.x, t.y, t.z);
   kit.group.rotation.y = t.ry;
   return kit.group;
 }
 
-// One mesh per material for a list of pieces.
-function mergePieces(list) {
-  const groups = new Map(), meshes = [];
+// One mesh per material for a list of pieces; `all` are those standing together.
+function mergePieces(list, all = list) {
+  const at = finder(all), groups = new Map(), meshes = [];
   for (const m of list) {
-    const g = pieceGroup(m);
+    const g = pieceGroup(m, at);
     g.updateMatrixWorld(true);
     g.traverse((o) => {
       if (!o.isMesh) return;
@@ -59,6 +61,8 @@ export class ModuleView {
     game.on('moduleRemoved', ({ module }) => { this.rebuild(); this.puff(module); });
   }
 
+  roofAt(m) { return roofShape(m, (x, z, lv) => this.game.modules.tile(x, z, lv)); }
+
   puff(m) {
     const t = moduleTransform(m);
     this.particles.dustPuff(new THREE.Vector3(t.x, t.y + 0.2, t.z), '#d8cdb8', 8, 0.2);
@@ -71,7 +75,7 @@ export class ModuleView {
     for (const k of floors) if (!this.hidden?.has(k)) { const [x, z] = k.split(',').map(Number); this.decor?.hideTile(x, z); }
     this.hidden = floors;
     for (const mesh of this.meshes) { mesh.removeFromParent(); mesh.geometry.dispose(); }
-    this.meshes = mergePieces(this.game.state.modules.filter((m) => !this.hiddenIds.has(m.id)));
+    this.meshes = mergePieces(this.game.state.modules.filter((m) => !this.hiddenIds.has(m.id)), this.game.state.modules);
     for (const mesh of this.meshes) this.root.add(mesh);
     // The same lamp keeps the same light, so nothing blinks when you build.
     const lit = this.lampById ?? new Map(); this.lampById = new Map();
@@ -90,9 +94,9 @@ export class ModuleView {
     const stoves = this.game.state.modules.filter((m) => m.m === 'f_stove'), m = stoves[Math.floor(Math.random() * stoves.length)];
     if (!m) return;
     let top = m.lv; while (this.game.modules.tile(m.x, m.z, top + 1)) top++;
-    const t = moduleTransform(m), roof = this.game.modules.tile(m.x, m.z, top)?.m === 'm_roof';
+    const t = moduleTransform(m), over = this.game.modules.tile(m.x, m.z, top), roof = over?.m === 'm_roof' ? 0.75 + ROOF_RISE * this.roofAt(over).up : 0;
     if (roof && this.hiddenIds.size) return; // looking in under the roof
-    this.particles.smoke(new THREE.Vector3(t.x, m.y + top * LEVEL_H + (roof ? 0.75 : 1.3), t.z));
+    this.particles.smoke(new THREE.Vector3(t.x, m.y + top * LEVEL_H + (roof || 1.3), t.z));
   }
 
   // The light of lamps and stoves, for the few real lights of the world.
@@ -115,7 +119,7 @@ export class ModuleView {
       if (this.hiddenIds.has(m.id)) continue;
       const t = moduleTransform(m);
       const def = BUILDING_BY_ID[m.m];
-      const cy = t.y + (def.role === 'floor' ? 0.05 : def.role === 'furniture' ? 0.35 : def.role === 'roof' ? 0.35 : LEVEL_H * 0.45);
+      const cy = t.y + (def.role === 'floor' ? 0.05 : def.role === 'furniture' ? 0.35 : def.role === 'roof' ? 0.35 + ROOF_RISE * this.roofAt(m).up : LEVEL_H * 0.45);
       const d = Math.hypot(point.x - t.x, (point.y - cy) * 0.8, point.z - t.z);
       if (d < bd) { bd = d; best = m; }
     }
@@ -129,7 +133,7 @@ export class ModuleView {
     const left = piecesLeft(this.game);
     if (!left.length) return;
     this.frame = new THREE.Group();
-    for (const mesh of mergePieces(left)) {
+    for (const mesh of mergePieces(left, framePieces(this.game))) {
       mesh.userData = { frame: true }; mesh.castShadow = false;
       mesh.material = mesh.material.clone(); Object.assign(mesh.material, { transparent: true, opacity: 0.32 });
       mesh.material.color.lerp(new THREE.Color('#ffffff'), 0.4);
@@ -150,10 +154,11 @@ export class ModuleView {
 
   // --- Placement ghost
   showGhost(piece, ok) {
-    const key = `${piece.m}|${piece.mat}|${piece.lv > 0}`;
+    const roof = piece.m === 'm_roof' ? roofShape(piece, (x, z, lv) => this.game.modules.tile(x, z, lv)) : null;
+    const key = `${piece.m}|${piece.mat}|${roof ? Object.values(roof) : piece.lv > 0}`;
     if (!this.ghost || this.ghost.key !== key) {
       this.hideGhost();
-      const kit = buildModel(piece.m, piece.mat, 0, { upper: piece.lv > 0 });
+      const kit = buildModel(piece.m, piece.mat, 0, roof ?? { upper: piece.lv > 0 });
       const group = new THREE.Group(); group.add(kit.group);
       this.addGhost(key, group);
     }
