@@ -13,6 +13,7 @@ import { canPlace, leadsAcross, place } from '../src/systems/construction.js';
 import { enqueue, stationCount } from '../src/systems/crafting.js';
 import { boardOf, fulfil, gradedOk, setAside } from '../src/systems/commissions.js';
 import { travelTo } from '../src/systems/travel.js';
+import { growsElsewhere } from '../src/systems/nearby.js';
 import { nearestSpot } from '../src/systems/spots.js';
 import { isKnown } from '../src/systems/progress.js';
 import { walkMultiplier } from '../src/systems/perks.js';
@@ -56,7 +57,7 @@ export function play(seed) {
   }
   function fellThis(t) {
     pass(TAP, 'deciding');
-    const p = g.state.player, beside = [[0, 1], [1, 0], [0, -1], [-1, 0]].map(([a, b]) => [t.x + a, t.z + b]).filter(([a, b]) => g.walkable(a, b));
+    const p = g.state.player, beside = [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, b]) => [t.x + a, t.z + b]).filter(([a, b]) => g.walkable(a, b));
     if (!beside.length || !g.path(p.x, p.z, beside) || !walk(t.x, t.z)) return false;
     const tool = bestTool(g.state);
     for (let i = 0; i < 80; i++) { pass(tool.interval, 'chopping'); if (strike(g, t, rnd() < 0.5).felled) { felled++; pass(1.5, 'chopping'); return true; } }
@@ -71,9 +72,18 @@ export function play(seed) {
     // None can be walked to: clear the way to the nearest.
     return !!trees.length && walk(trees[0].x, trees[0].z) && fellThis(trees[0]);
   }
+  function sail(to) { pass(TAP, 'deciding'); travelTo(g.state, to); g = new Game(g.state, g.settings); g.rnd = rnd; listen(); pass(3, 'walking'); }
+  // The note under the material says where it grows: sail there for a few logs.
+  function fetchLogs(id, n) {
+    const home = g.state.place ?? 'vale', far = growsElsewhere(g.state, { [id]: n })[0];
+    if (!far) return false;
+    sail(far.place.id); let ok = true; while (ok && inv(id) < n) ok = chop(far.species.id);
+    sail(home); return ok;
+  }
   function get(id, n, depth = 0) {
     for (let guard = 0; inv(id) < n; guard++) {
       if (guard > 200 || depth > 8) throw new Error(`stuck on ${id}`);
+      if (id.endsWith('_log') && fetchLogs(id, n)) continue;
       const m = id.match(/^(\w+)_(log|seed)$/);
       if (m) { if (!chop(m[1])) pass(30, 'waiting'); continue; }
       if (id === 'bark' || id === 'branch') { if (!chop('birch')) pass(30, 'waiting'); continue; }

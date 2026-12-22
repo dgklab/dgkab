@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.14.0 – Where it grows
+
+- **Short of timber from the other valley?** The notice board, the workshop and the building list now say where that tree grows: “Spruce grows in the High Valley. Sail there, or plant some here.” It is not mentioned until you have been there.
+
 ## 1.13.0 – Through the thicket
 
 - **When the woods are too thick to walk through**, your forester now goes up to the tree that is in the way and says so. Before, you stopped short of the place, or nothing happened, with no word why.

@@ -3,7 +3,8 @@
 // the 3D world. Pure; App.goNear() acts on an entry just as a tap would.
 //
 // Entries: { kind, name, note, verb, dist, dir, ref }, nearest first.
-import { SPECIES } from '../data/species.js';
+import { SPECIES, SPECIES_BY_ID } from '../data/species.js';
+import { PLACE_BY_ID } from '../data/places.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { POIS } from '../data/world.js';
 import { SITE_BY_ID } from '../data/restoration.js';
@@ -54,4 +55,18 @@ export function plantingSpot(game, canPlant, r = 6) {
     if (d >= 1 && d < bd && game.regionAt(px + dx, pz + dz) === game.regionAt(px, pz) && canPlant(game, px + dx, pz + dz).ok) { bd = d; best = [px + dx, pz + dz]; }
   }
   return best;
+}
+
+// Timber you are short of that no tree here can give: the valley where that
+// tree grows, if you have been there. `needs` is { itemId: n }.
+export function growsElsewhere(state, needs) {
+  const found = [];
+  for (const [id, n] of Object.entries(needs)) {
+    const sp = SPECIES_BY_ID[ITEM_BY_ID[id]?.species], home = sp && (sp.place ?? 'vale');
+    if (!sp || (state.inventory[id] || 0) >= n || (id !== `${sp.id}_log` && state.inventory[`${sp.id}_log`] > 0)) continue;
+    if (home === (state.place ?? 'vale') || (home !== 'vale' && !state.elsewhere?.[home])) continue;
+    if (state.trees.some((t) => t.sp === sp.id && !t.stump) || found.some((f) => f.species === sp)) continue;
+    found.push({ species: sp, place: PLACE_BY_ID[home] });
+  }
+  return found;
 }

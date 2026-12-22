@@ -22,7 +22,7 @@ import { tierOf } from '../systems/visitors.js';
 import { count, hasAll, levelProgress, isKnown } from '../systems/progress.js';
 import { canCraft, maxCraftable, stationCount, enqueue, cancelJob, scaled } from '../systems/crafting.js';
 import { exportSave } from '../core/state.js';
-import { nearby, whereIs } from '../systems/nearby.js';
+import { nearby, whereIs, growsElsewhere } from '../systems/nearby.js';
 import { SEASONAL } from '../data/seasonal.js';
 import { READY_PLANS, MAX_PLANS, decodePlan, keepPlan, planCost, inWood } from '../systems/blueprints.js';
 import { boardOf, canFulfil, gradedOk, fulfil, setAside, PATRONS } from '../systems/commissions.js';
@@ -546,7 +546,7 @@ export class UI {
       const gift = Object.entries(c.gift || {}).map(([id, n]) => `${n} × ${esc(ITEM_BY_ID[id].name)}`).join(', ');
       const ok = canFulfil(s, c);
       return `<div class="note"><div class="note-from">${esc(p.name)}, <i>${esc(p.role)}</i></div><p class="note-t">“${esc(c.text)}”</p>
-        <div class="reqs">${Object.entries(c.wants).map(([id, n]) => need(id, n)).join('')}${graded}</div>
+        <div class="reqs">${Object.entries(c.wants).map(([id, n]) => need(id, n)).join('')}${graded}</div>${this.growsNote({ ...c.wants, ...(c.graded && !gradedOk(s, c) ? { [`${c.graded[0]}_log`]: 1 } : {}) })}
         <div class="note-r">Thanks: ${esc(SKILLS.find((k) => k.id === c.skill).name.toLowerCase())} +${c.xp}${gift ? ` · ${gift}` : ''}</div>
         <div class="row-btns"><button class="pill go" data-a="deliver" data-id="${c.id}" ${ok ? '' : 'disabled'}>Deliver</button><button class="pill" data-a="aside" data-id="${c.id}">Set aside</button></div></div>`;
     }).join('');
@@ -609,7 +609,7 @@ export class UI {
       const out = Object.entries(r.out)[0];
       const reqs = Object.entries(r.in).map(([id, n]) => { const have = count(s, id); return `<span class="req${have < n ? ' short' : ''}"><span class="mini">${itemIcon(id)}</span><b>${have}</b>/${n} ${esc(itemName(id))}</span>`; }).join('');
       return `<div class="recipe${ok ? '' : ' locked'}"><div class="ico">${itemIcon(out[0])}</div><div><div class="recipe-t">${esc(r.name)} ${out[1] > 1 ? `<span class="x">→ ${out[1]}</span>` : ''}${this.newRecipes.has(r.id) ? '<span class="new-tag">NEW</span>' : ''}</div>
-        <div class="reqs">${reqs}</div><div class="recipe-m">${r.time}s per batch</div></div>
+        <div class="reqs">${reqs}</div>${this.growsNote(r.in)}<div class="recipe-m">${r.time}s per batch</div></div>
         <div class="recipe-a"><button class="pill go" data-a="craft" data-id="${r.id}" data-n="1" ${ok ? '' : 'disabled'}>Make</button>${max >= 3 ? `<button class="pill" data-a="craft" data-id="${r.id}" data-n="${max}">× ${max}</button>` : ''}</div></div>`;
     }).join('');
     if (hidden) html += `<div class="empty">${hidden} more ${hidden === 1 ? 'recipe waits' : 'recipes wait'} to be discovered here.</div>`;
@@ -652,7 +652,7 @@ export class UI {
       const gr = mat && !b.module ? bestStock(s, mat) : 0;
       const gnote = gr ? `<div class="grade-note g${gr}">${GRADES[gr]} ${esc(SPECIES_BY_ID[mat].short.toLowerCase())} will be used</div>` : '';
       return `<div class="bcard${ok ? '' : ' cant'}"><div class="thumb"><img alt="" loading="lazy" src="${thumbnail('building', b.id, mat)}"></div><div class="bc">
-        <h4>${esc(b.name)}</h4><p>${esc(b.desc)}</p>${mats}<div class="reqs">${reqs}</div>${gnote}
+        <h4>${esc(b.name)}</h4><p>${esc(b.desc)}</p>${mats}<div class="reqs">${reqs}</div>${this.growsNote(cost)}${gnote}
         ${n ? `<div class="owned">${n} built</div>` : ''}<button class="pill go" data-a="place" data-id="${b.id}" data-mat="${mat || ''}" ${ok ? '' : 'disabled'}>${esc(label)}</button></div></div>`;
     }).join('')}</div>`;
     if (tab === 'modular' && known.length) html = `<p class="jnote">Build a home piece by piece. Point at a tile edge for walls, at a tile for floors and roofs; walls stack into storeys as you add them. Doors let you in, walls don't. Or raise a whole house from a plan, further down.</p>` + html;
@@ -665,6 +665,7 @@ export class UI {
   // House plans: the ready-made ones, those the player has kept, and a box for
   // codes to and from friends.
   planBy(id) { const r = READY_PLANS.find((p) => p.id === id); if (r) return r.plan; const own = this.game.state.plans[+id]; const d = own && decodePlan(own.code); return d?.ok ? d.plan : null; }
+  growsNote(needs) { return growsElsewhere(this.game.state, needs).map(({ species, place }) => `<div class="note-r">${esc(species.short)} grows in ${esc(place.name.replace(/^The /, 'the '))}. Sail there, or plant some here.</div>`).join(''); }
   costChips(cost) { const s = this.game.state; return Object.entries(cost).map(([id, n]) => { const have = count(s, id); return `<span class="req${have < n ? ' short' : ''}"><span class="mini">${itemIcon(id)}</span><b>${have}</b>/${n} ${esc(itemName(id))}</span>`; }).join(''); }
   renderPlans() {
     const s = this.game.state, woods = SPECIES.filter((sp) => s.seen[`${sp.id}_log`]), wood = this.tab.wood || '';

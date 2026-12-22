@@ -11,6 +11,12 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.14.0 · Where it grows
+
+- **Change:** a commission could ask for spruce in a valley without spruce, and nothing said where to find it. The simulated player had given up at exactly that point.
+- **Simulation:** it now follows the same note and sails back for the logs. All 200 worlds tried are played to the end, in 20–23 minutes, with at most 3.6 minutes between new things.
+- **Tests:** 133/133 pass. **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.13.0 · Through the thicket
 
 - **Found by:** letting the simulated player go through a hundred worlds. In 13 of them it got stuck, in most because trees had closed the way to a landmark.
