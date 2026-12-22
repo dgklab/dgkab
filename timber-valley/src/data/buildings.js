@@ -12,7 +12,7 @@
 //   module    – free-build piece: 'tile' (floor, roof) or 'edge' (walls, rails).
 //               Pieces snap to the grid and stack in storeys; see systems/modules.js.
 //   role      – what a piece does: floor | wall | window | door | roof | rail
-const TIMBER = ['pine', 'birch', 'oak', 'cedar', 'silverwood', 'spruce'];
+const TIMBER = ['pine', 'birch', 'oak', 'cedar', 'silverwood', 'spruce', 'willow', 'cherry'];
 
 export const CATEGORIES = [
   { id: 'craft', name: 'Workshops' },
@@ -116,6 +116,13 @@ export const BUILDINGS = [
     slot: { tag: 'plank', count: 3, label: 'Shelf timber', options: TIMBER } },
   { id: 'snow_lantern', name: 'Snow Lantern', category: 'garden', size: [1, 1], xp: 8, from: 'ylva', unlock: { friend: ['ylva', 3] }, light: { color: '#ffc46b', intensity: 5, height: 0.8 },
     desc: 'Stones stacked around a flame, the way Ylva marks the path when it snows. You can see it from a long way off.', cost: { resin: 2, bark: 1 } },
+  { id: 'wicker_goose', name: 'Wicker Goose', category: 'garden', size: [1, 1], xp: 8, from: 'linnea', unlock: { friend: ['linnea', 3] },
+    desc: 'Linnea’s first commission, forty years ago, was a goose. Nobody ever came for it, so she made more. It is full of daisies.', cost: { withy: 6 } },
+  { id: 'wattle', name: 'Wattle Fence', category: 'garden', size: [1, 1], xp: 2, unlock: { item: 'withy' },
+    desc: 'Withies woven round five stakes. Keeps the wind out and the peas in.', cost: { withy: 3 } },
+  { id: 'arbour', name: 'Willow Arbour', category: 'garden', size: [1, 1], xp: 12, seat: true, unlock: { poi: 'weaver_hut' },
+    desc: 'A small green room with a seat in it, woven from living willow. It goes on growing.', cost: { withy: 10, cord: 1 },
+    slot: { tag: 'plank', count: 2, label: 'Seat timber', options: ['willow', ...TIMBER.filter((t) => t !== 'willow')] } },
   { id: 'year_pole', name: 'Year Pole', category: 'garden', size: [1, 1], xp: 40, unlock: { anyItem: ['wreath_spring', 'wreath_summer', 'wreath_autumn', 'wreath_winter'] },
     desc: 'A tall pole hung with a wreath from every season. It takes a whole year to make, and nobody is in a hurry.', cost: { wreath_spring: 1, wreath_summer: 1, wreath_autumn: 1, wreath_winter: 1, cord: 2 },
     slot: { tag: 'plank', count: 4, label: 'Pole', options: TIMBER } },
@@ -143,7 +150,7 @@ export const BUILDINGS = [
     slot: { tag: 'plank', count: 8, label: 'Platform timber', options: TIMBER } },
   { id: 'carving', name: 'Carving Studio', category: 'craft', size: [2, 2], station: 'carving', xp: 40,
     desc: 'Knives, gouges and good north light. Turn rare timber into masterworks.', cost: { oak_beam: 4, cedar_shingle: 4 },
-    slot: { tag: 'plank', count: 8, label: 'Wall timber', options: TIMBER }, unlock: { anyItem: ['pine_figured', 'birch_figured', 'oak_figured', 'cedar_figured', 'silverwood_figured', 'spruce_figured', 'silverwood_log'] } },
+    slot: { tag: 'plank', count: 8, label: 'Wall timber', options: TIMBER }, unlock: { anyItem: ['pine_figured', 'birch_figured', 'oak_figured', 'cedar_figured', 'silverwood_figured', 'spruce_figured', 'willow_figured', 'cherry_figured', 'silverwood_log'] } },
   { id: 'watermill', name: 'Watermill', category: 'craft', size: [2, 2], place: 'waterside', station: 'sawmill', effect: 'mill', xp: 60, unlock: { poi: 'old_mill' },
     desc: 'A sawmill that the river works for you. Saws twice as fast. Stand it on the bank with the wheel over the water.', cost: { oak_beam: 2, spruce_beam: 4, cord: 4 },
     slot: { tag: 'plank', count: 12, label: 'Wall timber', options: ['spruce', ...TIMBER.filter((t) => t !== 'spruce')] } },
@@ -151,6 +158,10 @@ export const BUILDINGS = [
     desc: 'A stone foot, a broad roof made to carry snow, and a balcony for the view. Room for whoever is caught by the weather.',
     cost: { spruce_beam: 8, cedar_shingle: 12, window_frame: 4, door: 1 },
     slot: { tag: 'plank', count: 18, label: 'Wall timber', options: ['spruce', ...TIMBER.filter((t) => t !== 'spruce')] } },
+  { id: 'stilt_house', bed: true, name: 'Stilt House', category: 'home', size: [2, 2], place: 'waterside', light: { color: '#ffb766', intensity: 6, height: 1.4, windows: true }, xp: 100, unlock: { poi: 'heron_hide' },
+    desc: 'A small house with its front legs in the water and a reed-green roof. You can fish from bed, or say that you do.',
+    cost: { cherry_beam: 4, withy: 12, window_frame: 2, door: 1 },
+    slot: { tag: 'plank', count: 12, label: 'Wall timber', options: ['cherry', ...TIMBER.filter((t) => t !== 'cherry')] } },
   { id: 'pavilion', name: 'Moon Pavilion', category: 'home', size: [3, 3], light: { color: '#bdf5ea', intensity: 8, height: 2.2 }, xp: 150,
     desc: 'A landmark of silverwood pillars and chimes. It rings softly whenever the wind moves through the vale.',
     cost: { silverwood_plank: 10, oak_beam: 4, cedar_shingle: 8, silver_chime: 2 }, unlock: { item: 'silverwood_log' } },

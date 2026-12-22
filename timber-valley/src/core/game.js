@@ -31,7 +31,7 @@ export class Game extends Emitter {
     this.rnd = mulberry32((state.seed ^ Date.now()) >>> 0);
     this.reserved = poiTiles(this.terrain);
     // Landmark centres are solid (the elder oak's trunk, the boulders...).
-    this.blockedPoi = new Set(Object.entries(this.terrain.pois).filter(([id]) => !['mist_pool', 'waterfall', 'alpine_landing', 'glacier'].includes(id)).map(([, p]) => p.z * this.terrain.W + p.x));
+    this.blockedPoi = new Set(Object.entries(this.terrain.pois).filter(([id]) => !['mist_pool', 'waterfall', 'alpine_landing', 'meadow_landing', 'glacier', 'ring_stones'].includes(id)).map(([, p]) => p.z * this.terrain.W + p.x));
     this.chop = new Map();            // transient chopping progress per tree id
     this.index = { trees: new Map(), buildings: new Map() };
     for (const t of state.trees) this.index.trees.set(t.z * this.terrain.W + t.x, t);

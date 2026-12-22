@@ -52,7 +52,8 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 ## Later
 
 - **Second region: the High Valley** (spruce, mountain lodge, watermill) – *done (1.5)*. Reached by boat from any dock; each place keeps its own forest, buildings and jobs, and both grow while you are in the other. Two worn places, Ylva at the refuge and a tune of its own – *done (1.6)*. Help on steep ground, “Find a place” – *done (1.8)*.
-- **Third region**: pick one of the species already described in data/species.js (maple terraces or river meadows) once players have been to the second.
+- **Third region: the Water Meadows** – *done (1.28)*. Low green land with a river, a mere and ponds; weeping willow and wild cherry (in flower all spring). You hear of it once you have seen the High Valley. Five landmarks, Linnea the basket weaver, two worn places (otter, kingfisher), herons and swans, withies and baskets, an arbour, a wattle fence, a house on stilts, and a tune.
+- **Fourth region**: maple terraces, if players ask for more places to sail.
 - **Seasonal plants and rare seasonal variants** – *done (1.3)*: a plant, a wreath and one tree in its glory for every season, and a pole for all four wreaths.
 - **Forest restoration** – *done (1.1)*: up to four worn places a world, healed by planting several kinds of trees; each brings an animal back.
 - **Character customisation** beyond hat and jacket – *done (1.8)*: braids, freckles, glasses, a scarf and trousers. Coats, packs and painted tools – *done (1.27)*.

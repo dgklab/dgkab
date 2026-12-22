@@ -793,6 +793,83 @@ export const POI_MODELS = {
     w.castShadow = true;
     for (let i = 0; i < 6; i++) k.add(new THREE.IcosahedronGeometry(0.13, 0), mat(MOSS), Math.cos(i * 1.9) * 0.95, 0.15 + (i % 2) * 0.2, Math.sin(i * 1.9) * 0.8);
   },
+  weaverHut(k) {
+    const wood = woodOf('willow'), dark = shade(wood, -0.28), straw = '#b7a45e';
+    k.box(1.7, 0.12, 1.5, dark, 0, 0.1, -0.1); for (const x of [-0.75, 0.75]) for (const z of [-0.75, 0.5]) k.cyl(0.06, 0.06, 0.4, dark, x, -0.25, z);
+    // Woven walls: withies in and out of the stakes.
+    for (let i = 0; i < 8; i++) { const y = 0.22 + i * 0.11, c = i % 2 ? wood : shade(wood, -0.09); k.box(1.52, 0.1, 0.07, c, 0, y, -0.78); k.box(0.07, 0.1, 1.24, c, -0.74, y, -0.15); k.box(0.07, 0.1, 1.24, c, 0.74, y, -0.15); if (i < 7) for (const s of [-1, 1]) k.box(0.5, 0.1, 0.07, c, s * 0.5, y, 0.45); }
+    for (let i = 0; i < 6; i++) { k.cyl(0.035, 0.035, 1, dark, -0.7 + i * 0.28, 0.2, -0.82); }
+    for (const x of [-0.76, -0.25, 0.25, 0.76]) k.cyl(0.04, 0.04, 1, dark, x, 0.2, 0.47);
+    k.gable(1.6, 1.5, 0.75, straw, 1.1, { courses: 5, endColor: shade(wood, -0.05), overhang: 0.24, overhangZ: 0.4, z: -0.15, thick: 0.13 });
+    k.glow(new THREE.BoxGeometry(0.2, 0.2, 0.03), '#ffc46b', 0.5, 0.62, 0.495);
+    for (let i = 0; i < 9; i++) k.cyl(0.014, 0.02, 1.05, i % 2 ? '#8f9f55' : '#a88b5a', 0.95 + (i % 3) * 0.05, 0, -0.55 + i * 0.09, { rz: 0.16, seg: 4 }); // withies in soak
+    k.box(0.28, 0.16, 0.95, dark, 1.02, 0, -0.2);
+    for (const [x, z, s] of [[-0.55, 0.85, 1], [-0.2, 0.98, 0.75], [-0.75, 1.1, 0.7]]) { k.cyl(0.15 * s, 0.11 * s, 0.17 * s, '#c99a5b', x, 0, z, { seg: 9 }); k.cyl(0.16 * s, 0.16 * s, 0.03 * s, '#a87a42', x, 0.16 * s, z, { seg: 9 }); k.add(new THREE.TorusGeometry(0.12 * s, 0.014, 4, 10, Math.PI), mat('#a87a42'), x, 0.18 * s, z); }
+  },
+  grandmotherWillow(k) {
+    const tree = new THREE.Mesh(treeGeometry('willow', 1, 3), treeMaterial);
+    tree.scale.set(2.5, 2.05, 2.5); tree.castShadow = true; tree.receiveShadow = true; k.group.add(tree);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; k.cyl(0.07, 0.17, 0.8, '#7a6d58', Math.cos(a) * 0.62, -0.08, Math.sin(a) * 0.62, { rz: -Math.cos(a) * 1.25, rx: Math.sin(a) * 1.25 }); }
+    k.box(0.14, 0.22, 0.04, '#a2452f', 0.05, 0.02, 0.6); k.add(new THREE.SphereGeometry(0.014, 5, 4), mat('#e9c24a'), 0.09, 0.13, 0.625);
+    k.sway = true;
+  },
+  heronHide(k) {
+    const w = '#8a7658', d = '#64543f';
+    for (const x of [-0.5, 0.5]) for (const z of [-0.45, 0.45]) k.cyl(0.055, 0.07, 1.15, d, x, -0.1, z);
+    for (const z of [-0.45, 0.45]) k.box(1.1, 0.06, 0.05, d, 0, 0.45, z, { rz: z * 1.1 });
+    k.box(1.25, 0.08, 1.15, w, 0, 1.0, 0);
+    for (let i = 0; i < 6; i++) { if (i !== 3) k.box(1.15, 0.11, 0.05, i % 2 ? w : shade(w, -0.05), 0, 1.08 + i * 0.115, 0.5); for (const x of [-0.56, 0.56]) k.box(0.05, 0.11, 1.0, i % 2 ? w : shade(w, -0.05), x, 1.08 + i * 0.115, 0); }
+    k.box(1.4, 0.07, 1.35, '#7d8a4f', 0, 1.82, 0, { rx: 0.13 });
+    for (let i = 0; i < 6; i++) k.box(0.34, 0.035, 0.05, d, 0, 0.12 + i * 0.16, -0.62 + i * 0.012);
+    for (const x of [-0.18, 0.18]) k.box(0.04, 1.15, 0.04, d, x, 0, -0.6);
+    for (let i = 0; i < 9; i++) k.cone(0.022, 0.5 + (i % 3) * 0.12, i % 2 ? '#7b8a4a' : '#93a357', Math.cos(i * 0.7) * 0.85, 0, Math.sin(i * 0.7) * 0.85 + 0.1, { seg: 4 });
+  },
+  ringStones(k) {
+    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + 0.2, h = 0.45 + ((i * 5) % 4) * 0.14; k.box(0.26, h, 0.18, i % 2 ? STONE : STONE_D, Math.cos(a) * 1.3, -0.06, Math.sin(a) * 1.3, { ry: -a, rz: ((i % 3) - 1) * 0.09 }); if (i % 3 === 0) k.add(new THREE.IcosahedronGeometry(0.09, 0), mat(MOSS), Math.cos(a) * 1.3, h - 0.06, Math.sin(a) * 1.3, { sy: 0.5 }); }
+    for (let i = 0; i < 16; i++) k.add(new THREE.CircleGeometry(0.03, 4), mat(i % 2 ? '#f6c3d0' : '#fbe6ec'), Math.cos(i * 2.4) * (0.2 + i * 0.06), 0.045, Math.sin(i * 2.4) * (0.2 + i * 0.06), { rx: -Math.PI / 2, shadow: false });
+  },
+  wicker_goose(k) {
+    const c = '#c99a5b', d = '#a87a42', w = '#d9b277';
+    k.add(new THREE.SphereGeometry(0.27, 9, 7), mat(c), 0, 0.27, -0.04, { sx: 0.85, sy: 0.8, sz: 1.25 });
+    for (let i = 0; i < 4; i++) k.add(new THREE.TorusGeometry(0.235 - Math.abs(i - 1.5) * 0.03, 0.014, 4, 12), mat(i % 2 ? d : w), 0, 0.27, -0.22 + i * 0.12, { sy: 0.92 });
+    k.cyl(0.05, 0.08, 0.42, w, 0, 0.36, 0.27, { rx: 0.12 }); k.cyl(0.06, 0.06, 0.02, d, 0, 0.5, 0.28, {}); k.add(new THREE.SphereGeometry(0.075, 8, 6), mat(w), 0, 0.82, 0.32); k.cone(0.03, 0.12, '#d99a2b', 0, 0.75, 0.42, { rx: Math.PI / 2, seg: 5 });
+    for (const s of [-1, 1]) k.add(new THREE.SphereGeometry(0.012, 5, 4), mat('#2e2620'), s * 0.05, 0.84, 0.365);
+    k.cone(0.09, 0.22, c, 0, 0.24, -0.42, { rx: -1.9, seg: 5 });
+    for (let i = 0; i < 9; i++) { const x = Math.cos(i * 2.4) * 0.13, z = -0.08 + Math.sin(i * 2.4) * 0.17, y = 0.52 + (i % 3) * 0.04; k.add(new THREE.IcosahedronGeometry(0.05, 0), mat('#6a9048'), x, y - 0.05, z); k.add(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 7), mat('#fbf7f2'), x, y + 0.01, z); k.add(new THREE.SphereGeometry(0.014, 5, 4), mat('#f2c53c'), x, y + 0.02, z); }
+  },
+  wattle(k) {
+    const c = '#b08a55', d = '#8a6a3f', w = '#c7a26b';
+    for (let i = 0; i < 5; i++) k.cyl(0.025, 0.03, 0.62, d, -0.44 + i * 0.22, -0.03, 0, { seg: 5 });
+    for (let i = 0; i < 9; i++) for (let j = 0; j < 4; j++) k.box(0.235, 0.045, 0.022, (i + j) % 3 ? c : w, -0.33 + j * 0.22, 0.05 + i * 0.054, ((i + j) % 2 ? 1 : -1) * 0.026);
+  },
+  arbour(k, m) {
+    const seat = plankOf(m), rod = '#8f9f55', dark = '#7a6d42', leaf = '#93b04f';
+    for (let i = 0; i < 5; i++) { const z = -0.38 + i * 0.17; k.add(new THREE.TorusGeometry(0.44, 0.022, 4, 12, Math.PI), mat(i % 2 ? dark : rod), 0, 0.68, z); for (const s of [-1, 1]) k.cyl(0.022, 0.028, 0.7, i % 2 ? dark : rod, s * 0.44, 0, z, { seg: 5 }); }
+    for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * Math.PI; k.box(0.03, 0.03, 0.72, dark, Math.cos(a) * 0.44, 0.665 + Math.sin(a) * 0.44, -0.04); }
+    for (let i = 0; i < 4; i++) for (const s of [-1, 1]) k.box(0.025, 0.025, 0.72, i % 2 ? rod : dark, s * 0.44, 0.12 + i * 0.16, -0.04);
+    for (let i = 0; i < 7; i++) k.cyl(0.016, 0.02, 0.75 + Math.sin((i + 1) / 8 * Math.PI) * 0.38, i % 2 ? rod : dark, -0.36 + i * 0.12, 0, -0.38, { seg: 4 });
+    for (let i = 0; i < 30; i++) { const a = (i * 0.618 % 1) * Math.PI, z = -0.4 + (i * 0.37 % 1) * 0.74; k.add(new THREE.IcosahedronGeometry(0.07 + (i % 3) * 0.018, 0), mat(i % 2 ? leaf : shade(leaf, -0.08)), Math.cos(a) * 0.47, 0.68 + Math.sin(a) * 0.47, z, { sy: 0.7 }); }
+    for (let i = 0; i < 8; i++) { const s = i % 2 ? 1 : -1; k.cone(0.05, 0.4 + (i % 3) * 0.1, i % 3 ? leaf : shade(leaf, 0.05), s * 0.49, 0.36, -0.36 + i * 0.095, { rx: Math.PI, seg: 5 }); }
+    k.box(0.74, 0.05, 0.3, seat, 0, 0.3, -0.14); k.box(0.74, 0.05, 0.05, shade(seat, -0.1), 0, 0.25, 0.0); for (const s of [-1, 1]) k.box(0.05, 0.27, 0.24, shade(seat, -0.14), s * 0.32, 0.03, -0.14);
+  },
+  stilt_house(k, m) {
+    const wall = plankOf(m), post = shade(woodOf('oak'), -0.2), roof = '#8a9a55', trim = '#efe6d2';
+    // The deck reaches out in front over the water, on long legs.
+    k.box(1.9, 0.1, 2.5, shade(wall, -0.12), 0, 0.42, 0.3);
+    for (let i = 0; i < 12; i++) k.box(1.9, 0.02, 0.03, shade(wall, -0.24), 0, 0.515, -0.85 + i * 0.21, { shadow: false });
+    for (const x of [-0.85, 0.85]) for (const [z, len] of [[-0.85, 0.7], [0.4, 0.9], [1.45, 1.6]]) k.cyl(0.07, 0.08, len, post, x, 0.45 - len, z);
+    for (let i = 0; i < 9; i++) k.box(1.56, 0.13, 1.3, shade(wall, i % 2 ? -0.03 : 0.03), 0, 0.52 + i * 0.13, -0.25);
+    for (const x of [-0.79, 0.79]) for (const z of [-0.91, 0.41]) k.box(0.1, 1.2, 0.1, post, x, 0.52, z);
+    k.gable(1.6, 1.35, 0.95, roof, 1.68, { courses: 6, endColor: wall, overhang: 0.3, overhangZ: 0.55, z: -0.25, thick: 0.13 });
+    k.box(0.4, 0.82, 0.05, '#5b8a96', -0.38, 0.52, 0.42); k.add(new THREE.SphereGeometry(0.025, 6, 5), mat('#e9c24a'), -0.24, 0.93, 0.46);
+    for (const [x, y, z, w, d] of [[0.33, 1.1, 0.42, 0.42, 0.04], [0.8, 1.1, -0.3, 0.04, 0.42], [-0.8, 1.1, -0.3, 0.04, 0.42], [0, 2.0, 0.44, 0.26, 0.04]]) { k.glow(new THREE.BoxGeometry(w, 0.36, d), '#ffc873', x, y, z); const side = d > w; k.box(side ? 0.05 : w + 0.1, 0.05, side ? d + 0.1 : 0.05, trim, x, y - 0.23, z); k.box(side ? 0.05 : w + 0.1, 0.05, side ? d + 0.1 : 0.05, trim, x, y + 0.18, z); k.box(side ? 0.05 : 0.03, 0.36, side ? 0.03 : 0.05, trim, x, y - 0.18, z); }
+    // Railing, a stool, a rod and a lantern
+    for (let i = 0; i < 7; i++) if (i !== 3) k.box(0.05, 0.36, 0.05, post, -0.9 + i * 0.3, 0.52, 1.5); for (const s of [-1, 1]) { k.box(0.68, 0.05, 0.06, post, s * 0.58, 0.88, 1.5); k.box(0.05, 0.05, 1.05, post, s * 0.92, 0.88, 1.0); k.box(0.05, 0.36, 0.05, post, s * 0.92, 0.52, 0.95); }
+    k.cyl(0.12, 0.12, 0.05, wall, 0.45, 0.76, 1.1, { seg: 8 }); for (let i = 0; i < 3; i++) k.cyl(0.02, 0.02, 0.25, post, 0.45 + Math.cos(i * 2.1) * 0.08, 0.52, 1.1 + Math.sin(i * 2.1) * 0.08, { seg: 4 });
+    k.cyl(0.008, 0.014, 1.3, '#a88b5a', 0.72, 0.55, 1.55, { rx: 0.75, seg: 4 });
+    k.glow(new THREE.BoxGeometry(0.11, 0.15, 0.11), '#ffc46b', -0.9, 1.06, 1.5); k.box(0.14, 0.03, 0.14, IRON, -0.9, 1.13, 1.5);
+    k.box(0.22, 0.75, 0.22, STONE, 0.45, 2.1, -0.6); k.lightAt = [0, 1.2, 0.95]; k.chimney = [0.45, 2.95, -0.6];
+  },
   glacier(k) {
     for (let i = 0; i < 12; i++) {
       const a = i * 0.95, s = 0.55 + (i % 4) * 0.22;
@@ -829,6 +906,7 @@ const MASTERWORK_MODELS = {
     k.cone(0.03, 0.07, w, x + 0.1, y + 0.2, z - 0.03, {}); k.cone(0.03, 0.07, w, x + 0.1, y + 0.2, z + 0.03, {});
     k.cone(0.04, 0.16, w, x - 0.16, y + 0.06, z, { rz: Math.PI / 2.4 });
   },
+  cradle: (k, w, x, y, z) => { k.add(new THREE.SphereGeometry(0.14, 9, 5, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat(w, { side: 'double' }), x, y + 0.15, z, { sx: 1.1, sz: 0.75 }); k.add(new THREE.TorusGeometry(0.14, 0.014, 4, 12), mat(shade(w, -0.2)), x, y + 0.15, z, { rx: Math.PI / 2, sx: 1.1, sy: 0.75 }); for (const s of [-1, 1]) k.add(new THREE.TorusGeometry(0.13, 0.012, 4, 8, Math.PI * 0.7), mat(shade(w, -0.3)), x + s * 0.09, y + 0.14, z, { ry: Math.PI / 2, rx: Math.PI * 1.15 }); },
   bowl: (k, w, x, y, z) => { k.cyl(0.14, 0.08, 0.09, w, x, y, z, { seg: 12 }); k.cyl(0.12, 0.12, 0.01, shade(w, -0.12), x, y + 0.085, z, { seg: 12, shadow: false }); },
   chest: (k, w, x, y, z) => { k.box(0.24, 0.13, 0.15, w, x, y, z); k.cyl(0.075, 0.075, 0.24, shade(w, -0.06), x, y + 0.13, z, { rz: Math.PI / 2, seg: 8 }); },
   box: (k, w, x, y, z) => { k.box(0.18, 0.11, 0.13, w, x, y, z); k.box(0.2, 0.025, 0.15, shade(w, -0.1), x, y + 0.11, z); },
@@ -855,6 +933,7 @@ const THINGS = {
     k.cone(0.014, 0.03, '#d99a2b', x, y + 0.2, z + 0.075, { seg: 4, rx: 1.8 });
   },
   chime: (k, w, x, y, z) => { for (const s of [-0.13, 0.13]) k.box(0.02, 0.32, 0.02, shade(w, -0.2), x + s, y, z); k.box(0.3, 0.02, 0.03, shade(w, -0.2), x, y + 0.31, z); for (let i = 0; i < 5; i++) k.cyl(0.014, 0.014, 0.2 - i * 0.022, w, x - 0.08 + i * 0.04, y + 0.09 + i * 0.022, z); },
+  wicker: (k, w, x, y, z) => { k.cyl(0.13, 0.09, 0.14, '#c99a5b', x, y, z, { seg: 9 }); k.cyl(0.14, 0.14, 0.025, '#a87a42', x, y + 0.13, z, { seg: 9 }); k.cyl(0.115, 0.108, 0.02, '#a87a42', x, y + 0.06, z, { seg: 9 }); k.add(new THREE.TorusGeometry(0.11, 0.013, 4, 10, Math.PI), mat('#a87a42'), x, y + 0.15, z); },
   basket: (k, w, x, y, z) => { k.cyl(0.12, 0.09, 0.12, '#9a7450', x, y, z, { seg: 9 }); k.cyl(0.13, 0.13, 0.02, '#7a5a40', x, y + 0.11, z, { seg: 9 }); k.add(new THREE.TorusGeometry(0.1, 0.012, 4, 10, Math.PI), mat('#7a5a40'), x, y + 0.12, z); },
   wreath_spring: wreath('#7f9f5a', '#fbf7f2'), wreath_summer: wreath('#5c8a4a', '#3d5a9e'), wreath_autumn: wreath('#c2452f', '#f2a71e'), wreath_winter: wreath('#3f6b57', '#5a6fa8'),
   anemone: (k, w, x, y, z) => { k.cyl(0.04, 0.055, 0.13, '#6d8ea0', x, y, z, { seg: 8 }); petals(k, '#fbf7f2', x, y + 0.2, z, 6, 0.08, 0.034); petals(k, '#5f8a48', x, y + 0.15, z, 5, 0.06, 0.03); },
@@ -867,8 +946,9 @@ function setThing(k, id, x, y, z) { const it = ITEM_BY_ID[id]; if (it) THINGS[it
 // `items` = [{ kind, species }] in display order. Built once per change.
 export function masterworkDisplay(items) {
   const k = new Kit();
-  items.slice(0, 6).forEach((it, i) => {
-    const a = i / 6 * Math.PI * 2 + Math.PI / 2;
+  const n = Math.max(6, Math.min(8, items.length));
+  items.slice(0, n).forEach((it, i) => {
+    const a = i / n * Math.PI * 2 + Math.PI / 2;
     const x = Math.cos(a) * 0.72, z = Math.sin(a) * 0.72;
     k.cyl(0.12, 0.14, 0.42, shade(woodOf('silverwood'), -0.04), x, 0.18, z, { seg: 6 });
     const w = it.kind === 'fox' ? '#e0952f' : woodOf(it.species);

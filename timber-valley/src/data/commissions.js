@@ -17,7 +17,8 @@ export const PATRONS = {
   maren: { name: 'Maren', role: 'ferrywoman' },
   halvard: { name: 'Old Halvard', role: 'boatwright' },
   solve: { name: 'Sölve', role: 'carver’s apprentice' },
-  ylva: { name: 'Ylva', role: 'keeper of the snow refuge', place: 'alpine' },
+  ylva: { name: 'Ylva', role: 'keeper of the snow refuge', place: 'alpine', home: 'mountain_hut' },
+  linnea: { name: 'Linnea', role: 'basket weaver', place: 'meadow', home: 'weaver_hut' },
 };
 
 const seen = (s, id) => !!s.seen[id];
@@ -65,6 +66,17 @@ export const TEMPLATES = [
         ...(built(s, 'workbench') ? [[{ window_frame: 1 }, 'A goat looked in through the window. The whole goat. I need a new window frame.']] : []),
       ]);
       return { wants, text, skill: 'architecture', xp: 24, gift: { spruce_seed: 2, cord: 2 } };
+    } },
+  // Linnea writes once you have found the hut in the Water Meadows.
+  { id: 'wicker', patron: 'linnea', needs: (s) => !!s.poi.weaver_hut && seen(s, 'willow_log'),
+    make: (r, s) => {
+      const n = r.int(2, 3), basket = seen(s, 'withy') && built(s, 'workbench');
+      const [wants, text] = r.pick([
+        [{ willow_plank: n * 2 }, `The floor of the hut is under water again. ${n * 2} willow planks, and I shall simply raise the floor.`],
+        ...(basket ? [[{ willow_basket: 1 }, 'My hands are tired and the market is on Saturday. Would you weave one basket for me? Nobody will know.'], [{ withy: n * 4 }, `The geese ate my withies. ${n * 4} new ones, and I will hang them higher.`]] : []),
+        ...(seen(s, 'cherry_log') ? [[{ cherry_plank: n }, `I am making a table to put things on that I have not made yet. ${n} cherry planks?`]] : []),
+      ]);
+      return { wants, text, skill: 'carpentry', xp: 24, gift: r.pick([{ willow_seed: 2, cord: 2 }, { cherry_seed: 1, cord: 2 }]) };
     } },
 ];
 

@@ -27,6 +27,8 @@ add({ id: 'birch_veneer', name: 'Birch Veneer', kind: 'veneer', species: 'birch'
 add({ id: 'varnish', name: 'Resin Varnish', kind: 'varnish', color: '#c98a2a', desc: 'Warm amber finish brushed onto furniture.', tags: ['material'] });
 add({ id: 'kindling', name: 'Kindling Bundle', kind: 'kindling', color: '#8a6a4a', desc: 'Dry branches tied with a twist of bark. Charcoal burners pay well in kind.', tags: ['material'] });
 add({ id: 'bark_basket', name: 'Bark Basket', kind: 'basket', color: '#7a5a40', desc: 'A light, folded bark basket stitched with cord.', tags: ['component'] });
+add({ id: 'withy', name: 'Willow Withies', kind: 'withy', species: 'willow', desc: 'Long, soaked willow shoots. They bend round anything and hold.', tags: ['material'] });
+add({ id: 'willow_basket', name: 'Willow Basket', kind: 'wicker', species: 'willow', desc: 'Woven the way Linnea does it: tight at the foot, and a little loose where the hand goes.', tags: ['component'] });
 // Seasonal plants and their wreaths (data/seasonal.js).
 add({ id: 'anemone', name: 'Wood Anemones', kind: 'anemone', desc: 'The first flowers of the year. Spring only.', tags: ['material', 'plant'] });
 add({ id: 'blueberry', name: 'Blueberries', kind: 'blueberry', desc: 'Two for the basket, one for you. Summer only.', tags: ['material', 'plant'] });
@@ -57,6 +59,8 @@ add({ id: 'mw_tiger_chest', name: 'Tiger Oak Chest', kind: 'chest', species: 'oa
 add({ id: 'mw_flame_box', name: 'Flame Cedar Box', kind: 'box', species: 'cedar', desc: 'A scented box for letters and dried flowers.', tags: ['masterwork'] });
 add({ id: 'mw_moon_crown', name: 'Moon Crown', kind: 'crown', species: 'silverwood', desc: 'A circlet of Moonlit Silverwood. It never quite stops glowing.', tags: ['masterwork'] });
 add({ id: 'mw_spruce_fiddle', name: 'Resonance Fiddle', kind: 'fiddle', species: 'spruce', desc: 'A top of Resonance Spruce, thin as a leaf. It hums along when the wind is right.', tags: ['masterwork'] });
+add({ id: 'mw_ribbon_cradle', name: 'Ribbon Cradle', kind: 'cradle', species: 'willow', desc: 'Woven from Ribbon Willow around a willow frame. It rocks for a long time after you let go.', tags: ['masterwork'] });
+add({ id: 'mw_blossom_box', name: 'Blossom Music Box', kind: 'box', species: 'cherry', desc: 'Lift the lid of Blossom Cherry and it plays one spring, very quietly.', tags: ['masterwork'] });
 
 export const ITEMS = items;
 export const ITEM_BY_ID = Object.fromEntries(items.map((i) => [i.id, i]));

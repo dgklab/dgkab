@@ -40,7 +40,7 @@ export function canPlace(game, defId, x, z, rot = 0, ignoreId = null) {
     if (water) return { ok: false, reason: 'The house itself needs dry ground' };
     const a = -rot * Math.PI / 2, fx = Math.round(Math.sin(a)), fz = Math.round(Math.cos(a)), own = new Set(tiles.map(([tx, tz]) => tz * t.W + tx));
     const front = tiles.filter(([tx, tz]) => !own.has((tz + fz) * t.W + tx + fx)).filter(([tx, tz]) => t.tiles[(tz + fz) * t.W + tx + fx] === TILE.WATER);
-    if (!front.length) return { ok: false, reason: 'Turn the wheel towards water' };
+    if (!front.length) return { ok: false, reason: def.effect === 'mill' ? 'Turn the wheel towards water' : 'Turn the front towards water' };
   } else if (mode === 'bridge') {
     const ends = [tiles[0], tiles[tiles.length - 1]];
     if (ends.some(([tx, tz]) => t.tiles[tz * t.W + tx] === TILE.WATER)) return { ok: false, reason: 'Both ends must rest on land' };

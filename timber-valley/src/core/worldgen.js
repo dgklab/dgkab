@@ -38,6 +38,8 @@ export function generateTerrain(worldSeed, place = 'vale') {
 
   if (place === 'alpine') return carve({ ...alpine(noise, noise2, j), seed, place, noise, noise2 });
 
+  if (place === 'meadow') return carve({ ...meadow(noise, noise2, j), seed, place, noise, noise2 });
+
   // --- Composition anchors (tile coordinates)
   const start = { x: 22, z: 37 };
   const stream = [
@@ -99,8 +101,34 @@ function alpine(noise, noise2, j) {
   return { start, stream, outlet, lake, pois, baseHeight, treeLine: TREE_LINE, snowLine: SNOW_LINE };
 }
 
+// The Water Meadows: flat green land in two halves, a wide mere, ponds, and a
+// river that has stopped hurrying. One hill, with stones on it.
+function meadow(noise, noise2, j) {
+  const start = { x: 21, z: 51 };
+  const stream = [[37, -4], [j(36, 1), 5], [j(33, 1.5), 13], [j(37, 1.5), 20], [35, 27]];
+  const lake = { x: 34, z: 31, r: 4.6, long: 1.5 };
+  const outlet = [[35, 35], [j(31, 1), 41], [j(37, 1.5), 48], [j(35, 1), 55], [36, 70]];
+  const pois = {
+    meadow_landing: { x: 21, z: 53 },
+    weaver_hut: { x: Math.round(j(13, 1)), z: Math.round(j(38, 1)) },
+    grandmother_willow: { x: 23, z: Math.round(j(31, 1)) },
+    heron_hide: { x: Math.round(j(47, 1)), z: Math.round(j(36, 1)) },
+    ring_stones: { x: Math.round(j(17, 1)), z: Math.round(j(15, 1)) },
+  };
+  const ponds = [[j(10, 1), j(25, 1), 1.9], [j(26, 1), j(43, 1), 1.7], [j(50, 1), j(20, 1.5), 2.6], [j(46, 1), j(47, 1), 2.2], [j(27, 1), j(20, 1), 1.5]];
+  const baseHeight = (x, z) => {
+    let h = 0.34 + noise.fbm(x * 0.06, z * 0.06, 3) * 0.55;
+    h += 1.9 * smooth(11, 1.5, Math.hypot(x - pois.ring_stones.x, z - pois.ring_stones.z)) + 0.5 * smooth(9, 2, Math.hypot(x - 51, z - 29));
+    const flat = (p, r0, r1, v) => { const d = Math.hypot(x - p.x, z - p.z), k = smooth(r0, r1, d); h = h * k + v * (1 - k); };
+    flat(start, 3, 8, 0.6); flat(pois.weaver_hut, 2, 5, 0.6); flat(pois.grandmother_willow, 2, 5, 0.6); flat(pois.heron_hide, 2, 5, 0.65);
+    return h;
+  };
+  return { start, stream, outlet, lake, pois, ponds, baseHeight, soft: true };
+}
+
 // Turn a composition into tiles, heights and regions.
-function carve({ seed, place, noise, noise2, start, stream, outlet, lake, pois, baseHeight, pool = null, treeLine = Infinity, snowLine = Infinity }) {
+// `ponds`: [x, z, radius]; `soft`: green banks, with sand only by the sea.
+function carve({ seed, place, noise, noise2, start, stream, outlet, lake, pois, baseHeight, pool = null, ponds = [], soft = false, treeLine = Infinity, snowLine = Infinity }) {
   const tiles = new Uint8Array(W * H);
   const isWater = new Uint8Array(W * H);
   const moisture = new Float32Array(W * H);
@@ -121,6 +149,7 @@ function carve({ seed, place, noise, noise2, start, stream, outlet, lake, pois, 
       if (distToPolyline(cx, cz, outlet) < 1.0) water = true;
       if (Math.hypot((cx - lake.x) / (lake.long ?? 1), (cz - lake.z) * 1.15) < lake.r + (noise(cx * 0.25, cz * 0.25) - 0.5) * 2.2) water = true;
       if (pool && Math.hypot(cx - pool.x - 2.5, cz - pool.z - 0.5) < 1.6) water = true;
+      for (const [px, pz, r] of ponds) if (Math.hypot(cx - px, (cz - pz) * 1.2) < r + (noise(cx * 0.4, cz * 0.4) - 0.5) * 1.4) water = true;
       isWater[i] = water ? 1 : 0;
       const ds = distToPolyline(cx, cz, stream);
       moisture[i] = Math.min(1, Math.max(0, 0.25 + noise2.fbm(cx * 0.08 + 40, cz * 0.08, 3) * 0.6 + 0.5 * smooth(8, 1, ds) + 0.4 * smooth(10, 3, Math.hypot(cx - lake.x, cz - lake.z) - lake.r)));
@@ -143,7 +172,8 @@ function carve({ seed, place, noise, noise2, start, stream, outlet, lake, pois, 
   }
 
   // The landing lies on the shore, straight south of where you step ashore.
-  if (pois.alpine_landing) { const p = pois.alpine_landing; p.z = start.z; while (!waterAt(p.x, p.z + 1)) p.z++; }
+  const landing = pois[PLACE_BY_ID[place]?.landing];
+  if (landing) { const p = landing; p.z = start.z; while (!waterAt(p.x, p.z + 1)) p.z++; }
 
   // --- Surface type
   for (let z = 0; z < H; z++) {
@@ -154,7 +184,7 @@ function carve({ seed, place, noise, noise2, start, stream, outlet, lake, pois, 
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (waterAt(x + dx, z + dz)) nearWater = true;
       const hs = [heights[z * VW + x], heights[z * VW + x + 1], heights[(z + 1) * VW + x], heights[(z + 1) * VW + x + 1]];
       const slope = Math.max(...hs) - Math.min(...hs);
-      if (nearWater && elevTile[i] < 1.6) tiles[i] = TILE.SAND;
+      if (nearWater && elevTile[i] < 1.6 && (!soft || islandMask(x + 0.5, z + 0.5) > 0.86 || noise(x * 0.5, z * 0.5) > 0.66)) tiles[i] = TILE.SAND;
       else if (slope > 0.95 || (elevTile[i] > 2.6 && noise(x * 0.3, z * 0.3) > 0.55)) tiles[i] = TILE.ROCK;
       else tiles[i] = TILE.GRASS;
     }
@@ -213,7 +243,7 @@ export function poiTiles(terrain) {
 
 // Initial forest population for a new world.
 export function generateTrees(terrain, worldSeed) {
-  const seed = worldSeed ^ (PLACE_BY_ID[terrain.place]?.seed ?? 0), high = terrain.place === 'alpine';
+  const seed = worldSeed ^ (PLACE_BY_ID[terrain.place]?.seed ?? 0), high = terrain.place === 'alpine', wet = terrain.place === 'meadow';
   const rnd = mulberry32(seed ^ 0x2545f491);
   const noise = makeNoise(seed ^ 0x7f4a7c15);
   const { W, H, tiles, region, moisture, elevTile, start } = terrain;
@@ -230,13 +260,14 @@ export function generateTrees(terrain, worldSeed) {
       if (Math.hypot(x - start.x, z - start.z) < 4.2) continue;
       const grove = region[i] === 1;
       const density = noise.fbm(x * 0.11, z * 0.11, 3);
-      const meadow = !high && Math.hypot(x - 26, z - 34) < 9 ? 0.55 : 1; // open meadow around the elder oak
-      const p = (high ? 0.42 : grove ? 0.34 : 0.25) * smooth(high ? 0.36 : 0.3, 0.62, density) * meadow * (tiles[i] === TILE.SAND ? 0.35 : 1);
+      const meadow = !high && !wet && Math.hypot(x - 26, z - 34) < 9 ? 0.55 : 1; // open meadow around the elder oak
+      const p = (high ? 0.42 : wet ? 0.24 : grove ? 0.34 : 0.25) * smooth(high ? 0.36 : 0.3, 0.62, density) * meadow * (tiles[i] === TILE.SAND ? 0.35 : 1);
       if (!rnd.chance(p)) continue;
 
       const elev = Math.min(1, elevTile[i] / maxElev), moist = moisture[i];
       // Weighted pick: regional base weight x habitat fit.
-      const base = high ? { spruce: 1.5, pine: 0.35, birch: 0.3 } : grove ? { birch: 0.8, cedar: 0.6, silverwood: 0.32, pine: 0.2, oak: 0.1 } : { pine: 1.0, birch: 0.6, oak: 0.5 * (meadow < 1 ? 2 : 1), cedar: 0.35 };
+      const hill = wet && Math.hypot(x - terrain.pois.ring_stones.x, z - terrain.pois.ring_stones.z) < 9;
+      const base = wet ? { willow: hill ? 0.1 : 1, birch: 0.35, cherry: hill ? 2.2 : 0.3, oak: 0.12, pine: 0.05 } : high ? { spruce: 1.5, pine: 0.35, birch: 0.3 } : grove ? { birch: 0.8, cedar: 0.6, silverwood: 0.32, pine: 0.2, oak: 0.1 } : { pine: 1.0, birch: 0.6, oak: 0.5 * (meadow < 1 ? 2 : 1), cedar: 0.35 };
       const fit = (lo, hi, v) => (v >= lo && v <= hi ? 1 : Math.max(0.08, 1 - Math.min(Math.abs(v - lo), Math.abs(v - hi)) * 3));
       const weights = SLICE_SPECIES.map((s) => (base[s.id] || 0) * fit(...s.habitat.elev, elev) * fit(...s.habitat.moist, moist));
       const total = weights.reduce((a, b) => a + b, 0);
@@ -263,6 +294,7 @@ export function generateTrees(terrain, worldSeed) {
     }
   };
   if (high) { ensure('spruce', 60, false); ensure('pine', 10, false); ensure('birch', 10, false); ensure('spruce', 10, true); return { trees, nextId: id }; }
+  if (wet) { ensure('willow', 55, false); ensure('cherry', 22, false); ensure('birch', 16, false); ensure('oak', 5, false); ensure('pine', 5, false); ensure('willow', 18, true); ensure('cherry', 8, true); return { trees, nextId: id }; }
   ensure('pine', 22, false); ensure('birch', 16, false); ensure('oak', 10, false); ensure('cedar', 8, false);
   ensure('silverwood', 8, true); ensure('birch', 6, true); ensure('cedar', 5, true);
 

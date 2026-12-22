@@ -696,7 +696,7 @@ class App {
     const plan = inWood(turnPlan(pl.plan, pl.rot), pl.mat);
     const site = planHouse(this.game, plan, pl.x, pl.z), cost = planCost(s, plan), afford = hasAll(s, cost), ok = site.ok && afford;
     this.world.modules.showHouse(`${pl.plan.name}|${pl.rot}|${pl.mat}|${plan.pieces.length}`, plan, pl.x, site.y, pl.z, site.ok);
-    const woods = ['pine', 'birch', 'oak', 'cedar', 'silverwood', 'spruce'].filter((sp) => s.seen[`${sp}_log`]);
+    const woods = ['pine', 'birch', 'oak', 'cedar', 'silverwood', 'spruce', 'willow', 'cherry'].filter((sp) => s.seen[`${sp}_log`]);
     const chip = (sp, name, dot = '') => `<button class="mat-chip${(pl.mat || '') === sp ? ' on' : ''}" data-m="mat:${sp}">${dot}${name}</button>`;
     const msg = !site.ok ? `${site.reason} · tap the ground to move it` : !afford ? 'It fits here · build it bit by bit' : 'Tap to move · looks good here';
     this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">${this.escape(pl.plan.name)}</span><span class="modebar-h${site.ok ? '' : ' bad'}">${this.escape(msg)}</span></div>
@@ -997,7 +997,7 @@ class App {
     const gap = now - this.last;
     if (this.settings.saver && gap < 29) { requestAnimationFrame((t) => this.loop(t)); return; }
     if (!document.hidden && !this.ui.panel && this.mode === 'normal') {
-      this.meter.frame(gap, `${this.home ? 'visit' : this.game.terrain.place === 'vale' ? 'vale' : 'high valley'}, ${this.game.isNight ? 'night' : 'day'}`);
+      this.meter.frame(gap, `${this.home ? 'visit' : { vale: 'vale', alpine: 'high valley', meadow: 'water meadows' }[this.game.terrain.place]}, ${this.game.isNight ? 'night' : 'day'}`);
       if (this.sharp.frame(gap, 1000 / (this.settings.saver ? 30 : 60))) this.world.setSharpness(this.sharp.scale);
     }
     const dt = Math.min(0.1, gap / 1000);

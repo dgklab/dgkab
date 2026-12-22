@@ -35,7 +35,7 @@ test('sound settings: music replaces the nature bed once, then choices are kept'
 });
 
 test('music: minute-long tunes, in key, that do not repeat every minute', () => {
-  assert.deepEqual(Object.keys(TUNES), ['day', 'night', 'winter', 'high', 'company']);
+  assert.deepEqual(Object.keys(TUNES), ['day', 'night', 'winter', 'high', 'meadow', 'company']);
   const major = new Set([0, 2, 4, 5, 7, 9, 11]), mountain = new Set([...major, 6]); // both fourths, but never in the same bar
   for (const [name, { chords, melody, lead }] of Object.entries(TUNES)) {
     assert.equal(chords.length * BAR, LOOP);
@@ -57,7 +57,7 @@ test('music: the tune follows the hour and the season, but only between phrases'
   assert.equal(tuneFor({ night: 0, season: 'summer' }), 'day');
   assert.equal(tuneFor({ night: 0, season: 'winter' }), 'winter');
   assert.equal(tuneFor({ night: 1, season: 'winter' }), 'night');
-  assert.equal(tuneFor({ place: 'alpine' }), 'high'); assert.equal(tuneFor({ place: 'alpine', season: 'winter' }), 'winter');
+  assert.equal(tuneFor({ place: 'meadow' }), 'meadow'); assert.equal(tuneFor({ place: 'alpine' }), 'high'); assert.equal(tuneFor({ place: 'alpine', season: 'winter' }), 'winter');
   assert.equal(tuneFor({ night: 1, company: true }), 'company');
   const c = new Conductor();
   for (let i = 0; i < 5; i++) assert.equal(c.step({ night: 0 }).tune, 'day');

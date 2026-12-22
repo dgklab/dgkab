@@ -118,6 +118,54 @@ function hedgehogModel() {
   return g;
 }
 
+// Long, low and wet.
+function otterModel() {
+  const g = new THREE.Group(), fur = mat('#5f4634'), pale = mat('#c7ac8b'), dark = mat('#2c2420');
+  const add = (geo, m, x, y, z, parent = g) => { const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); mesh.castShadow = true; parent.add(mesh); return mesh; };
+  add(new THREE.IcosahedronGeometry(0.1, 1), fur, 0, 0.12, -0.03).scale.set(0.85, 0.8, 2.1);
+  const legs = [];
+  for (const [x, z] of [[-0.06, 0.11], [0.06, 0.11], [-0.06, -0.14], [0.06, -0.14]]) { const hip = new THREE.Group(); hip.position.set(x, 0.07, z); g.add(hip); add(new THREE.BoxGeometry(0.035, 0.07, 0.05), fur, 0, -0.035, 0.01, hip); legs.push(hip); }
+  const neck = new THREE.Group(); neck.position.set(0, 0.15, 0.17); g.add(neck);
+  add(new THREE.IcosahedronGeometry(0.068, 1), fur, 0, 0.02, 0.03, neck).scale.set(1, 0.85, 1.1); add(new THREE.IcosahedronGeometry(0.045, 1), pale, 0, 0.0, 0.075, neck); add(new THREE.IcosahedronGeometry(0.014, 0), dark, 0, 0.022, 0.118, neck);
+  for (const s of [-1, 1]) { add(new THREE.BoxGeometry(0.012, 0.016, 0.014), dark, s * 0.036, 0.045, 0.082, neck); add(new THREE.IcosahedronGeometry(0.014, 0), fur, s * 0.055, 0.06, 0.02, neck); }
+  const tail = add(new THREE.ConeGeometry(0.045, 0.34, 6), fur, 0, 0.09, -0.36); tail.rotation.x = -Math.PI / 2 - 0.15;
+  g.userData = { legs, neck };
+  return g;
+}
+// Tall and grey, on one leg.
+function heronModel() {
+  const g = new THREE.Group(), grey = mat('#8d9aa6'), pale = mat('#eef0ee'), dark = mat('#2d3440'), beak = mat('#d9a441');
+  const add = (geo, m, x, y, z, parent = g) => { const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); mesh.castShadow = true; parent.add(mesh); return mesh; };
+  add(new THREE.IcosahedronGeometry(0.12, 1), grey, 0, 0.52, -0.03).scale.set(0.8, 0.85, 1.5);
+  const tail = add(new THREE.ConeGeometry(0.06, 0.2, 5), dark, 0, 0.47, -0.22); tail.rotation.x = -1.9;
+  add(new THREE.CylinderGeometry(0.01, 0.012, 0.46, 4), beak, 0.03, 0.22, 0);
+  const up = add(new THREE.CylinderGeometry(0.01, 0.01, 0.2, 4), beak, -0.03, 0.36, 0.05); up.rotation.x = 0.9;
+  const neck = new THREE.Group(); neck.position.set(0, 0.58, 0.11); g.add(neck);
+  const n1 = add(new THREE.CylinderGeometry(0.025, 0.04, 0.2, 6), pale, 0, 0.08, 0.03, neck); n1.rotation.x = 0.45; const n2 = add(new THREE.CylinderGeometry(0.022, 0.026, 0.17, 6), pale, 0, 0.23, 0.045, neck); n2.rotation.x = -0.25;
+  add(new THREE.IcosahedronGeometry(0.042, 1), pale, 0, 0.33, 0.04, neck).scale.set(0.8, 0.85, 1.2);
+  const b = add(new THREE.ConeGeometry(0.016, 0.17, 5), beak, 0, 0.325, 0.16, neck); b.rotation.x = Math.PI / 2;
+  const crest = add(new THREE.ConeGeometry(0.014, 0.16, 4), dark, 0, 0.35, -0.05, neck); crest.rotation.x = -1.9;
+  for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.008, 0.01, 0.01), dark, s * 0.034, 0.335, 0.07, neck);
+  g.userData = { neck };
+  return g;
+}
+function swanModel() {
+  const g = new THREE.Group(), white = mat('#f7f5ee'), beak = mat('#dd7f35'), dark = mat('#2b2624');
+  const add = (geo, m, x, y, z) => { const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); mesh.castShadow = true; g.add(mesh); return mesh; };
+  add(new THREE.IcosahedronGeometry(0.16, 1), white, 0, 0.06, 0).scale.set(0.85, 0.7, 1.45);
+  for (const s of [-1, 1]) { const w = add(new THREE.IcosahedronGeometry(0.11, 1), white, s * 0.08, 0.13, -0.05); w.scale.set(0.5, 0.75, 1.6); w.rotation.x = 0.2; }
+  const tail = add(new THREE.ConeGeometry(0.05, 0.14, 5), white, 0, 0.13, -0.25); tail.rotation.x = -1.2;
+  const n1 = add(new THREE.CylinderGeometry(0.03, 0.045, 0.24, 6), white, 0, 0.2, 0.22); n1.rotation.x = 0.2; const n2 = add(new THREE.CylinderGeometry(0.026, 0.03, 0.17, 6), white, 0, 0.38, 0.225); n2.rotation.x = -0.25;
+  add(new THREE.IcosahedronGeometry(0.045, 1), white, 0, 0.46, 0.225).scale.set(0.85, 0.85, 1.25);
+  const b = add(new THREE.ConeGeometry(0.02, 0.09, 5), beak, 0, 0.45, 0.31); b.rotation.x = Math.PI / 2; add(new THREE.BoxGeometry(0.03, 0.02, 0.02), dark, 0, 0.465, 0.275);
+  return g;
+}
+function dragonflyModel() {
+  const g = butterflyModel('#cfe9f2'), body = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.012, 0.16, 5), mat('#2f7fc4')); body.rotation.x = Math.PI / 2; body.position.z = -0.03; g.add(body);
+  for (const w of g.userData.wings) { w.scale.set(1.5, 0.42, 1); w.position.x *= 1.7; }
+  return g;
+}
+
 export class Wildlife {
   constructor(game, scene, heightAt, particles) {
     this.game = game; this.scene = scene; this.heightAt = heightAt; this.particles = particles;
@@ -137,6 +185,14 @@ export class Wildlife {
       this.addBird(3, '#4b3626', '#a8803f');
       Object.assign(this.last, { species: 'eagle', center: new THREE.Vector3(t.lake.x, 0, t.lake.z), r: 11, h: 6.2, speed: 0.16 }); this.last.model.scale.setScalar(3.2);
       for (let i = 0; i < 4; i++) this.addButterfly(spawnNear(t.start.x, t.start.z, 9), '#f3f0ea');
+    } else if (t.place === 'meadow') {
+      // Herons stand where the river is shallow; a swan has the mere.
+      for (const [x, z] of [[33, 12], [32, 45], [48, 21]]) { const at = this.shore(x, z); if (at) this.addHeron(at); }
+      this.addSwan(t.lake.x, t.lake.z, t.lake.r - 0.6, 0); this.addSwan(t.lake.x, t.lake.z, t.lake.r - 0.6, 0.35);
+      this.addWalker('deer', deerModel('#9a6b45'), spawnNear(48, 26, 6), 0.9);
+      for (let i = 0; i < 5; i++) this.addBird(i);
+      for (let i = 0; i < 7; i++) { const at = this.shore(24 + (i % 3) * 9, 14 + i * 7); if (at) { this.addButterfly(at, '#cfe9f2', dragonflyModel()); this.last.species = 'dragonfly'; } }
+      for (let i = 0; i < 4; i++) this.addButterfly(spawnNear(t.pois.ring_stones.x, t.pois.ring_stones.z, 7), i % 2 ? '#f3f0ea' : '#f2dd5a');
     } else {
     const meadow = [26, 34];
     for (let i = 0; i < 2; i++) this.addWalker('deer', deerModel(i ? '#a5754c' : '#8f6340'), spawnNear(meadow[0], meadow[1], 7), 0.9);
@@ -144,19 +200,40 @@ export class Wildlife {
     this.addWalker('fox', foxModel(), spawnNear(14, 26, 6), 1.5);
     for (let i = 0; i < 7; i++) this.addBird(i);
     for (let i = 0; i < 6; i++) this.addButterfly(spawnNear(meadow[0], meadow[1], 9), i % 3 === 0 ? '#f3f0ea' : '#f2dd5a');
-    for (const c of game.state.sites ?? []) if (c.done) this.settle(SITE_BY_ID[c.id].brings, c);
     }
+    for (const c of game.state.sites ?? []) if (c.done) this.settle(SITE_BY_ID[c.id].brings, c);
     this.waterTiles = [];
     for (let z = 0; z < t.H; z++) for (let x = 0; x < t.W; x++) if (t.tiles[z * t.W + x] === 2) this.waterTiles.push([x + 0.5, z + 0.5]);
+  }
+
+  // The bank nearest to a place: dry ground with water beside it.
+  shore(cx, cz, reach = 12) {
+    const t = this.game.terrain, wet = (x, z) => t.tiles[z * t.W + x] === 2; let best = null, bd = reach;
+    for (let z = Math.max(1, Math.floor(cz - reach)); z < Math.min(t.H - 1, cz + reach); z++) for (let x = Math.max(1, Math.floor(cx - reach)); x < Math.min(t.W - 1, cx + reach); x++) {
+      const d = Math.hypot(x - cx, z - cz);
+      if (d < bd && !wet(x, z) && !this.game.isOccupied(x, z) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => wet(x + dx, z + dz))) { bd = d; best = [x + 0.5, z + 0.5]; }
+    }
+    return best;
+  }
+  addHeron([x, z]) {
+    const m = heronModel(); m.scale.setScalar(1.35); m.position.set(x, this.heightAt(x, z), z); m.rotation.y = Math.random() * 6; this.scene.add(m);
+    this.animals.push({ kind: 'heron', model: m, t: Math.random() * 20 });
+  }
+  addSwan(x, z, r, behind) {
+    const m = swanModel(); m.scale.setScalar(behind ? 1.2 : 1.4); this.scene.add(m);
+    this.animals.push({ kind: 'swan', model: m, x, z, r, a: -behind });
   }
 
   // An animal that has moved in at a healed site, and stays around it.
   settle(kind, c) {
     const x = c.x + 0.5, z = c.z + 0.5;
-    if (kind === 'woodpecker' || kind === 'crossbill') { this.addBird(3, ...(kind === 'crossbill' ? ['#8d3a2c', '#d0573c'] : ['#26262c', '#c8372f'])); Object.assign(this.last, { species: kind, center: new THREE.Vector3(x, 0, z), r: 2.4, h: 3 }); } else if (kind === 'moth') { this.addButterfly([x, z], '#cfeed0'); Object.assign(this.last, { species: kind, night: true }); this.last.model.scale.setScalar(1.5); } else {
+    if (kind === 'kingfisher') {
+      const at = this.shore(x, z) ?? [x, z];
+      this.addBird(3, '#2277b8', '#e08436'); Object.assign(this.last, { species: kind, center: new THREE.Vector3(at[0], 0, at[1]), r: 2.6, h: 1.1, speed: 1.1 }); this.last.model.scale.setScalar(1.3);
+    } else if (kind === 'woodpecker' || kind === 'crossbill') { this.addBird(3, ...(kind === 'crossbill' ? ['#8d3a2c', '#d0573c'] : ['#26262c', '#c8372f'])); Object.assign(this.last, { species: kind, center: new THREE.Vector3(x, 0, z), r: 2.4, h: 3 }); } else if (kind === 'moth') { this.addButterfly([x, z], '#cfeed0'); Object.assign(this.last, { species: kind, night: true }); this.last.model.scale.setScalar(1.5); } else {
       let at = [x, z];
       for (let i = 0; i < 40; i++) { const tx = c.x + Math.floor(Math.random() * 7) - 3, tz = c.z + Math.floor(Math.random() * 7) - 3; if (this.game.walkable(tx, tz)) { at = [tx + 0.5, tz + 0.5]; break; } }
-      this.addWalker(kind, kind === 'hare' ? hareModel() : kind === 'marmot' ? marmotModel() : hedgehogModel(), at, { hare: 1.7, marmot: 0.8 }[kind] ?? 0.45);
+      this.addWalker(kind, kind === 'hare' ? hareModel() : kind === 'marmot' ? marmotModel() : kind === 'otter' ? otterModel() : hedgehogModel(), at, { hare: 1.7, marmot: 0.8, otter: 1.3 }[kind] ?? 0.45);
       this.last.home = [x, z]; this.last.model.scale.setScalar(1.5);
     }
     return this.last;
@@ -172,8 +249,7 @@ export class Wildlife {
     this.scene.add(m);
     this.animals.push({ kind: 'bird', model: m, center: new THREE.Vector3(18 + Math.random() * 25, 0, 18 + Math.random() * 25), r: 3 + Math.random() * 5, a: Math.random() * 6, h: 4 + Math.random() * 2.5, speed: 0.35 + Math.random() * 0.25 });
   }
-  addButterfly([x, z], color) {
-    const m = butterflyModel(color);
+  addButterfly([x, z], color, m = butterflyModel(color)) {
     this.scene.add(m);
     this.animals.push({ kind: 'butterfly', model: m, base: new THREE.Vector3(x, 0, z), t: Math.random() * 100 });
   }
@@ -208,6 +284,22 @@ export class Wildlife {
         const f = Math.sin(a.t * 25) * 1.1;
         m.userData.wings[0].rotation.y = f; m.userData.wings[1].rotation.y = -f;
         if (m.position.distanceTo(playerPos) < 5 * near) g.seeWildlife(a.species ?? 'butterfly');
+        continue;
+      }
+      if (a.kind === 'heron') {
+        // Stands; looks; and now and then, very suddenly, looks closer.
+        a.t += dt;
+        const c = a.t % 19, dip = !reduced && c > 16 ? Math.sin(Math.min(1, (c - 16) / 3) * Math.PI) : 0;
+        m.userData.neck.rotation.set(dip * 1.5, Math.sin(a.t * 0.23) * 0.5 * (1 - dip), 0);
+        if (Math.hypot(m.position.x - playerPos.x, m.position.z - playerPos.z) < 7 * near) g.seeWildlife('heron');
+        continue;
+      }
+      if (a.kind === 'swan') {
+        a.a += dt * 0.07;
+        const long = g.terrain.lake?.long ?? 1.5, x = a.x + Math.cos(a.a) * a.r * long, z = a.z + Math.sin(a.a) * a.r * 0.8;
+        m.position.set(x, -0.05 + Math.sin(performance.now() / 900 + a.r) * (reduced ? 0 : 0.008), z);
+        m.rotation.y = Math.atan2(-Math.sin(a.a) * long, Math.cos(a.a) * 0.8);
+        if (Math.hypot(x - playerPos.x, z - playerPos.z) < 9 * near) g.seeWildlife('swan');
         continue;
       }
       // Walkers: deer & fox

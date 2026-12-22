@@ -35,6 +35,22 @@ export const POIS = [
   { id: 'high_cairn', place: 'alpine', name: 'The High Cairn', kind: 'cairn', radius: 2.2,
     desc: 'One stone from each person who has made it up here. It is taller than you.',
     found: 'You add a stone. On a clear day you can see all the way home.' },
+  // The Water Meadows
+  { id: 'meadow_landing', place: 'meadow', name: 'The Low Landing', kind: 'landing', radius: 3,
+    desc: 'A jetty a hand’s breadth above the water. In April it is a hand’s breadth below. The boat waits here.',
+    found: 'Somebody has hung a basket on the mooring post. There is a note in it: “For whoever comes. Bring it back, or don’t.”' },
+  { id: 'weaver_hut', place: 'meadow', name: 'The Weaver’s Hut', kind: 'weaver', radius: 2.4, loot: { willow_seed: 3, cord: 2 },
+    desc: 'Half hut, half basket. Withies stand soaking along the whole of one wall.',
+    found: 'You are shown a garden room, woven from willow that is still alive. You could make one like it.' },
+  { id: 'grandmother_willow', place: 'meadow', name: 'Grandmother Willow', kind: 'willow', radius: 3,
+    desc: 'So old that it has lain down, thought better of it, and got up again. There is room for six people under it.',
+    found: 'Inside the hanging leaves it is green and quite silent. Somebody has carved a very small door in the trunk.' },
+  { id: 'heron_hide', place: 'meadow', name: 'The Heron Hide', kind: 'hide', radius: 2.4, loot: { cherry_seed: 1, resin: 2 },
+    desc: 'A box on four legs with a slit to look out of. It was built for watching birds.',
+    found: 'You look out through the slit. A heron looks in. A whole house on legs like these, you think, would be something.' },
+  { id: 'ring_stones', place: 'meadow', name: 'The Blossom Stones', kind: 'ring', radius: 2.4, loot: { cherry_seed: 3 },
+    desc: 'Nine stones in a ring on the only hill for miles, and wild cherries all round them. Nobody knows which came first.',
+    found: 'You sit in the middle for a while. In spring, they say, it snows here, and it is warm.' },
 ];
 export const POI_BY_ID = Object.fromEntries(POIS.map((p) => [p.id, p]));
 
@@ -52,6 +68,11 @@ export const WILDLIFE = [
   { id: 'eagle', name: 'Golden Eagle', desc: 'One slow circle above the lake, then another. High Valley.', when: 'day' },
   { id: 'marmot', name: 'Marmot', desc: 'Sits up, whistles once, and is gone. Came back when the snow stayed where it was.', when: 'healed' },
   { id: 'crossbill', name: 'Crossbill', desc: 'Its beak does not fit together, which is the whole idea. Came back for the cones.', when: 'healed' },
+  { id: 'heron', name: 'Grey Heron', desc: 'Stands on one leg and thinks. If you stand still too, nothing happens for a very long time, and it is lovely. Water Meadows.', when: 'any' },
+  { id: 'swan', name: 'Mute Swan', desc: 'Goes round the mere once in the morning and once in the evening, to see that it is still there. Water Meadows.', when: 'any' },
+  { id: 'dragonfly', name: 'Blue Dragonfly', desc: 'A needle of blue glass with somewhere to be. Water Meadows.', when: 'day' },
+  { id: 'otter', name: 'Otter', desc: 'Has a slide, and uses it for no reason at all. Came back when the water did.', when: 'healed' },
+  { id: 'kingfisher', name: 'Kingfisher', desc: 'Blue, and then gone. Came back when there was a branch to sit on.', when: 'healed' },
   { id: 'moth', name: 'Moon Moth', desc: 'Pale green and silent. Came back with the mist.', when: 'healed' },
 ];
 export const WILDLIFE_BY_ID = Object.fromEntries(WILDLIFE.map((w) => [w.id, w]));

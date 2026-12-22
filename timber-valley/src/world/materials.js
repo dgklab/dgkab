@@ -7,12 +7,13 @@ export const uniforms = {
   uWind: { value: 1 },
   uAutumn: { value: 0 },
   uSnow: { value: 0 },
+  uBloom: { value: 0 }, // cherries in flower
   uGlow: { value: 0 },
   uWet: { value: 0 },
 };
 
 // aLeaf attribute codes
-export const LEAF = { WOOD: 0, DECIDUOUS: 1, EVERGREEN: 2, GLOW: 3, GRASS: 4 };
+export const LEAF = { WOOD: 0, DECIDUOUS: 1, EVERGREEN: 2, GLOW: 3, GRASS: 4, BLOSSOM: 5 };
 
 export function patchMaterial(mat, { instanced = false, sway = true, snow = true, autumn = true } = {}) {
   mat.onBeforeCompile = (shader) => {
@@ -37,10 +38,11 @@ export function patchMaterial(mat, { instanced = false, sway = true, snow = true
         if (aLeaf > 0.5) { transformed += normal * sin(uTime * 3.1 + position.y * 4.0 + rootW.x) * 0.012 * uWind; }` : ''}`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform float uAutumn; uniform float uSnow; uniform float uGlow; uniform float uWet;
+        uniform float uAutumn; uniform float uSnow; uniform float uBloom; uniform float uGlow; uniform float uWet;
         varying float vLeaf; varying vec3 vAutumn; varying vec3 vWorldNormal; varying float vHeight;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        ${autumn ? `if (vLeaf > 0.5 && vLeaf < 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, vAutumn, uAutumn);` : ''}
+        ${autumn ? `if (vLeaf > 0.5 && vLeaf < 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, vAutumn, uAutumn);
+        if (vLeaf > 4.5) { float lum = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(mix(diffuseColor.rgb, vAutumn, uAutumn), vec3(0.93, 0.53, 0.63) * (0.75 + lum * 1.6), uBloom); }` : ''}
         ${snow ? `float up = smoothstep(0.45, 0.85, vWorldNormal.y);
         float snowAmt = uSnow * up * (vLeaf > 3.5 ? 0.7 : 1.0);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 0.98), snowAmt);` : ''}

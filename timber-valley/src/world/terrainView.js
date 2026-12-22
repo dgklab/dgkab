@@ -10,7 +10,7 @@ const C = {
   grass: new THREE.Color('#86a957'), grassDry: new THREE.Color('#aab262'), grassDeep: new THREE.Color('#628a45'),
   forest: new THREE.Color('#566b3c'), grove: new THREE.Color('#5f7d63'),
   sand: new THREE.Color('#cdbb8c'), rock: new THREE.Color('#8b8a80'), rockDark: new THREE.Color('#6f6e66'),
-  alpine: new THREE.Color('#7f9f6a'), cliff: new THREE.Color('#6d7077'), scree: new THREE.Color('#8d9094'), snow: new THREE.Color('#f1f5f8'),
+  alpine: new THREE.Color('#7f9f6a'), lush: new THREE.Color('#93b957'), wet: new THREE.Color('#5f7f4a'), cliff: new THREE.Color('#6d7077'), scree: new THREE.Color('#8d9094'), snow: new THREE.Color('#f1f5f8'),
   bank: new THREE.Color('#6e6247'), under: new THREE.Color('#58625a'),
 };
 
@@ -55,6 +55,7 @@ export function buildTerrain(terrain, scene) {
     if (sand) tmp.lerp(C.sand, sand / 4 * 0.85);
     if (water) tmp.lerp(water === 4 ? C.under : C.bank, water === 4 ? 1 : 0.6);
     if (h < -0.4) tmp.lerp(C.under, 1);
+    if (terrain.place === 'meadow' && h > -0.2 && !sand) { tmp.lerp(C.lush, 0.4); if (water) tmp.lerp(C.wet, 0.7); }
     if (terrain.place === 'alpine' && h > -0.2) {
       // Cooler grass, bare scree above the trees and snow that never melts.
       tmp.lerp(C.alpine, 0.35);
@@ -190,13 +191,27 @@ function reed() {
   return mergeGeometries(parts);
 }
 
+function lily() {
+  const parts = [];
+  for (let i = 0; i < 3; i++) { const g = new THREE.CircleGeometry(0.13 - i * 0.02, 8, 0.4, Math.PI * 2 - 0.5); g.rotateX(-Math.PI / 2); g.rotateY(i * 2); g.translate(Math.cos(i * 2.1) * 0.13, i * 0.002, Math.sin(i * 2.1) * 0.13); parts.push(tag(g, i % 2 ? '#5f9150' : '#6fa15a')); }
+  for (let i = 0; i < 5; i++) { const g = new THREE.ConeGeometry(0.02, 0.07, 3); g.translate(0, 0.035, 0); g.rotateX(0.6); g.rotateY(i * 1.26); g.translate(0.13, 0.01, 0); parts.push(tag(g, '#fbeef2')); }
+  return mergeGeometries(parts.map((g) => g.index ? g.toNonIndexed() : g));
+}
+
 export function buildDecor(terrain, scene, isFree) {
   const { W, H, tiles, region, seed } = terrain;
   const rnd = mulberry32(seed ^ 0xdec0);
   const noise = makeNoise(seed ^ 0x77);
-  const lists = { grass: [], flowerY: [], flowerW: [], flowerP: [], rock: [], bush: [], fern: [], mush: [], reed: [] };
+  const lists = { grass: [], flowerY: [], flowerW: [], flowerP: [], rock: [], bush: [], fern: [], mush: [], reed: [], lily: [] }, wet = terrain.place === 'meadow';
+  // Beside the water in the meadows: reeds, and lilies further out.
+  const waters = (x, z) => { let n = 0; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (tiles[(z + dz) * W + x + dx] === TILE.WATER) n++; return n; };
   for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
     const t = tiles[z * W + x];
+    if (wet && x && z && x < W - 1 && z < H - 1 && Math.hypot(x - 32, z - 32) < 26) {
+      const n = waters(x, z);
+      if (t === TILE.WATER && n === 3 && rnd() < 0.55) for (let i = 0; i < 3; i++) lists.lily.push([x + rnd(), z + rnd()]);
+      if (t !== TILE.WATER && n && rnd() < 0.7) for (let i = 0; i < 5; i++) lists.reed.push([x + rnd(), z + rnd()]);
+    }
     if (t === TILE.WATER || terrain.elevTile[z * W + x] > terrain.treeLine + 0.3) continue;
     const grove = region[z * W + x] === 1;
     const n = noise.fbm(x * 0.13, z * 0.13, 2);
@@ -218,13 +233,13 @@ export function buildDecor(terrain, scene, isFree) {
   }
   const meshes = [];
   const byTile = new Map(); // tile -> [{ mesh, i, matrix }] so buildings can clear the ground
-  const make = (geo, list, mat, scale = [0.8, 1.3], shadow = false) => {
+  const make = (geo, list, mat, scale = [0.8, 1.3], shadow = false, level = null) => {
     if (!list.length) return;
     const mesh = new THREE.InstancedMesh(geo, mat, list.length);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler();
     list.forEach(([x, z], i) => {
       const sc = scale[0] + rnd() * (scale[1] - scale[0]);
-      p.set(x, heightAt(terrain, x, z) - 0.02, z);
+      p.set(x, level ?? heightAt(terrain, x, z) - 0.02, z);
       q.setFromEuler(e.set(0, rnd() * Math.PI * 2, 0));
       s.set(sc, sc, sc);
       m.compose(p, q, s);
@@ -245,7 +260,8 @@ export function buildDecor(terrain, scene, isFree) {
   make(bush(), lists.bush, treeMaterialInstanced, [0.8, 1.3], true);
   make(fern(), lists.fern, treeMaterialInstanced, [0.8, 1.4]);
   make(mushroom(), lists.mush, staticMaterialInstanced, [0.7, 1.3]);
-  make(reed(), lists.reed, treeMaterialInstanced, [0.8, 1.3]);
+  make(reed(), lists.reed, treeMaterialInstanced, wet ? [0.9, 1.7] : [0.8, 1.3]);
+  make(lily(), lists.lily, staticMaterialInstanced, [0.8, 1.4], false, -0.045);
   const zero = new THREE.Matrix4().makeScale(0, 0, 0);
   const setTile = (x, z, visible) => {
     for (const e of byTile.get(z * W + x) ?? []) { e.mesh.setMatrixAt(e.i, visible ? e.matrix : zero); e.mesh.instanceMatrix.needsUpdate = true; }

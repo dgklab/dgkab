@@ -175,6 +175,7 @@ export class AudioEngine {
       case 'pad': n.chord.forEach((c) => this.pad(midi(key + c - 12), len * 1.25, 0.02, t)); break;
       case 'bass': this.felt(midi(key + n.n), 0.12, len, t, 420, 0); break;
       case 'felt': this.felt(midi(key + n.n - 12), 0.075 + Math.random() * 0.02, len, t + late, 1100, -0.2); break;
+      case 'piano': this.felt(midi(key + n.n), 0.1 + Math.random() * 0.02, len, t + late, 1500, 0.15); break;
       case 'kalimba': this.kalimba(midi(key + n.n), 0.1 + Math.random() * 0.02, len, t + late); break;
       case 'hum': this.hum(midi(key + n.n - 12), 0.06 + Math.random() * 0.008, len, t + late); break;
       case 'bell': this.bell(midi(key + n.n), 0.075 + Math.random() * 0.015, len, t + late); break;

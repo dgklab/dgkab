@@ -352,7 +352,7 @@ export class UI {
     } else if (kind === 'poi') {
       const def = POIS.find((p) => p.id === obj);
       const known = g.state.poi[obj];
-      html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${known ? esc(def.name) : 'Something here…'}</div><div class="ctx-s">${known ? esc(def.desc) : 'Walk closer to look around.'}</div></div>${obj === 'alpine_landing' && known ? `<div class="ctx-actions">${this.sailButtons()}</div>` : ''}</div>`;
+      html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${known ? esc(def.name) : 'Something here…'}</div><div class="ctx-s">${known ? esc(def.desc) : 'Walk closer to look around.'}</div></div>${def.kind === 'landing' && known ? `<div class="ctx-actions">${this.sailButtons()}</div>` : ''}</div>`;
     }
     if (!html) return;
     this.ctx = h(html);
@@ -385,7 +385,7 @@ export class UI {
     this.root.appendChild(this.ctx);
     this.say([...this.ctx.querySelectorAll('.ctx-t, .ctx-s, .ctx-say')].map((e) => e.textContent).join('. '));
   }
-  sailButtons() { return otherPlaces(this.game.state).map((p) => `<button class="pill go" data-ctx="sail" data-to="${p.id}" aria-label="Sail to ${esc(p.name)}">${p.id === 'vale' ? 'Sail home' : 'Set sail'}</button>`).join(''); }
+  sailButtons() { return otherPlaces(this.game.state).map((p) => `<button class="pill go" data-ctx="sail" data-to="${p.id}" aria-label="Sail to ${esc(p.name)}">${p.id === 'vale' ? 'Sail home' : otherPlaces(this.game.state).filter((q) => q.landing).length > 1 || this.game.state.place !== 'vale' ? esc(p.name.replace('The ', '')) : 'Set sail'}</button>`).join(''); }
   updateContext() {
     if (!this.ctx || this.ctx.dataset.kind !== 'tree') return;
     const tree = this.ctxObj;
@@ -850,9 +850,9 @@ export class UI {
       }).join('') + `<div class="section-t">Ancient trees</div>` + `<div class="jentry"><div><p>${SPECIES.filter((sp) => J[`ancient:${sp.id}`] !== undefined).map((sp) => `Ancient ${esc(sp.short)}`).join(', ') || 'None found yet. Very old trees sometimes become ancient; they are huge, and always hold figured timber.'}</p></div></div>`;
     } else if (tab === 'places') {
       const card = (p) => { const k = !!s.poi[p.id]; return `<div class="jentry${k ? '' : ' unknown'}"><div><h4>${k ? esc(p.name) : 'Unexplored'}</h4><p>${k ? esc(p.desc) : 'Somewhere here…'}</p>${k ? `<p class="q">${esc(p.found)}</p>` : ''}</div></div>`; };
-      const here = placeOf(s), been = PLACES.filter((p) => p.id === 'vale' || s.poi.alpine_landing);
+      const here = placeOf(s), been = PLACES.filter((p) => !p.landing || s.poi[p.landing]);
       html = [here, ...been.filter((p) => p !== here)].map((pl) => `<div class="section-t">${esc(pl.name)}${pl === here && been.length > 1 ? ' · you are here' : ''}</div>${POIS.filter((p) => (p.place ?? 'vale') === pl.id).map(card).join('')}`).join('');
-      if (been.length < PLACES.length) html += `<div class="section-t">Beyond the water</div><div class="jentry unknown"><div><h4>Another valley</h4><p>On clear mornings there are mountains to the north. Build a dock and a boat will take you.</p></div></div>`;
+      if (been.length < PLACES.length) html += `<div class="section-t">Beyond the water</div><div class="jentry unknown"><div><h4>${been.length > 1 ? 'Somewhere low and green' : 'Another valley'}</h4><p>${been.length > 1 ? 'From the High Valley you could see it to the south: water, and willows. A boat will take you from any dock.' : 'On clear mornings there are mountains to the north. Build a dock and a boat will take you.'}</p></div></div>`;
       html += `<div class="section-t">Worn places</div><p class="jnote">Bare patches where nothing seeds itself. Plant them, and they come back to life for good.</p>${(s.sites || []).map((c, i) => { const def = SITE_BY_ID[c.id], known = J[`site:${c.id}`] !== undefined;
         return known ? `<div class="jentry"><div style="flex:1"><h4>${esc(def.name)}${c.done ? ' ✓' : ''}</h4><p>${esc(def.desc)}</p><p class="q">${esc(this.siteLine(c))}</p><div class="ctx-bar"><i style="width:${Math.round(c.heal * 100)}%"></i></div></div><button class="pill" data-a="site" data-id="${i}">Go</button></div>`
           : `<div class="jentry unknown"><div><h4>Unexplored</h4><p>${def.region ? 'Somewhere across the stream…' : 'Somewhere in the vale…'}</p></div></div>`; }).join('')}`;

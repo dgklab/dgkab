@@ -45,14 +45,15 @@ export function restSpot(state, x, z, lv = 0, taken = []) {
     if (d <= STOVE_REACH && !(best && best.rank <= 10 + d)) best = { kind: 'fire', x, z, heading: Math.atan2(dx, dz), rank: 10 + d };
   }
   if (!lv) for (const b of state.buildings) {
-    if (b.type !== 'bench' && b.type !== 'campfire') continue;
+    const seat = b.type === 'bench' || BUILDING_BY_ID[b.type]?.seat;
+    if (!seat && b.type !== 'campfire') continue;
     const c = centre(b);
     const d = Math.hypot(c.x - x, c.z - z);
-    const reach = b.type === 'bench' ? BENCH_REACH : FIRE_REACH;
+    const reach = seat ? BENCH_REACH : FIRE_REACH;
     if (d > reach) continue;
-    const rank = (b.type === 'bench' ? 0 : 10) + d;
+    const rank = (seat ? 0 : 10) + d;
     if (best && best.rank <= rank) continue;
-    best = b.type === 'bench'
+    best = seat
       // A bench model faces +z; the building turns by -rot quarter turns.
       ? { kind: 'bench', x: c.x, z: c.z, heading: -(b.rot || 0) * Math.PI / 2, rank }
       : { kind: 'fire', x, z, heading: Math.atan2(c.x - x, c.z - z), rank };

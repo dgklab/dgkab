@@ -8,6 +8,14 @@
 - The people who visit have dressed for their trades: aprons for Tobben and Old Halvard, baskets for Isa and Raskin.
 - As before, everything is free from the start. See Settings › Your forester.
 
+## 1.27.0 – Something else to wear
+
+- **Coats:** plain, checked, knitted, or with a leather apron.
+- **On your back:** the knapsack, a wicker basket, a pack frame with firewood, or nothing at all.
+- **Painted tools:** the colour of your axe, saw and bedroll straps.
+- The people who visit have dressed for their trades: aprons for Tobben and Old Halvard, baskets for Isa and Raskin.
+- As before, everything is free from the start. See Settings › Your forester.
+
 ## 1.26.0 – Two by the fire
 
 - **Sometimes two friends come the same evening.** They sit down across the fire from each other, or at two chairs by the same table.

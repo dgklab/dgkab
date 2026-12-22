@@ -40,8 +40,9 @@ test('notes are deterministic per seed and every template can be made', () => {
   for (const g of [a, b]) { g.state.seen.oak_log = g.state.seen.pine_log = true; pinNote(g); pinNote(g); }
   assert.deepEqual(boardOf(a.state).open, boardOf(b.state).open);
   const g = withBoard();
-  Object.assign(g.state.seen, { pine_log: true, birch_log: true, oak_log: true, cedar_log: true, spruce_log: true, anemone: true });
+  Object.assign(g.state.seen, { pine_log: true, birch_log: true, oak_log: true, cedar_log: true, spruce_log: true, willow_log: true, anemone: true });
   g.state.poi.mountain_hut = { day: 0 }; // where Ylva lives
+  g.state.poi.weaver_hut = { day: 0 }; // where Linnea lives
   for (const type of ['workbench', 'sawmill', 'carving', 'carpentry']) g.state.buildings.push({ id: 900 + type.length, type, x: 0, z: 0, rot: 0, day: 0 });
   for (const t of TEMPLATES) {
     assert.ok(t.needs(g.state), `${t.id} available`);

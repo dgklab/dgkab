@@ -133,6 +133,29 @@ const COMPANY_MELODY = [
   [[0, 12, 8]],
 ];
 
+// ---------- The Water Meadows, in B flat: a piano that is in no hurry to get
+// down the river, and lets most notes float.
+const B1 = [0, 4, 7, 11], B4 = [-7, 5, 9, 12], B6 = [-3, 4, 7, 12], B2 = [2, 5, 9, 12], B5 = [-5, 2, 5, 11], B3 = [-8, 7, 11, 14];
+const MEADOW_CHORDS = [B1, B4, B1, B4, B6, B3, B4, B5, B1, B4, B3, B6, B2, B5, B1, B4];
+const MEADOW_MELODY = [
+  [[0, 16, 3], [3, 19, 1], [4, 23, 4]],
+  [[0, 21, 6]],
+  [[0, 16, 3], [3, 14, 1], [4, 19, 4]],
+  [[0, 17, 6]],
+  [[0, 12, 2], [2, 16, 2], [4, 19, 4]],
+  [[0, 23, 4], [4, 19, 4]],
+  [[0, 21, 3], [3, 19, 1], [4, 17, 4]],
+  [[0, 14, 7]],
+  [[0, 16, 3], [3, 19, 1], [4, 24, 4]],
+  [[0, 21, 4], [4, 17, 4]],
+  [[0, 19, 6]],
+  [[0, 16, 2], [2, 14, 2], [4, 12, 4]],
+  [[0, 14, 3], [3, 17, 1], [4, 21, 4]],
+  [[0, 19, 4], [4, 14, 4]],
+  [[0, 16, 8]],
+  [],
+];
+
 // `roll`: which chord note the felt piano plays at which eighth.
 // `taps`: [eighth, which ear (1 same side, -1 other), soft, odd bars only].
 export const TUNES = {
@@ -144,13 +167,15 @@ export const TUNES = {
     roll: { 0: 1, 3: 2, 4: 3, 7: 2 }, taps: [[2, -1, true], [6, 1, true]], brush: [0] },
   high: { key: 60, tempo: 58, chords: HIGH_CHORDS, melody: bars(HIGH_MELODY), lead: 'kalimba',
     roll: { 0: 1, 2: 2, 5: 3 }, taps: [[4, -1, true], [7, 1, true, true]], brush: [0, 4] },
+  meadow: { key: 58, tempo: 58, chords: MEADOW_CHORDS, melody: bars(MEADOW_MELODY), lead: 'piano',
+    roll: { 1: 1, 3: 2, 5: 3 }, taps: [[7, 1, true, true]], brush: [0, 4] },
   company: { key: 65, tempo: 60, chords: COMPANY_CHORDS, melody: bars(COMPANY_MELODY), lead: 'hum',
     roll: { 0: 1, 2: 2, 4: 3, 6: 2 }, taps: [[4, -1, true]], brush: [0] },
 };
 export const LOOP = 16 * BAR;                             // eighths in every tune
 export const stepOf = (tune) => 60 / TUNES[tune].tempo / 2; // seconds in an eighth
 
-export const tuneFor = ({ night = 0, season = 'summer', place = 'vale', company = false } = {}) => (company ? 'company' : night > 0.5 ? 'night' : season === 'winter' ? 'winter' : place === 'alpine' ? 'high' : 'day');
+export const tuneFor = ({ night = 0, season = 'summer', place = 'vale', company = false } = {}) => (company ? 'company' : night > 0.5 ? 'night' : season === 'winter' ? 'winter' : place === 'alpine' ? 'high' : place === 'meadow' ? 'meadow' : 'day');
 
 // What sounds at eighth `i` of a tune (counted from its start, never wrapped).
 // Every third round the melody rests for half the loop, so an hour in the

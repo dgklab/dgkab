@@ -18,7 +18,7 @@ import { createRequire } from 'node:module';
 // particles wander and spawn at random, and how far they get depends on the
 // frame rate of the machine, so they are reported separately with a
 // generous limit of their own instead of making the main number noisy.
-const BUDGET = { start: 160, village: 200, town: 230, valley: 160 };
+const BUDGET = { start: 160, village: 200, town: 230, valley: 160, meadow: 160 };
 const LIVING_LIMIT = 60;
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
@@ -160,6 +160,12 @@ try {
   if (!process.env.SHOT) await page.evaluate(() => window.__timberValley.world.renderer.setPixelRatio(0.3));
   await settle(page);
   report('valley', await measure(page));
+  // And the third place, once somebody has told you of it.
+  await page.evaluate(async () => { const a = window.__timberValley; a.game.state.poi.alpine_landing = { day: 0 }; await a.sail('meadow'); a.game.state.time.t = 0.4; });
+  if (!process.env.SHOT) await page.evaluate(() => window.__timberValley.world.renderer.setPixelRatio(0.3));
+  await settle(page);
+  if (await page.evaluate(() => window.__timberValley.game.terrain.place) !== 'meadow') { failed = true; console.log('FAIL the meadows'); }
+  report('meadow', await measure(page));
   if (process.env.SHOT) {
     await page.screenshot({ path: process.env.SHOT });
     if (process.env.CLOSE) { // a close look at a woodpile and torches at dusk

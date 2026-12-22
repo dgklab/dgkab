@@ -354,6 +354,9 @@ export class World {
     this.seasonVals.snow += (snowT - this.seasonVals.snow) * Math.min(1, dt * 0.5);
     uniforms.uAutumn.value = this.seasonVals.autumn;
     uniforms.uSnow.value = this.seasonVals.snow;
+    const bloomT = season === 'spring' ? Math.min(1, sp * 6) * Math.min(1, Math.max(0, (1 - sp) * 6)) : 0;
+    this.seasonVals.bloom = (this.seasonVals.bloom ?? bloomT) + (bloomT - (this.seasonVals.bloom ?? bloomT)) * Math.min(1, dt * 0.5);
+    uniforms.uBloom.value = this.seasonVals.bloom;
     const windT = weather === 'rain' ? 1.8 : weather === 'cloudy' ? 1.3 : 1;
     uniforms.uWind.value += (windT * (this.settings.reducedMotion ? 0.4 : 1) - uniforms.uWind.value) * Math.min(1, dt * 0.3);
     this.particles.wind = uniforms.uWind.value;

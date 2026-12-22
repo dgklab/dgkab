@@ -11,9 +11,9 @@ import { generateTerrain, generateTrees } from '../core/worldgen.js';
 export const OF_THE_PLACE = ['trees', 'buildings', 'modules', 'sites', 'forage', 'jobs', 'bookmarks', 'frame'];
 
 export const placeOf = (state) => PLACE_BY_ID[state.place] ?? PLACES[0];
-export const otherPlaces = (state) => PLACES.filter((p) => p.id !== placeOf(state).id);
+export const otherPlaces = (state) => PLACES.filter((p) => p.id !== placeOf(state).id && (!p.after || state.poi[p.after] || state.elsewhere?.[p.id]));
 // A boat can be had at any dock you have built, and where it once set you down.
-export const canSail = (state) => state.buildings.some((b) => b.type === 'dock') || state.place === 'alpine';
+export const canSail = (state) => state.buildings.some((b) => b.type === 'dock') || !!placeOf(state).landing;
 
 // Move the state to another place. Returns { first, since }: whether it is
 // the first time, and the seconds of play that have passed there meanwhile.

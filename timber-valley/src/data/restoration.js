@@ -22,6 +22,13 @@ export const SITES = [
   { id: 'pasture', place: 'alpine', name: 'The Forgotten Pasture', region: 1, trees: 8, kinds: 3, brings: 'crossbill',
     desc: 'Grazed for three hundred summers, and then nobody came. It has not made up its mind what to be.',
     healed: 'It is a wood now, and glad of it. Crossbills hang upside down in the spruces, opening cones.' },
+  // The Water Meadows
+  { id: 'dry_arm', place: 'meadow', name: 'The Dry Arm', region: 0, trees: 8, kinds: 2, brings: 'otter',
+    desc: 'The river ran here once, until somebody dug it straight. The ground has been waiting for it ever since. Roots would hold the damp.',
+    healed: 'It is wet underfoot again, and green. Somebody has made a slide in the bank, and it was not you.' },
+  { id: 'trodden', place: 'meadow', name: 'The Trodden Island', region: 1, trees: 8, kinds: 3, brings: 'kingfisher',
+    desc: 'Too many cattle, too many summers. They were ferried off long ago, but the grass never quite believed it.',
+    healed: 'Leaves over the water, and shade under the leaves. Something blue went by just now. There. No, there.' },
 ];
 export const SITE_BY_ID = Object.fromEntries(SITES.map((s) => [s.id, s]));
 export const SITE_R = 3.4;        // tiles from the middle

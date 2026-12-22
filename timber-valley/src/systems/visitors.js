@@ -40,9 +40,9 @@ export function lineFor(s, patron, turn = 0) {
   const lines = [...who.lines[tierOf(s, patron)]];
   const item = last && ITEM_BY_ID[last.item];
   if (item) lines.unshift(who.thanks[n % who.thanks.length].replace('{item}', item.name.toLowerCase()));
-  // Raskin has replanted a ridge, and Ylva sees everything in the High
-  // Valley: both notice when somebody brings a place back.
-  const healed = ['raskin', 'ylva'].includes(patron) && s.sites?.filter((c) => c.done).sort((a, b) => b.day - a.day)[0];
+  // Raskin has replanted a ridge, and Ylva and Linnea see everything
+  // where they live: they notice when somebody brings a place back.
+  const healed = ['raskin', 'ylva', 'linnea'].includes(patron) && s.sites?.filter((c) => c.done).sort((a, b) => b.day - a.day)[0];
   if (healed) { lines.unshift(`I came past ${SITE_BY_ID[healed.id].name.replace(/^The/, 'the')}. You would never know it had been bare.`); return lines[turn % lines.length]; }
   return lines[(turn + (item ? 0 : n)) % lines.length];
 }
@@ -64,7 +64,7 @@ export class Visitors {
   // Whoever lives here is out and about around the house, with no errand.
   settle() {
     if (this.game.guest) return this.host();
-    const g = this.game, id = Object.keys(PATRONS).find((k) => PATRONS[k].place === g.state.place), at = g.terrain.pois.mountain_hut;
+    const g = this.game, id = Object.keys(PATRONS).find((k) => PATRONS[k].place === g.state.place), at = g.terrain.pois[PATRONS[id]?.home];
     if (!id || !at) return;
     this.yard = [];
     for (let dz = -3; dz <= 4; dz++) for (let dx = -3; dx <= 3; dx++) if (Math.hypot(dx, dz) >= 1.6 && g.walkable(at.x + dx, at.z + dz)) this.yard.push([at.x + dx, at.z + dz]);

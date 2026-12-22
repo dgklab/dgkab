@@ -117,6 +117,18 @@ export const PEOPLE = {
     ],
     thanks: ['Every {item} is where it should be. We were warm.', 'The {item} held all night, and what a night.'],
   },
+  // Lives in the Water Meadows, and is at home when you call.
+  linnea: {
+    look: { skin: SKINS[2], hairColor: HAIR_COLORS[4], hair: 'bun', beard: 'none', hatStyle: 'brim', hat: HAT_COLORS[1], jacket: JACKET_COLORS[2], trousers: TROUSER_COLORS[2], face: 'glasses', neck: 'scarf', scarf: SCARF_COLORS[3], coat: 'apron', pack: 'basket', paint: PAINTS[3] },
+    about: 'Weaves baskets in a hut in the Water Meadows that is an island every April. Linnea has never owned a boat; boats come by.',
+    lines: [
+      ['Mind the wet. All of it is the wet, but mind it anyway.', 'You came by boat? Then I can write to you. I have so much paper, and it is getting damp.', 'That one is not a basket yet. It is only thinking about it.'],
+      ['The water goes where it likes and the willows agree with it. I only pick up afterwards.', 'You have forester’s hands. You could learn this in a winter.'],
+      ['The heron stands closer to the house now. I think it is because of you.', 'I put your initials in the bottom of one. Somebody in a town will wonder.'],
+      ['When the cherries flower I do not weave at all. I have told people it is an old custom.', 'I had forty years of quiet here, and then you. That turned out to be quiet too.'],
+    ],
+    thanks: ['I use the {item} every day, and look at it twice.', 'The {item} came dry! I do not know how you did that.'],
+  },
 };
 
 export const TIERS = [0, 1, 3, 6];

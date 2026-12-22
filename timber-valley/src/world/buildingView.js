@@ -10,7 +10,7 @@ import { ITEMS } from '../data/items.js';
 const MASTERWORKS = ITEMS.filter((it) => it.tags.includes('masterwork'));
 import { tilesOf } from '../systems/construction.js';
 
-const KIND_OF_POI = { elder_oak: 'elderOak', old_cabin: 'ruinCabin', workshop_ruin: 'ruinWorkshop', waterfall: 'waterfall', lookout: 'lookout', mist_pool: 'pool', alpine_landing: 'landing', mountain_hut: 'refuge', old_mill: 'ruinMill', glacier: 'glacier', high_cairn: 'highCairn' };
+const KIND_OF_POI = { elder_oak: 'elderOak', old_cabin: 'ruinCabin', workshop_ruin: 'ruinWorkshop', waterfall: 'waterfall', lookout: 'lookout', mist_pool: 'pool', alpine_landing: 'landing', mountain_hut: 'refuge', old_mill: 'ruinMill', glacier: 'glacier', high_cairn: 'highCairn', meadow_landing: 'landing', weaver_hut: 'weaverHut', grandmother_willow: 'grandmotherWillow', heron_hide: 'heronHide', ring_stones: 'ringStones' };
 
 export class BuildingView {
   constructor(game, scene, particles, heightAt, decor) {

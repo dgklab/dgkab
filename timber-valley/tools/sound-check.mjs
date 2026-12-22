@@ -118,12 +118,13 @@ const checks = async ({ seed, part }) => {
     Object.assign(e.settings, { music: DEFAULT_SETTINGS.music }); e.applyVolumes(); e.settings.music = 0;
     for (let t = 0; t < secs - 0.5; t += 0.5) e.ctx.suspend(t).then(() => { e.updateMusic(ctxAt(t)); e.ctx.resume(); });
   });
-  const DAY = { night: 0, season: 'summer' }, NIGHT = { night: 1, season: 'summer' }, WINTER = { night: 0, season: 'winter' }, HIGH = { ...DAY, place: 'alpine' };
+  const DAY = { night: 0, season: 'summer' }, NIGHT = { night: 1, season: 'summer' }, WINTER = { night: 0, season: 'winter' }, HIGH = { ...DAY, place: 'alpine' }, MEADOW = { ...DAY, place: 'meadow' };
   if (part === 'music') {
   out['music by day'] = measure(await music(() => DAY));
   out['music by night'] = measure(await music(() => NIGHT));
   out['music in winter'] = measure(await music(() => WINTER));
   out['music in the high valley'] = measure(await music(() => HIGH));
+  out['music in the water meadows'] = measure(await music(() => MEADOW));
   out['music in company'] = measure(await music(() => ({ ...NIGHT, company: true })));
   }
   // Changing tunes: render across the change and look at the loudness of each

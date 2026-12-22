@@ -27,6 +27,8 @@ export const WISHES = [
     of: (s) => [MASTERWORKS.filter((id) => (s.inventory[id] || 0) > 0 || (s.stats.crafted?.[id] || 0) > 0).length, 6] },
   { id: 'lodge', title: 'A lodge in the mountains', hint: 'Visit the snow refuge in the High Valley, and build a lodge of spruce.',
     of: (s) => [built(s, 'mountain_lodge'), 1] },
+  { id: 'meadows', title: 'Where the river slows', hint: 'Whoever has seen the High Valley hears of another place: from a dock, you can sail to the Water Meadows too.',
+    of: (s) => [s.poi.meadow_landing ? 1 : 0, 1] },
   { id: 'planter', title: 'A hundred trees', hint: 'Plant a hundred trees, here and there and over the years.',
     of: (s) => [s.stats.planted || 0, 100] },
   { id: 'landmarks', title: 'Every path walked', hint: 'Find all the landmarks in both valleys.',
