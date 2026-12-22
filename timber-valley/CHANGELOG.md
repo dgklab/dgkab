@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.0 – The right bank
+
+- Fixed: in about one world out of five, the place the game suggested for your first bridge only crossed a pond, and the misty grove stayed out of reach. Suggested bridges now always lead to the other side, and the bar tells you which kind of place you have found.
+- The journey to the High Valley is suggested right after your first commission, while new notes are on their way, instead of last of all.
+
 ## 1.10.0 – Light on its feet
 
 - **Keeps up by itself.** If the device cannot keep up, the picture is drawn a little less sharp, a step at a time, until it can. If that does not help, the sharp picture comes back. Photos are always taken at full sharpness.

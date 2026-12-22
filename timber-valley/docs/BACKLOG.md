@@ -60,6 +60,11 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 - **Visits** – *done (1.9)*: send your valley as text, walk about in a friend’s. No server. Open: an invitation as a link or a QR code; leaving a small greeting for the host.
 - **iCloud sync** across iPhone and iPad.
 
+## From the pacing simulation (1.11)
+
+27. **A bridge to nowhere** – *fixed (1.11)*: in one world out of five the suggested place for the bridge only crossed a pond.
+28. **Pacing** – *measured (1.11)* with `npm run pacing`: a player who follows every suggestion without a detour is through all 23 goals in about 22 minutes, and never goes more than about 3 minutes without something new. Open: how long real people take, and whether there should be more to do after the last goal.
+
 ## Known issues
 
 - Point lights are capped at six; very large villages show only the nearest lights at night (by design; since 1.1 they fade over rather than blink).

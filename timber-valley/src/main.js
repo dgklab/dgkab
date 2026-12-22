@@ -25,7 +25,7 @@ import { drawPlan, turnPlan, inWood, planHouse, planCost, buildHouse, keepPlan }
 import { shimmerSpots, walkMultiplier, moduleCost } from './systems/perks.js';
 import { foleyFor } from './data/foley.js';
 import { canFell, strike, bestTool, cleanWindow, clearStump, plant, canPlant, treeHp } from './systems/forest.js';
-import { canPlace, place, demolish, rotateBuilding } from './systems/construction.js';
+import { canPlace, leadsAcross, place, demolish, rotateBuilding } from './systems/construction.js';
 import { hasAll, count, level, isKnown } from './systems/progress.js';
 import { RECIPE_BY_ID } from './data/recipes.js';
 import { TILE } from './core/worldgen.js';
@@ -654,7 +654,12 @@ class App {
     if (r.ok) this.save();
   }
   findFreeSpot(type, x, z, rots = [0], reach = 8) { return nearestSpot((a, b, rot) => canPlace(this.game, type, a, b, rot).ok, x, z, rots, reach) ?? {}; }
-  findWaterSpot(type) { const p = this.game.state.player; return this.findFreeSpot(type, Math.floor(p.x), Math.floor(p.z), [0, 1, 2, 3], 120); }
+  findWaterSpot(type) {
+    const p = this.game.state.player, x = Math.floor(p.x), z = Math.floor(p.z), all = [0, 1, 2, 3];
+    return (type === 'bridge' && this.acrossFrom(x, z)) || this.findFreeSpot(type, x, z, all, 120);
+  }
+  // The nearest bridge that leads to the other side of the water.
+  acrossFrom(x, z) { return nearestSpot((a, b, r) => canPlace(this.game, 'bridge', a, b, r).ok && leadsAcross(this.game, a, b, r), x, z, [0, 1], 120); }
   // "Find a place": the nearest one that works, keeping the way it is turned
   // if that is possible, and the view follows.
   findSpot() {
@@ -663,7 +668,7 @@ class App {
     if (pl.house) {
       const turned = rots.map((r) => turnPlan(pl.plan, r));
       best = nearestSpot((x, z, r) => planHouse(this.game, turned[rots.indexOf(r)], x, z).ok, pl.x, pl.z, rots, 40);
-    } else best = nearestSpot((x, z, r) => canPlace(this.game, pl.type, x, z, r).ok, pl.x, pl.z, rots, 120);
+    } else best = (pl.type === 'bridge' && this.acrossFrom(pl.x, pl.z)) || nearestSpot((x, z, r) => canPlace(this.game, pl.type, x, z, r).ok, pl.x, pl.z, rots, 120);
     if (!best) { this.ui.toastNote('No room for it here. Clearing a few trees may help.'); return; }
     Object.assign(pl, best);
     this.world.follow = false; this.world.targetGoal.set(best.x + 1, this.game.heightAt(best.x + 1, best.z + 1), best.z + 1);
@@ -737,7 +742,7 @@ class App {
     this.world.buildings.showGhost(pl.type, pl.mat, pl.x, pl.z, pl.rot, c.ok && afford);
     const s = this.game.state;
     const mats = def.slot ? def.slot.options.filter((sp) => s.seen[`${sp}_log`]).map((sp) => `<button class="mat-chip${sp === pl.mat ? ' on' : ''}${hasAll(s, buildingCost(def, sp)) ? '' : ' short'}" data-m="mat:${sp}"><i style="background:${SPECIES_BY_ID[sp].wood}"></i>${SPECIES_BY_ID[sp].short} <small>${count(s, `${sp}_${def.slot.tag}`)}/${def.slot.count}</small></button>`).join('') : '';
-    const msg = !c.ok ? `${c.reason} · tap the ground to move it` : !afford ? 'Not enough materials' : def.place === 'bridge' ? 'Looks sturdy' : 'Tap to move · looks good here';
+    const msg = !c.ok ? `${c.reason} · tap the ground to move it` : !afford ? 'Not enough materials' : def.place === 'bridge' ? (leadsAcross(this.game, pl.x, pl.z, pl.rot) ? 'Leads to the other side' : 'Both ends are on the same side') : 'Tap to move · looks good here';
     this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">${this.escape(def.name)}</span><span class="modebar-h${c.ok && afford ? '' : ' bad'}">${this.escape(msg)}</span></div>
       ${mats ? `<div class="modebar-row">${mats}</div>` : ''}
       <div class="modebar-row"><button class="pill" data-m="cancel">${glyph('close', 15)} Cancel</button><button class="pill" data-m="rot">${glyph('rotate', 15)} Rotate</button><span class="spacer"></span>${c.ok ? `<button class="pill go" data-m="place" ${afford ? '' : 'disabled'}>${glyph('check', 15)} Build here</button>` : `<button class="pill go" data-m="spot">${glyph('pin', 15)} Find a place</button>`}</div>`,

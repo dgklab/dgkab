@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.11.0 · The right bank
+
+- **How it was found:** a simulated player with real walking, chopping and workshop times (`npm run pacing`) got stuck in one world of five. A count over 40 worlds: 8 had a bridge to nowhere as the first suggestion.
+- **Measured after the fix:** 24 worlds of 24 have a suggested bridge that leads across. The longest stretch without anything new fell from 4.8 to 3.1 minutes over five worlds.
+- **Worth knowing:** without detours, everything the goals suggest takes about 22 minutes. The simulation never stops to look at anything, so real players will take longer, but how much longer only playtests can tell.
+- **Tests:** 125/125 pass. **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.10.0 · Light on its feet
 
 - **Change:** nobody has yet measured the game on an iPhone (B02). Now it measures itself, and copes if the answer is bad.

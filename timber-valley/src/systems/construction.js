@@ -53,6 +53,31 @@ export function canPlace(game, defId, x, z, rot = 0, ignoreId = null) {
   return { ok: true };
 }
 
+// Which piece of dry land every tile belongs to, trees or no trees, and how
+// big each piece is. The ground never changes, so it is worked out once.
+function lands(game) {
+  if (game.lands) return game.lands;
+  const t = game.terrain, of = new Int32Array(t.W * t.H).fill(-1), sizes = [];
+  const dry = (i) => t.tiles[i] !== TILE.WATER && !game.blockedPoi.has(i);
+  for (let i = 0; i < of.length; i++) {
+    if (of[i] >= 0 || !dry(i)) continue;
+    const id = sizes.length, queue = [i]; of[i] = id;
+    for (let k = 0; k < queue.length; k++) {
+      const q = queue[k], x = q % t.W;
+      for (const n of [x > 0 ? q - 1 : -1, x < t.W - 1 ? q + 1 : -1, q - t.W, q + t.W]) if (n >= 0 && n < of.length && of[n] < 0 && dry(n)) { of[n] = id; queue.push(n); }
+    }
+    sizes.push(queue.length);
+  }
+  return (game.lands = { of, sizes });
+}
+// Does a bridge here lead somewhere new, or only across a pond to where you
+// could have walked? Both ends must be on land worth the name.
+export function leadsAcross(game, x, z, rot) {
+  const { of, sizes } = lands(game), tiles = tilesOf(BUILDING_BY_ID.bridge, x, z, rot), W = game.terrain.W;
+  const [a, b] = [tiles[0], tiles.at(-1)].map(([tx, tz]) => of[tz * W + tx]);
+  return a >= 0 && b >= 0 && a !== b && Math.min(sizes[a], sizes[b]) >= 40;
+}
+
 export function place(game, defId, x, z, rot = 0, slotSpecies = null) {
   const def = BUILDING_BY_ID[defId];
   if (!def) throw new Error(`Unknown building ${defId}`);

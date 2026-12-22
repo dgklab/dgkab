@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newGame } from './helpers.js';
 import { nearestSpot } from '../src/systems/spots.js';
-import { canPlace, place, rotateBuilding } from '../src/systems/construction.js';
+import { canPlace, leadsAcross, place, rotateBuilding } from '../src/systems/construction.js';
 import { Game } from '../src/core/game.js';
 import { travelTo } from '../src/systems/travel.js';
 
@@ -38,3 +38,21 @@ test('a watermill cannot be turned away from its water', () => {
   assert.ok(r.ok, r.reason);
   for (let i = 0; i < 4; i++) { rotateBuilding(g, r.building.id); assert.ok(canPlace(g, 'watermill', s.x, s.z, r.building.rot, r.building.id).ok); }
 });
+
+test('the suggested bridge always leads to the other side', () => {
+  let ponds = 0;
+  for (let i = 1; i <= 24; i++) {
+    const g = newGame(i * 977), t = g.terrain, x = t.start.x, z = t.start.z, ok = (a, b, r) => canPlace(g, 'bridge', a, b, r).ok;
+    const s = nearestSpot((a, b, r) => ok(a, b, r) && leadsAcross(g, a, b, r), x, z, [0, 1], 120);
+    assert.ok(s, `seed ${i * 977} has a place for a bridge`);
+    const any = nearestSpot(ok, x, z, [0, 1], 120); if (!leadsAcross(g, any.x, any.z, any.rot)) ponds++;
+    // Built there, with the woods cleared, the far landmark can be walked to.
+    g.state.trees.length = 0; g.index.trees.clear();
+    const before = g.path(x + 0.5, z + 0.5, near(g, 'workshop_ruin')); assert.equal(before, null);
+    Object.assign(g.state.inventory, { pine_plank: 99, pine_beam: 99, pine_log: 99, oak_beam: 99, cord: 99, oak_plank: 99 });
+    const r = place(g, 'bridge', s.x, s.z, s.rot, 'pine'); assert.ok(r.ok, r.reason);
+    assert.ok(g.path(x + 0.5, z + 0.5, near(g, 'workshop_ruin'))?.length, `seed ${i * 977}: across at last`);
+  }
+  assert.ok(ponds > 0, 'some of the nearest places only cross a pond, or this tests nothing');
+});
+const near = (g, id) => { const p = g.terrain.pois[id]; return [[0, 1], [1, 0], [0, -1], [-1, 0]].map(([a, b]) => [p.x + a, p.z + b]).filter(([a, b]) => g.walkable(a, b)); };
