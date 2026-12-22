@@ -1,0 +1,102 @@
+// Goes through the title screen the way people do, in a real browser: a first
+// visit, a second world, back and forth, a copy, a world from elsewhere, the
+// same game in two windows. `npm run title`.
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { execSync } from 'node:child_process';
+
+const root = path.resolve(import.meta.dirname, '..');
+const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const server = http.createServer((q, r) => {
+  const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
+  if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+});
+await new Promise((ok) => server.listen(0, ok));
+const url = `http://localhost:${server.address().port}/`;
+let chromium;
+try { ({ chromium } = await import('playwright')); } catch { ({ chromium } = createRequire(path.join(execSync('npm root -g').toString().trim(), 'x.js'))('playwright')); }
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+let failed = false;
+const check = (what, ok, more = '') => { failed ||= !ok; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${more && !ok ? `: ${more}` : ''}`); };
+const watch = (page) => { page.on('pageerror', (e) => check('no errors', false, e.message)); page.on('console', (m) => { if (m.type() === 'error') check('nothing in the error log', false, m.text().slice(0, 300)); }); };
+const playing = (page) => page.waitForFunction(() => window.__timberValley?.world && !document.querySelector('#boot'), null, { timeout: 60000 });
+const title = (page) => page.waitForSelector('#boot .title-form [data-go]', { timeout: 30000 });
+const name = (page) => page.evaluate(() => window.__timberValley.game.state.forestName);
+// Out through the button in Settings, as a player would.
+const out = async (page, to) => { await page.evaluate(() => { const a = window.__timberValley; a.world.renderer.setPixelRatio(0.2); a.ui.open('settings'); }); await page.click(`.sheet [data-a=${to}]`); await page.waitForFunction(() => !window.__timberValley); await title(page); };
+const worlds = (page) => page.$$eval('.world b', (l) => l.map((x) => x.textContent));
+
+async function story() {
+  const ctx = await browser.newContext({ viewport: { width: 320, height: 568 } }), page = await ctx.newPage(); watch(page);
+  await page.goto(`${url}css/style.css`); await page.evaluate(() => localStorage.setItem('timbervalley.settings', JSON.stringify({ quality: 'low' })));
+  await page.goto(url); await title(page);
+  await page.waitForSelector('.title-scene.on canvas', { timeout: 30000 });
+  check('a first visit asks for a name', await page.isVisible('#forest-name'));
+  await page.click('.boot-head');
+  await page.click('[data-go=name]'); check('another name is suggested', (await page.inputValue('#forest-name')) !== 'Timber Valley');
+  await page.fill('#forest-name', 'First <b>wood'); await page.click('[data-go=begin]'); await playing(page);
+  check('the first world has begun', (await name(page)) === 'First <b>wood');
+  await page.waitForTimeout(1800); check('the picture has been put away', await page.evaluate(() => document.querySelectorAll('canvas').length === 1));
+  await page.evaluate(() => { const a = window.__timberValley; a.game.state.inventory.pine_log = 77; a.ui.open('settings'); });
+  await page.click('.sheet [data-a=savenow]'); check('Save now has saved', await page.evaluate(() => JSON.parse(localStorage.getItem('timbervalley.save')).inventory.pine_log === 77));
+  await page.click('.sheet [data-a=savecopy]');
+  await out(page, 'newworld'); check('New world asks for a name before anything else', await page.isVisible('#forest-name'));
+  await page.fill('#forest-name', 'Second'); await page.press('#forest-name', 'Enter'); await playing(page);
+  check('the second world is new', await page.evaluate(() => window.__timberValley.game.state.forestName === 'Second' && !window.__timberValley.game.state.inventory.pine_log));
+  await out(page, 'worlds'); check('all three are in the list', [...await worlds(page)].sort().join() === 'First <b>wood,First <b>wood (copy),Second', (await worlds(page)).join());
+  await page.click('.world:has(b:text-is("First <b>wood")) .play'); await playing(page);
+  check('the first world is as it was left', await page.evaluate(() => window.__timberValley.game.state.inventory.pine_log === 77));
+  const text = await page.evaluate(async () => (await import('/src/core/state.js')).exportSave({ ...window.__timberValley.game.state, forestName: 'From elsewhere' }));
+
+  // The same game in another window.
+  const two = await ctx.newPage(); watch(two); await two.goto(url); await title(two); await two.click('[data-go=continue]'); await playing(two);
+  check('the first window has stopped saving', await page.evaluate(() => window.__timberValley.save() === false)); check('and says so', await page.evaluate(() => /another window/i.test(document.querySelector('#ui').textContent)));
+  check('the other one saves', await two.evaluate(() => window.__timberValley.save() === true));
+  await page.close();
+
+  await out(two, 'totitle'); await two.click('[data-id=list]'); await two.click('.title-card [data-id=bring]');
+  await two.fill('#bring-box', 'nonsense'); await two.click('[data-go=bringit]'); check('nonsense is turned away kindly', /not a save/.test(await two.textContent('.title-card')));
+  await two.fill('#bring-box', text); await two.click('[data-go=bringit]'); check('a world from elsewhere joins the others', (await worlds(two)).includes('From elsewhere') && (await worlds(two)).length === 4);
+  const gone = '.world:has(b:text-is("From elsewhere")) [data-go=remove]';
+  await two.click(gone); check('Remove asks first', (await worlds(two)).length === 4); await two.click(gone); check('and then removes', (await worlds(two)).length === 3);
+  await two.reload(); await title(two); await two.click('[data-go=continue]'); await playing(two); check('and Continue still goes on', (await name(two)) === 'First <b>wood');
+  await ctx.close();
+}
+
+// Everything can be read and reached on small screens and with large text.
+async function sizes() {
+  for (const [width, height, size] of [[320, 568, 1.3], [390, 760, 1], [568, 320, 1.3], [667, 375, 1], [1024, 768, 1]]) {
+    const page = await browser.newPage({ viewport: { width, height } }); watch(page); await page.goto(`${url}css/style.css`);
+    await page.evaluate((size) => localStorage.setItem('timbervalley.settings', JSON.stringify({ textSize: size, reducedMotion: true })), size);
+    const bad = [];
+    for (const view of ['first', 'home', 'list', 'new', 'bring']) {
+      if (view === 'home') await page.evaluate(async () => {
+        const { createNewState, serialize } = await import('/src/core/state.js'), one = createNewState({ seed: 5, forestName: 'A valley with quite a long name to it' });
+        localStorage.setItem('timbervalley.save', serialize(one)); for (let i = 0; i < 5; i++) if (i !== 1) localStorage.setItem(`timbervalley.world.${i}`, i === 3 ? '{' : serialize({ ...one, forestName: `World ${i}` }));
+      });
+      if (view === 'first' || view === 'home') { await page.goto(url); await title(page); }
+      if (view === 'list') await page.click('[data-id=list]');
+      if (view === 'bring') { await page.click('[data-go=back]'); await page.click('[data-id=list]'); await page.click('.title-card [data-id=bring]'); }
+      if (view === 'new') { await page.click('[data-go=back]'); await page.click('[data-go=new]'); }
+      bad.push(...await page.evaluate((v) => {
+        const out = [], W = innerWidth, H = innerHeight, note = (s) => out.push(`${v}: ${s}`);
+        for (const el of document.querySelectorAll('#boot button, #boot input, #boot textarea')) {
+          el.scrollIntoView({ block: 'nearest' }); const r = el.getBoundingClientRect(), what = el.textContent.trim().slice(0, 20) || el.id;
+          if (r.height < 43.5 || r.width < 43.5) note(`${what} is only ${Math.round(r.width)} × ${Math.round(r.height)}`);
+          if (r.left < 0 || r.right > W + 0.5 || r.top < -0.5 || r.bottom > H + 0.5) note(`${what} is off the screen`);
+          const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (at && at !== el && !el.contains(at)) note(`${what} is covered`);
+          if (el.scrollWidth > el.clientWidth + 1 && el.tagName === 'BUTTON') note(`${what} is cut off`);
+        }
+        const head = document.querySelector('.boot-head').getBoundingClientRect(), form = document.querySelector('.title-form').getBoundingClientRect();
+        if (head.height && head.bottom > form.top + 1) note('the name of the game runs into the menu');
+        return out;
+      }, view));
+    }
+    check(`${width} × ${height}, text ${size * 100} %`, !bad.length, bad.slice(0, 6).join('; ')); await page.close();
+  }
+}
+await Promise.all([story().catch((e) => check('the story', false, e.message.slice(0, 500))), sizes().catch((e) => check('the sizes', false, e.message.slice(0, 500)))]);
+await browser.close(); server.close(); process.exit(failed ? 1 : 0);

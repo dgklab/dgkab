@@ -667,7 +667,11 @@ export class UI {
     if (a === 'errcopy') { const box = this.sheet.querySelector('.save-box'); box.value = errorReport({ version: VERSION, seed: g.state.seed, device: navigator.userAgent }); box.select(); navigator.clipboard?.writeText(box.value).catch(() => {}); /* the text is selected in the box either way */ this.toastNote('Error log copied'); }
     if (a === 'errclear') { clearErrors(); this.rerender(); }
     if (a === 'import') { const box = this.sheet.querySelector('.save-box'); this.app.importSave(box.value); }
-    if (a === 'newworld') { if (b.dataset.sure) this.app.newWorld(); else { b.dataset.sure = 1; b.textContent = 'Tap again to start over'; } }
+    if (a === 'newworld') this.app.newWorld();
+    if (a === 'worlds') this.app.toTitle('list');
+    if (a === 'totitle') this.app.toTitle();
+    if (a === 'savenow') { const ok = this.app.save(); this.app.audio.ui(); this.rerender(); this.toastNote(ok ? 'Saved' : 'It could not be saved'); return; }
+    if (a === 'savecopy') { const ok = this.app.copyHere(); this.app.audio.ui(); this.toastNote(ok ? 'A copy is among your worlds' : 'There is no room for another world'); return; }
     if (a === 'restore') { if (b.dataset.sure) this.app.restore(id); else { b.dataset.sure = 1; b.textContent = 'Tap again to restore'; } }
     if (a === 'goto') { this.close(); this.app.bookmarkGo(+id); }
     if (a === 'near') { const e = this.around[+id]; this.close(); if (e) this.app.goNear(e); return; }
@@ -1039,6 +1043,8 @@ export class UI {
     const html = `
       <div class="section-t">Your forest</div>
       <div class="setting"><label>${esc(s.forestName)}<small>Seed ${s.seed}</small></label><button class="pill" data-a="rename">Rename</button></div>
+      <div class="setting"><label>Saved<small>It saves itself, every few seconds and when you leave</small></label><button class="pill" data-a="savenow">Save now</button></div>
+      <div class="row-btns"><button class="pill" data-a="totitle">Title screen</button><button class="pill" data-a="worlds">Your worlds</button><button class="pill" data-a="savecopy">Save a copy</button><button class="pill" data-a="newworld">New world</button></div>
       <div class="section-t">Your forester</div>
       <div class="portrait"><img alt="Your forester as they look now" src="${portraitOf(st)}"></div>
       ${colors('skin', 'Skin', SKINS)}${styles('hair', 'Hair', HAIR)}${colors('hairColor', 'Hair colour', HAIR_COLORS)}${styles('beard', 'Beard', BEARDS)}${styles('face', 'Face', FACES)}
@@ -1060,10 +1066,10 @@ export class UI {
       ${toggle('saver', 'Easy on the battery', 'Half as many pictures a second. The game runs just as fast')}
       <div class="setting"><label>Speed on this device<small>${esc(this.speedLine())}</small></label><button class="pill" data-a="speed">Copy report</button></div>
       <div class="section-t">Saves</div>
-      <p style="font-size:calc(13px * var(--ts));color:var(--ink-2);margin:4px">Your world saves itself every few seconds on this device. Copy a save string to keep a backup or move to another device. When you import one, the forest you have now is kept as a copy.</p>
+      <p style="font-size:calc(13px * var(--ts));color:var(--ink-2);margin:4px">Your world saves itself every few seconds on this device. Copy a save string to keep a backup or move to another device. An imported world joins your others; nothing is replaced.</p>
       ${onHomeScreen() || !canKeepHere() ? '' : `<p style="font-size:calc(13px * var(--ts));color:var(--ink-2);margin:4px"><b>On your Home Screen:</b> tap Share, then Add to Home Screen, to play in full screen and without a network. A browser may clear away what a page has saved if you stay away for a while; the app on the Home Screen keeps it. It starts with a valley of its own, so copy your save here first and import it there.</p>`}
       <textarea class="save-box" aria-label="Save string" placeholder="Paste a save string here to import"></textarea>
-      <div class="row-btns"><button class="pill" data-a="export">Copy save</button><button class="pill" data-a="import">Import</button><span style="flex:1"></span><button class="pill warn" data-a="newworld">New world</button></div>
+      <div class="row-btns"><button class="pill" data-a="export">Copy save</button><button class="pill" data-a="import">Import</button></div>
       ${copies.length ? `<div class="setting"><label>Earlier copies<small>Kept from the last days you played. Restoring one keeps your present world as a copy.</small></label></div>
       ${copies.map((c) => `<div class="setting"><label>${esc(c.name)}<small>${esc(when(c.savedAt))} · day ${c.day + 1} · ${c.buildings} built</small></label><button class="pill" data-a="restore" data-id="${c.key}">Restore</button></div>`).join('')}` : ''}
       ${errorLog().length ? `<div class="section-t">Something went wrong</div>

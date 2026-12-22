@@ -4,11 +4,18 @@
 // Behind those sit three snapshots: the world as it was left on each of the
 // last days it was played, and before it was replaced by another world. They
 // are the last resort when loading, and can be restored from Settings.
+//
+// There can be several worlds. The one being played lives in the main slot, as
+// it always has; the others rest on a shelf, each under a key of its own.
 import { serialize, deserialize, upgradeSettings, DEFAULT_SETTINGS } from './state.js';
+import { summaryOf } from './summary.js';
 
 const KEY = 'timbervalley.save';
 const BACKUP = 'timbervalley.save.backup';
 const SETTINGS = 'timbervalley.settings';
+const TURN = 'timbervalley.turn';
+export const MAX_WORLDS = 6;
+const SHELF = Array.from({ length: MAX_WORLDS }, (_, i) => `timbervalley.world.${i}`);
 const SNAPSHOTS = [0, 1, 2].map((i) => `timbervalley.snapshot.${i}`);
 // The game was called Everwood until 0.4.1. Saves under the old keys still
 // load; the next save writes the new keys.
@@ -51,7 +58,15 @@ function takeSnapshot(text) {
 // read when either changes, not at every autosave.
 let last = null;
 
+// The same page can be open twice. The one that opened a world last is the one
+// that saves; the other would write its own world over it.
+let turn = null;
+export function claim() { turn = `${Date.now()}.${Math.random()}`; try { store.setItem(TURN, turn); } catch { turn = null; } }
+export const isElsewhere = () => !!turn && (store.getItem(TURN) ?? turn) !== turn;
+
+// True when it was written.
 export function saveGame(state, now = Date.now()) {
+  if (isElsewhere()) return false;
   const text = serialize(state, now);
   const prev = store.getItem(KEY);
   const mark = `${dayOf(now)}/${state.seed}`;
@@ -89,8 +104,9 @@ export function restoreSnapshot(key) {
   const text = SNAPSHOTS.includes(key) ? store.getItem(key) : null;
   if (!text) return false;
   try { deserialize(text); } catch { return false; }
-  const cur = store.getItem(KEY);
-  if (cur) takeSnapshot(cur);
+  const cur = currentText();
+  // A copy of another world: the one being played goes to the shelf instead.
+  if (cur && !(deserialize(cur).seed !== deserialize(text).seed && shelve(cur))) takeSnapshot(cur);
   store.setItem(KEY, text);
   store.removeItem(BACKUP);
   last = null;
@@ -101,6 +117,71 @@ export function restoreSnapshot(key) {
 export function keepCopy() {
   const cur = store.getItem(KEY);
   return !!cur && takeSnapshot(cur);
+}
+
+// ---------- Several worlds
+const MAIN = [KEY, BACKUP, LEGACY.save, LEGACY.backup];
+const currentText = () => { for (const k of MAIN) { const text = store.getItem(k); if (text) try { deserialize(text); return text; } catch { /* the next one */ } } return null; };
+const emptyMain = () => { last = null; for (const k of MAIN) store.removeItem(k); };
+// Write, and if storage is full let the oldest copies go, but never a world.
+function put(key, text) {
+  try { store.setItem(key, text); return true; } catch { /* full */ }
+  for (const x of listSnapshots().reverse()) { store.removeItem(x.key); try { store.setItem(key, text); return true; } catch { /* still full */ } }
+  return false;
+}
+const used = () => SHELF.filter((k) => store.getItem(k)).length;
+function shelve(text) {
+  const free = SHELF.find((k) => !store.getItem(k));
+  return !!free && used() < MAX_WORLDS - 1 && put(free, text);
+}
+
+// Every world: the one last played first, then the others, newest first.
+// One that cannot be read is listed too, so that it does not vanish unseen.
+export function listWorlds() {
+  const cur = currentText(), list = cur ? [{ key: KEY, current: true, ...summaryOf(deserialize(cur)) }] : [];
+  const rest = SHELF.filter((k) => store.getItem(k)).map((key) => { const s = read(key); return s ? { key, ...summaryOf(s) } : { key, broken: true, savedAt: 0 }; });
+  return [...list, ...rest.sort((a, b) => b.savedAt - a.savedAt)];
+}
+export const roomForWorld = () => used() + (currentText() ? 1 : 0) < MAX_WORLDS;
+
+// Play another world. The present one is put on the shelf before anything is
+// written over, so a crash half-way leaves one too many, never one too few.
+export function openWorld(key) {
+  if (key === KEY) return hasSave();
+  const text = SHELF.includes(key) ? store.getItem(key) : null, cur = currentText();
+  if (!text) return false;
+  try { deserialize(text); } catch { return false; }
+  if (cur) {
+    const free = SHELF.find((k) => !store.getItem(k));
+    if (!free || !put(free, cur)) return false;
+  }
+  emptyMain();
+  if (!put(KEY, text)) return false; // both are on the shelf still
+  store.removeItem(key);
+  return true;
+}
+// Make way for a new world: the present one goes to the shelf. False, with
+// nothing changed, when there is no room for it.
+export function makeWay() {
+  const cur = currentText();
+  if (cur && !shelve(cur)) return false;
+  emptyMain();
+  return true;
+}
+// Another world just like this one, as it is now.
+export function copyWorld(key) {
+  const text = key === KEY ? currentText() : SHELF.includes(key) ? store.getItem(key) : null;
+  if (!text || !roomForWorld()) return false;
+  try { const s = deserialize(text); s.forestName = `${s.forestName.replace(/ \(copy\)$/, '').slice(0, 33)} (copy)`; return shelve(serialize(s, s.savedAt)); } catch { return false; }
+}
+// Put a world from a save string on the shelf. Returns its name, or null when full.
+export function bringWorld(state) { return roomForWorld() && shelve(serialize(state)) ? state.forestName : null; }
+// Take a world away. A copy stays among the earlier copies, for as long as
+// there is room for it there.
+export function removeWorld(key) {
+  const text = key === KEY ? currentText() : SHELF.includes(key) ? store.getItem(key) : null;
+  if (text) takeSnapshot(text);
+  if (key === KEY) emptyMain(); else if (SHELF.includes(key)) store.removeItem(key);
 }
 
 // Start over. The world being left is kept as a snapshot.

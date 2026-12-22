@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.51.0 – Coming home
+
+- A new title screen: a cabin by a lake, with the fire lit and its lights in the water. It has the season and the hour of the world you left, with your own forester and your cat.
+- Continue goes straight back to where you were.
+- Up to six worlds side by side, each with a small picture of its own. Play, copy or remove them under Your worlds.
+- A new world no longer takes the place of the old one, and neither does an imported one.
+- Save now, Save a copy, Title screen and Your worlds in Settings. The game still saves itself all the time.
+- If the game is open in two windows, only the one opened last saves, and the other says so.
+- No idea for a name? Tap the arrows and one is suggested.
+
 ## 1.50.0 – The way there
 
 - **“Show me” now works for wishes too.** All 23 of them: the light shows the next step, over the water as well, and when there is nothing to do but wait, the card says why.

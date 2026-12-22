@@ -35,3 +35,5 @@ jobs:
         run: ALL=1 npm run newcomer
       - name: Somebody who presses everything breaks nothing
         run: npm run restless
+      - name: The title screen and several worlds
+        run: npm run title

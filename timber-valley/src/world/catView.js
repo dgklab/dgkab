@@ -42,7 +42,7 @@ function walking(c) {
   const tail = tailOf(c, [[0, 0, 0, 0.026], [0, 0.05, -0.02, 0.025], [0, 0.1, -0.025, 0.024], [0, 0.15, -0.015, 0.023], [0, 0.195, 0.005, 0.021]]); tail.position.set(0, 0.23, -0.17); g.add(tail);
   return { g, neck, tail, legs, body };
 }
-function sitting(c) {
+export function sitting(c) {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   put(body, ball(0.105), c.fur, 0, 0.095, -0.05, [1, 0.92, 1.05]);
   put(body, ball(0.08), c.fur, 0, 0.19, 0.01, [0.92, 1.35, 0.9]);

@@ -65,7 +65,7 @@ await Promise.all(seeds.map(async (seed, i) => {
     let now = a.last; const end = performance.now() + SECONDS * 1000;
     while (performance.now() < end) {
       still(); for (let i = 0, n = 2 + r() * 30; i < n; i++) { now += 50; played += 0.05; loop.call(a, now); }
-      const all = [...document.querySelectorAll('button')].filter((b) => !b.disabled && b.offsetParent && !['newworld', 'import', 'restore'].includes(b.dataset.a));
+      const all = [...document.querySelectorAll('button')].filter((b) => !b.disabled && b.offsetParent && !['newworld', 'worlds', 'totitle', 'import', 'restore'].includes(b.dataset.a));
       if (all.length && r() < 0.65) { const b = all[Math.floor(r() * all.length)], k = b.dataset.a || b.dataset.ctx || b.dataset.m || b.dataset.panel || b.dataset.tab || b.className; count[k] = 1; sessionStorage.last = `${k}: ${b.textContent.trim().slice(0, 40)}`; b.click(); presses++; } else {
         const x = 10 + r() * (innerWidth - 20), y = 60 + r() * (innerHeight - 140), el = document.elementFromPoint(x, y);
         for (const t of ['pointerdown', 'pointerup']) el?.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, pointerId: 1, bubbles: true, isPrimary: true, pointerType: 'touch' }));

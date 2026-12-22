@@ -11,6 +11,15 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.51.0 · Coming home
+
+- **Why:** the player found the title screen plain, and asked for a way to save and to have several games.
+- **How:** `world/titleScene.js` stages the game's own models by a lake; the bank is drawn a second time from below the surface for the mirror. About 110 draw calls at 30 pictures a second, still with reduced motion. `core/storage.js` keeps the other worlds on a shelf, `ui/title.js` shows them.
+- **Found on the way:** with two windows open, an older one could write its world over a newer one. It now stops saving. This was possible before several worlds too.
+- **Checked:** changes interrupted after every single write, full storage, damaged saves, sixty changes in a row; and the whole way through in a browser with `npm run title`, on five screens.
+- **Not known:** how fast the picture draws on a real phone.
+- **Tests:** 270/270 pass. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.50.0 · The way there
 
 - **Why:** the help ended with the last goal, just where the game becomes widest.

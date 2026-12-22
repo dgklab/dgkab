@@ -14,7 +14,7 @@ globalThis.localStorage = {
   },
   removeItem: (k) => data.delete(k),
 };
-const { saveGame, loadGame, clearGame, keepCopy, hasSave, listSnapshots, restoreSnapshot } = await import('../src/core/storage.js');
+const { listWorlds, openWorld, saveGame, loadGame, clearGame, keepCopy, hasSave, listSnapshots, restoreSnapshot } = await import('../src/core/storage.js');
 const at = (d, h = 12) => new Date(2026, 5, d, h).getTime();
 const world = (seed = 7, forestName = 'Home') => createNewState({ seed, forestName });
 
@@ -70,8 +70,12 @@ test('snapshots: a restore can be undone', () => {
   saveGame(world(2, 'New'), at(1, 14));
   assert.equal(restoreSnapshot(listSnapshots()[0].key), true);
   assert.equal(loadGame().state.forestName, 'Old');
-  assert.equal(restoreSnapshot(listSnapshots().find((x) => x.name === 'New').key), true);
+  assert.equal(openWorld(listWorlds().find((x) => x.name === 'New').key), true, 'the other world waits on the shelf');
   assert.equal(loadGame().state.forestName, 'New');
+  // An earlier day of the same world takes its place, and leaves a copy.
+  const s = world(2, 'New'); s.time.day = 5; saveGame(s, at(2)); s.time.day = 6; saveGame(s, at(3));
+  assert.equal(restoreSnapshot(listSnapshots().find((x) => x.day === 5).key), true); assert.equal(loadGame().state.time.day, 5);
+  assert.equal(restoreSnapshot(listSnapshots().find((x) => x.day === 6).key), true); assert.equal(loadGame().state.time.day, 6);
   assert.equal(restoreSnapshot('timbervalley.settings'), false);
 });
 
