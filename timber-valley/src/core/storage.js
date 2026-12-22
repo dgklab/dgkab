@@ -97,10 +97,15 @@ export function restoreSnapshot(key) {
   return true;
 }
 
+// A copy of the world as it was last saved, before something takes its place.
+export function keepCopy() {
+  const cur = store.getItem(KEY);
+  return !!cur && takeSnapshot(cur);
+}
+
 // Start over. The world being left is kept as a snapshot.
 export function clearGame() {
-  const cur = store.getItem(KEY);
-  if (cur) takeSnapshot(cur);
+  keepCopy();
   last = null;
   for (const k of [KEY, BACKUP, LEGACY.save, LEGACY.backup]) store.removeItem(k);
 }

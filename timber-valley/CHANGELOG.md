@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.49.0 – Nothing lost by accident
+
+- **Importing a save keeps the forest you had.** Before, an older save of the same forest from the same day could replace a newer one with no copy left. The copy is found under Settings › Saves, as when starting over.
+- Two new checks on every change: each button has something listening to it, and a restless player presses buttons and taps the forest at random.
+
 ## 1.48.0 – Neighbours on the shelf
 
 - **Whittle the animals you have met** from fallen branches (Craft › By hand, once you have a cabin): robin, deer, fox, hare, hedgehog, snail, heron, swan and otter. They stand on your tables and shelves.

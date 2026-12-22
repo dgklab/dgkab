@@ -108,3 +108,4 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 50. **The largest text on the smallest screens** – *done (1.46)*: all 23 goals played by touch at 130 % text on 320 × 568, 568 × 320 and 667 × 375. Cards to read can be put away with a corner button.
 51. **A bird answers** – *done (1.47)*: it sings the last three notes back in a pause, an owl at night. Open: how it sounds to people.
 52. **Whittled animals** – *done (1.48)*: nine of the neighbours, each unlocked by meeting the real one, for shelves and tables. A cosy use for spare branches (see 14). They can be given to friends, who keep them; everyone has one animal closest to heart.
+53. **Nothing lost by accident** – *done (1.49)*: importing keeps a copy of the forest it replaces, every button is checked to have a listener, and a restless player presses everything at random in CI.

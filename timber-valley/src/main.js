@@ -17,7 +17,7 @@ import { Cat } from './systems/cat.js';
 import { restSpot, inYard, REST_AFTER, CARRY_FOR } from './systems/rest.js';
 import { Game } from './core/game.js';
 import { createNewState, importSave as parseImport } from './core/state.js';
-import { saveGame, loadGame, clearGame, hasSave, restoreSnapshot, loadSettings, saveSettings } from './core/storage.js';
+import { saveGame, loadGame, clearGame, keepCopy, hasSave, restoreSnapshot, loadSettings, saveSettings } from './core/storage.js';
 import { World } from './world/world.js';
 import { AudioEngine } from './audio/audio.js';
 import { UI } from './ui/ui.js';
@@ -1085,7 +1085,7 @@ class App {
   // would write the old world over the new one, so saving stops first.
   leave() { this.leaving = true; location.href = location.pathname; }
   importSave(str) {
-    try { const s = parseImport(str); saveGame(s); this.leave(); }
+    try { const s = parseImport(str); this.save(); keepCopy(); saveGame(s); this.leave(); }
     catch (e) { this.ui.banner('Import failed', String(e.message || e), ''); }
   }
   newWorld() { this.save(); clearGame(); this.leave(); }

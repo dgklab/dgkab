@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.49.0 · Nothing lost by accident
+
+- **Why:** the dead copy button in 1.48's notes had been there for seven versions, with every test passing. Nobody had pressed it.
+- **How:** `tests/buttons.test.js` compares what buttons say they do with what the handlers listen for; run on 1.47 it finds that button and nothing else. `npm run restless` presses and taps at random with a full bag, and checks that the world left behind loads again.
+- **Found by it:** a reload that turned out to be Import, working as meant. Reading that code showed the real gap: Import was the only way to swap worlds that did not keep a copy first. Fixed, tested, and tried in a browser.
+- **Known limit:** there is one copy per forest and day, so importing twice on the same day keeps the world from just before the second.
+- **Tests:** 236/236 pass. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.48.0 · Neighbours on the shelf
 
 - **Why:** meeting an animal left one line in a list, and most valleys have more branches than they know what to do with.

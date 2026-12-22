@@ -14,7 +14,7 @@ globalThis.localStorage = {
   },
   removeItem: (k) => data.delete(k),
 };
-const { saveGame, loadGame, clearGame, hasSave, listSnapshots, restoreSnapshot } = await import('../src/core/storage.js');
+const { saveGame, loadGame, clearGame, keepCopy, hasSave, listSnapshots, restoreSnapshot } = await import('../src/core/storage.js');
 const at = (d, h = 12) => new Date(2026, 5, d, h).getTime();
 const world = (seed = 7, forestName = 'Home') => createNewState({ seed, forestName });
 
@@ -55,6 +55,14 @@ test('snapshots: starting over or importing another world keeps the old one', ()
   saveGame(world(2, 'Second'), at(1, 14));
   saveGame(world(3, 'Imported'), at(1, 15));
   assert.deepEqual(listSnapshots().map((x) => x.name), ['Second', 'Old']);
+});
+
+test('snapshots: importing an older save of the same forest on the same day keeps the newer one', () => {
+  const s = world(1, 'Older'); assert.equal(keepCopy(), false, 'nothing to keep yet');
+  s.inventory.pine_log = 9; saveGame(s, at(1, 9));
+  keepCopy(); saveGame(world(1, 'Older'), at(1, 10)); saveGame(world(1, 'Older'), at(1, 11));
+  const [copy] = listSnapshots(); assert.ok(copy); restoreSnapshot(copy.key);
+  assert.equal(loadGame().state.inventory.pine_log, 9);
 });
 
 test('snapshots: a restore can be undone', () => {

@@ -1,6 +1,6 @@
 {
   "name": "timber-valley",
-  "version": "1.48.0",
+  "version": "1.49.0",
   "private": true,
   "description": "Timber Valley – A World to Build. A cozy forestry and crafting game.",
   "type": "module",
@@ -11,6 +11,7 @@
     "budget": "node tools/perf-budget.mjs",
     "sound": "node tools/sound-check.mjs",
     "a11y": "node tools/a11y-check.mjs",
-    "newcomer": "node tools/newcomer.mjs"
+    "newcomer": "node tools/newcomer.mjs",
+    "restless": "node tools/restless.mjs"
   }
 }
