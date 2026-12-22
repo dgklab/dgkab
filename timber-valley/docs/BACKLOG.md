@@ -17,7 +17,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
    - Free build: floors, walls, window walls, door walls, roof tiles and balcony rails, each in a timber of your choice. Walls snap to the tile edge you point at; floors and roofs to the tile. Pieces stack into up to three storeys of walls with a roof on top, and every piece of a house shares one base height so it stays level on slopes.
    - Walls, windows and rails block walking; doors and gaps let you in. Decks raise the forester. Pieces holding others up can't be removed; removing refunds everything.
    - Unlocks with the carpenter's workshop. Prefab buildings are unchanged; saves migrate to v4.
-   - Open: stairs (upper storeys are for looks; the forester stays on the ground floor), and blueprints for saving a design.
+   - Stairs – *done (0.7)*. House plans: keep, share as text and raise at once – *done (1.2)*.
 5. **Timber quality** – *done*
    - Every fell is graded Common, Fine or Exquisite from the share of clean strikes (65%) and how long the tree had grown (35%); ancient trees are always Exquisite.
    - Fine and Exquisite timber is set aside per species and used by the next building made of that wood, which gets richer colour (and, for Exquisite, an occasional glint). Taking the building down returns it. Yields never change.
@@ -55,7 +55,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 - **Seasonal plants and rare seasonal variants** (e.g. snow-birch only in winter).
 - **Forest restoration** – *done (1.1)*: up to four worn places a world, healed by planting several kinds of trees; each brings an animal back.
 - **Character customisation** beyond hat and jacket.
-- **Blueprints**: save a layout and share it as a code; browse community blueprints (asynchronous, opt-in).
+- **Blueprints** – *done (1.2)* for keeping and sharing by code. Open: laying out a house first and filling it in as timber comes; browsing community plans (asynchronous, opt-in; needs a server and moderation).
 - **Visits**: view another player's vale read-only.
 - **iCloud sync** across iPhone and iPad.
 

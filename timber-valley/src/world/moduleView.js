@@ -15,6 +15,32 @@ function pieceGroup(m) {
   return kit.group;
 }
 
+// One mesh per material for a list of pieces.
+function mergePieces(list) {
+  const groups = new Map(), meshes = [];
+  for (const m of list) {
+    const g = pieceGroup(m);
+    g.updateMatrixWorld(true);
+    g.traverse((o) => {
+      if (!o.isMesh) return;
+      const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld);
+      const key = `${o.material.uuid}|${o.castShadow}|${Object.keys(geo.attributes).sort().join()}`;
+      if (!groups.has(key)) groups.set(key, { material: o.material, cast: o.castShadow, geos: [] });
+      groups.get(key).geos.push(geo);
+    });
+  }
+  for (const { material, cast, geos } of groups.values()) {
+    const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
+    for (const g of geos) if (g !== merged) g.dispose();
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, material);
+    mesh.castShadow = cast; mesh.receiveShadow = true;
+    mesh.userData.modules = true;
+    meshes.push(mesh);
+  }
+  return meshes;
+}
+
 export class ModuleView {
   constructor(game, scene, particles, decor) {
     this.game = game; this.scene = scene; this.particles = particles; this.decor = decor;
@@ -25,6 +51,7 @@ export class ModuleView {
     this.hiddenIds = new Set(); // cut away to show the forester inside
     this.rebuild();
     game.on('moduleAdded', ({ module }) => { this.rebuild(); this.puff(module); });
+    game.on('houseBuilt', ({ modules }) => { this.rebuild(); for (const m of modules) if (m.lv === 0) this.puff(m); });
     game.on('moduleRemoved', ({ module }) => { this.rebuild(); this.puff(module); });
   }
 
@@ -40,30 +67,8 @@ export class ModuleView {
     for (const k of floors) if (!this.hidden?.has(k)) { const [x, z] = k.split(',').map(Number); this.decor?.hideTile(x, z); }
     this.hidden = floors;
     for (const mesh of this.meshes) { mesh.removeFromParent(); mesh.geometry.dispose(); }
-    this.meshes = [];
-    const groups = new Map();
-    for (const m of this.game.state.modules) {
-      if (this.hiddenIds.has(m.id)) continue;
-      const g = pieceGroup(m);
-      g.updateMatrixWorld(true);
-      g.traverse((o) => {
-        if (!o.isMesh) return;
-        const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld);
-        const key = `${o.material.uuid}|${o.castShadow}|${Object.keys(geo.attributes).sort().join()}`;
-        if (!groups.has(key)) groups.set(key, { material: o.material, cast: o.castShadow, geos: [] });
-        groups.get(key).geos.push(geo);
-      });
-    }
-    for (const { material, cast, geos } of groups.values()) {
-      const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
-      for (const g of geos) if (g !== merged) g.dispose();
-      if (!merged) continue;
-      const mesh = new THREE.Mesh(merged, material);
-      mesh.castShadow = cast; mesh.receiveShadow = true;
-      mesh.userData.modules = true;
-      this.root.add(mesh);
-      this.meshes.push(mesh);
-    }
+    this.meshes = mergePieces(this.game.state.modules.filter((m) => !this.hiddenIds.has(m.id)));
+    for (const mesh of this.meshes) this.root.add(mesh);
   }
 
   // Nearest piece to a ray hit on the merged meshes.
@@ -98,23 +103,40 @@ export class ModuleView {
       this.hideGhost();
       const kit = buildModel(piece.m, piece.mat, 0, { upper: piece.lv > 0 });
       const group = new THREE.Group(); group.add(kit.group);
-      group.traverse((o) => {
-        if (!o.isMesh) return;
-        o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.7; o.castShadow = false;
-        o.userData.baseColor = o.material.color.clone();
-      });
-      this.scene.add(group);
-      this.ghost = { key, group };
+      this.addGhost(key, group);
     }
     const t = moduleTransform(piece);
     const g = this.ghost.group;
     g.position.set(t.x, t.y + 0.02, t.z); g.rotation.y = t.ry;
-    g.traverse((o) => { if (o.isMesh && o.userData.baseColor) o.material.color.copy(o.userData.baseColor).lerp(new THREE.Color(ok ? '#ffffff' : '#ff8a70'), ok ? 0 : 0.5); });
+    this.tintGhost(ok);
+  }
+  // A whole house: `plan` counts from its own corner, which stands at x, y, z.
+  showHouse(key, plan, x, y, z, ok) {
+    if (this.ghost?.key !== key) {
+      this.hideGhost();
+      const group = new THREE.Group();
+      for (const mesh of mergePieces(plan.pieces.map((m) => ({ ...m, y: 0 })))) group.add(mesh);
+      this.addGhost(key, group, true);
+    }
+    this.ghost.group.position.set(x, y + 0.02, z);
+    this.tintGhost(ok);
+  }
+  addGhost(key, group, own = false) {
+    group.traverse((o) => {
+      if (!o.isMesh) return;
+      o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.7; o.castShadow = false;
+      o.userData.baseColor = o.material.color.clone();
+    });
+    this.scene.add(group);
+    this.ghost = { key, group, own };
+  }
+  tintGhost(ok) {
+    this.ghost.group.traverse((o) => { if (o.isMesh && o.userData.baseColor) o.material.color.copy(o.userData.baseColor).lerp(new THREE.Color(ok ? '#ffffff' : '#ff8a70'), ok ? 0 : 0.5); });
   }
   hideGhost() {
     if (!this.ghost) return;
     this.ghost.group.removeFromParent();
-    this.ghost.group.traverse((o) => { if (o.isMesh) o.material.dispose(); });
+    this.ghost.group.traverse((o) => { if (!o.isMesh) return; o.material.dispose(); if (this.ghost.own) o.geometry.dispose(); });
     this.ghost = null;
   }
 }

@@ -27,6 +27,7 @@ Android is out of scope.
 src/
   systems/guide.js    first-steps hints (pure)
   systems/quality.js  timber grades (pure)
+  systems/blueprints.js, data/plans.js  whole houses: ready-made plans, turning, sharing as text, raising at once (pure)
   systems/modules.js  free-build pieces: snapping, storeys, support, walls for walking (pure)
   systems/commissions.js  notice board notes, delivery and gifts (pure; templates in data/commissions.js)
   systems/perks.js    what each mastery level does; every perk in data/world.js is read from here (pure)
@@ -64,6 +65,8 @@ Data flow: input → `main.js` → systems mutate `game.state` → systems `emit
 
 Pieces are data entries in `data/buildings.js` with `module: 'tile' | 'edge'` and a `role`. `systems/modules.js` holds the rules: edges are stored canonically (the north or west edge of a tile) so the edge between two tiles has one slot; `ModuleIndex` maps slots and touched tiles; `supported()` says whether a piece is held up; `planModule()` picks the storey automatically and takes the base height from neighbouring pieces. Path finding takes an optional `edgeBlocked` callback, so walls block movement between tiles without blocking the tiles themselves.
 
+House plans travel as `TV1.<name>.<five characters per piece>.<checksum>`. The order of `PIECES` and `WOODS` in `systems/blueprints.js` is part of that format: only add at the end. `decodePlan` treats the text as untrusted: every value is checked, and the house must hold itself up.
+
 Stairs (0.7) make walking three-dimensional. The forester has a storey (`player.lv`). Once any stairs exist, `game.path()` runs `findPathLevels()`, an A* over (x, z, storey). `makeLevels()` supplies the rules for each storey and the stairs links between them:
 - Storey 0 is the ground.
 - Higher storeys are floors and stairs only.
@@ -73,7 +76,7 @@ Stairs (0.7) make walking three-dimensional. The forester has a storey (`player.
 
 ## Save format
 
-- `state.version` (currently 6; v3 added `graded`, the timber set aside per species, and an optional `grade` on buildings; v4 added `modules`, the free-build pieces; v5 added `commissions`, the notice board; v6 added `sites`, the worn places, chosen when the world is loaded) with a `MIGRATIONS` table; never delete a migration. Tests cover every step from v1.
+- `state.version` (currently 7; v3 added `graded`, the timber set aside per species, and an optional `grade` on buildings; v4 added `modules`, the free-build pieces; v5 added `commissions`, the notice board; v6 added `sites`, the worn places, chosen when the world is loaded; v7 added `plans`, the house plans kept) with a `MIGRATIONS` table; never delete a migration. Tests cover every step from v1.
 - Only living state is stored (trees, buildings, inventory, jobs, journal, mastery...). Terrain is regenerated from the seed.
 - `storage.js` keeps a rolling backup slot and three snapshots (earlier days, replaced worlds), and falls back to them in that order if the main slot is unreadable. Saves happen every 15 s, on hiding the app, and after significant events.
 - Offline time (capped at 6 h) is simulated on load: trees grow, jobs finish. Nothing is ever lost by being away.

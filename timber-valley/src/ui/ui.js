@@ -17,6 +17,7 @@ import { tierOf } from '../systems/visitors.js';
 import { count, hasAll, levelProgress, isKnown } from '../systems/progress.js';
 import { canCraft, maxCraftable, stationCount, enqueue, cancelJob, scaled } from '../systems/crafting.js';
 import { exportSave } from '../core/state.js';
+import { READY_PLANS, MAX_PLANS, decodePlan, keepPlan, planCost, inWood } from '../systems/blueprints.js';
 import { boardOf, canFulfil, gradedOk, fulfil, setAside, PATRONS } from '../systems/commissions.js';
 import { errorLog, errorReport, clearErrors } from '../core/errlog.js';
 import { guideFor } from '../systems/guide.js';
@@ -38,6 +39,16 @@ const BAG_TABS = [
 ];
 
 const UNLOCK_FOLD = { group: 'unlock', k: 'New plans & recipes', s: 'Find them in Build and at your stations.' };
+
+// A house seen from above: ground-floor rooms, walls, windows, doors, stairs.
+function planSvg(plan) {
+  const at0 = plan.pieces.filter((m) => m.lv === 0), wood = (m) => SPECIES_BY_ID[m.mat].wood;
+  const line = (m, extra) => (m.side === 0 ? `<line x1="${m.x}" y1="${m.z}" x2="${m.x + 1}" y2="${m.z}" ${extra}/>` : `<line x1="${m.x}" y1="${m.z}" x2="${m.x}" y2="${m.z + 1}" ${extra}/>`);
+  const LINE = { m_wall: 'stroke="#4a3a2c" stroke-width=".16"', m_window: 'stroke="#7fb4c4" stroke-width=".16"', m_door: 'stroke="#c98a3a" stroke-width=".16" stroke-dasharray=".25 .13"', m_rail: 'stroke="#8c7a63" stroke-width=".07"' };
+  const tiles = at0.filter((m) => m.m === 'm_floor').map((m) => `<rect x="${m.x + 0.02}" y="${m.z + 0.02}" width=".96" height=".96" fill="${wood(m)}"/>`);
+  const steps = at0.filter((m) => m.m === 'm_stairs').map((m) => `<g transform="translate(${m.x + 0.5} ${m.z + 0.5}) rotate(${(m.dir ?? 0) * 90})">${[-0.4, -0.2, 0, 0.2, 0.4].map((y, i) => `<rect x="-.45" y="${y - 0.1}" width=".9" height=".17" fill="#6b5236" opacity="${1 - i * 0.17}"/>`).join('')}</g>`);
+  return `<svg viewBox="-.6 -.6 ${plan.w + 1.2} ${plan.d + 1.2}" aria-hidden="true">${tiles.join('')}${steps.join('')}${at0.filter((m) => LINE[m.m]).map((m) => line(m, `stroke-linecap="square" ${LINE[m.m]}`)).join('')}</svg>`;
+}
 
 export class UI {
   constructor(root, app) {
@@ -257,7 +268,8 @@ export class UI {
       const sp = SPECIES_BY_ID[obj.mat];
       html = `<div class="ctx"><div class="ctx-ico"><img alt="" src="${thumbnail('building', obj.m, obj.mat)}"></div><div class="ctx-body">
         <div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${esc(sp.short)} · ${obj.lv ? `storey ${obj.lv + 1}` : 'ground floor'}</div></div>
-        <div class="ctx-actions"><button class="pill go" data-ctx="freebuild">Build more</button>
+        <div class="ctx-actions"><button class="pill go" data-ctx="freebuild">Build</button>
+        <button class="pill" data-ctx="keep" aria-label="Keep the plans of this house">Plans</button>
         <button class="pill warn" data-ctx="unbuild" aria-label="Take down">${glyph('trash', 16)}</button></div></div>`;
     } else if (kind === 'person') {
       const p = PATRONS[obj.patron];
@@ -286,6 +298,7 @@ export class UI {
       if (a === 'plant') { this.hideContext(); this.open('plant'); }
       if (a === 'rotate') this.app.rotateBuilding(obj);
       if (a === 'freebuild') { this.hideContext(); this.app.startPlacement(obj.m, obj.mat); return; }
+      if (a === 'keep') { this.app.keepHouse(obj); return; }
       if (a === 'unbuild') { if (b.dataset.sure) this.app.removeModule(obj); else { b.dataset.sure = 1; b.innerHTML = 'Take down?'; } }
       if (a === 'demolish') { if (b.dataset.sure) this.app.demolish(obj); else { b.dataset.sure = 1; b.innerHTML = 'Take down?'; } }
     });
@@ -426,6 +439,15 @@ export class UI {
     if (a === 'newworld') { if (b.dataset.sure) this.app.newWorld(); else { b.dataset.sure = 1; b.textContent = 'Tap again to start over'; } }
     if (a === 'restore') { if (b.dataset.sure) this.app.restore(id); else { b.dataset.sure = 1; b.textContent = 'Tap again to restore'; } }
     if (a === 'goto') { this.close(); this.app.bookmarkGo(+id); }
+    if (a === 'house') { const plan = this.planBy(id); if (plan) { this.close(true); this.app.startHouse(plan, this.tab.wood || null); } }
+    if (a === 'wood') { this.tab.wood = id; this.rerender(); }
+    if (a === 'plancopy') { const box = this.sheet.querySelector('.save-box'); box.value = g.state.plans[+id].code; box.focus(); box.select(); navigator.clipboard?.writeText(box.value).catch(() => {}); this.toastNote('Code copied · send it to a friend'); }
+    if (a === 'plandrop') { if (b.dataset.sure) { g.state.plans.splice(+id, 1); this.app.save(); this.rerender(); } else { b.dataset.sure = 1; b.textContent = 'Sure?'; } }
+    if (a === 'planadd') {
+      const box = this.sheet.querySelector('.save-box'), r = decodePlan(box.value), kept = r.ok ? keepPlan(g, r.plan) : r;
+      if (kept.ok) { this.app.save(); this.rerender(); }
+      this.toastNote(kept.ok ? `${r.plan.name} is among your plans` : kept.reason);
+    }
     if (a === 'site') { const c = this.game.state.sites[+id]; this.close(); this.app.walkTo(c.x, c.z); }
     if (a === 'bookmark') { this.app.addBookmark(); this.rerender(); }
     if (a === 'deliver') { const r = fulfil(g, +id); if (r.ok) this.app.save(); this.rerender(); }
@@ -538,10 +560,32 @@ export class UI {
         <h4>${esc(b.name)}</h4><p>${esc(b.desc)}</p>${mats}<div class="reqs">${reqs}</div>${gnote}
         ${n ? `<div class="owned">${n} built</div>` : ''}<button class="pill go" data-a="place" data-id="${b.id}" data-mat="${mat || ''}" ${ok ? '' : 'disabled'}>${esc(label)}</button></div></div>`;
     }).join('')}</div>`;
-    if (tab === 'modular' && known.length) html = `<p class="jnote">Build a home piece by piece. Point at a tile edge for walls, at a tile for floors and roofs; walls stack into storeys as you add them. Doors let you in, walls don't.</p>` + html;
+    if (tab === 'modular' && known.length) html = `<p class="jnote">Build a home piece by piece. Point at a tile edge for walls, at a tile for floors and roofs; walls stack into storeys as you add them. Doors let you in, walls don't. Or raise a whole house from a plan, further down.</p>` + html;
+    if (tab === 'modular' && known.length) html += this.renderPlans();
     const hidden = list.length - known.length;
     if (hidden) html += `<div class="empty">${hidden} more ${hidden === 1 ? 'design is' : 'designs are'} still out there, waiting to be discovered.</div>`;
     return { title: 'Build', tabs, html };
+  }
+
+  // House plans: the ready-made ones, those the player has kept, and a box for
+  // codes to and from friends.
+  planBy(id) { const r = READY_PLANS.find((p) => p.id === id); if (r) return r.plan; const own = this.game.state.plans[+id]; const d = own && decodePlan(own.code); return d?.ok ? d.plan : null; }
+  costChips(cost) { const s = this.game.state; return Object.entries(cost).map(([id, n]) => { const have = count(s, id); return `<span class="req${have < n ? ' short' : ''}"><span class="mini">${itemIcon(id)}</span><b>${have}</b>/${n} ${esc(itemName(id))}</span>`; }).join(''); }
+  renderPlans() {
+    const s = this.game.state, woods = SPECIES.filter((sp) => s.seen[`${sp.id}_log`]), wood = this.tab.wood || '';
+    const card = (id, plan, desc, own) => {
+      const storeys = Math.max(...plan.pieces.map((m) => (m.m === 'm_roof' || m.m === 'm_floor' ? m.lv - 1 : m.lv))) + 1;
+      return `<div class="bcard"><div class="thumb plan">${planSvg(plan)}</div><div class="bc"><h4>${esc(plan.name)}</h4><p>${desc ? `${esc(desc)} ` : ''}${plan.w} × ${plan.d} tiles, ${storeys > 1 ? `${storeys} storeys` : 'one storey'}.</p>
+        <div class="reqs">${this.costChips(planCost(s, inWood(plan, wood)))}</div><button class="pill go" data-a="house" data-id="${id}">Find a place</button>
+        ${own ? `<div class="modebar-row"><button class="pill" data-a="plancopy" data-id="${id}">Copy code</button><button class="pill" data-a="plandrop" data-id="${id}">Let go</button></div>` : ''}</div></div>`;
+    };
+    const own = s.plans.map((p, i) => [i, this.planBy(String(i))]).filter(([, p]) => p);
+    return `<div class="section-t">House plans</div><p class="jnote">A whole house at once, in the wood you like. Gather what it needs, then find it a place.</p>
+      <div class="modebar-row plan-woods"><button class="mat-chip${wood ? '' : ' on'}" data-a="wood" data-id="">As drawn</button>${woods.map((sp) => `<button class="mat-chip${wood === sp.id ? ' on' : ''}" data-a="wood" data-id="${sp.id}"><i style="background:${sp.wood}"></i>${esc(sp.short)}</button>`).join('')}</div>
+      <div class="bcards">${READY_PLANS.map((r) => card(r.id, r.plan, r.desc)).join('')}</div>
+      <div class="section-t">Your plans ${own.length ? `· ${own.length} of ${MAX_PLANS}` : ''}</div>
+      ${own.length ? `<div class="bcards">${own.map(([i, p]) => card(i, p, '', true)).join('')}</div>` : '<p class="jnote">Tap a house you have built and choose “Plans”. Then you can raise it again, or send it to a friend.</p>'}
+      <textarea class="save-box" aria-label="House plan code" placeholder="Paste a friend’s house plan here"></textarea><button class="pill" data-a="planadd">Add these plans</button>`;
   }
 
   // --- Plant

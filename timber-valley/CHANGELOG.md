@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 – House plans
+
+- **Whole houses at once:** Build › Free build now has three plans to start from, a hut, a long lodge with a deck and a two-storey cottage. Pick a wood, see what it takes, and the house looks for a place where it fits. Turn it, move it, build it. Afterwards it is ordinary free building, so you can change every wall.
+- **Keep your own:** tap a house you have built and choose “Plans”. Up to twelve are kept with your world.
+- **Share them:** “Copy code” turns a house into a line of text. Paste a friend’s line and the house is yours to build. Nothing is sent anywhere by the game itself.
+
 ## 1.1.0 – What grows back
 
 - **Worn places:** up to four bare patches in every world where the forest was burnt or used up long ago. Nothing seeds itself there, but what you plant takes hold. Plant enough trees of more than one kind and the ground greens over, flowers come up and an animal moves back in: a mountain hare, a woodpecker, a hedgehog or a moon moth. What has healed stays healed, even if you fell the trees later. Find them under Journal › Places. Worlds from before get theirs too, away from anything you have built; no trees are taken.

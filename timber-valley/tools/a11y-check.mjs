@@ -103,6 +103,11 @@ const views = [['hud', null, null]];
 const tabs = await page.evaluate(async () => {
   const { RECIPES } = await import('/src/data/recipes.js');
   const { BUILDINGS } = await import('/src/data/buildings.js');
+  // Everything discovered, and one house plan of the player's own.
+  const { READY_PLANS, encodePlan } = await import('/src/systems/blueprints.js');
+  const s = window.__timberValley.game.state;
+  for (const d of [...RECIPES, ...BUILDINGS]) if (d.unlock) s.known[d.id] = true;
+  s.plans = [{ code: encodePlan(READY_PLANS[1].plan) }];
   return { craft: [...new Set(RECIPES.map((r) => r.station))], build: [...new Set(BUILDINGS.filter((b) => b.category).map((b) => b.category))] };
 });
 for (const p of ['bag', 'plant', 'journal', 'settings', 'board']) views.push([p, p, null]);

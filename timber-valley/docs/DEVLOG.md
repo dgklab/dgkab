@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.2.0 · House plans
+
+- **Change:** blueprints (backlog, Later). Three ready-made plans, own plans, plans as text. Save format v7.
+- **Why ready-made ones:** the worst trouble in free building so far was getting stairs and doors right. A cottage that already works is something to learn from and change.
+- **Tests:** 89/89 pass. Each plan is raised in two directions, its topmost room is reached on foot from the start, and it is taken down again for a full refund. In four test worlds every plan had between 69 and 388 places to stand at the start.
+- **Size:** a cottage of 47 pieces is 262 characters.
+- **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.1.0 · What grows back
 
 - **Change:** forest restoration, keepsakes (6), straight walking lines and fading lights (both known issues). Save format v6.

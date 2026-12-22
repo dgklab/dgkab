@@ -14,6 +14,7 @@ import { BUILDING_BY_ID, BUILDINGS, buildingCost, footprint } from './data/build
 import { guideFor } from './systems/guide.js';
 import { installErrorLog, logError } from './core/errlog.js';
 import { planModule, placeModule, removeModule, standHeight, touchedTiles } from './systems/modules.js';
+import { drawPlan, turnPlan, inWood, planHouse, planCost, buildHouse, keepPlan } from './systems/blueprints.js';
 import { shimmerSpots, walkMultiplier, moduleCost } from './systems/perks.js';
 import { foleyFor } from './data/foley.js';
 import { canFell, strike, bestTool, cleanWindow, clearStump, plant, canPlant, treeHp } from './systems/forest.js';
@@ -505,6 +506,52 @@ class App {
     else this.placing = { ...this.placing, ...this.findFreeSpot(type, this.placing.x, this.placing.z) };
     this.updateGhost();
   }
+  // ---------- Whole houses, from a plan
+  startHouse(plan, mat) {
+    this.exitMode(); this.select(null);
+    const p = this.game.state.player;
+    this.mode = 'place';
+    this.placing = { house: true, plan, mat, rot: 0, x: 0, z: 0 };
+    this.centreHouse(p.x, p.z);
+    const { x, z } = this.placing;
+    // The nearest place where it fits, but not around the forester.
+    const covers = (hx, hz) => p.x > hx - 1 && p.x < hx + plan.w + 1 && p.z > hz - 1 && p.z < hz + plan.d + 1;
+    search: for (let r = 0; r <= 14; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dz)) !== r || covers(x + dx, z + dz) || !planHouse(this.game, plan, x + dx, z + dz).ok) continue;
+      this.placing.x += dx; this.placing.z += dz; break search;
+    }
+    const c = { x: this.placing.x + plan.w / 2, z: this.placing.z + plan.d / 2 };
+    this.world.follow = false; this.world.targetGoal.set(c.x, this.game.heightAt(c.x, c.z), c.z);
+    this.updateGhost();
+  }
+  centreHouse(x, z) { const p = turnPlan(this.placing.plan, this.placing.rot); this.placing.x = Math.round(x - p.w / 2); this.placing.z = Math.round(z - p.d / 2); }
+  updateHouseGhost() {
+    const pl = this.placing, s = this.game.state;
+    const plan = inWood(turnPlan(pl.plan, pl.rot), pl.mat);
+    const site = planHouse(this.game, plan, pl.x, pl.z), cost = planCost(s, plan), afford = hasAll(s, cost), ok = site.ok && afford;
+    this.world.modules.showHouse(`${pl.plan.name}|${pl.rot}|${pl.mat}|${plan.pieces.length}`, plan, pl.x, site.y, pl.z, ok);
+    const woods = ['pine', 'birch', 'oak', 'cedar', 'silverwood'].filter((sp) => s.seen[`${sp}_log`]);
+    const chip = (sp, name, dot = '') => `<button class="mat-chip${(pl.mat || '') === sp ? ' on' : ''}" data-m="mat:${sp}">${dot}${name}</button>`;
+    const msg = !site.ok ? `${site.reason} · tap the ground to move it` : !afford ? 'Not enough materials yet' : 'Tap to move · looks good here';
+    this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">${this.escape(pl.plan.name)}</span><span class="modebar-h${ok ? '' : ' bad'}">${this.escape(msg)}</span></div>
+      <div class="modebar-row scrollrow">${chip('', 'As drawn')}${woods.map((sp) => chip(sp, SPECIES_BY_ID[sp].short, `<i style="background:${SPECIES_BY_ID[sp].wood}"></i>`)).join('')}</div>
+      <div class="modebar-row scrollrow">${this.ui.costChips(cost)}</div>
+      <div class="modebar-row"><button class="pill" data-m="cancel">${glyph('close', 15)} Cancel</button><button class="pill" data-m="rot">${glyph('rotate', 15)} Turn</button><span class="spacer"></span><button class="pill go" data-m="place" ${ok ? '' : 'disabled'}>${glyph('check', 15)} Build here</button></div>`,
+    (m) => {
+      if (m === 'cancel') this.exitMode();
+      else if (m === 'rot') this.placeRotate();
+      else if (m.startsWith('mat:')) { pl.mat = m.slice(4) || null; this.updateGhost(); }
+      else if (m === 'place') this.confirmPlace();
+    });
+  }
+  keepHouse(piece) {
+    const name = prompt('Name these plans', `House ${this.game.state.plans.length + 1}`);
+    if (name === null) return;
+    const r = keepPlan(this.game, drawPlan(this.game.state, piece, name));
+    this.ui.hideContext();
+    this.ui.toastNote(r.ok ? 'Plans kept · Build › Free build' : r.reason);
+    if (r.ok) this.save();
+  }
   findFreeSpot(type, x0, z0) {
     if (canPlace(this.game, type, x0, z0, 0).ok) return {};
     for (let r = 1; r <= 8; r++) {
@@ -529,6 +576,7 @@ class App {
   }
   moveGhostTo(cx, cy, hit) {
     hit = hit || this.world.pick(cx, cy);
+    if (this.placing.house) { this.centreHouse(hit.point.x, hit.point.z); this.updateGhost(); return; }
     if (this.placing.module) {
       const px = hit.point.x, pz = hit.point.z;
       const pl = this.placing;
@@ -549,7 +597,10 @@ class App {
     this.updateGhost();
   }
   placeRotate() {
-    if (this.placing.module) this.placing.side = (this.placing.side + 1) % 4; // edge side, or roof slope
+    if (this.placing.house) {
+      const pl = this.placing, p = turnPlan(pl.plan, pl.rot), cx = pl.x + p.w / 2, cz = pl.z + p.d / 2;
+      pl.rot = (pl.rot + 1) % 4; this.centreHouse(cx, cz);
+    } else if (this.placing.module) this.placing.side = (this.placing.side + 1) % 4; // edge side, or roof slope
     else this.placing.rot = (this.placing.rot + 1) % 4;
     this.updateGhost();
   }
@@ -582,6 +633,7 @@ class App {
     for (const el of this.ui.modebar?.querySelectorAll('.scrollrow .on') ?? []) el.parentElement.scrollLeft = Math.max(0, el.offsetLeft - 12);
   }
   updateGhost() {
+    if (this.placing.house) return this.updateHouseGhost();
     if (this.placing.module) return this.updateModuleGhost();
     const pl = this.placing, def = BUILDING_BY_ID[pl.type];
     const c = canPlace(this.game, pl.type, pl.x, pl.z, pl.rot);
@@ -603,6 +655,12 @@ class App {
   }
   confirmPlace() {
     const pl = this.placing, def = BUILDING_BY_ID[pl.type];
+    if (pl.house) {
+      const r = buildHouse(this.game, inWood(turnPlan(pl.plan, pl.rot), pl.mat), pl.x, pl.z);
+      if (!r.ok) { this.updateGhost(); return; }
+      this.audio.build(); this.haptic('success'); this.save(); this.exitMode();
+      return;
+    }
     if (pl.module) {
       // Stay in free-build mode: the ghost re-plans, so walls stack course by course.
       const r = placeModule(this.game, pl.type, pl.x, pl.z, pl.side, pl.mat);
