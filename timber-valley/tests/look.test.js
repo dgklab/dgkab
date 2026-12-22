@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lookOf, DEFAULT_LOOK, LOOK_KEYS, JACKET_COLORS, HAT_COLORS } from '../src/data/look.js';
 import { upgradeSettings, DEFAULT_SETTINGS } from '../src/core/state.js';
-import { CHORDS, MELODY, LOOP, BAR, STEP, notesAt } from '../src/data/music.js';
+import { TUNES, LOOP, BAR, PHRASE, stepOf, notesAt, tuneFor, Conductor } from '../src/data/music.js';
 
 const lum = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 
@@ -31,16 +31,39 @@ test('sound settings: music replaces the nature bed once, then choices are kept'
   assert.equal(again.ambience, 0.5); assert.equal(again.music, 0);
 });
 
-test('music: a minute-long loop, in key, that does not repeat every minute', () => {
-  assert.equal(LOOP, 128);
-  assert.ok(LOOP * STEP > 50 && LOOP * STEP < 75);
+test('music: three minute-long tunes, in key, that do not repeat every minute', () => {
+  assert.deepEqual(Object.keys(TUNES), ['day', 'night', 'winter']);
   const major = new Set([0, 2, 4, 5, 7, 9, 11]);
-  for (const n of [...CHORDS.flat(), ...MELODY.map((m) => m[1])]) assert.ok(major.has(((n % 12) + 12) % 12), `${n} is in the scale`);
-  for (const [t, , len] of MELODY) assert.ok(t % BAR + len <= BAR, 'notes stay inside their bar');
-  const tune = (round, o) => Array.from({ length: LOOP }, (_, i) => notesAt(round * LOOP + i, o)).flat();
-  const count = (list, v) => list.filter((n) => n.voice === v).length;
-  assert.equal(count(tune(0), 'kalimba'), MELODY.length);
-  assert.ok(count(tune(2), 'kalimba') < MELODY.length, 'the melody rests every third round');
-  assert.ok(tune(0, { night: true }).length < tune(0).length, 'nights are sparser');
-  assert.ok(count(tune(0), 'tap') && count(tune(0), 'brush') && count(tune(0), 'drop'));
+  for (const [name, { chords, melody, lead }] of Object.entries(TUNES)) {
+    assert.equal(chords.length * BAR, LOOP);
+    assert.ok(LOOP * stepOf(name) > 50 && LOOP * stepOf(name) < 75, name);
+    for (const n of [...chords.flat(), ...melody.map((m) => m[1])]) assert.ok(major.has(((n % 12) + 12) % 12), `${name}: ${n} is in the scale`);
+    for (const [t, , len] of melody) assert.ok(t % BAR + len <= BAR, 'notes stay inside their bar');
+    const tune = (round) => Array.from({ length: LOOP }, (_, i) => notesAt(round * LOOP + i, name)).flat();
+    const count = (list, v) => list.filter((n) => n.voice === v).length;
+    assert.equal(count(tune(0), lead), melody.length);
+    assert.ok(count(tune(2), lead) < melody.length, 'the melody rests every third round');
+    assert.ok(count(tune(0), 'tap') && count(tune(0), 'brush') && count(tune(0), 'drop'));
+  }
+  const size = (n) => Array.from({ length: LOOP }, (_, i) => notesAt(i, n)).flat().length;
+  assert.ok(size('night') < size('day'), 'nights are sparser');
+});
+
+test('music: the tune follows the hour and the season, but only between phrases', () => {
+  assert.equal(tuneFor({ night: 0, season: 'summer' }), 'day');
+  assert.equal(tuneFor({ night: 0, season: 'winter' }), 'winter');
+  assert.equal(tuneFor({ night: 1, season: 'winter' }), 'night');
+  const c = new Conductor();
+  for (let i = 0; i < 5; i++) assert.equal(c.step({ night: 0 }).tune, 'day');
+  // Night falls in the middle of a phrase: the phrase is played out first.
+  for (let i = 5; i < PHRASE; i++) assert.equal(c.step({ night: 1 }).tune, 'day');
+  const link = Array.from({ length: BAR }, () => c.step({ night: 1 }));
+  assert.ok(link.every((s) => s.linking && s.tune === 'night'));
+  assert.ok(link[0].notes.some((n) => n.voice === 'pad'), 'the link carries the harmony over');
+  const first = c.step({ night: 1 });
+  assert.ok(!first.linking && first.notes.some((n) => n.voice === 'bass'));
+  // Wavering light around dusk never causes a change inside a phrase.
+  let changes = 0, last = 'night';
+  for (let i = 1; i < PHRASE; i++) { const t = c.step({ night: i % 2 }).tune; if (t !== last) changes++; last = t; }
+  assert.equal(changes, 0);
 });

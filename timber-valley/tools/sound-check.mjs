@@ -30,10 +30,13 @@ const server = createServer(async (req, res) => {
 let pw;
 try { pw = await import('playwright'); } catch { pw = createRequire(join(execSync('npm root -g').toString().trim(), 'x.js'))('playwright'); }
 const browser = await pw.chromium.launch();
-const page = await browser.newPage();
-await page.goto(`http://localhost:${server.address().port}/README.md`);
-
-const result = await page.evaluate(async (seed) => {
+// Effects, music and ambience are rendered side by side, each in its own page.
+const measureIn = async (part) => {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto(`http://localhost:${server.address().port}/README.md`);
+  return page.evaluate(checks, { seed: Number(process.env.SEED) || 1, part });
+};
+const checks = async ({ seed, part }) => {
   const { AudioEngine } = await import('/src/audio/audio.js');
   const { foleyFor } = await import('/src/data/foley.js');
   const SR = 44100;
@@ -87,6 +90,7 @@ const result = await page.evaluate(async (seed) => {
     return { harsh: Math.max(...all.map((m) => m.harsh)), peak: mid('peak'), steady: mid('steady') };
   }
   const out = {};
+  if (part === 'effects') {
   out['strike pine'] = await takes(1, (e) => e.chop(foleyFor('pine'), 'stone', true));
   out['strike birch'] = await takes(1, (e) => e.chop(foleyFor('birch'), 'steel', true));
   out['strike silverwood'] = await takes(1.5, (e) => e.saw(foleyFor('silverwood')));
@@ -106,14 +110,30 @@ const result = await page.evaluate(async (seed) => {
   out['owl'] = await takes(1.6, (e) => e.owl());
   out['fire crackle'] = await takes(0.4, (e) => { for (let i = 0; i < 4; i++) e.crackle(1); });
   out['chimes'] = await takes(3.5, (e) => e.chime(1));
-  // Half a loop of the music at the volume it ships with, by day and by night.
+  }
+  if (part.startsWith('music')) {
+  // Half a loop of each tune at the volume it ships with.
   const { DEFAULT_SETTINGS } = await import('/src/core/state.js');
-  const music = (night) => render(30, async (e) => {
+  const music = (ctxAt, secs = 30) => render(secs, async (e) => {
     Object.assign(e.settings, { music: DEFAULT_SETTINGS.music }); e.applyVolumes(); e.settings.music = 0;
-    for (let t = 0; t < 29.5; t += 0.5) e.ctx.suspend(t).then(() => { e.updateMusic({ night }); e.ctx.resume(); });
+    for (let t = 0; t < secs - 0.5; t += 0.5) e.ctx.suspend(t).then(() => { e.updateMusic(ctxAt(t)); e.ctx.resume(); });
   });
-  out['music by day'] = measure(await music(0));
-  out['music by night'] = measure(await music(1));
+  const DAY = { night: 0, season: 'summer' }, NIGHT = { night: 1, season: 'summer' }, WINTER = { night: 0, season: 'winter' };
+  if (part === 'music') {
+  out['music by day'] = measure(await music(() => DAY));
+  out['music by night'] = measure(await music(() => NIGHT));
+  out['music in winter'] = measure(await music(() => WINTER));
+  }
+  // Changing tunes: render across the change and look at the loudness of each
+  // second. The change must neither jump nor leave a hole.
+  if (part === 'music changes') for (const [name, a, b] of [['day to night', DAY, NIGHT], ['night to day', NIGHT, DAY], ['day to winter', DAY, WINTER]]) {
+    const x = await music((t) => (t < 2 ? a : b), 34), db = [];
+    for (let s = 2; s + 2 <= 33; s++) { let e = 0; for (let i = 0; i < 2 * SR; i++) e += x[s * SR + i] ** 2; db.push(10 * Math.log10(e / (2 * SR) + 1e-12)); }
+    let jump = 0; for (let i = 2; i < db.length; i++) jump = Math.max(jump, Math.abs(db[i] - db[i - 2]));
+    out[name] = { ...measure(x), jump: +jump.toFixed(1), range: +(Math.max(...db) - Math.min(...db)).toFixed(1) };
+  }
+  }
+  if (part === 'ambience') {
   const amb = { night: 0, weather: 'clear', season: 'summer', waterNear: 0, fireNear: 0, chimesNear: 0, birds: 0 };
   const ambience = async (ctx) => measure(await render(12, async (e) => {
     e.settings.music = 0; e.birdTimer = 1e9; e.chimeTimer = 1e9;
@@ -123,11 +143,13 @@ const result = await page.evaluate(async (seed) => {
   out['forest ambience'] = await ambience(amb);
   out['by the stream'] = await ambience({ ...amb, waterNear: 1 });
   out['rain'] = await ambience({ ...amb, weather: 'rain' });
+  }
   return out;
-}, Number(process.env.SEED) || 1);
+};
+const result = Object.assign({}, ...await Promise.all(['effects', 'music', 'music changes', 'ambience'].map(measureIn)));
 await browser.close();
 server.close();
-const HARSH = 0.05, PEAK = -3;
+const HARSH = 0.05, PEAK = -3, JUMP = 6;
 // Sounds that answer the same kind of action should be about equally loud:
 // their peaks must lie within 6 dB of each other.
 const GROUPS = {
@@ -137,9 +159,9 @@ const GROUPS = {
 let failed = false;
 console.log('     sound                 harsh(>4k)  peak dBFS  steady');
 for (const [k, v] of Object.entries(result)) {
-  const bad = v.harsh > HARSH || v.peak > PEAK;
+  const bad = v.harsh > HARSH || v.peak > PEAK || v.jump > JUMP;
   failed ||= bad;
-  console.log(`${bad ? 'OVER' : 'ok  '} ${k.padEnd(22)} ${String(v.harsh).padStart(9)}  ${String(v.peak).padStart(9)}  ${v.steady ?? ''}`);
+  console.log(`${bad ? 'OVER' : 'ok  '} ${k.padEnd(22)} ${String(v.harsh).padStart(9)}  ${String(v.peak).padStart(9)}  ${v.steady ?? ''}${v.jump === undefined ? '' : `  largest step ${v.jump} dB (limit ${JUMP})`}`);
 }
 for (const [name, keys] of Object.entries(GROUPS)) {
   const peaks = keys.map((k) => result[k].peak);

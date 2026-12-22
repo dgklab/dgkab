@@ -4,7 +4,7 @@
 // Buses: master → { music, ambience, sfx }. ASMR mode lifts close, detailed
 // sounds (chopping, footsteps, fire, leaves) and lowers the music.
 
-import { KEY, STEP, SWING, notesAt } from '../data/music.js';
+import { Conductor, SWING } from '../data/music.js';
 import { foleyFor } from '../data/foley.js';
 
 const PENTA = [0, 2, 4, 7, 9]; // major pentatonic degrees
@@ -16,7 +16,7 @@ export class AudioEngine {
     this.ctx = null;
     this.started = false;
     this.amb = {};
-    this.musicStep = 0; this.musicAt = 0;
+    this.conductor = new Conductor(); this.musicAt = 0;
     this.lastStep = 0;
   }
 
@@ -163,22 +163,22 @@ export class AudioEngine {
     const now = this.ctx.currentTime;
     if (!this.musicAt || this.musicAt < now - 0.05) this.musicAt = now + 0.3; // first note, or back from a pause
     while (this.musicAt < now + 1.5) {
-      const i = this.musicStep++, night = ctx.night > 0.5;
-      const key = night ? KEY.night : KEY.day;
-      const t = this.musicAt + (i % 2 ? STEP * SWING : 0);
-      for (const n of notesAt(i, { night })) this.playNote(n, key, t);
-      this.musicAt += STEP;
+      const { key, secs, odd, notes } = this.conductor.step(ctx);
+      const t = this.musicAt + (odd ? secs * SWING : 0);
+      for (const n of notes) this.playNote(n, key, t, secs);
+      this.musicAt += secs;
     }
   }
-  playNote(n, key, t) {
-    const len = (n.len || 1) * STEP, late = Math.random() * 0.014; // nobody plays exactly on time
+  playNote(n, key, t, secs) {
+    const len = (n.len || 1) * secs, late = Math.random() * 0.014; // nobody plays exactly on time
     switch (n.voice) {
       case 'pad': n.chord.forEach((c) => this.pad(midi(key + c - 12), len * 1.25, 0.02, t)); break;
       case 'bass': this.felt(midi(key + n.n), 0.12, len, t, 420, 0); break;
       case 'felt': this.felt(midi(key + n.n - 12), 0.075 + Math.random() * 0.02, len, t + late, 1100, -0.2); break;
       case 'kalimba': this.kalimba(midi(key + n.n), 0.1 + Math.random() * 0.02, len, t + late); break;
+      case 'bell': this.bell(midi(key + n.n), 0.075 + Math.random() * 0.015, len, t + late); break;
       case 'tap': this.tap(n.pan, n.soft ? 0.1 : 0.2, t + late); break;
-      case 'brush': this.brush(n.pan, t + late); break;
+      case 'brush': this.brush(n.pan, t + late, secs * 2.4); break;
       case 'drop': this.drop(n.pan, t + late); break;
     }
   }
@@ -206,6 +206,16 @@ export class AudioEngine {
     }
     this.puff(1100, 2, vol * 1.5, 0.03, t, out);
   }
+  // A small glass bell, struck with a fingertip: slow to arrive, long to fade.
+  bell(freq, vol, len, t) {
+    const ctx = this.ctx, out = this.panTo(-0.15), end = t + len + 2.2;
+    for (const [mul, k, dur] of [[1, 1, end - t], [2.01, 0.22, 1.4], [3.02, 0.06, 0.5]]) {
+      if (freq * mul > 3400) continue;
+      const o = ctx.createOscillator(); o.frequency.value = freq * mul;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * k, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(out); o.start(t); o.stop(t + dur);
+    }
+  }
   // A short breath of dark noise: the body of every tap and thump.
   puff(freq, q, vol, dur, t, out) {
     const ctx = this.ctx, src = ctx.createBufferSource(); src.buffer = this.brown;
@@ -226,8 +236,8 @@ export class AudioEngine {
   }
   // A palm drawn slowly across cloth. It swells and is gone, so it never
   // turns into a bed of noise.
-  brush(pan, t) {
-    const ctx = this.ctx, dur = STEP * 2.4, k = this.settings.asmr ? 1.6 : 1;
+  brush(pan, t, dur) {
+    const ctx = this.ctx, k = this.settings.asmr ? 1.6 : 1;
     const src = ctx.createBufferSource(); src.buffer = this.brown;
     const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.setValueAtTime(520, t); f.frequency.linearRampToValueAtTime(980, t + dur * 0.5); f.frequency.linearRampToValueAtTime(600, t + dur);
     const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.19 * k, t + dur * 0.4); g.gain.linearRampToValueAtTime(0, t + dur);
