@@ -331,6 +331,18 @@ export const MODELS = {
     k.live(ship);
     k.anim.push((t) => { ship.rotation.y = 0.6 + Math.sin(t * 0.23) * 0.7 + Math.sin(t * 1.1) * 0.08; });
   },
+  year_pole(k, m) {
+    const wood = woodOf(m), leaf = shade(wood, -0.1);
+    k.cyl(0.04, 0.06, 2.3, wood, 0, 0, 0);
+    for (let i = 0; i < 9; i++) k.rock(0.055, Math.cos(i * 1.9) * 0.05, 0.35 + i * 0.2, Math.sin(i * 1.9) * 0.05, i % 2 ? '#6f9a52' : '#5c8446');
+    k.box(1.05, 0.05, 0.05, leaf, 0, 1.78, 0);
+    for (let i = 0; i < 5; i++) k.rock(0.08, Math.cos(i * 1.26) * 0.14, -0.02, Math.sin(i * 1.26) * 0.14, i % 2 ? STONE : STONE_D);
+    // Rings hanging from the arms, and two more round the pole.
+    const ring = (x, y, z, r, green, dot, flat) => { for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, u = Math.cos(a) * r, v = Math.sin(a) * r; k.rock(i % 3 ? 0.05 : 0.043, x + u, y + (flat ? 0 : v), z + (flat ? v : 0), i % 3 ? green : dot); } };
+    for (const s of [-1, 1]) k.box(0.012, 0.14, 0.012, '#b08a5a', s * 0.42, 1.64, 0, { shadow: false });
+    ring(-0.42, 1.45, 0, 0.19, '#7d9f55', '#fdfaf5'); ring(0.42, 1.45, 0, 0.19, '#5c8a4a', '#4a66ae');
+    ring(0, 1.05, 0, 0.2, '#c2482c', '#f4ae2c', true); ring(0, 2.1, 0, 0.16, '#3f6b57', '#a9c0dd', true);
+  },
   owl_shelf(k, m) {
     const wood = plankOf(m), post = shade(woodOf(m), -0.16);
     for (const x of [-0.42, 0.42]) k.box(0.06, 1.12, 0.26, post, x, 0, 0);

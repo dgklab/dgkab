@@ -2,7 +2,7 @@
 // choreography: shake, notch, creak, fall, thud, logs bouncing home.
 import * as THREE from 'three';
 import { SPECIES_BY_ID, STAGE_ANCIENT } from '../data/species.js';
-import { treeGeometry, stumpGeometry, logGeometry, trunkRadius } from './treeModels.js';
+import { treeGeometry, gloryGeometry, stumpGeometry, logGeometry, trunkRadius } from './treeModels.js';
 import { treeMaterial, staticMaterial, treeMaterialInstanced, staticMaterialInstanced, mat } from './materials.js';
 
 const STAGE_SCALE = [1, 1, 0.62, 1, 1.75];
@@ -24,6 +24,7 @@ export class ForestView {
     game.on('treeAdded', ({ tree }) => this.add(tree, true));
     game.on('treeRemoved', ({ tree }) => this.remove(tree));
     game.on('grown', ({ tree }) => this.refresh(tree, true));
+    game.on('glory', ({ before, tree }) => { for (const t of [before, tree]) if (t && !t.stump) this.refresh(t); });
     game.on('strike', (e) => this.onStrike(e));
     game.on('felled', (e) => this.onFelled(e));
   }
@@ -97,7 +98,7 @@ export class ForestView {
       b.mesh.boundingSphere = null; // recomputed lazily for culling and picking
     }
   }
-  geometryFor(tree) { return tree.stump ? stumpGeometry(tree.sp) : treeGeometry(tree.sp, tree.variant, tree.stage); }
+  geometryFor(tree) { const y = this.game.glory; return tree.stump ? stumpGeometry(tree.sp) : y && y.tree === tree && tree.stage >= 3 ? gloryGeometry(tree.sp, tree.variant, tree.stage, y.def.look) : treeGeometry(tree.sp, tree.variant, tree.stage); }
   targetScale(tree) { return tree.stump ? (tree.stage === STAGE_ANCIENT ? 1.7 : 1) * tree.scale : STAGE_SCALE[tree.stage] * (tree.stage >= 2 ? tree.scale : 1); }
   place(obj, tree) {
     obj.position.set(tree.x + 0.5, this.heightAt(tree.x + 0.5, tree.z + 0.5) - 0.04, tree.z + 0.5);

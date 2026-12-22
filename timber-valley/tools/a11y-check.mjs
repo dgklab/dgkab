@@ -111,7 +111,7 @@ const tabs = await page.evaluate(async () => {
   return { craft: [...new Set(RECIPES.map((r) => r.station))], build: [...new Set(BUILDINGS.filter((b) => b.category).map((b) => b.category))] };
 });
 for (const p of ['bag', 'plant', 'journal', 'settings', 'board']) views.push([p, p, null]);
-for (const t of ['species', 'timber', 'places', 'people', 'wildlife', 'mastery', 'stats']) views.push([`journal › ${t}`, 'journal', t]);
+for (const t of ['species', 'timber', 'places', 'people', 'wildlife', 'seasons', 'mastery', 'stats']) views.push([`journal › ${t}`, 'journal', t]);
 views.push(['talk to a visitor', 'card', null]);
 for (const t of tabs.craft) views.push([`craft › ${t}`, 'craft', t]);
 for (const t of tabs.build) views.push([`build › ${t}`, 'build', t]);

@@ -11,7 +11,15 @@ const darken = (hex, k) => {
 };
 const OUT = '#3a2f26';
 
+const wreath = (leaf, dot) => () => `<circle cx="32" cy="33" r="16" fill="none" stroke="${OUT}" stroke-width="12"/><circle cx="32" cy="33" r="16" fill="none" stroke="${leaf}" stroke-width="9"/>
+    <circle cx="32" cy="33" r="16" fill="none" stroke="${darken(leaf, 0.75)}" stroke-width="3" stroke-dasharray="4 5"/>${Array.from({ length: 8 }, (_, i) => `<circle cx="${(32 + Math.cos(i * 0.785) * 16).toFixed(1)}" cy="${(33 + Math.sin(i * 0.785) * 16).toFixed(1)}" r="3.4" fill="${dot}" stroke="${OUT}" stroke-width="1"/>`).join('')}`;
+
 const draw = {
+  anemone: () => [[22, 26], [42, 22], [34, 40]].map(([x, y]) => `<path d="M${x} ${y}q2 14 -2 ${56 - y}" stroke="#6f8f4a" stroke-width="2.5" fill="none"/>${[0, 1, 2, 3, 4, 5].map((i) => `<ellipse cx="${x}" cy="${y - 7}" rx="4" ry="7" fill="#fdfaf5" stroke="${OUT}" stroke-width="1.1" transform="rotate(${i * 60} ${x} ${y})"/>`).join('')}<circle cx="${x}" cy="${y}" r="3.4" fill="#f0c94a" stroke="${OUT}" stroke-width="1"/>`).join(''),
+  blueberry: () => `<path d="M12 22c10-12 30-12 40-2-8 10-30 12-40 2z" fill="#6f9a52" stroke="${OUT}" stroke-width="1.5"/>${[[22, 38], [38, 36], [30, 48], [46, 46]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="#4a66ae" stroke="${OUT}" stroke-width="1.5"/><path d="M${x - 3} ${y - 3}l3 2 3-2-1 4h-4z" fill="#2f4279"/>`).join('')}`,
+  chanterelle: () => `${[[24, 0.9], [42, 0.75]].map(([x, k]) => `<g transform="translate(${x} 54) scale(${k})"><path d="M-5 0c1-12-1-18-14-32 8-6 30-6 38 0C6-18 4-12 5 0z" fill="#f4ae2c" stroke="${OUT}" stroke-width="1.7"/><path d="M-19-32c8 5 30 5 38 0M-10-27c5 7 7 14 7 22M0-28v22M10-27c-5 7-7 14-7 22" stroke="#c07e18" stroke-width="1.4" fill="none"/></g>`).join('')}`,
+  juniper: () => `<path d="M32 56V12M32 44L18 32M32 44l14-12M32 32l-12-10M32 32l12-10M32 20l-8-8M32 20l8-8" stroke="#4d7a62" stroke-width="5" stroke-linecap="round"/><path d="M32 56V12" stroke="${OUT}" stroke-width="1" opacity=".4"/>${[[22, 38], [43, 38], [25, 25], [40, 24]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#6d82ba" stroke="${OUT}" stroke-width="1.2"/>`).join('')}`,
+  wreath_spring: wreath('#7d9f55', '#fdfaf5'), wreath_summer: wreath('#5c8a4a', '#4a66ae'), wreath_autumn: wreath('#c2482c', '#f4ae2c'), wreath_winter: wreath('#3f6b57', '#a9c0dd'),
   log: (sp) => `
     <rect x="10" y="24" width="38" height="20" rx="4" fill="${sp.bark}" stroke="${OUT}" stroke-width="1.6"/>
     <path d="M14 29h20M18 36h24M13 40h14" stroke="${darken(sp.bark, 0.75)}" stroke-width="1.4" stroke-linecap="round"/>

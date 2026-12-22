@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 – What the season brings
+
+- **Plants of the season:** wood anemones in spring, blueberries in summer, chanterelles in autumn and juniper in winter. Tap them to pick; they grow back overnight. Isa may ask you for some.
+- **Wreaths and the Year Pole:** bind a wreath from each season's plant, and hang all four on a pole of their own.
+- **A tree in its glory:** once a season a single tree in the vale changes: a birch that flowers, a pine the colour of honey, an oak on fire, a birch with white leaves that lights the winter night. Walk up to it and it leaves you one branch of rare timber. Next year it is another tree.
+- A Seasons page in the journal. Nothing here can be missed for good: every season comes round again.
+- Opening Build or the journal for the first time no longer hitches; the pictures are drawn beforehand, while you stand still.
+
 ## 1.2.0 – House plans
 
 - **Whole houses at once:** Build › Free build now has three plans to start from, a hut, a long lodge with a deck and a two-storey cottage. Pick a wood, see what it takes, and the house looks for a place where it fits. Turn it, move it, build it. Afterwards it is ordinary free building, so you can change every wall.

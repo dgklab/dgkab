@@ -27,6 +27,15 @@ add({ id: 'birch_veneer', name: 'Birch Veneer', kind: 'veneer', species: 'birch'
 add({ id: 'varnish', name: 'Resin Varnish', kind: 'varnish', color: '#c98a2a', desc: 'Warm amber finish brushed onto furniture.', tags: ['material'] });
 add({ id: 'kindling', name: 'Kindling Bundle', kind: 'kindling', color: '#8a6a4a', desc: 'Dry branches tied with a twist of bark. Charcoal burners pay well in kind.', tags: ['material'] });
 add({ id: 'bark_basket', name: 'Bark Basket', kind: 'basket', color: '#7a5a40', desc: 'A light, folded bark basket stitched with cord.', tags: ['component'] });
+// Seasonal plants and their wreaths (data/seasonal.js).
+add({ id: 'anemone', name: 'Wood Anemones', kind: 'anemone', desc: 'The first flowers of the year. Spring only.', tags: ['material', 'plant'] });
+add({ id: 'blueberry', name: 'Blueberries', kind: 'blueberry', desc: 'Two for the basket, one for you. Summer only.', tags: ['material', 'plant'] });
+add({ id: 'chanterelle', name: 'Chanterelles', kind: 'chanterelle', desc: 'The gold of the forest. Autumn only.', tags: ['material', 'plant'] });
+add({ id: 'juniper', name: 'Juniper Sprigs', kind: 'juniper', desc: 'Sharp, green and frosted. Winter only.', tags: ['material', 'plant'] });
+add({ id: 'wreath_spring', name: 'Spring Wreath', kind: 'wreath_spring', desc: 'Anemones on a ring of soft branches.', tags: ['component', 'wreath'] });
+add({ id: 'wreath_summer', name: 'Summer Wreath', kind: 'wreath_summer', desc: 'Blueberry twigs, with most of the berries still on.', tags: ['component', 'wreath'] });
+add({ id: 'wreath_autumn', name: 'Autumn Wreath', kind: 'wreath_autumn', desc: 'Red leaves and dried chanterelles.', tags: ['component', 'wreath'] });
+add({ id: 'wreath_winter', name: 'Winter Wreath', kind: 'wreath_winter', desc: 'Juniper, tied tight. It smells of snow.', tags: ['component', 'wreath'] });
 add({ id: 'window_frame', name: 'Window Frame', kind: 'window', species: 'pine', desc: 'A mullioned pine frame, sealed with resin.', tags: ['component'] });
 add({ id: 'door', name: 'Oak Door', kind: 'door', species: 'oak', desc: 'A heavy plank door on cord-lashed hinges.', tags: ['component'] });
 add({ id: 'birch_chair', name: 'Birch Chair', kind: 'chair', species: 'birch', desc: 'A light ladder-back chair.', tags: ['furniture'] });

@@ -13,6 +13,7 @@ import { addItem, addXp, discover, checkUnlocks } from '../systems/progress.js';
 import { findPath, findPathLevels, straighten, clearWay } from './path.js';
 import { ModuleIndex, makeLevels } from '../systems/modules.js';
 import { chooseSites, updateRestoration } from '../systems/restoration.js';
+import { updateSeasonal } from '../systems/seasonal.js';
 import { updateCommissions } from '../systems/commissions.js';
 
 export class Game extends Emitter {
@@ -31,6 +32,7 @@ export class Game extends Emitter {
     for (const b of state.buildings) this.indexBuilding(b);
     this.modules = ModuleIndex.build(this.terrain.W, state.modules);
     state.sites ??= chooseSites(this);
+    updateSeasonal(this, 0);
     this.goalTimer = 0;
     checkUnlocks(this);
   }
@@ -150,6 +152,7 @@ export class Game extends Emitter {
     updateCrafting(this, dt);
     updateCommissions(this, dt);
     updateRestoration(this, dt);
+    updateSeasonal(this, dt);
     this.visitors?.update(dt);
     this.goalTimer += dt;
     if (this.goalTimer > 0.5) { this.goalTimer = 0; this.checkGoals(); this.checkPois(); }

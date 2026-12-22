@@ -9,7 +9,7 @@ import { GOALS } from '../data/goals.js';
 import { GRADES, bestStock } from '../systems/quality.js';
 import { TOOLS } from '../data/tools.js';
 import { itemIcon, glyph } from './icons.js';
-import { thumbnail, portraitOf } from '../world/world.js';
+import { thumbnail, hasThumbnail, portraitOf } from '../world/world.js';
 import { PEOPLE, TIER_NAMES } from '../data/people.js';
 import { SITES, SITE_BY_ID } from '../data/restoration.js';
 import { siteStatus } from '../systems/restoration.js';
@@ -17,6 +17,7 @@ import { tierOf } from '../systems/visitors.js';
 import { count, hasAll, levelProgress, isKnown } from '../systems/progress.js';
 import { canCraft, maxCraftable, stationCount, enqueue, cancelJob, scaled } from '../systems/crafting.js';
 import { exportSave } from '../core/state.js';
+import { SEASONAL } from '../data/seasonal.js';
 import { READY_PLANS, MAX_PLANS, decodePlan, keepPlan, planCost, inWood } from '../systems/blueprints.js';
 import { boardOf, canFulfil, gradedOk, fulfil, setAside, PATRONS } from '../systems/commissions.js';
 import { errorLog, errorReport, clearErrors } from '../core/errlog.js';
@@ -116,9 +117,10 @@ export class UI {
     });
     g.on('journal', (e) => {
       if (['species', 'building', 'season'].includes(e.kind) && e.kind !== 'species') return;
-      const k = { species: 'New species', figured: 'Rare timber', grade: 'Exquisite timber', ancient: 'Ancient tree', poi: 'Landmark discovered', wildlife: 'Wildlife spotted', site: 'A worn place' }[e.kind] || 'Journal';
+      const k = { species: 'New species', figured: 'Rare timber', grade: 'Exquisite timber', ancient: 'Ancient tree', poi: 'Landmark discovered', wildlife: 'Wildlife spotted', site: 'A worn place', plant: 'In season' }[e.kind] || 'Journal';
+      if (e.kind === 'glory' || (e.kind === 'figured' && this.game.state.forage?.met && this.game.state.journal[`glory:${this.game.season.id}`] === e.day)) { this.hudTR.querySelector('.dot').classList.remove('hidden'); if (e.kind === 'glory') return; }
       const sub = e.kind === 'figured' ? 'A rare grain. A masterwork awaits in a carving studio.' : e.kind === 'grade' ? 'Set aside for your next build in this wood.' : e.kind === 'poi' ? POIS.find((p) => `poi:${p.id}` === e.key)?.found : e.kind === 'species' ? SPECIES_BY_ID[e.key.split(':')[1]]?.epithet : e.kind === 'site' ? 'Nothing seeds itself here. What you plant will take.' : '';
-      this.banner(k, e.title, sub);
+      this.banner(k, e.kind === 'plant' ? itemName(e.title) : e.title, e.kind === 'plant' ? 'They grow back overnight, and return every year.' : sub);
       this.hudTR.querySelector('.dot').classList.remove('hidden');
     });
     g.on('levelup', (e) => { const name = SKILLS.find((s) => s.id === e.skill).name; if (this.banner(`${name} · level ${e.level}`, e.perk || 'Your hands grow surer.', '', { group: 'level', k: 'Mastery grows', s: '', name: `${name} ${e.level}` })) this.app.audio.success(); });
@@ -128,6 +130,7 @@ export class UI {
       // Folded goals keep the newest "next" hint.
       if (this.banner('Done', e.goal.title, next, { group: 'goal', k: 'Done', s: next })) this.app.audio.success();
     });
+    g.on('gloryMet', ({ def, gift }) => { this.banner('A rare sight', def.tree.name, `It has shed one branch: ${itemName(gift)}.`); this.app.audio.discover(); });
     g.on('restored', ({ def }) => { this.banner('A place restored', def.name, `The ground is alive again, and a ${WILDLIFE.find((w) => w.id === def.brings).name.toLowerCase()} has moved in.`); this.app.audio.success(); });
     g.on('crafted', () => { this.refreshDockBadges(); });
     g.on('jobStarted', () => this.refreshDockBadges());
@@ -253,7 +256,7 @@ export class UI {
         status = tool.tier >= sp.tier ? `${STAGES[obj.stage]} · ${sp.uses.toLowerCase()}` : `Needs a ${TOOLS.find((t) => t.tier === sp.tier).name.toLowerCase()}`;
       }
       html = `<div class="ctx"><div class="ctx-ico"><img alt="" src="${thumbnail('tree', obj.sp)}"></div><div class="ctx-body">
-        <div class="ctx-t">${obj.stage === 4 && !obj.stump ? 'Ancient ' : ''}${esc(sp.name)}</div><div class="ctx-s">${esc(status)}</div>
+        <div class="ctx-t">${g.glory?.tree === obj ? esc(g.glory.def.tree.name) : `${obj.stage === 4 && !obj.stump ? 'Ancient ' : ''}${esc(sp.name)}`}</div><div class="ctx-s">${esc(status)}</div>
         ${chop ? `<div class="ctx-bar"><i style="width:0%"></i></div>` : ''}</div><div class="ctx-actions">${actions}</div></div>`;
     } else if (kind === 'building') {
       const def = BUILDING_BY_ID[obj.type];
@@ -536,6 +539,21 @@ export class UI {
   }
 
   // --- Build
+  // The wood a card shows: the one chosen, else one there is enough of.
+  woodFor(b) {
+    const s = this.game.state, options = b.slot ? b.slot.options.filter((sp) => s.seen[`${sp}_log`]) : [];
+    let mat = this.tab.mat?.[b.id];
+    if (b.slot && (!mat || !options.includes(mat))) mat = options.find((sp) => hasAll(s, buildingCost(b, sp))) || options[0] || b.slot.options[0];
+    return { options, mat };
+  }
+  // Pictures for the panels are drawn one at a time while nothing else is
+  // going on, so opening Build or the journal for the first time is smooth.
+  // Returns false when there was nothing left to draw.
+  drawAhead() {
+    for (const b of BUILDINGS) if (isKnown(this.game.state, b)) { const { mat } = this.woodFor(b); if (!hasThumbnail('building', b.id, mat)) { thumbnail('building', b.id, mat); return true; } }
+    for (const sp of SPECIES) if (sp.inSlice && !hasThumbnail('tree', sp.id)) { thumbnail('tree', sp.id); return true; }
+    return false;
+  }
   renderBuild() {
     const s = this.game.state;
     const tab = this.tab.build || 'craft';
@@ -543,9 +561,7 @@ export class UI {
     const list = BUILDINGS.filter((b) => b.category === tab);
     const known = list.filter((b) => isKnown(s, b));
     let html = `<div class="bcards">${known.map((b) => {
-      const options = b.slot ? b.slot.options.filter((sp) => s.seen[`${sp}_log`]) : [];
-      let mat = this.tab.mat?.[b.id];
-      if (b.slot && (!mat || !options.includes(mat))) mat = options.find((sp) => hasAll(s, buildingCost(b, sp))) || options[0] || b.slot.options[0];
+      const { options, mat } = this.woodFor(b);
       const cost = buildingCost(b, mat);
       const ok = hasAll(s, cost);
       const reqs = Object.entries(cost).map(([id, n]) => { const have = count(s, id); return `<span class="req${have < n ? ' short' : ''}"><span class="mini">${itemIcon(id)}</span><b>${have}</b>/${n}</span>`; }).join('');
@@ -602,7 +618,7 @@ export class UI {
   renderJournal() {
     const g = this.game, s = g.state, J = s.journal;
     const tab = this.tab.journal || 'goals';
-    const tabs = [['goals', 'Goals'], ['species', 'Trees'], ['timber', 'Timber'], ['places', 'Places'], ['people', 'People'], ['wildlife', 'Wildlife'], ['mastery', 'Mastery'], ['stats', 'Records']].map(([id, name]) => ({ id, name, on: id === tab }));
+    const tabs = [['goals', 'Goals'], ['species', 'Trees'], ['timber', 'Timber'], ['places', 'Places'], ['people', 'People'], ['wildlife', 'Wildlife'], ['seasons', 'Seasons'], ['mastery', 'Mastery'], ['stats', 'Records']].map(([id, name]) => ({ id, name, on: id === tab }));
     let html = '';
     if (tab === 'goals') {
       const cur = g.currentGoal();
@@ -642,6 +658,11 @@ export class UI {
         if (!n) return `<div class="jentry unknown"><div><h4>Someone beyond the vale</h4><p>You have not done anything for them yet.</p></div></div>`;
         return `<div class="jentry"><div class="ico who"><img alt="" src="${portraitOf(who.look)}"></div><div><h4>${esc(p.name)}</h4><p class="q">${esc(p.role)} · ${esc(TIER_NAMES[tierOf(s, id)].toLowerCase())}</p><p>${esc(who.about)}</p><p>${n} ${n === 1 ? 'commission' : 'commissions'} fulfilled${n >= 3 ? ` · gave you the plans for: ${esc(BUILDINGS.find((b) => b.from === id).name)}` : ''}.</p></div></div>`;
       }).join('');
+    } else if (tab === 'seasons') {
+      html = `<p class="jnote">Each season has a plant of its own, and one tree in its glory. They come back every year.</p>${SEASONAL.map((d) => {
+        const now = g.season.id === d.season, plant = J[`plant:${d.plant}`] !== undefined, tree = J[`glory:${d.season}`] !== undefined;
+        return `<div class="section-t">${d.season}${now ? ' · now' : ''}</div><div class="jentry${plant ? '' : ' unknown'}">${plant ? `<div class="ico">${itemIcon(d.plant)}</div>` : ''}<div><h4>${plant ? esc(itemName(d.plant)) : 'Something in the grass'}</h4><p>${plant ? esc(ITEM_BY_ID[d.plant].desc) : esc(d.where)}</p></div></div>
+          <div class="jentry${tree ? '' : ' unknown'}"><div><h4>${tree ? esc(d.tree.name) : 'A tree in its glory'}</h4><p>${tree ? esc(d.tree.desc) : `Look among the ${SPECIES_BY_ID[d.sp].short.toLowerCase()}s.`}</p></div></div>`; }).join('')}`;
     } else if (tab === 'wildlife') {
       html = `<div class="jgrid">${WILDLIFE.map((w) => { const k = J[`wildlife:${w.id}`] !== undefined; return `<div class="jcard${k ? '' : ' unknown'}"><h5>${k ? esc(w.name) : '???'}</h5><small>${k ? esc(w.desc) : { day: 'Seen by day', night: 'Seen at night', dusk: 'Seen at dusk', healed: 'Will return when a worn place heals', any: 'Seen in the meadows' }[w.when]}</small></div>`; }).join('')}</div>`;
     } else if (tab === 'mastery') {

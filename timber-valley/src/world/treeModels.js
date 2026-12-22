@@ -152,6 +152,23 @@ export function treeGeometry(spId, variant = 0, stage = 3) {
   return geo;
 }
 
+// The same tree with leaves of another colour, for the one in its glory.
+export function gloryGeometry(spId, variant, stage, look) {
+  const key = `glory|${spId}|${variant}|${look.leaf}`;
+  if (cache.has(key)) return cache.get(key);
+  const geo = treeGeometry(spId, variant, stage).clone();
+  const col = geo.attributes.color, leaf = geo.attributes.aLeaf, aut = geo.attributes.aAutumn;
+  const a = new THREE.Color(look.leaf), b = new THREE.Color(look.alt), c = new THREE.Color();
+  for (let i = 0; i < col.count; i += 3) {
+    if (leaf.getX(i) < 0.5) continue;
+    const k = Math.abs(Math.sin(i * 12.9898)) % 1; // one tone to a facet
+    c.copy(a).lerp(b, k).multiplyScalar(0.9 + k * 0.12);
+    for (let j = i; j < i + 3; j++) { col.setXYZ(j, c.r, c.g, c.b); aut.setXYZ(j, c.r, c.g, c.b); leaf.setX(j, look.glow ? LEAF.GLOW : LEAF.DECIDUOUS); }
+  }
+  cache.set(key, geo);
+  return geo;
+}
+
 export function stumpGeometry(spId) {
   const key = `stump|${spId}`;
   if (cache.has(key)) return cache.get(key);

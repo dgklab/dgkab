@@ -59,3 +59,4 @@ export const SEASONS = [
   { id: 'winter', name: 'Winter' },
 ];
 export const DAYS_PER_SEASON = 3;
+export const seasonCount = (day) => Math.floor(day / DAYS_PER_SEASON); // seasons since the first morning

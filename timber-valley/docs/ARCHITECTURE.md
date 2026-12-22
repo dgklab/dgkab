@@ -33,6 +33,7 @@ src/
   systems/perks.js    what each mastery level does; every perk in data/world.js is read from here (pure)
   data/look.js        the forester's free appearance choices; turns settings of any age into a valid look (pure)
   data/music.js       the tunes as data (day, night, winter) and the Conductor that changes between them at phrase ends (pure)
+  data/seasonal.js, systems/seasonal.js  the season's plants and the tree in its glory (pure); drawn by world/seasonalView.js and, for the tree, by gloryGeometry in world/treeModels.js
   data/restoration.js, systems/restoration.js  worn places: where they lie, what heals them (pure); drawn by world/siteView.js in the terrain's own vertex colours
   data/people.js      the patrons: looks, lines and what they remember
   systems/visitors.js patrons walking to the board and home again; never saved (pure); drawn by world/visitorView.js
@@ -76,7 +77,7 @@ Stairs (0.7) make walking three-dimensional. The forester has a storey (`player.
 
 ## Save format
 
-- `state.version` (currently 7; v3 added `graded`, the timber set aside per species, and an optional `grade` on buildings; v4 added `modules`, the free-build pieces; v5 added `commissions`, the notice board; v6 added `sites`, the worn places, chosen when the world is loaded; v7 added `plans`, the house plans kept) with a `MIGRATIONS` table; never delete a migration. Tests cover every step from v1.
+- `state.version` (currently 8; v3 added `graded`, the timber set aside per species, and an optional `grade` on buildings; v4 added `modules`, the free-build pieces; v5 added `commissions`, the notice board; v6 added `sites`, the worn places, chosen when the world is loaded; v7 added `plans`, the house plans kept; v8 added `forage`, what has been picked this season) with a `MIGRATIONS` table; never delete a migration. Tests cover every step from v1.
 - Only living state is stored (trees, buildings, inventory, jobs, journal, mastery...). Terrain is regenerated from the seed.
 - `storage.js` keeps a rolling backup slot and three snapshots (earlier days, replaced worlds), and falls back to them in that order if the main slot is unreadable. Saves happen every 15 s, on hiding the app, and after significant events.
 - Offline time (capped at 6 h) is simulated on load: trees grow, jobs finish. Nothing is ever lost by being away.

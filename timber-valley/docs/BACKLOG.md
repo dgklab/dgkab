@@ -52,7 +52,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 ## Later
 
 - **Second region: Alpine Valleys** (spruce, Alpine architecture, mountain lodge, watermill).
-- **Seasonal plants and rare seasonal variants** (e.g. snow-birch only in winter).
+- **Seasonal plants and rare seasonal variants** – *done (1.3)*: a plant, a wreath and one tree in its glory for every season, and a pole for all four wreaths.
 - **Forest restoration** – *done (1.1)*: up to four worn places a world, healed by planting several kinds of trees; each brings an animal back.
 - **Character customisation** beyond hat and jacket.
 - **Blueprints** – *done (1.2)* for keeping and sharing by code. Open: laying out a house first and filling it in as timber comes; browsing community plans (asynchronous, opt-in; needs a server and moderation).
@@ -62,7 +62,6 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 ## Known issues
 
 - Point lights are capped at six; very large villages show only the nearest lights at night (by design; since 1.1 they fade over rather than blink).
-- Thumbnails render on first open of a panel; a brief stall on very slow devices.
 
 ## 0.7 – a home to live in
 

@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.3.0 · What the season brings
+
+- **Change:** seasonal plants, wreaths, the Year Pole and one tree in its glory per season (backlog, Later). Panel pictures are drawn while idle (known issue). Save format v8.
+- **No fear of missing out:** nothing is limited to one year, the journal says so, and nobody asks for a plant the player has never picked.
+- **Panel opening:** first opening of Build › Garden went from 557 to 15 ms, Free build from 197 to 10 ms, in software GL with everything unlocked. One picture takes at most 192 ms there; on a phone this is still to measure.
+- **Tests:** 92/92 pass. In three worlds over five seasons there are always at least six places with plants, and at least three can be reached on foot.
+- **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.2.0 · House plans
 
 - **Change:** blueprints (backlog, Later). Three ready-made plans, own plans, plans as text. Save format v7.

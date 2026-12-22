@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SPECIES, SLICE_SPECIES } from '../src/data/species.js';
 import { ITEM_BY_ID } from '../src/data/items.js';
+import { SEASONAL } from '../src/data/seasonal.js';
 import { RECIPES, STATIONS } from '../src/data/recipes.js';
 import { BUILDINGS, buildingCost } from '../src/data/buildings.js';
 import { POIS } from '../src/data/world.js';
@@ -35,6 +36,7 @@ test('every required item is obtainable (closure over yields, loot and recipes)'
   const have = new Set(['hatchet', 'branch', 'bark', 'resin']);
   for (const s of SLICE_SPECIES) { have.add(`${s.id}_log`); have.add(`${s.id}_seed`); have.add(`${s.id}_figured`); }
   for (const p of POIS) for (const id of Object.keys(p.loot ?? {})) have.add(id);
+  for (const d of SEASONAL) have.add(d.plant); // gathered in the vale
   let changed = true;
   while (changed) {
     changed = false;

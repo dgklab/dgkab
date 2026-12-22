@@ -1,4 +1,5 @@
 // Timber Valley – application controller: boot, input, player actions and the loop.
+import { gather } from './systems/seasonal.js';
 import { siteAt } from './systems/restoration.js';
 import { Visitors } from './systems/visitors.js';
 import { restSpot, inYard, REST_AFTER, CARRY_FOR } from './systems/rest.js';
@@ -267,6 +268,7 @@ class App {
     }
     if (hit.kind === 'person') return this.talk();
     if (hit.kind === 'tree') return this.onTreeTap(hit.tree);
+    if (hit.kind === 'plant') { this.select(null); this.walkTo(hit.plant.x, hit.plant.z, { type: 'gather', patch: hit.plant }); return; }
     if (hit.kind === 'module') {
       this.select(null); this.ui.showContext('module', hit.module);
       // Floors and stairs are somewhere to stand: walk there, on their storey.
@@ -405,6 +407,7 @@ class App {
       const a = this.action; this.action = null;
       if (a.type === 'chop') this.startChopping(a.tree);
       if (a.type === 'clear') { this.face(a.tree); if (clearStump(this.game, a.tree)) { this.audio.chop(3, 'stone'); this.select(null); } }
+      if (a.type === 'gather' && gather(this.game, a.patch)) { this.audio.step('grass'); this.haptic('light'); this.save(); }
       if (a.type === 'plant') this.doPlant(a.sp, a.x, a.z);
     }
   }
@@ -833,6 +836,9 @@ class App {
       this.hudTimer -= dt;
       if (this.hudTimer <= 0) { this.hudTimer = 1; this.ui.refreshHud(); }
       this.ui.tick();
+      // Panel pictures, one at a time, while the forester stands still.
+      this.aheadTimer = (this.aheadTimer ?? 3) - dt;
+      if (this.aheadTimer <= 0 && this.mode === 'normal' && !this.ui.panel && !this.path && !this.chopping) this.aheadTimer = this.ui.drawAhead() ? 0.3 : 6;
       this.saveTimer += dt;
       if (this.saveTimer > 15) { this.saveTimer = 0; this.save(); }
     } catch (e) {

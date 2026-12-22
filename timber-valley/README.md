@@ -34,6 +34,7 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 - Free building: floors, walls, windows, doors, roofs and balcony rails that snap together into homes of up to three storeys.
 - House plans: raise a whole house at once, keep the plans of your own and send them to a friend as text.
 - People who come ashore, walk up to your notice board and remember what you made for them.
+- Something new in every season: anemones, blueberries, chanterelles and juniper to gather, wreaths to bind, and one tree in its glory to find.
 - Worn places to replant: bare ground that greens over as your trees grow, and an animal that moves back in.
 - Keepsakes from old friends: a kiln, bee skeps, a flowering rowboat and more.
 - A notice board where travellers pin commissions: deliver kindling, baskets, seeds, planks or fine heartwood for gifts and rare timber. Nothing expires.
@@ -52,7 +53,7 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 npm test
 ```
 
-Runs Node's built-in test runner (89 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, a scripted player that completes every goal, and one that reaches the cabin by following only the in-world guidance.
+Runs Node's built-in test runner (92 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, a scripted player that completes every goal, and one that reaches the cabin by following only the in-world guidance.
 
 ```
 npm run budget

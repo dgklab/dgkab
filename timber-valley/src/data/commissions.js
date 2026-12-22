@@ -6,6 +6,10 @@
 // A template: { id, patron, needs(state) -> bool, make(rnd, state) -> request }
 // where request = { wants: {item: n}, graded?: [species, minGrade], text, skill, xp, gift: {item: n} }
 
+import { SEASONAL } from './seasonal.js';
+import { seasonCount } from './world.js';
+const seasonal = (s) => SEASONAL[seasonCount(s.time.day) % 4];
+
 export const PATRONS = {
   tobben: { name: 'Tobben', role: 'charcoal burner' },
   isa: { name: 'Isa', role: 'beekeeper' },
@@ -24,6 +28,9 @@ export const TEMPLATES = [
     make: (r) => { const n = r.int(3, 6); return { wants: { kindling: n }, text: `My kilns are hungry. ${n} bundles of dry kindling would see me through the week.`, skill: 'forestry', xp: 18, gift: { resin: 2 } }; } },
   { id: 'baskets', patron: 'isa', needs: (s) => built(s, 'workbench'),
     make: (r) => { const n = r.int(1, 2); return { wants: { bark_basket: n }, text: `The swarms are restless. ${n === 1 ? 'A bark basket' : 'Two bark baskets'} to carry the new skeps, if you can spare the bark.`, skill: 'cultivation', xp: 20, gift: { varnish: 1 } }; } },
+  // Whatever is in season, once the player has picked some.
+  { id: 'season', patron: 'isa', needs: (s) => seen(s, seasonal(s).plant),
+    make: (r, s) => { const n = r.int(3, 5), d = seasonal(s); return { wants: { [d.plant]: n }, text: d.ask(n), skill: 'cultivation', xp: 20, gift: { cord: 2, resin: 1 } }; } },
   { id: 'seeds', patron: 'raskin', needs: (s) => woods(s, ['pine', 'birch', 'oak', 'cedar']).length > 0,
     make: (r, s) => {
       // Ask for the seeds the player has most of, so surplus finds a home.

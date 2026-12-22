@@ -8,7 +8,7 @@
 import { DEFAULT_LOOK } from '../data/look.js';
 import { generateTerrain, generateTrees } from './worldgen.js';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 export const DEFAULT_SETTINGS = {
   master: 0.8, music: 0.7, ambience: 0, sfx: 0.85, soundV: 2,
@@ -57,6 +57,7 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     modules: [],      // free-build pieces (systems/modules.js)
     commissions: { open: [], done: 0, seq: 0, wait: 0 }, // notice board (systems/commissions.js)
     plans: [],        // house plans kept: [{ code }] (systems/blueprints.js)
+    forage: null,     // seasonal plants picked and the tree in its glory (systems/seasonal.js)
     sites: null,      // worn places to restore, chosen on first load (systems/restoration.js)
   };
 }
@@ -103,6 +104,12 @@ export const MIGRATIONS = {
     s.version = 7;
     return s;
   },
+  // v8 adds seasonal plants; the season is set up when the world is loaded.
+  7: (s) => {
+    s.forage = null;
+    s.version = 8;
+    return s;
+  },
 };
 
 export function migrate(save) {
@@ -135,6 +142,7 @@ export function validate(s) {
   s.player.lv = Number.isInteger(s.player.lv) && s.player.lv >= 0 && s.player.lv <= 3 ? s.player.lv : 0;
   const c = s.commissions && typeof s.commissions === 'object' ? s.commissions : {};
   s.commissions = { done: 0, seq: 0, wait: 0, ...c, open: Array.isArray(c.open) ? c.open.filter((n) => n && n.wants) : [] };
+  s.forage = s.forage && Number.isInteger(s.forage.n) ? { n: s.forage.n, picked: { ...s.forage.picked }, tree: s.forage.tree ?? null, met: !!s.forage.met } : null;
   s.plans = Array.isArray(s.plans) ? s.plans.filter((p) => p && typeof p.code === 'string').map((p) => ({ code: p.code })) : [];
   s.sites = Array.isArray(s.sites) ? s.sites.filter((c) => c && Number.isFinite(c.x) && Number.isFinite(c.z)).map((c) => ({ ...c, heal: Math.min(1, Math.max(0, +c.heal || 0)) })) : null;
   s.known = s.known ?? {}; s.journal = s.journal ?? {}; s.poi = s.poi ?? {}; s.goalsDone = s.goalsDone ?? {};

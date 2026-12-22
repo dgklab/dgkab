@@ -7,6 +7,8 @@ import { BuildingView } from './buildingView.js';
 import { ModuleView } from './moduleView.js';
 import { mergeRigid } from './merge.js';
 import { Character } from './character.js';
+import { SeasonalView } from './seasonalView.js';
+import { patchAt } from '../systems/seasonal.js';
 import { SiteView } from './siteView.js';
 import { VisitorView } from './visitorView.js';
 import { standHeight } from '../systems/modules.js';
@@ -109,6 +111,7 @@ export class World {
     this.modules = new ModuleView(game, scene, this.particles, this.decor);
     this.character = new Character(settings);
     scene.add(this.character.group);
+    this.seasonal = new SeasonalView(game, scene, this.particles, heightAt);
     this.visitors = new VisitorView(game, scene, (x, z) => this.groundLift(x, z, 0));
     this.wildlife = new Wildlife(game, scene, heightAt, this.particles);
     // Small parts (ears, hooves, buttons, beaks) cast shadows nobody can see at
@@ -261,6 +264,8 @@ export class World {
         o = o.parent;
       }
     }
+    const plant = patchAt(this.game, point.x, point.z);
+    if (plant) return { kind: 'plant', plant, point, tile };
     // Forgiving touch: a tap on a tree's tile, or right beside its trunk, selects it.
     const tr = this.game.treeAt(tile[0], tile[1]);
     if (tr) return { kind: 'tree', tree: tr, point, tile };
@@ -395,6 +400,7 @@ export class World {
     c.update(dt, reduced);
     const playerPos = c.group.position;
     this.sites.update(dt);
+    this.seasonal.update(dt, playerPos, reduced);
     this.visitors.update(dt, reduced);
     this.forest.update(dt, playerPos, reduced);
     this.buildings.update(dt, this.clock, night, this.night, reduced, ctx.activeStations);
@@ -471,6 +477,7 @@ export function portraitOf(settings) {
   portraits.set(key, thumbRenderer.domElement.toDataURL());
   return portraits.get(key);
 }
+export const hasThumbnail = (kind, id, material) => thumbCache.has(`${kind}|${id}|${material || ''}`);
 export function thumbnail(kind, id, material) {
   const key = `${kind}|${id}|${material || ''}`;
   if (thumbCache.has(key)) return thumbCache.get(key);

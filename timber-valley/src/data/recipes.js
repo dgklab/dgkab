@@ -21,6 +21,11 @@ const add = (x) => r.push({ time: 3, xp: 4, ...x });
 add({ id: 'cord', name: 'Twist bark cord', station: 'hand', in: { bark: 2 }, out: { cord: 1 }, time: 2, xp: 2 });
 add({ id: 'kindling', name: 'Tie Kindling', station: 'hand', in: { branch: 6 }, out: { kindling: 1 }, time: 2, xp: 2, unlock: { built: 'notice_board' } });
 
+// Wreaths: one for each season, from what grows then.
+for (const [season, plant] of [['Spring', 'anemone'], ['Summer', 'blueberry'], ['Autumn', 'chanterelle'], ['Winter', 'juniper']]) {
+  add({ id: `wreath_${season.toLowerCase()}`, name: `Bind ${season} Wreath`, station: 'hand', in: { [plant]: 6, branch: 4, cord: 1 }, out: { [`wreath_${season.toLowerCase()}`]: 1 }, time: 5, xp: 10, unlock: { item: plant } });
+}
+
 // --- Workbench: slow hand-sawing, first tools, small components
 for (const sp of ['pine', 'birch', 'oak', 'cedar', 'silverwood']) {
   add({ id: `wb_${sp}_plank`, name: `Hand-saw ${sp === 'silverwood' ? 'Silverwood' : sp[0].toUpperCase() + sp.slice(1)} Planks`,
