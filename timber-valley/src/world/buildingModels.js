@@ -110,6 +110,7 @@ let GRADE = 0, GRADE_SP = null;
 const graded = (hex, sp) => GRADE && sp === GRADE_SP ? shade(hex, GRADE === 2 ? -0.05 : -0.025, GRADE === 2 ? 0.16 : 0.08) : hex;
 const woodOf = (sp) => graded(SPECIES_BY_ID[sp]?.wood ?? '#d9b98a', sp);
 const plankOf = (sp) => shade(woodOf(sp), -0.06, -0.05);
+export const TOWER_LEG = () => shade(woodOf('pine'), -0.1);
 const barkOf = (sp) => graded(SPECIES_BY_ID[sp]?.bark ?? '#6b5137', sp);
 
 // One tile of free-build wall, optionally with a window or a door opening.
@@ -145,6 +146,15 @@ function logWall(k, w, h, d, color, x, z, ry = 0) {
   const courses = Math.max(3, Math.round(h / 0.16));
   const ch = h / courses;
   for (let i = 0; i < courses; i++) k.box(w, ch * 0.98, d, shade(color, i % 2 ? -0.035 : 0.02), x, i * ch, z, { ry });
+}
+
+// Closed wooden shutters on a workshop wall; `side` 1 faces along x.
+function shutters(k, wall, frame, spots, y) {
+  for (const [x, z, side] of spots) {
+    const r = { ry: side ? Math.PI / 2 : 0 };
+    k.box(0.46, 0.42, 0.05, shade(wall, -0.12), x, y, z, r); k.box(0.02, 0.42, 0.07, frame, x, y, z, r);
+    for (const dy of [-0.05, 0.42]) k.box(0.56, 0.05, 0.08, frame, x, y + dy, z, r);
+  }
 }
 
 export const MODELS = {
@@ -311,8 +321,8 @@ export const MODELS = {
         k.add(new THREE.CircleGeometry(0.048, 6), mat(ends), x, y + 0.06, 0.351);
       }
     });
-    for (const x of [-0.42, 0.42]) k.box(0.05, 0.55, 0.05, shade(woodOf('pine'), -0.2), x, 0, 0);
-    k.box(0.92, 0.04, 0.82, shade(barkOf('pine'), -0.15), 0, 0.5, 0, { rz: 0.06 });
+    for (const x of [-0.43, 0.43]) for (const z of [-0.33, 0.33]) k.box(0.05, 0.5, 0.05, shade(woodOf('pine'), -0.2), x, 0, z);
+    for (let i = 0; i < 5; i++) k.box(0.98, 0.035, 0.18, shade(woodOf('cedar'), i % 2 ? -0.12 : -0.08), 0, 0.5, -0.36 + i * 0.18, { rz: 0.06 });
   },
   // ---- Keepsakes from the patrons
   kiln(k) {
@@ -458,7 +468,8 @@ export const MODELS = {
     logWall(k, 1.8, 1.2, 0.1, wall, 0, -0.85);
     logWall(k, 0.1, 1.2, 1.8, wall, -0.85, 0);
     logWall(k, 0.1, 1.2, 1.8, wall, 0.85, 0);
-    for (const x of [-0.85, 0.85]) k.box(0.14, 1.35, 0.14, frame, x, 0.12, 0.88);
+    for (const x of [-0.85, 0.85]) k.box(0.14, 1.2, 0.14, frame, x, 0.12, 0.88);
+    shutters(k, wall, frame, [[-0.92, -0.1, 1], [0.92, -0.45, 1], [0, -0.92, 0]], 0.6);
     k.gable(1.8, 2.0, 0.65, roof, 1.32, { courses: 5, endColor: wall });
     // Inside: bench, chair in progress, tools on wall
     k.box(1.0, 0.08, 0.35, plankOf('oak'), 0, 0.6, -0.55);
@@ -493,7 +504,9 @@ export const MODELS = {
     for (const x of [-0.82, 0.82]) for (const z of [-0.82, 0.62]) k.box(0.14, 1.25, 0.14, beam, x, 0.12, z);
     k.gable(1.64, 1.6, 0.75, roof, 1.35, { courses: 5, endColor: wall, overhang: 0.2, z: -0.1 });
     k.glow(new THREE.BoxGeometry(0.03, 0.32, 0.32), '#ffb766', 0.83, 0.85, -0.3); k.box(0.36, 0.75, 0.05, plankOf('oak'), -0.4, 0.15, -0.84);
-    for (let i = 0; i < 4; i++) k.box(0.9, 0.05, 0.2, shade(plankOf('spruce'), i % 2 ? -0.03 : 0.02), 1.0, i * 0.05, 0.1, { ry: Math.PI / 2 });
+    // The wheel turns in a stone race with water in it, however low the stream runs.
+    for (const x of [-0.97, 0.97]) k.box(0.14, 0.75, 0.56, STONE, x, -0.72, 1.0);
+    k.box(2.08, 0.75, 0.12, STONE_D, 0, -0.72, 1.32); k.box(1.9, 0.6, 0.46, '#8cc3d4', 0, -0.72, 1.02);
     const wheel = new THREE.Group(); wheel.position.set(0, 0.35, 0.98); k.group.add(wheel);
     const wood = (geo, c, x, y, z, r = {}) => k.add(geo, mat(c), x, y, z, { ...r, parent: wheel });
     for (const z of [-0.13, 0.13]) wood(new THREE.TorusGeometry(0.72, 0.045, 5, 16), beam, 0, 0, z);
@@ -518,7 +531,7 @@ export const MODELS = {
     k.box(2.5, 0.06, 0.07, beam, 0, 1.75, 1.28);
     for (const x of [-1.15, 1.15]) k.box(0.1, 1.4, 0.1, beam, x, 0, 1.25);
     k.box(0.42, 0.85, 0.05, plankOf('oak'), 0, 0.12, 0.93); k.box(0.7, 0.12, 0.35, STONE_D, 0, 0, 1.1);
-    for (const [x, y, z, ry] of [[-0.75, 1.55, 0.82, 0], [0.75, 1.55, 0.82, 0], [0, 1.6, 0.82, 0], [1.27, 1.25, -0.7, 1], [1.27, 1.25, 0.2, 1], [-1.27, 1.25, -0.7, 1], [-1.27, 1.25, 0.2, 1]]) k.glow(new THREE.BoxGeometry(0.34, 0.36, 0.04), '#ffb766', x, y, z, { ry: ry * Math.PI / 2 });
+    for (const [x, y, z, ry] of [[-0.75, 1.55, 0.82, 0], [0.75, 1.55, 0.82, 0], [0, 1.6, 0.82, 0], [-0.6, 1.25, -1.32, 0], [0.6, 1.25, -1.32, 0], [1.27, 1.25, -0.7, 1], [1.27, 1.25, 0.2, 1], [-1.27, 1.25, -0.7, 1], [-1.27, 1.25, 0.2, 1]]) k.glow(new THREE.BoxGeometry(0.34, 0.36, 0.04), '#ffb766', x, y, z, { ry: ry * Math.PI / 2 });
     // Red flowers along the balcony, as there have to be
     for (let i = 0; i < 6; i++) k.add(new THREE.IcosahedronGeometry(0.08, 0), mat(i % 2 ? '#c23b32' : '#dd6a52'), -1.05 + i * 0.42, 1.82, 1.32);
     k.box(0.4, 1.3, 0.4, STONE, 0.7, 2.1, -0.75); k.box(0.48, 0.08, 0.48, STONE_D, 0.7, 3.4, -0.75);
@@ -543,7 +556,7 @@ export const MODELS = {
     // Door and windows (front faces +z)
     k.box(0.36, 0.78, 0.05, plankOf('oak'), -0.3, y0, 0.99);
     k.box(0.04, 0.04, 0.03, IRON, -0.18, y0 + 0.4, 1.02);
-    for (const [x, z, ry] of [[0.35, 1.0, 0], [-0.82, -0.4, Math.PI / 2], [0.82, -0.4, Math.PI / 2], [0.82, 0.4, Math.PI / 2]]) {
+    for (const [x, z, ry] of [[0.35, 1.02, 0], [0, -1.42, 0], [-0.87, -0.2, Math.PI / 2], [0.87, -0.75, Math.PI / 2], [0.87, 0.35, Math.PI / 2]]) {
       k.glow(new THREE.BoxGeometry(0.34, 0.34, 0.04), '#ffb766', x, y0 + 0.62, z, { ry });
       k.box(0.4, 0.05, 0.07, plankOf('pine'), x, y0 + 0.43, z, { ry });
       k.box(0.03, 0.34, 0.05, plankOf('pine'), x, y0 + 0.45, z, { ry });
@@ -559,6 +572,8 @@ export const MODELS = {
   },
   bridge(k, m) {
     // Footprint 1 (x) by 4 (z). Arched deck; the view sets y to bank height.
+    // Stone under both ends, down into the bank.
+    for (const z of [-1.82, 1.82]) k.box(0.98, 0.9, 0.34, STONE, 0, -0.93, z);
     const c = plankOf(m), oak = shade(woodOf('oak'), -0.12);
     const n = 14, L = 3.9;
     for (let i = 0; i < n; i++) {
@@ -633,7 +648,8 @@ export const MODELS = {
     k.add(new THREE.SphereGeometry(0.16, 8, 6), mat(woodOf('birch')), tx, 1.6, tz);
     for (const s of [-1, 1]) k.add(new THREE.SphereGeometry(0.045, 6, 4), mat('#2a2420'), tx + s * 0.06, 1.63, tz + 0.13);
     k.cone(0.04, 0.07, '#c98a3a', tx, 1.52, tz + 0.15, { rx: Math.PI });
-    k.box(0.4, 0.3, 0.3, oak, -0.55, 0.12, 1.05);
+    k.box(0.4, 0.3, 0.3, oak, -0.55, 0, 1.08);
+    for (const [x, z, ry] of [[-0.81, 0, Math.PI / 2], [0.81, 0, Math.PI / 2], [0, -0.76, 0]]) { k.glow(new THREE.BoxGeometry(0.4, 0.36, 0.04), '#ffcf8a', x, 0.72, z, { ry }); k.box(0.48, 0.05, 0.08, oak, x, 0.5, z, { ry }); k.box(0.48, 0.05, 0.08, oak, x, 0.9, z, { ry }); k.box(0.03, 0.36, 0.06, oak, x, 0.54, z, { ry }); }
   },
   pavilion(k) {
     const silver = woodOf('silverwood'), oak = shade(woodOf('oak'), -0.1), roof = shade(woodOf('cedar'), -0.12);
@@ -656,10 +672,10 @@ export const MODELS = {
     k.cone(0.5, 0.5, shade(roof, -0.05), 0, 2.95, 0, { seg: 6 });
     k.cyl(0.03, 0.03, 0.4, silver, 0, 3.4, 0);
     k.glow(new THREE.OctahedronGeometry(0.12, 0), '#bdf5ea', 0, 3.85, 0);
-    // Up-turned eaves
+    // A small point at every corner of the roof
     for (let i = 0; i < 6; i++) {
-      const a = i / 6 * Math.PI * 2;
-      k.cone(0.07, 0.3, roof, Math.cos(a) * 1.72, 2.1, Math.sin(a) * 1.72, { rz: Math.cos(a) * -0.9, rx: Math.sin(a) * 0.9 });
+      const a = i / 6 * Math.PI * 2 + Math.PI / 6;
+      k.cone(0.07, 0.3, roof, Math.cos(a) * 1.7, 2.17, Math.sin(a) * 1.7);
     }
     k.glow(new THREE.IcosahedronGeometry(0.16, 0), '#bdf5ea', 0, 1.5, 0);
     k.cyl(0.01, 0.01, 0.5, silver, 0, 1.62, 0);
@@ -813,13 +829,36 @@ export const POI_MODELS = {
     for (let i = 0; i < 5; i++) k.box(0.7, 0.04, 0.12, '#7a6a55', -0.4 + i * 0.05, 0.02 + i * 0.01, 0.7, { ry: i * 0.3 });
     for (let i = 0; i < 6; i++) k.add(new THREE.IcosahedronGeometry(0.13, 0), mat(MOSS), Math.cos(i * 1.9) * 0.9, 0.15, Math.sin(i * 1.9) * 0.9);
   },
-  waterfall(k) {
-    for (let i = 0; i < 9; i++) k.rock(0.3 + (i % 3) * 0.12, Math.cos(i * 0.9) * 0.9, (i % 3) * 0.35, -0.6 + Math.sin(i * 1.3) * 0.5, i % 2 ? STONE : STONE_D);
-    const water = mat('#d7ecec', { opacity: 0.75, rough: 0.2, emissive: '#9fd0d4', emissiveIntensity: 0.15 });
-    const fall = k.box(0.55, 1.3, 0.08, water, 1.2, 0, -0.2, { shadow: false });
-    k.live(fall);
-    k.anim.push((t) => { fall.scale.x = 1 + Math.sin(t * 9) * 0.04; fall.material.emissiveIntensity = 0.15 + Math.sin(t * 6) * 0.05; });
-    k.mist = [1.2, 0.2, 0.1];
+  // The spring wells up among mossy stones on the bluff, runs over the edge
+  // (+x) and falls `drop` down into the stream.
+  waterfall(k, m, { drop = 2.7 } = {}) {
+    const D = -drop, moss = (s, x, y, z) => k.add(new THREE.IcosahedronGeometry(s, 0), mat(MOSS), x, y, z, { sy: 0.45 });
+    for (let i = 0; i < 8; i++) { const a = 0.75 + i / 7 * (Math.PI * 2 - 1.5), r = 0.28 + (i % 3) * 0.07; k.rock(r, -0.35 + Math.cos(a) * 0.85, 0, Math.sin(a) * 0.85, i % 2 ? STONE : STONE_D); if (i % 2) moss(r * 0.7, -0.35 + Math.cos(a) * 0.85, r * 1.25, Math.sin(a) * 0.85); }
+    const wet = mat('#7fb9c4', { rough: 0.2, emissive: '#3f7f8c', emissiveIntensity: 0.25 });
+    k.add(new THREE.CylinderGeometry(0.66, 0.66, 0.05, 10), wet, -0.35, 0.09, 0, { shadow: false });
+    // Boulders on both sides of the fall, all the way down.
+    for (const [r, x, y, z] of [[0.34, 0.45, -0.1, 0.72], [0.36, 0.4, -0.12, -0.72], [0.36, 0.95, -0.95, 0.78], [0.33, 0.98, -0.95, -0.76], [0.34, 1.45, -1.75, 0.8], [0.38, 1.4, -1.7, -0.8], [0.27, 1.95, D + 0.02, 0.95], [0.3, 1.9, D + 0.02, -0.95], [0.17, 2.5, D + 0.02, 0.6], [0.15, 2.45, D + 0.02, -0.5]]) { k.rock(r, x, y, z, x > 0.9 && z > 0 ? STONE_D : STONE); if (r > 0.33) moss(r * 0.6, x - 0.05, y + r * 1.25, z); }
+    // One ribbon of water, with white streaks running down it.
+    const path = [[-0.1, 0.13], [0.35, 0.12], [0.62, -0.02], [0.92, -0.5], [1.22, -1.15], [1.6, D + 0.75], [1.98, D + 0.04]], at = [], uv = [], ix = [];
+    let run = 0;
+    path.forEach(([x, y], i) => {
+      if (i) run += Math.hypot(x - path[i - 1][0], y - path[i - 1][1]);
+      const w = i ? 0.42 + i * 0.03 : 0.3;
+      for (const [z, u, dip] of [[-w, 0, 0.05], [0, 0.5, 0], [w, 1, 0.05]]) { at.push(x, y - dip, z); uv.push(u, -run / 1.6); }
+      if (i) for (const o of [0, 1]) { const a = (i - 1) * 3 + o; ix.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); }
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
+    const c = document.createElement('canvas'); c.width = c.height = 64; const p = c.getContext('2d');
+    p.fillStyle = '#a9d6de'; p.fillRect(0, 0, 64, 64);
+    for (let i = 0; i < 22; i++) { p.fillStyle = i % 3 ? '#e8f6f7' : '#7dbac8'; p.fillRect((i * 23) % 64, (i * 37) % 64, 2 + i % 3, 10 + (i * 7) % 18); }
+    const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace;
+    const fall = k.add(g, new THREE.MeshStandardMaterial({ map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.22, roughness: 0.35, side: THREE.DoubleSide }), 0, 0, 0, { shadow: false });
+    // Foam where it lands.
+    const foam = k.add(mergeGeometries([[0, 0, 0.2], [0.14, 0.26, 0.15], [0.12, -0.27, 0.16], [0.34, 0.08, 0.12], [0.02, 0.44, 0.11], [0.02, -0.46, 0.12]].map(([x, z, s]) => new THREE.IcosahedronGeometry(s, 0).scale(1, 0.5, 1).translate(x, 0, z))), mat('#f2fafa', { emissive: '#cfe8ec', emissiveIntensity: 0.2 }), 2.02, D + 0.02, 0, { shadow: false });
+    k.live(fall, foam);
+    k.anim.push((t) => { tex.offset.y = (t * 0.9) % 1; foam.scale.setScalar(1 + Math.sin(t * 5) * 0.07); foam.rotation.y = Math.sin(t * 1.3) * 0.12; });
+    k.mist = [2.0, D + 0.25, 0];
   },
   landing(k) {
     const c = '#8a7358', d = '#5d4f42';
@@ -925,13 +964,20 @@ export const POI_MODELS = {
     k.glow(new THREE.BoxGeometry(0.11, 0.15, 0.11), '#ffc46b', -0.9, 1.06, 1.5); k.box(0.14, 0.03, 0.14, IRON, -0.9, 1.13, 1.5);
     k.box(0.22, 0.75, 0.22, STONE, 0.45, 2.1, -0.6); k.lightAt = [0, 1.2, 0.95]; k.chimney = [0.45, 2.95, -0.6];
   },
+  // The tongue of a glacier: broad steps of old ice under snow, higher towards
+  // the mountain (-x), split by blue cracks and broken off steeply in front.
   glacier(k) {
-    for (let i = 0; i < 12; i++) {
-      const a = i * 0.95, s = 0.55 + (i % 4) * 0.22;
-      k.add(new THREE.OctahedronGeometry(s, 0), mat(['#cfe6f2', '#a9d2e8', '#e6f3f9', '#7fb9da'][i % 4], { rough: 0.35 }), Math.cos(a) * (0.5 + i * 0.13), s * 0.45, -0.8 + Math.sin(a) * (0.3 + i * 0.08), { rx: i, ry: i * 2.1, rz: i * 0.7, sy: 1.25 });
-    }
-    k.glow(new THREE.IcosahedronGeometry(0.22, 0), '#8fd0f0', 0.5, 0.25, 0.35);
-    k.mist = [0.6, 0.2, 0.6];
+    const block = (w, h, d, c, x, z, ry, snow = true) => {
+      const g = new THREE.CylinderGeometry(0.62, 0.74, h, 6, 1).rotateY(Math.PI / 6); g.scale(w, 1, d);
+      k.add(g, mat(c, { rough: 0.35, emissive: '#3f86ad', emissiveIntensity: 0.12 }), x, h / 2 - 0.15, z, { ry });
+      if (snow) k.add(new THREE.CylinderGeometry(0.56, 0.65, 0.12, 6).rotateY(Math.PI / 6).scale(w, 1, d), mat('#f3f8fb'), x, h - 0.12, z, { ry });
+    };
+    const ICE = ['#9fcfe6', '#86bfdc', '#b7dcec'];
+    for (const [w, h, d, c, x, z, ry] of [[1.5, 1.75, 1.3, 1, -1.15, -0.75, 0.2], [1.4, 1.5, 1.2, 0, -1.2, 0.75, -0.3], [1.15, 1.2, 1.1, 2, 0.0, -0.95, 0.5], [1.2, 1.05, 1.1, 1, 0.05, 0.25, -0.1], [1.0, 0.85, 0.95, 0, -0.1, 1.3, 0.4], [0.85, 0.65, 0.8, 1, 1.0, -0.5, 0.1], [0.75, 0.5, 0.7, 2, 0.95, 0.65, -0.4]]) block(w, h, d, ICE[c], x, z, ry);
+    for (const [w, h, x, z, ry] of [[0.3, 0.35, 1.65, 0.1, 0.3], [0.22, 0.28, 1.55, -1.05, 0.8], [0.25, 0.3, 1.35, 1.35, 1.2]]) block(w, h, w, ICE[2], x, z, ry, false);
+    for (const [r, x, z] of [[0.22, 1.75, 0.75], [0.17, 1.9, -0.55], [0.26, 0.7, -1.75], [0.24, 0.55, 1.95]]) k.rock(r, x, -0.02, z, x > 1 ? STONE : STONE_D);
+    k.glow(new THREE.IcosahedronGeometry(0.2, 0), '#8fd0f0', 0.55, 0.3, -0.25);
+    k.mist = [1.5, 0.15, 0.2];
   },
   highCairn(k) {
     for (let i = 0; i < 9; i++) k.box(0.95 - i * 0.09, 0.2, 0.85 - i * 0.075, i % 2 ? STONE : STONE_D, Math.sin(i * 2) * 0.04, i * 0.19, Math.cos(i * 3) * 0.04, { ry: i * 0.7 });

@@ -32,10 +32,18 @@ export class Title {
       if (this.gone) return;
       try {
         this.scene = new TitleScene(holder, { season: w?.season ?? 'summer', light: lightFor(w?.t), look: this.app.settings, cat: w ? w.cat : 'ginger', still: !!this.app.settings.reducedMotion, plain: this.app.settings.quality === 'low' });
+        this.clear(); this.onSize = () => this.clear(); window.addEventListener('resize', this.onSize);
         requestAnimationFrame(() => holder.classList.add('on'));
         setTimeout(() => this.expect(), 700);
       } catch (e) { console.warn('title picture', e); holder.remove(); this.expect(); }
     }, 60);
+  }
+
+  // On an upright screen the yard in the picture stands above the words.
+  clear() {
+    if (!this.scene || this.gone || this.view !== 'home') return;
+    const at = this.boot.getBoundingClientRect(), top = this.menu.offsetTop + this.inner.offsetTop;
+    this.scene.clear(at.width < at.height ? (top - 6) / at.height : null);
   }
 
   // Begin on the world that will most likely be asked for (App.prepare).
@@ -58,7 +66,7 @@ export class Title {
     this.view = view; this.worlds = listWorlds();
     this.boot.dataset.view = view;
     this.menu.innerHTML = this[view]();
-    this.note = '';
+    this.note = ''; this.clear();
     if (view === 'new' && this.scene) setTimeout(() => this.expect(), 300);
     if (focus) (this.menu.querySelector('[data-first]') ?? this.menu.querySelector('button'))?.focus({ preventScroll: true });
   }

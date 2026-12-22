@@ -21,6 +21,7 @@ import { CatView } from './catView.js';
 import { VisitorView } from './visitorView.js';
 import { standHeight } from '../systems/modules.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
+import { DAYS_PER_SEASON } from '../data/world.js';
 import { lookOf } from '../data/look.js';
 import { Particles } from './particles.js';
 import { lightBoost } from '../systems/perks.js';
@@ -34,15 +35,15 @@ import { treeMaterial } from './materials.js';
 // Night is moonlit rather than black: dark enough for windows and lanterns
 // to glow, light enough to find your way (median screen luminance ≥ 0.12).
 const KEYS = [
-  { t: 0.0, top: '#101a2e', hor: '#2b3858', sun: '#9cb2e0', si: 0.75, hs: '#52648c', hg: '#222934', hi: 0.85 },
-  { t: 0.17, top: '#1d2944', hor: '#4b4f6c', sun: '#a2b0d8', si: 0.7, hs: '#55628a', hg: '#252a33', hi: 0.82 },
-  { t: 0.23, top: '#6f86ad', hor: '#f2b38a', sun: '#ffb07a', si: 1.3, hs: '#c4b4b4', hg: '#4a4038', hi: 0.9 },
-  { t: 0.31, top: '#89aed2', hor: '#ece0c8', sun: '#fff0d6', si: 2.5, hs: '#c9dbe6', hg: '#5a5140', hi: 1.05 },
-  { t: 0.5, top: '#86b4da', hor: '#dde9ea', sun: '#fffaf0', si: 2.9, hs: '#d2e3ee', hg: '#5f5a45', hi: 1.1 },
-  { t: 0.72, top: '#93abcb', hor: '#f0d2a8', sun: '#ffdcb0', si: 2.3, hs: '#d4d8d4', hg: '#5a5040', hi: 1.0 },
-  { t: 0.81, top: '#5a6690', hor: '#e8a080', sun: '#ffa07a', si: 1.1, hs: '#a8a2b4', hg: '#353036', hi: 0.8 },
-  { t: 0.88, top: '#1f2a48', hor: '#5a4a68', sun: '#a2b0d8', si: 0.7, hs: '#55628a', hg: '#252a33', hi: 0.82 },
-  { t: 1.0, top: '#101a2e', hor: '#2b3858', sun: '#9cb2e0', si: 0.75, hs: '#52648c', hg: '#222934', hi: 0.85 },
+  { t: 0.0, top: '#101a2e', hor: '#2b3858', sun: '#9cb2e0', si: 0.95, hs: '#5f73a0', hg: '#2c3444', hi: 1.1 },
+  { t: 0.17, top: '#1d2944', hor: '#4b4f6c', sun: '#a2b0d8', si: 0.85, hs: '#5f6e9a', hg: '#2c3240', hi: 1.05 },
+  { t: 0.23, top: '#6f86ad', hor: '#f2b38a', sun: '#ffb07a', si: 1.3, hs: '#c4b4b4', hg: '#5a4d44', hi: 1.2 },
+  { t: 0.31, top: '#89aed2', hor: '#ece0c8', sun: '#fff0d6', si: 2.35, hs: '#c9dbe6', hg: '#787058', hi: 1.6 },
+  { t: 0.5, top: '#86b4da', hor: '#dde9ea', sun: '#fffaf0', si: 2.65, hs: '#d2e3ee', hg: '#7f7a60', hi: 1.7 },
+  { t: 0.72, top: '#93abcb', hor: '#f0d2a8', sun: '#ffdcb0', si: 2.15, hs: '#d4d8d4', hg: '#786a55', hi: 1.55 },
+  { t: 0.81, top: '#5a6690', hor: '#e8a080', sun: '#ffa07a', si: 1.1, hs: '#a8a2b4', hg: '#48424a', hi: 1.1 },
+  { t: 0.88, top: '#1f2a48', hor: '#5a4a68', sun: '#a2b0d8', si: 0.85, hs: '#5f6e9a', hg: '#2c3240', hi: 1.05 },
+  { t: 1.0, top: '#101a2e', hor: '#2b3858', sun: '#9cb2e0', si: 0.95, hs: '#5f73a0', hg: '#2c3444', hi: 1.1 },
 ];
 const tmpA = new THREE.Color(), tmpB = new THREE.Color();
 function sample(t) {
@@ -381,13 +382,14 @@ export class World {
 
     // Seasons blend over the first part of each season.
     const season = g.season.id, sp = g.seasonProgress;
-    const autumnT = season === 'autumn' ? Math.min(1, sp * 2.5) : season === 'winter' ? 0.7 : season === 'spring' ? Math.max(0, 0.7 - sp * 4) : 0;
-    const snowT = season === 'winter' ? Math.min(0.85, sp * 3) : season === 'spring' ? Math.max(0, 0.85 - sp * 6) : 0;
+    const first = g.state.time.day < DAYS_PER_SEASON; // no winter came before the first spring: it is green
+    const autumnT = season === 'autumn' ? Math.min(1, sp * 2.5) : season === 'winter' ? 0.7 : season === 'spring' && !first ? Math.max(0, 0.7 - sp * 4) : 0;
+    const snowT = season === 'winter' ? Math.min(0.85, sp * 3) : season === 'spring' && !first ? Math.max(0, 0.85 - sp * 6) : 0;
     this.seasonVals.autumn += (autumnT - this.seasonVals.autumn) * Math.min(1, dt * 0.5);
     this.seasonVals.snow += (snowT - this.seasonVals.snow) * Math.min(1, dt * 0.5);
     uniforms.uAutumn.value = this.seasonVals.autumn;
     uniforms.uSnow.value = this.seasonVals.snow;
-    const bloomT = season === 'spring' ? Math.min(1, sp * 6) * Math.min(1, Math.max(0, (1 - sp) * 6)) : 0;
+    const bloomT = season === 'spring' ? (first ? 1 : Math.min(1, sp * 6)) * Math.min(1, Math.max(0, (1 - sp) * 6)) : 0;
     this.seasonVals.bloom = (this.seasonVals.bloom ?? bloomT) + (bloomT - (this.seasonVals.bloom ?? bloomT)) * Math.min(1, dt * 0.5);
     uniforms.uBloom.value = this.seasonVals.bloom;
     const windT = weather === 'rain' ? 1.8 : weather === 'cloudy' ? 1.3 : 1;

@@ -11,6 +11,12 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.58.0 · Everything in its place
+
+- **Why:** The user asked for two hours spent on graphics alone: does everything fit, and is it where it should be? Every building was photographed alone from four sides and on a slope, every landmark, the light over a day, the seasons, the four ready houses and the title screen in six sizes.
+- **How:** Found in the pictures, not in the code: snow and autumn left over on day one (`world.js`, `first`), windows hidden inside walls, posts through roofs, a grey pane for a waterfall, white hexagons for mist, saw-toothed shores (each square is now folded along its most level diagonal and the water has one-metre squares near land), black metal (nothing to reflect). `buildingView.foot` puts stone under buildings on slopes. `TitleScene.clear` lifts the picture until the forester's feet are above the first label.
+- **Tests:** 285/285 pass. **Playtests:** none of this version. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.57.0 · Easy to hit
 
 - **Why:** measured on a 375 × 667 screen, about forty kinds of button were smaller than 44 × 44 px, some of them 25. Build › Garden was nineteen screens long, and the goals ten.

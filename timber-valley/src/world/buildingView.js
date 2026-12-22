@@ -1,9 +1,9 @@
 // Buildings, landmarks, construction ghosts and the "raise" animation.
 import * as THREE from 'three';
 import { bestStock } from '../systems/quality.js';
-import { sharedGlowMaterials } from './materials.js';
+import { mat, sharedGlowMaterials } from './materials.js';
 import { BUILDING_BY_ID, footprint } from '../data/buildings.js';
-import { buildModel, masterworkDisplay } from './buildingModels.js';
+import { buildModel, masterworkDisplay, TOWER_LEG } from './buildingModels.js';
 import { isBedOfEarth, stageOf } from '../systems/garden.js';
 import { Yard } from './yard.js';
 import { ITEMS } from '../data/items.js';
@@ -49,6 +49,25 @@ export class BuildingView {
     group.rotation.y = -rot * Math.PI / 2;
   }
 
+  // On sloping ground a house would stand on air along its lower side: stone
+  // goes down to meet the earth, or longer legs where it stands on legs.
+  foot(group, def, b) {
+    if (def.place && def.place !== 'land' && def.place !== 'waterside') return;
+    if (def.size[0] * def.size[1] < 4 || def.id === 'stilt_house') return;
+    let low = Infinity;
+    for (const [tx, tz] of tilesOf(def, b.x, b.z, b.rot)) for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [1, 1]]) low = Math.min(low, this.heightAt(tx + dx, tz + dz));
+    const drop = group.position.y - low;
+    if (drop < 0.08) return;
+    const box = new THREE.Box3(), v = new THREE.Vector3();
+    group.children[0].traverse((o) => { const p = o.isMesh && o.geometry.attributes.position; if (p) for (let i = 0; i < p.count; i++) if (p.getY(i) < 0.13 && p.getY(i) > -0.02) box.expandByPoint(v.fromBufferAttribute(p, i).setY(0)); });
+    if (box.isEmpty()) return;
+    const w = box.max.x - box.min.x, d = box.max.z - box.min.z, h = drop + 0.1, cx = (box.max.x + box.min.x) / 2, cz = (box.max.z + box.min.z) / 2;
+    const add = (sx, sz, x, z, color) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, h, sz), mat(color)); m.position.set(x, 0.01 - h / 2, z); m.castShadow = m.receiveShadow = true; group.add(m); };
+    if (def.id === 'watchtower') for (const x of [-0.7, 0.7]) for (const z of [-0.7, 0.7]) add(0.14, 0.14, x, z, TOWER_LEG());
+    else if (def.id === 'pavilion') { const m = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, h, 6), mat('#7e7b71')); m.position.y = 0.01 - h / 2; m.castShadow = m.receiveShadow = true; group.add(m); }
+    else add(w - 0.06, d - 0.06, cx, cz, '#7e7b71');
+  }
+
   add(b, animate) {
     const def = BUILDING_BY_ID[b.type];
     const kit = buildModel(b.type, b.mat, b.grade || 0, isBedOfEarth(b) ? { crop: b.crop ?? null, stage: stageOf(b) } : {});
@@ -68,7 +87,8 @@ export class BuildingView {
     this.items.set(b.id, item);
     if (!animate) this.yard.touch(b);
     if (b.type === 'pavilion') this.refreshDisplay(item);
-    if (!def.walkable) for (const [tx, tz] of tilesOf(def, b.x, b.z, b.rot)) this.decor?.hideTile(tx, tz);
+    for (const [tx, tz] of tilesOf(def, b.x, b.z, b.rot)) this.decor?.hideTile(tx, tz);
+    this.foot(group, def, b);
     if (animate) {
       kit.group.scale.set(1, 0.01, 1);
       this.particles.dustPuff(group.position.clone(), '#d8cdb8', 18, 0.35);
@@ -97,7 +117,7 @@ export class BuildingView {
   }
 
   addPoi(id, p) {
-    const kit = buildModel(KIND_OF_POI[id]);
+    const kit = buildModel(KIND_OF_POI[id], undefined, 0, { drop: this.heightAt(p.x + 0.5, p.z + 0.5) - 0.02 + 0.06 });
     const group = new THREE.Group(); group.add(kit.group);
     group.position.set(p.x + 0.5, this.heightAt(p.x + 0.5, p.z + 0.5) - 0.02, p.z + 0.5);
     group.userData.poi = id;
@@ -175,7 +195,7 @@ export class BuildingView {
     for (const p of this.pois) {
       for (const f of p.kit.anim) f(time, false);
       for (const g of p.kit.glows) g.emissiveIntensity = 0.4 + glow * 2.5;
-      if (p.kit.mist && Math.random() < dt * 3) this.particles.mist(p.group.position.clone().add(new THREE.Vector3(...p.kit.mist)));
+      if (p.kit.mist && Math.random() < dt * 1.4) this.particles.mist(p.group.position.clone().add(new THREE.Vector3(...p.kit.mist)));
     }
   }
 

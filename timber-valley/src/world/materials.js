@@ -60,12 +60,14 @@ export const staticMaterial = patchMaterial(new THREE.MeshStandardMaterial({ ver
 export const staticMaterialInstanced = patchMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 }), { sway: false, instanced: true });
 
 // Simple coloured materials for buildings, cached by colour.
+// There is nothing for metal to mirror here, which made it all but black: it is
+// drawn as a smooth grey instead.
 const cache = new Map();
 export function mat(color, opts = {}) {
-  const key = `${color}|${opts.emissive || ''}|${opts.emissiveIntensity || 0}|${opts.rough ?? 0.85}|${opts.metal ?? 0}|${opts.opacity ?? 1}|${opts.side || ''}`;
+  const key = `${color}|${opts.emissive || ''}|${opts.emissiveIntensity || 0}|${opts.rough ?? 0.85}|${opts.opacity ?? 1}|${opts.side || ''}`;
   if (!cache.has(key)) {
     const m = new THREE.MeshStandardMaterial({
-      color, roughness: opts.rough ?? 0.85, metalness: opts.metal ?? 0, flatShading: true,
+      color, roughness: opts.rough ?? 0.85, metalness: 0, flatShading: true,
       emissive: opts.emissive ? new THREE.Color(opts.emissive) : new THREE.Color(0),
       emissiveIntensity: opts.emissiveIntensity ?? 0,
       transparent: (opts.opacity ?? 1) < 1, opacity: opts.opacity ?? 1,
@@ -73,7 +75,7 @@ export function mat(color, opts = {}) {
     });
     patchMaterial(m, { sway: false, autumn: false });
     // Plain matte colours can be baked into vertex colours and merged (see merge.js).
-    m.userData.plain = !opts.emissive && (opts.opacity ?? 1) === 1 && opts.side !== 'double' && !(opts.metal > 0);
+    m.userData.plain = !opts.emissive && (opts.opacity ?? 1) === 1 && opts.side !== 'double';
     cache.set(key, m);
   }
   return cache.get(key);

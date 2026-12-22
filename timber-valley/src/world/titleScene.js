@@ -198,13 +198,26 @@ export class TitleScene {
     const tall = Math.max(0, Math.min(1, (1.35 - k) / 0.75));
     c.aspect = k; c.fov = 27 + tall * 16.5; this.base = new THREE.Vector3(-0.08 - (1 - tall) * 1.82, 1.75, 10.4); this.aim = new THREE.Vector3(-0.08 - (1 - tall) * 1.82, 1.35 - tall * 0.05, -2);
     c.updateProjectionMatrix(); this.under.fov = c.fov; this.under.aspect = k; this.under.updateProjectionMatrix();
+    this.shift = null;
+  }
+  // The yard stands clear of the words: what is at the forester's feet comes no
+  // lower than `floor`, a height in the picture as a part of it, if there is one.
+  clear(floor) { this.floor = floor; if (this.still) { this.shift = null; this.draw(); } }
+  rise(dt) {
+    const w = this.holder.clientWidth || 1, h = this.holder.clientHeight || 1, c = this.camera, u = this.under;
+    c.clearViewOffset(); u.clearViewOffset(); c.updateMatrixWorld();
+    const p = this.person.group.position, foot = (1 - new THREE.Vector3(p.x, p.y - 0.12, p.z + 0.3).project(c).y) / 2;
+    const goal = this.floor == null ? 0 : Math.max(0, Math.min(0.16, foot - this.floor));
+    this.shift = this.shift == null || !dt ? goal : this.shift + (goal - this.shift) * Math.min(1, dt * 3);
+    if (this.shift < 0.001) return;
+    c.setViewOffset(w, h, 0, this.shift * h, w, h); u.setViewOffset(w, h, 0, -this.shift * h, w, h);
   }
 
   step(dt) {
     this.time += dt; const t = this.time, L = this.L, sway = this.still ? 0 : 1;
     uniforms.uTime.value = t; this.skyMat.uniforms.t.value = t; this.water.uniforms.t.value = t;
     this.camera.position.copy(this.base); this.camera.position.x += Math.sin(t * 0.09) * 0.55 * sway; this.camera.position.y += Math.sin(t * 0.13) * 0.07 * sway;
-    this.camera.lookAt(this.aim);
+    this.camera.lookAt(this.aim); this.rise(dt);
     for (const k of this.kits) { for (const g of k.glows) g.emissiveIntensity = k.fire ? 1.15 + Math.sin(t * 11) * 0.2 * sway : 0.3 + L.glow * 2.3; for (const f of k.anim) f(t * sway, false); }
     this.fireLight.intensity = 5 * L.glow * (1 + (Math.sin(t * 9) * 0.07 + Math.sin(t * 5.3) * 0.06) * sway);
     this.person.update(dt, this.still);

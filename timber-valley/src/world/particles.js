@@ -40,8 +40,8 @@ export class Particles {
   constructor(scene) {
     this.chips = new Pool(scene, new THREE.BoxGeometry(1, 0.35, 0.6), new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true }), 260);
     this.leaves = new Pool(scene, new THREE.PlaneGeometry(1, 0.6), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.9 }), 260);
-    const soft = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.35, depthWrite: false });
-    this.dust = new Pool(scene, new THREE.IcosahedronGeometry(1, 0), soft, 120);
+    const soft = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.24, depthWrite: false });
+    this.dust = new Pool(scene, new THREE.IcosahedronGeometry(1, 1), soft, 120);
     this.glow = new Pool(scene, new THREE.OctahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }), 220);
     this.rain = new Pool(scene, new THREE.BoxGeometry(0.012, 0.35, 0.012), new THREE.MeshBasicMaterial({ color: '#cfe0ea', transparent: true, opacity: 0.45, depthWrite: false }), 700);
     this.snow = new Pool(scene, new THREE.IcosahedronGeometry(0.035, 0), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9 }), 600);
@@ -77,10 +77,10 @@ export class Particles {
     }
   }
   ember(at) { this.glow.spawn({ pos: at.clone().add(v(rand(-0.08, 0.08), 0, rand(-0.08, 0.08))), vel: v(rand(-0.1, 0.1), rand(0.6, 1.1), rand(-0.1, 0.1)), size: rand(0.015, 0.03), age: 0, life: rand(0.8, 1.6), fade: 0.5, color: '#ffae4a', wobble: 1 }); }
-  smoke(at) { this.dust.spawn({ pos: at.clone(), vel: v(rand(0.05, 0.2), rand(0.3, 0.5), rand(-0.05, 0.05)), size: rand(0.08, 0.14), grow: 0.9, age: 0, life: 3.5, fade: 2, color: '#d9d6d0' }); }
+  smoke(at) { this.dust.spawn({ pos: at.clone(), vel: v(rand(0.05, 0.2), rand(0.3, 0.5), rand(-0.05, 0.05)), size: rand(0.06, 0.1), grow: 0.55, age: 0, life: 3.5, fade: 2, color: '#d9d6d0' }); }
   firefly(at) { this.glow.spawn({ pos: at.clone(), vel: v(0, 0, 0), size: 0.03, age: 0, life: rand(4, 8), fade: 1.5, color: '#e9ff9a', wander: rand(0, 100), base: at.clone() }); }
   mote(at, color = '#fff6d8', size = 0.018) { this.glow.spawn({ pos: at.clone(), vel: v(rand(-0.05, 0.05), rand(0.02, 0.08), rand(-0.05, 0.05)), size, age: 0, life: rand(4, 7), fade: 2, color, wander: rand(0, 100), base: at.clone(), loose: true }); }
-  mist(at) { this.dust.spawn({ pos: at.clone(), vel: v(rand(0.05, 0.15), rand(0, 0.03), rand(-0.05, 0.05)), size: rand(0.6, 1.0), grow: 0.15, age: 0, life: rand(6, 9), fade: 3, color: '#eef3f0' }); }
+  mist(at) { this.dust.spawn({ pos: at.clone(), vel: v(rand(0.05, 0.15), rand(0, 0.03), rand(-0.05, 0.05)), size: rand(0.14, 0.3), grow: 0.3, age: 0, life: rand(2.5, 4), fade: 2, color: '#eef3f0' }); }
 
   rainAround(center, n) {
     for (let i = 0; i < n; i++) this.rain.spawn({ pos: center.clone().add(v(rand(-16, 16), rand(6, 10), rand(-16, 16))), vel: v(-1.2, -14, -0.6), size: 1, age: 0, life: 1.2, ground: -1, rz: 0.08, rx: -0.04 });

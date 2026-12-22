@@ -50,11 +50,12 @@ export class SiteView {
     this.snags.castShadow = true;
     for (const m of [this.snags, this.blooms]) { m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
     this.heightAt = heightAt; this.dirty = true;
+    for (const e of ['built', 'demolished', 'moduleAdded', 'moduleRemoved', 'planted']) game.on(e, () => { this.stale = true; });
   }
 
   // Eases towards how healed each site is.
   update(dt) {
-    let moved = this.dirty;
+    let moved = this.dirty || this.stale;
     for (const s of this.sites) {
       const goal = s.c.heal;
       if (s.shown < 0) s.shown = goal;
@@ -63,7 +64,7 @@ export class SiteView {
       if (s.paint || this.dirty) { s.paint = false; this.paint(s); }
     }
     if (moved) this.place();
-    this.dirty = false;
+    this.dirty = this.stale = false;
   }
   paint(s) {
     const worn = 1 - s.shown, c = new THREE.Color();
@@ -86,9 +87,12 @@ export class SiteView {
   place() {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), sc = new THREE.Vector3();
     const put = (mesh, i, [x, z, r], size) => { p.set(x, this.heightAt(x, z) - 0.02, z); q.setFromAxisAngle(up, r * 6.28); sc.setScalar(size * (0.8 + r * 0.5)); mesh.setMatrixAt(i, m.compose(p, q, sc)); };
+    // Nothing stands inside a house: a stump needs room for the log beside it too.
+    const g = this.game, W = g.terrain.W, taken = (x, z) => { const i = Math.floor(z) * W + Math.floor(x); return g.index.buildings.has(i) || g.modules.tiles.has(i) || g.index.trees.has(i); };
+    const log = ([x, z, r]) => { const a = r * 6.28 - 0.35; return [x + Math.cos(a) * 0.75, z - Math.sin(a) * 0.75]; };
     this.sites.forEach((s, n) => {
-      for (let i = 0; i < 4; i++) put(this.snags, n * 4 + i, s.spots[i], Math.max(0, 1 - s.shown * 1.15));
-      for (let i = 0; i < 30; i++) put(this.blooms, n * 30 + i, s.spots[4 + i], s.bloom);
+      for (let i = 0; i < 4; i++) put(this.snags, n * 4 + i, s.spots[i], taken(s.spots[i][0], s.spots[i][1]) || taken(...log(s.spots[i])) ? 0 : Math.max(0, 1 - s.shown * 1.15));
+      for (let i = 0; i < 30; i++) put(this.blooms, n * 30 + i, s.spots[4 + i], taken(s.spots[4 + i][0], s.spots[4 + i][1]) ? 0 : s.bloom);
     });
     this.snags.instanceMatrix.needsUpdate = this.blooms.instanceMatrix.needsUpdate = true;
     this.snags.visible = this.sites.some((s) => s.shown < 0.87);

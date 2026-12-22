@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.58.0 – Everything in its place
+
+- The first morning is green. A new valley used to open under melting snow and
+  last autumn's leaves, from a winter that never was.
+- Mossfall is a real waterfall: a spring on the bluff, a ribbon of water down
+  the rocks and foam where it meets the stream.
+- The Blue Ice in Highfell is a glacier's tongue and no longer a heap of crystals.
+- Shores are soft lines instead of the teeth of a saw, in all three valleys.
+- Buildings on a slope stand on stone, bridges have abutments, and roofs, posts
+  and windows of the cabin, carpentry, woodpile, pavilion and watermill fit.
+- Softer light with shadows one can see into. Smoke, dust and mist are small
+  and round.
+- Bushes, stumps and flowers no longer stick out of what you build.
+- On the title screen the yard stands clear of the words.
+
 ## 1.57.0 – Easy to hit
 
 - Every button is easier to press. Many of them only looked big enough.

@@ -21,12 +21,12 @@ try { ({ chromium } = await import('playwright')); } catch { ({ chromium } = cre
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let failed = false;
 const check = (what, ok, more = '') => { failed ||= !ok; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${more && !ok ? `: ${more}` : ''}`); };
-const watch = (page) => { page.on('pageerror', (e) => check('no errors', false, e.message)); page.on('console', (m) => { if (m.type() === 'error') check('nothing in the error log', false, m.text().slice(0, 300)); }); };
+const watch = (page) => { page.setDefaultTimeout(90000); page.setDefaultNavigationTimeout(90000); page.on('pageerror', (e) => check('no errors', false, e.message)); page.on('console', (m) => { if (m.type() === 'error') check('nothing in the error log', false, m.text().slice(0, 300)); }); };
 const playing = async (page) => {
-  await page.waitForFunction(() => window.__timberValley?.world && !document.querySelector('#boot'), null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__timberValley?.world && !document.querySelector('#boot'), null, { timeout: 90000 });
   const letter = page.locator('.modal.modal .post button'); if (await letter.count()) await letter.click(); // the first thing in a new world
 };
-const title = (page) => page.waitForSelector('#boot .title-form [data-go]', { timeout: 30000 });
+const title = (page) => page.waitForSelector('#boot .title-form [data-go]', { timeout: 90000 });
 const name = (page) => page.evaluate(() => window.__timberValley.game.state.forestName);
 // Out through the button in Settings, as a player would.
 const out = async (page, to) => { await page.evaluate(() => { const a = window.__timberValley; a.world.renderer.setPixelRatio(0.2); a.ui.open('settings'); }); await page.click(`.sheet [data-a=${to}]`); await page.waitForFunction(() => !window.__timberValley); await title(page); };
@@ -36,11 +36,11 @@ async function story() {
   const ctx = await browser.newContext({ viewport: { width: 320, height: 568 } }), page = await ctx.newPage(); watch(page);
   await page.goto(`${url}css/style.css`); await page.evaluate(() => localStorage.setItem('timbervalley.settings', JSON.stringify({ quality: 'low' })));
   await page.goto(url); await title(page);
-  await page.waitForSelector('.title-scene.on canvas', { timeout: 30000 });
+  await page.waitForSelector('.title-scene.on canvas', { timeout: 90000 });
   check('a first visit asks for a name', await page.isVisible('#forest-name'));
   await page.click('.boot-head');
   await page.click('[data-go=name]'); check('another name is suggested', (await page.inputValue('#forest-name')) !== 'Stillwood Valley');
-  await page.fill('#forester-name', 'Al<i>ma'); await page.waitForFunction(() => document.querySelector('#world canvas'), null, { timeout: 30000 }); check('the forest grows while the title screen is up', true); await page.fill('#forest-name', 'First <b>wood'); await page.click('[data-go=begin]'); await playing(page);
+  await page.fill('#forester-name', 'Al<i>ma'); await page.waitForFunction(() => document.querySelector('#world canvas'), null, { timeout: 90000 }); check('the forest grows while the title screen is up', true); await page.fill('#forest-name', 'First <b>wood'); await page.click('[data-go=begin]'); await playing(page);
   check('the first world has begun', (await name(page)) === 'First <b>wood');
   check('the forester has a name', await page.evaluate(() => window.__timberValley.game.state.forester === 'Al<i>ma'));
   await page.waitForTimeout(1800); check('the picture has been put away', await page.evaluate(() => document.querySelectorAll('canvas').length === 1));

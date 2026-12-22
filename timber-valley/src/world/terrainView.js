@@ -70,6 +70,13 @@ export function buildTerrain(terrain, scene) {
     colors[i * 3] = tmp.r * v; colors[i * 3 + 1] = tmp.g * v; colors[i * 3 + 2] = tmp.b * v;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  // Every square is folded along the diagonal that lies most level, so that a
+  // shore running aslant is a line and not the teeth of a saw.
+  const ix = geo.index, VX = GW + 1;
+  for (let z = 0, q = 0; z < GH; z++) for (let x = 0; x < GW; x++, q += 6) {
+    const a = z * VX + x, b = a + VX, c = b + 1, d = a + 1;
+    if (Math.abs(pos.getY(a) - pos.getY(c)) < Math.abs(pos.getY(b) - pos.getY(d))) [a, b, c, a, c, d].forEach((v, k) => ix.setX(q + k, v));
+  }
   const n = pos.count;
   geo.setAttribute('aLeaf', new THREE.BufferAttribute(new Float32Array(n).fill(LEAF.GRASS), 1));
   geo.setAttribute('aAutumn', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -85,12 +92,13 @@ export function buildTerrain(terrain, scene) {
 export function buildWater(terrain, scene) {
   const { W, H } = terrain;
   const PAD = 60;
-  const res = 2;
-  const GW = W + PAD * 2, GH = H + PAD * 2;
-  const geo = new THREE.PlaneGeometry(GW, GH, Math.round(GW / res), Math.round(GH / res));
+  // Fine squares where there are shores to follow, wide ones out at sea.
+  const lines = (n) => [...Array.from({ length: PAD / 4 }, (_, i) => i * 4 - PAD), ...Array.from({ length: n + 1 }, (_, i) => i), ...Array.from({ length: PAD / 4 }, (_, i) => n + 4 + i * 4)];
+  const xs = lines(W), zs = lines(H), geo = new THREE.PlaneGeometry(1, 1, xs.length - 1, zs.length - 1);
   geo.rotateX(-Math.PI / 2);
-  geo.translate(W / 2, -0.06, H / 2);
   const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) pos.setXYZ(i, xs[i % xs.length], -0.06, zs[Math.floor(i / xs.length)]);
+  geo.computeBoundingSphere();
   const depth = new Float32Array(pos.count);
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
@@ -232,9 +240,9 @@ export function buildDecor(terrain, scene, isFree) {
     }
   }
   const meshes = [];
-  const byTile = new Map(); // tile -> [{ set, hidden, matrix }] so buildings can clear the ground
+  const byTile = new Map(), cleared = new Set(); // tile -> what grows there or leans in over it, so buildings can clear the ground
   const sets = [];          // one per mesh: every plant it has, of which those in the picture are sent
-  const make = (geo, list, mat, scale = [0.8, 1.3], shadow = false, level = null) => {
+  const make = (geo, list, mat, scale = [0.8, 1.3], shadow = false, level = null, wide = 0) => {
     if (!list.length) return;
     const mesh = new THREE.InstancedMesh(geo, mat, list.length);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler();
@@ -245,10 +253,12 @@ export function buildDecor(terrain, scene, isFree) {
       q.setFromEuler(e.set(0, rnd() * Math.PI * 2, 0));
       s.set(sc, sc, sc);
       m.compose(p, q, s);
-      const key = Math.floor(z) * W + Math.floor(x);
-      if (!byTile.has(key)) byTile.set(key, []);
-      const plant = { set, hidden: false, matrix: m.clone(), x, y: p.y, z, k: sc };
-      set.plants.push(plant); byTile.get(key).push(plant);
+      const plant = { set, hidden: 0, matrix: m.clone(), x, y: p.y, z, k: sc }, r = wide * sc;
+      set.plants.push(plant);
+      for (let tz = Math.floor(z - r); tz <= Math.floor(z + r); tz++) for (let tx = Math.floor(x - r); tx <= Math.floor(x + r); tx++) {
+        const key = tz * W + tx; if (!byTile.has(key)) byTile.set(key, []);
+        byTile.get(key).push(plant);
+      }
     });
     mesh.castShadow = shadow; mesh.receiveShadow = true;
     mesh.frustumCulled = false; mesh.count = 0;
@@ -258,13 +268,17 @@ export function buildDecor(terrain, scene, isFree) {
   make(flower('#f1d45a'), lists.flowerY, treeMaterialInstanced);
   make(flower('#e9e6f2'), lists.flowerW, treeMaterialInstanced);
   make(flower('#c98bc4'), lists.flowerP, treeMaterialInstanced);
-  make(rock(), lists.rock, staticMaterialInstanced, [0.6, 1.8], true);
-  make(bush(), lists.bush, treeMaterialInstanced, [0.8, 1.3], true);
-  make(fern(), lists.fern, treeMaterialInstanced, [0.8, 1.4]);
+  make(rock(), lists.rock, staticMaterialInstanced, [0.6, 1.8], true, null, 0.18);
+  make(bush(), lists.bush, treeMaterialInstanced, [0.8, 1.3], true, null, 0.36);
+  make(fern(), lists.fern, treeMaterialInstanced, [0.8, 1.4], false, null, 0.25);
   make(mushroom(), lists.mush, staticMaterialInstanced, [0.7, 1.3]);
   make(reed(), lists.reed, treeMaterialInstanced, wet ? [0.9, 1.7] : [0.8, 1.3]);
   make(lily(), lists.lily, staticMaterialInstanced, [0.8, 1.4], false, -0.045);
-  const setTile = (x, z, visible) => { for (const e of byTile.get(z * W + x) ?? []) if (e.hidden === visible) { e.hidden = !visible; e.set.stale = true; } };
+  const setTile = (x, z, visible) => {
+    const key = z * W + x; if (cleared.has(key) !== visible) return;
+    if (visible) cleared.delete(key); else cleared.add(key);
+    for (const e of byTile.get(key) ?? []) { e.hidden += visible ? -1 : 1; e.set.stale = true; }
+  };
   // Send what `sight` sees. `touched`: only where buildings have come or gone.
   const show = (sight, touched = false) => {
     for (const set of sets) {
