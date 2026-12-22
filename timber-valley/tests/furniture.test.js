@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { newGame } from './helpers.js';
 import { placeModule, planModule, removeModule, turnFurniture, wayToFace, DIRS } from '../src/systems/modules.js';
 import { buildHouse, planHouse, READY_PLANS, drawPlan, encodePlan, decodePlan, turnPlan } from '../src/systems/blueprints.js';
+import { nearby } from '../src/systems/nearby.js';
 import { restSpot } from '../src/systems/rest.js';
 import { BUILDINGS } from '../src/data/buildings.js';
 import { setOut, toSetOut, canStandOut } from '../src/systems/shelf.js';
@@ -91,4 +92,16 @@ test('things of your own stand on tables and shelves, and nothing is ever lost',
   // Three.js does not load here, so the models are looked up by name.
   const models = readFileSync(new URL('../src/world/buildingModels.js', import.meta.url), 'utf8');
   for (const it of ITEMS) if (canStandOut(it.id)) assert.ok(new RegExp(`\\b${it.kind}: (\\(k|wreath)`).test(models), `${it.id} has a model`);
+});
+
+test('furniture that does something is in the list of what is around, on its own storey', () => {
+  const { g } = home(), [f] = spots(g, 'f_bed'), bed = placeModule(g, 'f_bed', f.x, f.z, 0, 'pine').module; Object.assign(g.state.player, { x: f.x + 0.5, z: f.z + 4.5 });
+  const find = () => nearby(g, { limit: 99 }).find((e) => e.ref === bed);
+  g.state.time.t = 0.5; assert.equal(find().verb, 'Use'); g.state.time.t = 0.9; assert.equal(find().verb, 'Sleep'); g.state.player.lv = 1; assert.equal(find(), undefined);
+});
+
+test('a door set in front of a table says so', () => {
+  const { g } = home(); const wall = g.state.modules.find((m) => m.m === 'm_wall' && m.lv === 0 && [[m.x, m.z]].some(([x, z]) => planModule(g, 'f_table', x, z, 0, 'pine').ok));
+  assert.ok(wall); placeModule(g, 'f_table', wall.x, wall.z, 0, 'pine'); g.modules.remove(wall); g.state.modules.splice(g.state.modules.indexOf(wall), 1);
+  assert.match(planModule(g, 'm_door', wall.x, wall.z, wall.side, 'pine').note, /Furniture/);
 });

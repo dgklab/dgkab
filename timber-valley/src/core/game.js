@@ -10,6 +10,7 @@ import { GOALS } from '../data/goals.js';
 import { updateForest, canFell } from '../systems/forest.js';
 import { updateCrafting } from '../systems/crafting.js';
 import { tilesOf } from '../systems/construction.js';
+import { clearStones } from '../systems/greetings.js';
 import { addItem, addXp, discover, checkUnlocks } from '../systems/progress.js';
 import { findPath, firstObstacle, findPathLevels, straighten, clearWay } from './path.js';
 import { ModuleIndex, makeLevels } from '../systems/modules.js';
@@ -39,6 +40,7 @@ export class Game extends Emitter {
     if (!state.sites?.length) state.sites = guest ? [] : chooseSites(this);
     updateSeasonal(this, 0);
     this.goalTimer = 0;
+    if (!guest) for (const e of ['built', 'moduleAdded', 'houseBuilt', 'planted', 'treeAdded']) this.on(e, () => clearStones(this));
     for (const e of ['moduleAdded', 'houseBuilt']) this.on(e, () => checkUnlocks(this)); // a first floor: furniture
     if (!guest) this.checkWishes(true);
     checkUnlocks(this);

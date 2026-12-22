@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.22.1 – Loose ends
+
+- Beds, tables and shelves are in the “Around you” list, so they can be used without tapping the picture.
+- A greeting stone you build or plant on is set beside it instead of disappearing underneath.
+- A door or stairs that would end up behind furniture say so before you build.
+
 ## 1.22.0 – Good night
 
 - **Sleep until morning.** Tap a bed of your own, or your cabin, in the evening or at night. Good for anyone who would rather not work in the dark.

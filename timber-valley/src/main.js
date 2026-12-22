@@ -414,7 +414,7 @@ class App {
     if (kind === 'tree') return this.onTreeTap(ref);
     this.select(null);
     if (kind === 'plant') return this.walkTo(ref.x, ref.z, { type: 'gather', patch: ref });
-    if (kind === 'building' || kind === 'stone') this.walkNear(ref.x, ref.z, null);
+    if (kind === 'building' || kind === 'stone' || (kind === 'module' && !ref.lv)) this.walkNear(ref.x, ref.z, null);
     if (kind === 'poi') { const p = this.game.terrain.pois[ref]; this.walkNear(p.x, p.z, null); if (!this.game.state.poi[ref]) return; }
     if (kind === 'site' || kind === 'frame') this.walkTo(ref.x, ref.z);
     this.ui.showContext(kind, ref);

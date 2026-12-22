@@ -224,12 +224,14 @@ export function planModule(game, id, x, z, sideOrDir, mat, quiet = false) {
     if (ix.wallOn(back[0], back[1], piece.x, piece.z, piece.lv)) note = 'A wall blocks the foot · turn them';
     else if (door) note = door === 'foot' ? 'The door would open straight onto the stairs' : 'The stairs would block a door';
     else if (top?.m !== 'm_floor') note = 'Needs a floor where they arrive';
+    if (!note && [back, landing].some((a) => ix.furnished(...a))) note = 'Furniture stands in the way';
     if (door && !quiet) better = betterStairs(game, piece);
   } else if (def.role === 'door') {
     for (const [tx, tz] of tiles) {
       const st = ix.stairsAt(tx, tz, piece.lv);
       const trouble = st && doorTrouble(ix, st, piece);
       if (trouble) note = trouble === 'foot' ? 'Opens straight onto the stairs' : 'The stairs block this side';
+      else if (ix.furnished(tx, tz, piece.lv)) note ||= 'Furniture stands in the way';
     }
   }
   return { ok: true, piece, note, better };

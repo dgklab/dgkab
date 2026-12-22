@@ -11,6 +11,11 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.22.1 · Loose ends
+
+- **Found by** going through the day’s new parts once more, looking for what they do to each other.
+- **Tests:** 163/163 pass. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.22.0 · Good night
 
 - **Why:** nights are pretty, but dark, and three and a half minutes long. The bed was there; now it is of use.

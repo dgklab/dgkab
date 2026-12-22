@@ -34,6 +34,7 @@ export function sleep(game) {
 export function morningWords({ rain, grown }) {
   if (rain === 'snow') return 'It snowed while you slept, without a sound.';
   if (rain) return 'There was rain on the roof in the night.';
+  if (grown > 12) return 'The young trees have grown in the night.';
   if (grown > 0) return grown === 1 ? 'A tree has grown tall in the night.' : `${grown} trees have grown tall in the night.`;
   return 'You slept like a log.';
 }

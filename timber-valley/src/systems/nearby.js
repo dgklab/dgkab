@@ -13,6 +13,8 @@ import { canFell } from './forest.js';
 import { PATRONS } from '../data/commissions.js';
 import { piecesLeft, frameStatus } from './outline.js';
 import { stonesHere } from './greetings.js';
+import { holds } from './shelf.js';
+import { isBed, bedtime } from './sleep.js';
 import { seasonalNow } from './seasonal.js';
 
 const WINDS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
@@ -37,6 +39,9 @@ export function nearby(game, { reach = 14, limit = 24 } = {}) {
   if (y) add('tree', s.forage.met ? y.def.tree.name : 'A tree unlike the others', 'Look', y.tree.x + 0.5, y.tree.z + 0.5, y.tree, '', 20);
   for (const q of closest(game.openPatches ?? [], 3)) add('plant', ITEM_BY_ID[seasonalNow(s).plant].name, 'Pick', q.x + 0.5, q.z + 0.5, q, `${q.n} to pick`);
   for (const b of closest(s.buildings, 8)) { const def = BUILDING_BY_ID[b.type]; add('building', def.name, def.station || b.type === 'notice_board' ? 'Use' : 'Go', b.x + 0.5, b.z + 0.5, b); }
+  // Furniture that does something, on the storey you are on.
+  const useful = (s.modules ?? []).filter((m) => m.lv === (p.lv || 0) && (holds(m) || isBed(m.m)));
+  for (const m of closest(useful, 4)) add('module', BUILDING_BY_ID[m.m].name, isBed(m.m) && bedtime(s) ? 'Sleep' : 'Use', m.x + 0.5, m.z + 0.5, m, m.on ? ITEM_BY_ID[m.on]?.name ?? '' : '');
   const left = piecesLeft(game);
   if (left.length) { const f = frameStatus(game), q = closest(left, 1)[0]; add('frame', f.name, 'Look', q.x + 0.5, q.z + 0.5, s.frame, `A house marked out, ${f.left} of ${f.total} pieces to go`); }
   for (const def of POIS) { const at = game.terrain.pois[def.id]; if (!at) continue; const known = !!s.poi[def.id]; add('poi', known ? def.name : 'Something you have not seen before', 'Go', at.x + 0.5, at.z + 0.5, def.id, '', known ? reach : 26); }

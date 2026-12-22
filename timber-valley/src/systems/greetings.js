@@ -70,6 +70,16 @@ export function layGreeting(game, code) {
   s.greetings.push(stone); game.emit('greetings', { stone });
   return { ok: true, stone };
 }
+// Something was built or planted on a stone: it is set beside it.
+export function clearStones(game) {
+  let moved = false;
+  for (const c of stonesHere(game.state)) {
+    if (!game.isOccupied(c.x, c.z)) continue;
+    const at = restingPlace(game, c.x, c.z);
+    if (at) { [c.x, c.z] = at; moved = true; }
+  }
+  if (moved) game.emit('greetings', {});
+}
 export function letGo(game, stone) { const l = game.state.greetings, i = l.indexOf(stone); if (i >= 0) l.splice(i, 1); game.emit('greetings', {}); }
 export function stonesHere(s) { return (s.greetings ?? []).filter((c) => c.p === (s.place ?? 'vale')); }
 export function stoneAt(s, x, z) { return stonesHere(s).find((c) => Math.hypot(c.x + 0.5 - x, c.z + 0.5 - z) < 0.6) ?? null; }
