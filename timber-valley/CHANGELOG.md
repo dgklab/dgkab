@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0 – Company
+
+- **Visitors:** the people behind the notes now come in person. They step ashore, walk up to your notice board, pin their note, look around and walk home. Tap them to talk. They wave if you meet them on the way, and the note arrives even if you have built across every path.
+- **They remember you:** what each of them says depends on how long you have known each other and on the last thing you made for them. Meet them all in the journal, under People.
+- **Three tunes:** a lullaby for the night and a still, glassy tune for winter days join the day's. The music changes only at the end of a phrase, over a linking bar.
+- **Stairs and doors:** if stairs would block a door, or a door would open straight onto the first step, the game says so before you build and offers a better spot in the same room.
+- Darker "Rare" and "Legendary" labels and count badges, which were too pale to read easily.
+
 ## 0.9.0 – A forester with character
 
 Both the new forester and the music were asked for by a player.

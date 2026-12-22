@@ -29,7 +29,8 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
    - Notice board with up to three notes; six patrons; deliver for XP and gifts; rare figured timber every third; set aside freely; nothing expires.
    - Sinks for branches (kindling), bark (baskets) and seeds (the ridge forester).
    - Bot after six commissions: 53 branches, 26 bark, 19 oak and 4 pine seeds left (goal-18 bot: 72 / 36 / 19 / 11). The surplus no longer grows over 15 commissions, but the audit target (≤ 15 branches) is not met yet.
-   - Open: balance with real players; a stronger branch sink; patrons who remember you.
+   - Patrons come in person and remember you – *done (1.0)*: they walk from the shore to the board, and speak of what you last made for them.
+   - Open: balance with real players.
 7. **Unlock notification queue (B04)** – *done (0.4)*: unlocks, goals and level-ups that arrive together fold into one banner each.
 8. **Masterworks you can see (B07)** – *done (0.4)*: owned masterworks stand on plinths in the Moon Pavilion.
 9. **Moonlit night (B10)** – *done (0.4)*: median luminance at midnight 0.108 → 0.182 (target ≥ 0.12). Lanterns near the cabin are still to do.
@@ -66,7 +67,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 ## 0.7 – a home to live in
 
 17. **Stairs to upper storeys** – *done (0.7)*: walking over several storeys, a cutaway inside houses and placement notes. A model test covers the climb, side entry and height; checked in the browser.
-    - Open: stairs whose foot opens straight onto a door leave the rest of that ground floor out of reach, as real stairs would. The placement note helps, but players may still build it. Watch for it in playtests.
+    - Stairs at a door – *done (1.0)*: pointed out before building, with a button for a better spot in the same room.
 18. **Perks with real effects** – *done (0.7)*: all 27 perks now have an effect, and the 9 that had none are covered by tests. Whether players notice them is for the playtests to show.
 19. **Foley per timber** – *done (0.7)*: five synthesised voices, testably distinct, with a comparison row in Settings. Judging the sound itself needs ears and headphones.
 20. **Harsh felling sound and hissing ambience** – *fixed (0.7.1)*, from the first player report. Measured and guarded by `npm run sound` in CI.
@@ -75,4 +76,4 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 23. **Accessibility: text, colour, motion** – *first pass done (0.8)*, guarded by `npm run a11y`. Open: VoiceOver, and text straight on the 3D world.
 24. **Forester carries and rests** – *done (0.8)*.
 25. **Better design for the forester** – *done (0.9)*, asked for by the player; approval of the look is still open. Seen in close-ups before: the eyes are large dark spheres that read as sunglasses; the hat hides the brow; there is no nose, mouth or expression; arms and legs are single blocks without elbows or knees; the figure is very small and dark against the forest at the default zoom; the tool stays in the hand while resting.
-26. **Music with a cozy ASMR loop instead of background noise** – *done (0.9)*, asked for by the player. Open: whether it holds up over a long session, and more than one tune.
+26. **Music with a cozy ASMR loop instead of background noise** – *done (0.9)*, asked for by the player. Night and winter tunes – *done (1.0)*. Open: whether it holds up over a long session.

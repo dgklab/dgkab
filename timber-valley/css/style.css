@@ -11,6 +11,7 @@
   --moss: #57704a;
   --moss-2: #6f8a5d;
   --amber: #c4863a;
+  --amber-ink: #875618; /* amber for text and small badges: 4.5:1 on paper */
   --amber-soft: #f3e2c3;
   --rose: #9a4a3f; /* likewise */
   --glow: #bdf5ea;
@@ -66,7 +67,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .icon-btn { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--paper); box-shadow: var(--shadow); color: var(--ink-2); transition: transform .12s ease, background .2s; position: relative; }
 .icon-btn:hover { background: var(--paper-solid); color: var(--ink); }
 .icon-btn:active { transform: scale(.94); }
-.badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--amber); color: #fff; font-size: calc(11px * var(--ts)); font-weight: 700; display: grid; place-items: center; padding: 0 5px; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--amber-ink); color: #fff; font-size: calc(11px * var(--ts)); font-weight: 700; display: grid; place-items: center; padding: 0 5px; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
 .dot { position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 2px var(--paper-solid); }
 
 .cam-ctrl { position: absolute; right: calc(12px + var(--safe-r)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; }
@@ -248,7 +249,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .jentry .q { font-family: var(--serif); font-style: italic; color: var(--muted); }
 .jentry .ico { width: 54px; height: 54px; flex: none; }
 .rar { font-size: calc(10px * var(--ts)); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-.rar.rare, .rar.legendary { color: var(--amber); }
+.rar.rare, .rar.legendary { color: var(--amber-ink); }
 .skill { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 10px; }
 .skill-h { display: flex; align-items: baseline; gap: 8px; }
 .skill-h h4 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: calc(18px * var(--ts)); flex: 1; }
@@ -338,3 +339,10 @@ body.reduced .dock button.hint, body.reduced .bcard.hint, body.reduced .recipe.h
   .modebar-row.scrollrow::-webkit-scrollbar { display: none; }
   .modebar-row.scrollrow > * { flex: none; }
 }
+
+/* Visitors */
+.ctx.person { align-items: flex-start; }
+.ctx.person .ctx-ico, .jentry .ico.who { width: 68px; height: 68px; border-radius: 14px; background: #e6ead8; overflow: hidden; }
+/* Portraits are 4:3 with the figure in the middle: show head and shoulders. */
+.ctx.person .ctx-ico img, .jentry .ico.who img { display: block; width: 136px; height: 102px; max-width: none; margin: -6px 0 0 -34px; }
+.ctx-say { margin: 7px 0 0; font-family: var(--serif); font-size: calc(15px * var(--ts)); line-height: 1.35; }

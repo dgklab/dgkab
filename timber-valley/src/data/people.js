@@ -1,0 +1,81 @@
+// The people behind the notes: how they look and what they say. They come
+// ashore, walk up to the notice board, pin a note and go home again
+// (systems/visitors.js). Nobody waits for an answer, and nobody is ever
+// disappointed; the longer you have known each other, the more they tell you.
+//
+// `lines` are grouped by how many commissions you have fulfilled for them:
+// 0, 1–2, 3–5 and 6 or more. `thanks` is about the last thing you made:
+// {item} is its name, already in lower case.
+import { SKINS, HAIR_COLORS, HAT_COLORS, JACKET_COLORS } from './look.js';
+
+export const PEOPLE = {
+  tobben: {
+    look: { skin: SKINS[2], hairColor: HAIR_COLORS[4], hair: 'short', beard: 'full', hatStyle: 'cap', hat: HAT_COLORS[0], jacket: JACKET_COLORS[4] },
+    about: 'Minds three charcoal kilns on the mainland shore and has not slept a whole night since spring.',
+    lines: [
+      ['You must be the forester. Good smoke to you.', 'I follow the smoke home. It has never lied to me.'],
+      ['The kilns burn evenly now. That is your doing.', 'Dry birch cracks when it talks. Pine only mutters.'],
+      ['I saved you the quiet spot by the big kiln, should you ever cross.', 'My father stacked wood the way you do. Bark down, and no hurry.'],
+      ['I tell the apprentices about this vale. They think I made it up.', 'You know, I slept last night. All of it.'],
+    ],
+    thanks: ['Each {item} caught on the first spark.', 'The last {item} saw me through the cold week.'],
+  },
+  isa: {
+    look: { skin: SKINS[4], hairColor: HAIR_COLORS[0], hair: 'curly', beard: 'none', hatStyle: 'brim', hat: HAT_COLORS[4], jacket: JACKET_COLORS[1] },
+    about: 'Keeps forty hives on the south slopes and talks to every one of them.',
+    lines: [
+      ['Walk slowly and they never mind you. Bees, I mean. People too.', 'So much clover here. My bees would lose their heads.'],
+      ['The new swarm has settled in. They like the smell of birch bark.', 'A bee told me you had been busy.'],
+      ['I named a queen after your vale. She is very calm.', 'Linden honey this year. It tastes like the end of June.'],
+      ['I think of this as the good valley. The others are only valleys.', 'If you hear humming in the oaks, that will be a cousin of mine.'],
+    ],
+    thanks: ['The {item} came home full, both trips.', 'I hung the {item} by the door. The bees approve.'],
+  },
+  raskin: {
+    look: { skin: SKINS[1], hairColor: HAIR_COLORS[2], hair: 'bun', beard: 'none', hatStyle: 'none', hat: HAT_COLORS[1], jacket: JACKET_COLORS[3] },
+    about: 'Forester over the ridge, where the fire went through. Plants by hand, row by crooked row.',
+    lines: [
+      ['Another forester. That makes two of us who look up when we walk.', 'It was all oak, once. It will be again, if I am stubborn.'],
+      ['The first rows are ankle high. I measured. Twice.', 'Things grow back. It only looks like waiting.'],
+      ['There was a wren on the ridge this morning. The first since the fire.', 'I leave the crooked ones standing. They have the best stories.'],
+      ['You can hardly see the black any more. Come and look some day.', 'In a hundred years somebody will rest in that shade and never know our names. Good.'],
+    ],
+    thanks: ['Nearly every {item} came up. Nearly every one!', 'I gave each {item} a stone for shelter from the wind.'],
+  },
+  maren: {
+    look: { skin: SKINS[0], hairColor: HAIR_COLORS[3], hair: 'long', beard: 'none', hatStyle: 'beanie', hat: HAT_COLORS[2], jacket: JACKET_COLORS[2] },
+    about: 'Rows the ferry in all weathers. Everyone who comes to the vale has come in that boat.',
+    lines: [
+      ['Mind the third plank if you ever cross with me.', 'Flat water today. I do not trust it, but I enjoy it.'],
+      ['She rides higher since you mended her. The ferry, not me.', 'I can see your chimney smoke from the middle of the sound.'],
+      ['People ask for this shore by name now.', 'I row past slowly at dusk, for the light in your windows.'],
+      ['No fare for you. Not ever. Do not argue with a ferry.', 'Some days I cross with nobody aboard, only to look at the trees.'],
+    ],
+    thanks: ['Every {item} went straight into the deck. Not a creak.', 'Dry feet for a week, and not one {item} has warped.'],
+  },
+  halvard: {
+    look: { skin: SKINS[1], hairColor: HAIR_COLORS[4], hair: 'none', beard: 'full', hatStyle: 'beanie', hat: HAT_COLORS[1], jacket: JACKET_COLORS[2] },
+    about: 'Has built sixty-one boats and remembers the trees they came from.',
+    lines: [
+      ['Let me look at your trees a moment. Yes. That one is a mast.', 'I only build slowly. The sea does the quick part.'],
+      ['The keel is laid. Straightest I have had in years.', 'Knock on a beam and listen. A sound one answers.'],
+      ['Sixty-two will carry a leaf on her bow, for this place.', 'My knees say rain. My knees are often wrong.'],
+      ['I was going to stop at sixty. Then I met your oak.', 'She is in the water. She did not even hesitate.'],
+    ],
+    thanks: ['The {item} took the curve without complaint.', 'I ran my hand along the {item} for an hour before I dared to cut.'],
+  },
+  solve: {
+    look: { skin: SKINS[3], hairColor: HAIR_COLORS[0], hair: 'short', beard: 'none', hatStyle: 'none', hat: HAT_COLORS[3], jacket: JACKET_COLORS[0] },
+    about: 'A carver’s apprentice with a bandage on every other finger and a pocket full of half-made birds.',
+    lines: [
+      ['Master says look at real work. So I am looking. Is that all right?', 'I have made eleven owls. Nine of them are potatoes.'],
+      ['I see how you did the joint now. I did not see it before.', 'The trick is to stop just before you want to. Is that right?'],
+      ['Master hung one of mine in the window. At the back. But in the window!', 'I carved a wren. Raskin knew it was a wren!'],
+      ['I start on my own piece this winter. It will be of this valley.', 'Someone asked who taught me. I said two people.'],
+    ],
+    thanks: ['I drew the {item} from every side.', 'The {item} is on my bench. I am not allowed to touch it before supper.'],
+  },
+};
+
+export const TIERS = [0, 1, 3, 6];
+export const TIER_NAMES = ['A new face', 'Acquainted', 'A friend of the vale', 'An old friend'];

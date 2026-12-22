@@ -7,7 +7,7 @@
 //   SHOT=night.png npm run budget   also saves a picture of the night scene
 //
 // Scenes: the opening view of seed 12345 by day, and a built-up yard at
-// night with a cabin, workshops, a free-built house, woodpiles and torches.
+// night with a cabin, workshops, a free-built house, woodpiles, torches and a visitor.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -113,8 +113,12 @@ try {
     for (let dx = 0; dx < 2; dx++) { placeModule(g, 'm_wall', x + dx, z, 0, 'pine'); placeModule(g, dx ? 'm_door' : 'm_window', x + dx, z + 1, 2, 'pine'); }
     for (let dz = 0; dz < 2; dz++) { placeModule(g, 'm_wall', x, z + dz, 3, 'pine'); placeModule(g, 'm_window', x + 1, z + dz, 1, 'pine'); }
     for (let dx = 0; dx < 2; dx++) { placeModule(g, 'm_roof', x + dx, z, 0, 'pine'); placeModule(g, 'm_roof', x + dx, z + 1, 2, 'pine'); }
+    // Someone at the notice board, standing still so the count is steady.
+    g.visitors.call({ patron: 'isa' });
+    const v = g.visitors.now;
+    if (v) Object.assign(v, { x: s.x + 0.5, z: s.z + 2.5, state: 'look', path: [], note: null }), g.visitors.update = () => { v.fade = 1; v.moving = false; };
     g.state.time.t = 0.95; // night: every light is on
-    return { buildings: ok, modules: g.state.modules.length };
+    return { buildings: ok, modules: g.state.modules.length, visitor: !!v };
   });
   await settle(page);
   const v = await measure(page);
@@ -128,6 +132,7 @@ try {
     }
   }
   console.log(`      (${placed.buildings} buildings, ${placed.modules} free-build pieces)`);
+  if (!placed.visitor) { console.log('nobody came to the notice board'); failed = true; }
   if (placed.buildings < 25) { console.log('village scene did not build as expected'); failed = true; }
   if (errors.length) { console.log('page errors:', errors.join(' | ')); failed = true; }
 } finally {

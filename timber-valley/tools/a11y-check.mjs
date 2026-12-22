@@ -40,6 +40,7 @@ await page.waitForTimeout(1500);
 // Fill the bag a little so the panels have something to lay out.
 await page.evaluate(() => {
   const inv = window.__timberValley.game.state.inventory;
+  window.__timberValley.game.state.commissions.by = { isa: 3, tobben: 6 };
   Object.assign(inv, { pine_log: 6, oak_log: 3, plank: 8, branch: 12, bark: 5, resin: 2, cord: 2 });
 });
 
@@ -52,7 +53,8 @@ const inspect = () => page.evaluate(() => {
   const out = { spills: [], low: [], onWorld: 0, inactive: 0, checked: 0, sheet: 0 };
   for (const el of document.querySelectorAll('body *')) {
     if (el.closest('#world, canvas, svg')) continue;
-    const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+    // A picture cropped by its frame is only as wide as the frame.
+    const cs = getComputedStyle(el), r = (el.tagName === 'IMG' && getComputedStyle(el.parentElement).overflowX === 'hidden' ? el.parentElement : el).getBoundingClientRect();
     if (cs.visibility === 'hidden' || cs.display === 'none' || r.width === 0 || r.height === 0) continue;
     if (el.closest('[hidden], [aria-hidden="true"]')) continue;
     let opacity = 1; for (let e = el; e; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity);
@@ -103,6 +105,8 @@ const tabs = await page.evaluate(async () => {
   return { craft: [...new Set(RECIPES.map((r) => r.station))], build: [...new Set(BUILDINGS.filter((b) => b.category).map((b) => b.category))] };
 });
 for (const p of ['bag', 'plant', 'journal', 'settings', 'board']) views.push([p, p, null]);
+for (const t of ['species', 'timber', 'places', 'people', 'wildlife', 'mastery', 'stats']) views.push([`journal › ${t}`, 'journal', t]);
+views.push(['talk to a visitor', 'card', null]);
 for (const t of tabs.craft) views.push([`craft › ${t}`, 'craft', t]);
 for (const t of tabs.build) views.push([`build › ${t}`, 'build', t]);
 
@@ -111,7 +115,9 @@ const seen = new Set();
 for (const [name, panel, tab] of views) {
   await page.evaluate(([panel, tab]) => {
     const ui = window.__timberValley.ui;
+    document.querySelector('.ctx')?.remove();
     if (!panel) { ui.close(true); return; }
+    if (panel === 'card') { ui.close(true); ui.showContext('person', { patron: 'raskin', line: 'In a hundred years somebody will rest in that shade and never know our names. Good.' }); return; }
     ui.open(panel);
     if (tab) { ui.tab[panel] = tab; ui.rerender(); }
   }, [panel, tab]);
@@ -121,13 +127,13 @@ for (const [name, panel, tab] of views) {
     const frame = () => new Promise((r) => requestAnimationFrame(r));
     await frame(); await frame();
     for (;;) {
-      const live = document.getAnimations().filter((a) => a.playState === 'running' && a.effect.getComputedTiming().iterations !== Infinity && a.effect.target?.closest('.sheet, .scrim, .dock, .goal'));
+      const live = document.getAnimations().filter((a) => a.playState === 'running' && a.effect.getComputedTiming().iterations !== Infinity && a.effect.target?.closest('.sheet, .scrim, .dock, .goal, .ctx'));
       if (!live.length) return;
       await Promise.allSettled(live.map((a) => a.finished));
     }
   });
   const r = await inspect();
-  if (panel && r.sheet < 2) r.spills.push(`the panel itself was not measured (${r.sheet} of its texts read)`);
+  if (panel && panel !== 'card' && r.sheet < 2) r.spills.push(`the panel itself was not measured (${r.sheet} of its texts read)`);
   const fresh = [...r.spills.map((x) => x.startsWith('the panel') ? x : `spills off screen: ${x}`), ...r.low.map((x) => `low contrast: ${x}`)].filter((x) => !seen.has(x));
   fresh.forEach((x) => seen.add(x));
   failed ||= r.spills.length > 0 || r.low.length > 0;

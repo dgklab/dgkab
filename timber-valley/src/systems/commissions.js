@@ -15,8 +15,9 @@ export function boardOf(s) {
 
 function rngFor(s, seq) { return mulberry32(hashString(`${s.seed}:note:${seq}`)); }
 
-// Pin a new note, avoiding a patron who already has one on the board.
-export function pinNote(game) {
+// Write the next note, from a patron who has none on the board already. It is
+// not on the board until pinned.
+export function draftNote(game) {
   const s = game.state, b = boardOf(s);
   if (b.open.length >= BOARD_SIZE) return null;
   const r = rngFor(s, b.seq);
@@ -25,8 +26,15 @@ export function pinNote(game) {
   if (!pool.length) pool = TEMPLATES.filter((t) => t.needs(s));
   if (!pool.length) return null;
   const t = r.pick(pool);
-  const note = { id: ++b.seq, t: t.id, patron: t.patron, day: s.time.day, ...t.make(r, s) };
+  return { t: t.id, patron: t.patron, ...t.make(r, s) };
+}
+
+export function pinNote(game, draft = draftNote(game)) {
+  const s = game.state, b = boardOf(s);
+  if (!draft || b.open.length >= BOARD_SIZE) return null;
+  const note = { ...draft, id: ++b.seq, day: s.time.day };
   b.open.push(note);
+  b.wait = 0;
   game.emit('note', { note });
   return note;
 }
@@ -56,6 +64,9 @@ export function fulfil(game, id) {
   b.wait = 0;
   b.by = b.by ?? {};
   b.by[c.patron] = (b.by[c.patron] || 0) + 1;
+  // What they will remember you by, next time they come past.
+  b.last = b.last ?? {};
+  b.last[c.patron] = { item: Object.keys(c.wants)[0], day: s.time.day };
   addXp(game, c.skill, c.xp);
   for (const [item, n] of Object.entries(c.gift || {})) addItem(game, item, n, 'gift');
   let rare = null;
@@ -78,14 +89,22 @@ export function setAside(game, id) {
   return b.open.length < before;
 }
 
-export function updateCommissions(game, dt) {
+// With `game.visitors` (systems/visitors.js) the patron walks here with the
+// note; without, or while you are away, it is simply there.
+export function updateCommissions(game, dt, away = false) {
   const s = game.state;
   if (!hasBoard(s)) return;
   const b = boardOf(s);
   if (b.seq === 0) { pinNote(game); pinNote(game); return; } // a fresh board starts with two notes
   if (b.open.length >= BOARD_SIZE) { b.wait = 0; return; }
   b.wait += dt;
-  if (b.wait >= NOTE_EVERY) { b.wait = 0; pinNote(game); }
+  if (b.wait < NOTE_EVERY) return;
+  if (!away && game.visitors) {
+    if (game.visitors.now) return;
+    const draft = draftNote(game);
+    if (draft && game.visitors.call(draft)) return;
+  }
+  b.wait = 0; pinNote(game);
 }
 
 export { TEMPLATE_BY_ID, PATRONS };

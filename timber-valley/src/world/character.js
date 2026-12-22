@@ -39,7 +39,8 @@ const ZERO = () => ({ y: 0, z: 0, lean: 0, twist: 0, roll: 0, headX: 0, headY: 0
   legR: 0, legL: 0, legZ: 0, shinR: 0, shinL: 0 });
 
 export class Character {
-  constructor(settings) {
+  // `guest`: someone other than the player. No outline and no axe.
+  constructor(settings, guest = false) {
     this.group = new THREE.Group();
     this.group.scale.setScalar(1.3);
     this.bones = {};
@@ -67,6 +68,8 @@ export class Character {
     this.setTool('hatchet');
     this.holdTool(true);
 
+    if (guest) { this.outline.visible = false; this.tool.visible = false; }
+
     // A log on the left shoulder, shown while carrying one home.
     this.log = new THREE.Group();
     this.logMat = new THREE.MeshStandardMaterial({ color: '#7c5238', roughness: 0.95, flatShading: true });
@@ -80,7 +83,7 @@ export class Character {
     this.pose = ZERO();
     this.rest = null; this.packOff = false;
     this.walkPhase = 0; this.swing = -1; this.swingDur = 0.5; this.kind = 'chop';
-    this.heading = 0; this.targetHeading = 0; this.moving = false; this.idleT = 0; this.cheer = 0; this.blink = 2;
+    this.heading = 0; this.targetHeading = 0; this.moving = false; this.idleT = 0; this.cheer = 0; this.wave = 0; this.pace = 1; this.blink = 2;
   }
 
   setTool(id) {
@@ -126,7 +129,8 @@ export class Character {
   // 0 by day to 1 at night.
   setNight(k) { uFill.value = 0.1 + k * 0.16; }
 
-  // `kind`: 'work' (the tool in hand) or 'plant' (kneel and tend the ground).
+  // `kind`: 'work' (the tool in hand), 'plant' (kneel and tend the ground) or
+  // 'pin' (put a note up on a board).
   startSwing(duration, kind = 'work') { this.swing = 0; this.swingDur = duration; this.kind = kind; }
 
   // The pose to ease towards, and how fast.
@@ -141,6 +145,11 @@ export class Character {
         Object.assign(p, { lean: 0.55 * k, headX: 0.15 * k, legR: -0.35 * k, shinR: 1.75 * k, legL: -1.6 * k, shinL: 1.6 * k,
           armRx: (-1.0 + pat) * k, foreR: -0.35 * k, armLx: (-1.0 - pat) * k, foreL: -0.35 * k });
         rate = 20;
+      } else if (this.kind === 'pin') {
+        // One hand holds the note up, the other presses the pin home, twice.
+        const k = Math.min(1, t * 6, (1 - t) * 6), push = Math.max(0, Math.sin(t * Math.PI * 5)) * 0.16;
+        Object.assign(p, { lean: 0.06 * k, headX: -0.12 * k, armLx: -1.75 * k, foreL: -0.45 * k, armLz: -0.22 * k, armRx: (-1.5 - push) * k, foreR: (-0.85 + push * 2) * k, armRz: 0.2 * k });
+        rate = 16;
       } else if (this.motion === 'saw') {
         const v = Math.sin(t * Math.PI * 2);
         Object.assign(p, { lean: 0.24, twist: v * 0.16, armRx: -1.0 + v * 0.35, foreR: -0.95 - v * 0.55, armLx: -1.05 + v * 0.3, foreL: -0.8 - v * 0.4,
@@ -186,6 +195,7 @@ export class Character {
       if (!reduced) { const g = Math.sin(this.idleT * 0.41) + Math.sin(this.idleT * 0.67 + 1); p.headY = Math.max(-1, Math.min(1, g * 1.4)) * 0.4; p.headX = Math.sin(this.idleT * 0.53) * 0.07; }
       rate = 9;
     }
+    if (this.wave > 0 && this.swing < 0) { Object.assign(p, { armRx: -2.6, foreR: -0.4, armRz: -0.35 + (reduced ? 0 : Math.sin(this.wave * 11) * 0.28), brow: 1 }); rate = 14; }
     // The left hand steadies a log on the shoulder.
     if (carrying && this.swing < 0 && !this.rest) Object.assign(p, { armLx: -1.45, armLz: 0.28, foreL: -1.75, roll: p.roll - 0.04 });
     if (grounded) {
@@ -203,9 +213,10 @@ export class Character {
     this.group.rotation.y = this.heading;
 
     this.idleT += dt;
-    if (this.moving) this.walkPhase += dt * 11;
+    if (this.moving) this.walkPhase += dt * 11 * this.pace;
     if (this.swing >= 0) { this.swing += dt / this.swingDur; if (this.swing >= 1) this.swing = -1; }
     if (this.cheer > 0) this.cheer -= dt;
+    if (this.wave > 0) this.wave -= dt;
     const sitting = !!this.rest && !this.moving && this.swing < 0;
     this.takeOffPack(sitting, this.rest === 'bench');
     this.holdTool(!sitting && !this.log.visible && !(this.swing >= 0 && this.kind === 'plant'));

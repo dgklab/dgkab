@@ -7,6 +7,9 @@ import { BuildingView } from './buildingView.js';
 import { ModuleView } from './moduleView.js';
 import { mergeRigid } from './merge.js';
 import { Character } from './character.js';
+import { VisitorView } from './visitorView.js';
+import { standHeight } from '../systems/modules.js';
+import { BUILDING_BY_ID } from '../data/buildings.js';
 import { lookOf } from '../data/look.js';
 import { Particles } from './particles.js';
 import { lightBoost } from '../systems/perks.js';
@@ -104,6 +107,7 @@ export class World {
     this.modules = new ModuleView(game, scene, this.particles, this.decor);
     this.character = new Character(settings);
     scene.add(this.character.group);
+    this.visitors = new VisitorView(game, scene, (x, z) => this.groundLift(x, z, 0));
     this.wildlife = new Wildlife(game, scene, heightAt, this.particles);
     // Small parts (ears, hooves, buttons, beaks) cast shadows nobody can see at
     // this camera distance; skipping them saves a draw call each in the shadow pass.
@@ -215,6 +219,19 @@ export class World {
     if (!reduced && u.mote < 0 && want) { u.mote = 0.18; this.particles.mote(new THREE.Vector3(x + (Math.random() - 0.5) * 1.1, b.position.y + 0.3 + Math.random() * 1.5, z + (Math.random() - 0.5) * 1.1)); }
   }
 
+  // How far above the terrain someone stands at (x, z): on a deck, a bridge,
+  // stairs or an upper floor.
+  groundLift(x, z, lv) {
+    const g = this.game, tx = Math.floor(x), tz = Math.floor(z), ground = g.heightAt(x, z);
+    const stand = standHeight(g, x, z, lv);
+    if (stand !== null) return stand - ground;
+    const deck = g.modules.floorAt(tx, tz);
+    if (deck) return Math.max(0, deck.y + 0.1 - ground);
+    const b = g.buildingAt(tx, tz), def = b && BUILDING_BY_ID[b.type];
+    if (!def?.place) return 0;
+    return Math.max(0, this.buildings.baseY(def, b.x, b.z, b.rot) - ground) + (b.type === 'bridge' ? 0.2 : 0.05);
+  }
+
   // Ray-cast a screen point. Returns { kind, tree?, building?, poi?, point, tile }.
   pick(clientX, clientY) {
     const rect = this.renderer.domElement.getBoundingClientRect();
@@ -225,6 +242,7 @@ export class World {
     let point = ground?.point;
     if (!point) { const p = new THREE.Vector3(); this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p); point = p; }
     const tile = [Math.floor(point.x), Math.floor(point.z)];
+    if (this.visitors.hit(clientX - rect.left, clientY - rect.top, (v) => this.project(v))) return { kind: 'person', point, tile };
     for (const h of hits) {
       let o = h.object;
       if (h.instanceId !== undefined && o.userData.instTrees) {
@@ -363,6 +381,7 @@ export class World {
     c.outline.visible = !ctx.photo;
     c.update(dt, reduced);
     const playerPos = c.group.position;
+    this.visitors.update(dt, reduced);
     this.forest.update(dt, playerPos, reduced);
     this.buildings.update(dt, this.clock, night, this.night, reduced, ctx.activeStations);
     this.lightTimer -= dt;
@@ -417,23 +436,26 @@ function thumbSetup() {
   const d = new THREE.DirectionalLight('#fff4e0', 2.6); d.position.set(4, 8, 6); thumbScene.add(d);
   thumbCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
 }
-// A portrait of the forester for Settings. Only the last one is kept.
-let portrait = { key: '', url: '', who: null };
-export function foresterPortrait(settings) {
+// Portraits: the forester in Settings, patrons in the journal and when you
+// talk to them. The last few are kept.
+const portraits = new Map();
+let sitter = null;
+export function portraitOf(settings) {
   const key = JSON.stringify(lookOf(settings));
-  if (portrait.key === key) return portrait.url;
+  if (portraits.has(key)) return portraits.get(key);
   thumbSetup();
-  const who = portrait.who ?? new Character(settings);
+  const who = sitter ??= new Character(settings, true);
   who.setLook(settings);
-  who.outline.visible = false; who.blink = 1; who.heading = who.targetHeading = 0.35;
+  who.heading = who.targetHeading = 0.35; who.blink = 1;
   who.update(1, true); who.blink = 1; who.update(0.01, true);
   thumbScene.add(who.group);
   Object.assign(thumbCam, { left: -0.68, right: 0.68, top: 0.5, bottom: -0.52 });
   thumbCam.position.set(0, 1.25, 5); thumbCam.lookAt(0, 0.86, 0); thumbCam.updateProjectionMatrix();
   thumbRenderer.render(thumbScene, thumbCam);
-  portrait = { key, url: thumbRenderer.domElement.toDataURL(), who };
   thumbScene.remove(who.group);
-  return portrait.url;
+  if (portraits.size >= 12) portraits.delete(portraits.keys().next().value);
+  portraits.set(key, thumbRenderer.domElement.toDataURL());
+  return portraits.get(key);
 }
 export function thumbnail(kind, id, material) {
   const key = `${kind}|${id}|${material || ''}`;

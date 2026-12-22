@@ -1,4 +1,5 @@
 // Timber Valley – application controller: boot, input, player actions and the loop.
+import { Visitors } from './systems/visitors.js';
 import { restSpot, inYard, REST_AFTER, CARRY_FOR } from './systems/rest.js';
 import { Game } from './core/game.js';
 import { createNewState, importSave as parseImport } from './core/state.js';
@@ -84,6 +85,7 @@ class App {
     const away = (Date.now() - (state.savedAt || Date.now())) / 1000;
     this.game = new Game(state, this.settings);
     const summary = fresh ? null : this.game.catchUp(away);
+    this.game.visitors = new Visitors(this.game);
     this.world = new World(this.game, $('#world'), this.settings);
     this.ui = new UI($('#ui'), this);
     this.computeWaterDistance();
@@ -259,6 +261,7 @@ class App {
       const ring = this.ringPos;
       if ((hit.kind === 'tree' && hit.tree === this.chopping.tree) || (ring && Math.hypot(ring.x - x, ring.y - y) < 90)) { this.chopping.tap = this.chopping.t; return; }
     }
+    if (hit.kind === 'person') return this.talk();
     if (hit.kind === 'tree') return this.onTreeTap(hit.tree);
     if (hit.kind === 'module') {
       this.select(null); this.ui.showContext('module', hit.module);
@@ -273,6 +276,16 @@ class App {
     this.walkTo(hit.tile[0], hit.tile[1]);
   }
 
+  // Walk over to the visitor and hear what they have to say.
+  talk() {
+    const v = this.game.visitors.now;
+    const line = this.game.visitors.greet();
+    if (!line) return;
+    this.select(null);
+    const p = this.game.state.player;
+    if (Math.hypot(p.x - v.x, p.z - v.z) > 1.9) this.walkNear(Math.floor(v.x), Math.floor(v.z), null);
+    this.ui.showContext('person', { patron: v.patron, line });
+  }
   onTreeTap(tree) {
     this.select(tree);
     this.ui.showContext('tree', tree);
@@ -732,10 +745,7 @@ class App {
       const active = new Set();
       const slots = {};
       for (const j of this.game.state.jobs) { const st = RECIPE_BY_ID[j.recipe]?.station; slots[st] = (slots[st] || 0) + 1; active.add(st); }
-      const deck = this.game.modules.floorAt(Math.floor(p.x), Math.floor(p.z));
-      const onDeck = deck ? Math.max(0, deck.y + 0.1 - this.game.heightAt(p.x, p.z)) : 0;
-      const stand = standHeight(this.game, p.x, p.z, p.lv);
-      const onBridge = stand !== null ? stand - this.game.heightAt(p.x, p.z) : deck ? onDeck : (() => { const b = this.game.buildingAt(Math.floor(p.x), Math.floor(p.z)); if (!b || !BUILDING_BY_ID[b.type].place) return 0; return Math.max(0, this.world.buildings.baseY(BUILDING_BY_ID[b.type], b.x, b.z, b.rot) - this.game.heightAt(p.x, p.z)) + (b.type === 'bridge' ? 0.2 : 0.05); })();
+      const onBridge = this.world.groundLift(p.x, p.z, p.lv);
       // During hit-stop the world animates at a crawl; the game clock and the
       // strike timing run on real time so rhythm and fairness are untouched.
       const wdt = this.hitStop > 0 ? dt * 0.12 : dt;

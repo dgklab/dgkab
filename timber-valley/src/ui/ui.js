@@ -9,7 +9,9 @@ import { GOALS } from '../data/goals.js';
 import { GRADES, bestStock } from '../systems/quality.js';
 import { TOOLS } from '../data/tools.js';
 import { itemIcon, glyph } from './icons.js';
-import { thumbnail, foresterPortrait } from '../world/world.js';
+import { thumbnail, portraitOf } from '../world/world.js';
+import { PEOPLE, TIER_NAMES } from '../data/people.js';
+import { tierOf } from '../systems/visitors.js';
 import { count, hasAll, levelProgress, isKnown } from '../systems/progress.js';
 import { canCraft, maxCraftable, stationCount, enqueue, cancelJob, scaled } from '../systems/crafting.js';
 import { exportSave } from '../core/state.js';
@@ -115,7 +117,8 @@ export class UI {
     g.on('crafted', () => { this.refreshDockBadges(); });
     g.on('jobStarted', () => this.refreshDockBadges());
     g.on('notice', (e) => this.banner('', e.text, ''));
-    g.on('note', () => { this.toastNote('A new note on the notice board'); if (this.panel === 'board') this.rerender(); });
+    g.on('visitor', ({ patron }) => this.toastNote(`${PATRONS[patron].name} has come ashore`));
+    g.on('note', ({ note }) => { this.toastNote(`${PATRONS[note.patron].name} pinned a note`); if (this.panel === 'board') this.rerender(); });
     g.on('commission', (e) => {
       this.banner('Commission fulfilled', `${e.patron.name} sends thanks`, e.rare ? `…and a gift: ${ITEM_BY_ID[e.rare].name}.` : '');
       this.app.audio.success();
@@ -252,6 +255,11 @@ export class UI {
         <div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${esc(sp.short)} · ${obj.lv ? `storey ${obj.lv + 1}` : 'ground floor'}</div></div>
         <div class="ctx-actions"><button class="pill go" data-ctx="freebuild">Build more</button>
         <button class="pill warn" data-ctx="unbuild" aria-label="Take down">${glyph('trash', 16)}</button></div></div>`;
+    } else if (kind === 'person') {
+      const p = PATRONS[obj.patron];
+      html = `<div class="ctx person"><div class="ctx-ico"><img alt="" src="${portraitOf(PEOPLE[obj.patron].look)}"></div><div class="ctx-body">
+        <div class="ctx-t">${esc(p.name)}</div><div class="ctx-s">${esc(p.role)} · ${esc(TIER_NAMES[tierOf(g.state, obj.patron)].toLowerCase())}</div>
+        <p class="ctx-say">“${esc(obj.line)}”</p></div></div>`;
     } else if (kind === 'poi') {
       const def = POIS.find((p) => p.id === obj);
       const known = g.state.poi[obj];
@@ -532,7 +540,7 @@ export class UI {
   renderJournal() {
     const g = this.game, s = g.state, J = s.journal;
     const tab = this.tab.journal || 'goals';
-    const tabs = [['goals', 'Goals'], ['species', 'Trees'], ['timber', 'Timber'], ['places', 'Places'], ['wildlife', 'Wildlife'], ['mastery', 'Mastery'], ['stats', 'Records']].map(([id, name]) => ({ id, name, on: id === tab }));
+    const tabs = [['goals', 'Goals'], ['species', 'Trees'], ['timber', 'Timber'], ['places', 'Places'], ['people', 'People'], ['wildlife', 'Wildlife'], ['mastery', 'Mastery'], ['stats', 'Records']].map(([id, name]) => ({ id, name, on: id === tab }));
     let html = '';
     if (tab === 'goals') {
       const cur = g.currentGoal();
@@ -562,6 +570,13 @@ export class UI {
     } else if (tab === 'places') {
       html = POIS.map((p) => { const k = !!s.poi[p.id]; return `<div class="jentry${k ? '' : ' unknown'}"><div><h4>${k ? esc(p.name) : 'Unexplored'}</h4><p>${k ? esc(p.desc) : 'Somewhere in the vale…'}</p>${k ? `<p class="q">${esc(p.found)}</p>` : ''}</div></div>`; }).join('');
       html += `<div class="section-t">Favourite places</div>${s.bookmarks.map((b, i) => `<div class="goal-row"><span class="g-c">${glyph('pin', 16)}</span><div style="flex:1">${esc(b.name)}</div><button class="pill" data-a="goto" data-id="${i}">Go</button></div>`).join('')}<div class="row-btns"><button class="pill" data-a="bookmark">${glyph('pin', 14)} Save this spot</button></div>`;
+    } else if (tab === 'people') {
+      const by = boardOf(s).by || {};
+      html = Object.entries(PEOPLE).map(([id, who]) => {
+        const n = by[id] || 0, p = PATRONS[id];
+        if (!n) return `<div class="jentry unknown"><div><h4>Someone beyond the vale</h4><p>You have not done anything for them yet.</p></div></div>`;
+        return `<div class="jentry"><div class="ico who"><img alt="" src="${portraitOf(who.look)}"></div><div><h4>${esc(p.name)}</h4><p class="q">${esc(p.role)} · ${esc(TIER_NAMES[tierOf(s, id)].toLowerCase())}</p><p>${esc(who.about)}</p><p>${n} ${n === 1 ? 'commission' : 'commissions'} fulfilled.</p></div></div>`;
+      }).join('');
     } else if (tab === 'wildlife') {
       html = `<div class="jgrid">${WILDLIFE.map((w) => { const k = J[`wildlife:${w.id}`] !== undefined; return `<div class="jcard${k ? '' : ' unknown'}"><h5>${k ? esc(w.name) : '???'}</h5><small>${k ? esc(w.desc) : { day: 'Seen by day', night: 'Seen at night', dusk: 'Seen at dusk', any: 'Seen in the meadows' }[w.when]}</small></div>`; }).join('')}</div>`;
     } else if (tab === 'mastery') {
@@ -592,7 +607,7 @@ export class UI {
       <div class="section-t">Your forest</div>
       <div class="setting"><label>${esc(s.forestName)}<small>Seed ${s.seed}</small></label><button class="pill" data-a="rename">Rename</button></div>
       <div class="section-t">Your forester</div>
-      <div class="portrait"><img alt="Your forester as they look now" src="${foresterPortrait(st)}"></div>
+      <div class="portrait"><img alt="Your forester as they look now" src="${portraitOf(st)}"></div>
       ${colors('skin', 'Skin', SKINS)}${styles('hair', 'Hair', HAIR)}${colors('hairColor', 'Hair colour', HAIR_COLORS)}${styles('beard', 'Beard', BEARDS)}
       ${styles('hatStyle', 'Hat', HATS)}${look.hatStyle === 'none' ? '' : colors('hat', 'Hat colour', HAT_COLORS)}${colors('jacket', 'Coat', JACKET_COLORS)}
       <div class="section-t">Sound</div>

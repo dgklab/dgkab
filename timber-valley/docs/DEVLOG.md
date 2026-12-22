@@ -11,6 +11,16 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.0.0 · Company
+
+- **Change:** visitors in person with memory (6), night and winter tunes (26), stairs at a door (17). The number says the game is ready to be playtested, not that it has been.
+- **Tests:** 79/79 pass.
+- **Draw calls:** 120 at the start (budget 160), 219 in the village with a visitor at the board (budget 260). A visitor costs two or three.
+- **Sound:** all three tunes peak between −15 and −17 dBFS with nothing above 4 kHz. The largest loudness step across a change of tune was 4.2 dB with two seeds; within a single tune it is about 3 dB. The limit is 6 dB. The check now takes about 30 s instead of 55 s, because its parts run side by side.
+- **Accessibility:** the check now also opens every journal tab and a visitor's card. It found rarity labels at 2.6:1, now fixed.
+- **Playtests:** none yet (B01/B02). Whether the tunes are pleasant and the visitors welcome has not been judged by a person.
+- **GQI:** unchanged; no human evidence.
+
 ## 2026-12-21 · 0.3.0 · Quality audit (baseline)
 
 - **Change:** No game code changed. The full audit report (in Swedish) is in `docs/audit/index.html`.

@@ -31,7 +31,9 @@ src/
   systems/commissions.js  notice board notes, delivery and gifts (pure; templates in data/commissions.js)
   systems/perks.js    what each mastery level does; every perk in data/world.js is read from here (pure)
   data/look.js        the forester's free appearance choices; turns settings of any age into a valid look (pure)
-  data/music.js       the music loop as data: chords, melody and close sounds (pure)
+  data/music.js       the tunes as data (day, night, winter) and the Conductor that changes between them at phrase ends (pure)
+  data/people.js      the patrons: looks, lines and what they remember
+  systems/visitors.js patrons walking to the board and home again; never saved (pure); drawn by world/visitorView.js
   world/foresterModel.js  the forester's parts, bones and tools; world/character.js holds the poses
   systems/rest.js     where the forester sits down to rest and sets down a carried log (looks only)
   data/foley.js       the synthesised voice of each timber when struck or sawn

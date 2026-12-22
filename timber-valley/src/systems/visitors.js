@@ -1,0 +1,156 @@
+// Visitors: the patrons come in person. When a note is due, its patron steps
+// ashore, walks to the notice board, pins the note, looks around for a moment
+// and walks back to the boat. Pure simulation (no DOM, no WebGL);
+// world/visitorView.js draws whoever is here.
+//
+// Nothing depends on the visit: if there is no way to the board, or the walk
+// is cut off, the note is pinned anyway. Visits are never saved: a game closed
+// half-way simply lets the patron set out again.
+import { TILE } from '../core/worldgen.js';
+import { ITEM_BY_ID } from '../data/items.js';
+import { PEOPLE, TIERS } from '../data/people.js';
+import { boardOf, pinNote } from './commissions.js';
+
+export const PACE = 1.75;          // tiles a second: an unhurried walk
+const PIN_TIME = 2.6, LOOK_TIME = 6, GREET_TIME = 2.4;
+const SHY = 10;                    // nobody steps ashore closer to you than this
+const FADE = 0.7;                  // seconds to come and go
+const TALK_FOR = 14;               // seconds a visitor waits while you talk
+
+// How well you know a patron: 0–3.
+export function tierOf(s, patron) {
+  const n = boardOf(s).by?.[patron] || 0;
+  let t = 0;
+  while (t < 3 && n >= TIERS[t + 1]) t++;
+  return t;
+}
+
+// What a patron says now. They think first of the last thing you made for
+// them; `turn` steps through the rest, so a second hello is a new line.
+export function lineFor(s, patron, turn = 0) {
+  const who = PEOPLE[patron], b = boardOf(s), n = b.by?.[patron] || 0, last = b.last?.[patron];
+  const lines = [...who.lines[tierOf(s, patron)]];
+  const item = last && ITEM_BY_ID[last.item];
+  if (item) lines.unshift(who.thanks[n % who.thanks.length].replace('{item}', item.name.toLowerCase()));
+  return lines[(turn + (item ? 0 : n)) % lines.length];
+}
+
+export class Visitors {
+  constructor(game) {
+    this.game = game; this.now = null;
+    const t = game.terrain;
+    // Shore tiles on the home side of the stream, where a boat can land.
+    this.shore = [];
+    for (let z = 1; z < t.H - 1; z++) for (let x = 1; x < t.W - 1; x++) {
+      if (t.tiles[z * t.W + x] !== TILE.SAND || t.region[z * t.W + x] !== 0) continue;
+      if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => t.region[(z + dz) * t.W + x + dx] === 2)) this.shore.push([x, z]);
+    }
+  }
+
+  board() { return this.game.state.buildings.find((b) => b.type === 'notice_board') ?? null; }
+  // Where to stand to read a board: in front of it if possible.
+  standAt(b) {
+    const a = -(b.rot || 0) * Math.PI / 2, front = [Math.round(Math.sin(a)), Math.round(Math.cos(a))];
+    const spots = [front, [1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => [b.x + dx, b.z + dz]).filter(([x, z]) => this.game.walkable(x, z));
+    return spots;
+  }
+
+  // Send the patron of this note on their way. False if they cannot get here.
+  call(note) {
+    if (this.now) return true;
+    const g = this.game, b = this.board(), p = g.state.player;
+    if (!b) return false;
+    const spots = this.standAt(b);
+    if (!spots.length) return false;
+    const far = this.shore.filter(([x, z]) => g.walkable(x, z) && Math.hypot(x - p.x, z - p.z) >= SHY)
+      .sort((m, n) => Math.hypot(m[0] - b.x, m[1] - b.z) - Math.hypot(n[0] - b.x, n[1] - b.z));
+    // A few landing places, each a good way from the last one tried.
+    const tried = [];
+    for (const s of far) {
+      if (tried.some((q) => Math.hypot(q[0] - s[0], q[1] - s[1]) < 6)) continue;
+      tried.push(s);
+      for (const spot of spots) {
+        const path = g.path(s[0], s[1], [spot]);
+        if (!path) continue;
+        this.now = { patron: note.patron, note, x: s[0] + 0.5, z: s[1] + 0.5, from: s, heading: 0, state: 'come', path: way(path), t: 0, fade: 0, turn: 0, wave: 0, talk: 0, greeted: false, moving: true, stuck: 0 };
+        g.emit('visitor', { patron: note.patron });
+        return true;
+      }
+      if (tried.length >= 4) break;
+    }
+    return false;
+  }
+
+  pin() {
+    const v = this.now;
+    if (v?.note) { const n = v.note; v.note = null; pinNote(this.game, n); }
+  }
+
+  // The player speaks to the visitor: they stop, turn and answer.
+  greet() {
+    const v = this.now;
+    if (!v || v.state === 'gone') return null;
+    v.greeted = true; v.talk = TALK_FOR; v.wave = 1.6;
+    return lineFor(this.game.state, v.patron, v.turn++);
+  }
+  farewell() { if (this.now) this.now.talk = 0; }
+
+  walk(dt) {
+    const v = this.now, g = this.game;
+    if (!v.path.length) return true;
+    const [tx, tz] = v.path[0], dx = tx - v.x, dz = tz - v.z, d = Math.hypot(dx, dz), step = PACE * dt;
+    v.moving = true;
+    if (d > 0.001) v.heading = Math.atan2(dx, dz);
+    const nx = d <= step ? tx : v.x + dx / d * step, nz = d <= step ? tz : v.z + dz / d * step;
+    const from = [Math.floor(v.x), Math.floor(v.z)], to = [Math.floor(nx), Math.floor(nz)];
+    // Something was built, or grew, across the way: find another.
+    const straight = Math.abs(from[0] - to[0]) + Math.abs(from[1] - to[1]) === 1;
+    if ((from[0] !== to[0] || from[1] !== to[1]) && (!g.walkable(...to) || (straight && g.modules.blocked(...from, ...to)))) return this.reroute();
+    v.x = nx; v.z = nz;
+    if (d <= step) v.path.shift();
+    return !v.path.length;
+  }
+  reroute() {
+    const v = this.now, g = this.game, b = this.board();
+    const goals = v.state === 'come' ? (b ? this.standAt(b) : []) : [v.from];
+    const path = goals.length ? g.path(v.x, v.z, goals) : null;
+    if (path && ++v.stuck < 6) { v.path = way(path).slice(1); return false; }
+    // No way through: the note still gets there.
+    this.pin(); v.state = 'gone';
+    return false;
+  }
+
+  update(dt) {
+    const v = this.now, g = this.game;
+    if (!v) return;
+    const p = g.state.player, b = this.board(), near = Math.hypot(p.x - v.x, p.z - v.z);
+    v.moving = false;
+    v.wave = Math.max(0, v.wave - dt);
+    if (v.state === 'gone') { v.fade -= dt / FADE; if (v.fade <= 0) this.now = null; return; }
+    v.fade = Math.min(1, v.fade + dt / FADE);
+    // Talking, or saying hello in passing: stand still and face the forester.
+    if (v.talk > 0) { v.talk = near > 6 ? 0 : v.talk - dt; v.heading = Math.atan2(p.x - v.x, p.z - v.z); return; }
+    if (!v.greeted && near < 2.6 && v.state !== 'pin') { v.greeted = true; v.pause = GREET_TIME; v.wave = 1.6; }
+    if (v.pause > 0) { v.pause -= dt; v.heading = Math.atan2(p.x - v.x, p.z - v.z); return; }
+
+    if (!b && v.state !== 'leave') { v.note = null; this.leave(); } // the board was taken down: never mind
+    if (v.state === 'come') {
+      if (this.walk(dt)) { v.state = 'pin'; v.t = 0; }
+    } else if (v.state === 'pin') {
+      v.heading = Math.atan2(b.x + 0.5 - v.x, b.z + 0.5 - v.z);
+      v.t += dt;
+      if (v.t >= PIN_TIME) { this.pin(); v.state = 'look'; v.t = 0; }
+    } else if (v.state === 'look') {
+      v.t += dt;
+      if (v.t > 1) v.heading = near < 6 ? Math.atan2(p.x - v.x, p.z - v.z) : Math.atan2(v.x - b.x - 0.5, v.z - b.z - 0.5);
+      if (v.t >= LOOK_TIME) this.leave();
+    } else if (v.state === 'leave' && this.walk(dt)) v.state = 'gone';
+  }
+  leave() {
+    const v = this.now, path = this.game.path(v.x, v.z, [v.from]);
+    v.state = path ? 'leave' : 'gone';
+    v.path = path ? way(path).slice(1) : [];
+    v.stuck = 0;
+  }
+}
+const way = (path) => path.map(([x, z]) => [x + 0.5, z + 0.5]);
