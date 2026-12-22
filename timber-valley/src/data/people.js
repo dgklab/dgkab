@@ -129,3 +129,24 @@ export const HOST_LINES = [
   'Sit down somewhere. That is what I do when nobody is looking.',
   'I would show you my favourite tree, but I keep changing my mind.',
 ];
+
+// When two of them sit down with you on the same evening: who begins, what
+// they say, and what the other one answers. One for every pair.
+export const DUETS = {
+  'isa+tobben': ['isa', 'You smell of smoke, Tobben. My bees fall asleep when you walk past.', 'Then somebody around here sleeps.'],
+  'raskin+tobben': ['raskin', 'I plant them, and you burn them.', 'Only the crooked ones. And I say thank you first.'],
+  'maren+tobben': ['tobben', 'I can see your lantern from the kilns, on the late crossing.', 'I know. I swing it once when I pass.'],
+  'halvard+tobben': ['tobben', 'You never did sell me that little boat.', 'You never did stay awake through the price.'],
+  'solve+tobben': ['solve', 'Can you carve charcoal?', 'You can. Once.'],
+  'isa+raskin': ['raskin', 'There was clover on the ridge this year. Was that you?', 'That was four thousand of us.'],
+  'isa+maren': ['maren', 'You still owe me for forty hives. They sang the whole way over.', 'That was the payment.'],
+  'halvard+isa': ['halvard', 'There is a bee asleep in your hat.', 'She is not asleep. She is listening to you.'],
+  'isa+solve': ['solve', 'I carved a bee! It has too many legs.', 'Give it here. I know one who would be glad of the spare.'],
+  'maren+raskin': ['raskin', 'Two hundred seedlings, and you never let one get wet.', 'I got wet. That was the arrangement.'],
+  'halvard+raskin': ['halvard', 'That oak you planted will make a good keel.', 'In a hundred and fifty years. Do try to be patient, Halvard.'],
+  'raskin+solve': ['solve', 'Which wood is the best one?', 'The one that is still standing. Then lime.'],
+  'halvard+maren': ['maren', 'She pulls a little to the left, your ferry.', 'She is looking at the view. I built her that way.'],
+  'maren+solve': ['solve', 'I fell in on the way over.', 'Twice. The second time was to fetch the hat.'],
+  'halvard+solve': ['halvard', 'That is a fine spoon, lad.', 'It is an oar!'],
+};
+export const duetOf = (a, b) => DUETS[[a, b].sort().join('+')] ?? null;

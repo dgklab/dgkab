@@ -9,7 +9,7 @@
 import { DIRS, FLOOR_T } from './modules.js';
 import { TILE } from '../core/worldgen.js';
 import { ITEM_BY_ID } from '../data/items.js';
-import { PEOPLE, TIERS } from '../data/people.js';
+import { PEOPLE, TIERS, duetOf } from '../data/people.js';
 import { SITE_BY_ID } from '../data/restoration.js';
 import { HOST_LINES } from '../data/people.js';
 import { PATRONS } from '../data/commissions.js';
@@ -23,6 +23,7 @@ const TALK_FOR = 14;               // seconds a visitor waits while you talk
 
 const DUSK = [0.7, 0.8], HOME_BY = 0.93; // when friends come for the evening, and when they row home
 export const EVENINGS = 0.6;       // how often somebody does
+export const TWO = 0.45;           // and how often two of them do
 
 // How well you know a patron: 0–3.
 export function tierOf(s, patron) {
@@ -48,7 +49,8 @@ export function lineFor(s, patron, turn = 0) {
 
 export class Visitors {
   constructor(game) {
-    this.game = game; this.now = null;
+    this.game = game;
+    this.now = null; this.second = null; // a second guest only comes for the evening
     const t = game.terrain;
     // Shore tiles on the home side of the stream, where a boat can land.
     this.shore = [];
@@ -85,6 +87,11 @@ export class Visitors {
     Object.assign(g.state.player, { x: at[0] + 0.5, z: at[1] + 0.5, lv: 0 });
     this.now = { patron: 'host', look: h.look, home: true, note: null, x: hx + 0.5, z: hz + 0.5, from: [hx, hz], heading: 0, state: 'home', path: [], t: 4, fade: 1, turn: 0, wave: 0, talk: 0, greeted: false, moving: false, stuck: 0 };
   }
+
+  people() { return [this.now, this.second].filter(Boolean); }
+  gone(v) { if (v === this.second) this.second = null; else { this.now = this.second; this.second = null; } }
+  // Everybody home at once: night has fallen, or you have.
+  clear() { this.pin(); this.now = null; this.second = null; }
 
   board() { return this.game.state.buildings.find((b) => b.type === 'notice_board') ?? null; }
   // Where to stand to read a board: in front of it if possible.
@@ -131,13 +138,14 @@ export class Visitors {
 
   // --- Evenings. Now and then a friend comes at dusk with no errand at all,
   // sits down by your campfire for a while, and rows home in the dark.
-  seats(fire) {
+  seats(fire, v = null) {
     const g = this.game, p = g.state.player, out = [];
+    const taken = this.people().filter((o) => o !== v).map((o) => o.path?.at(-1) ?? [o.x, o.z]), free = (x, z) => taken.every(([a, b]) => Math.hypot(x + 0.5 - a, z + 0.5 - b) >= 1.2);
     // A chair in your house: from any side one can walk up to.
     if (fire.m) return DIRS.map(([dx, dz]) => [fire.x + dx, fire.z + dz]).filter(([x, z]) => g.walkable(x, z) && !g.modules.blocked(fire.x, fire.z, x, z) && Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z) >= 0.9);
     for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
       const x = fire.x + dx, z = fire.z + dz, d = Math.hypot(dx, dz);
-      if (d < 1 || d > 2.3 || !g.walkable(x, z) || g.modules.touches(x, z) || Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z) < 0.9) continue;
+      if (d < 1 || d > 2.3 || !g.walkable(x, z) || g.modules.touches(x, z) || !free(x, z) || Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z) < 0.9) continue;
       out.push([x, z, Math.abs(d - 1.4)]);
     }
     return out.sort((a, b) => a[2] - b[2]).map(([x, z]) => [x, z]);
@@ -146,7 +154,7 @@ export class Visitors {
   // Chairs at a table on the ground floor, while the forester is not in them.
   chairs() {
     const g = this.game, p = g.state.player;
-    return g.state.modules.filter((m) => m.m === 'f_chair' && !m.lv && DIRS.some(([dx, dz]) => g.modules.furniture(m.x + dx, m.z + dz, 0)?.m === 'f_table') && Math.hypot(m.x + 0.5 - p.x, m.z + 0.5 - p.z) > 1.7);
+    return g.state.modules.filter((m) => m.m === 'f_chair' && !m.lv && DIRS.some(([dx, dz]) => g.modules.furniture(m.x + dx, m.z + dz, 0)?.m === 'f_table') && Math.hypot(m.x + 0.5 - p.x, m.z + 0.5 - p.z) > 1.7 && !this.people().some((v) => v.fire === m));
   }
   friends() { const s = this.game.state; return Object.keys(PATRONS).filter((k) => !PATRONS[k].place && tierOf(s, k) >= 2); }
   dusk() {
@@ -162,34 +170,51 @@ export class Visitors {
       const seats = this.seats(fire), way = seats.length ? this.land(seats, fire) : null;
       if (!way) continue;
       this.now = { ...way, patron, note: null, evening: true, fire, state: 'come' };
-      g.emit('visitor', { patron, evening: true, chair: !!fire.m });
+      const other = friends.length > 1 && g.rnd() < TWO ? friends[(s.time.day + 1 + s.time.day % (friends.length - 1)) % friends.length] : null;
+      this.join(other !== patron ? other : null, fire);
+      g.emit('visitor', { patron, evening: true, chair: !!fire.m, other: this.second?.patron });
       return;
     }
   }
 
-  pin() {
-    const v = this.now;
+  // Somebody else has had the same idea, and comes a little later to sit
+  // across the same fire, or at the other chair of the same table.
+  join(patron, fire) {
+    if (!patron) return;
+    const g = this.game, first = this.now.path.at(-1);
+    const at = fire.m ? this.chairs().find((c) => Math.hypot(c.x - fire.x, c.z - fire.z) < 2.9) : fire;
+    if (!at) return;
+    const seats = this.seats(at), apart = ([x, z]) => Math.hypot(x + 0.5 - first[0], z + 0.5 - first[1]);
+    if (!fire.m) seats.sort((a, b) => apart(b) - apart(a));
+    const way = seats.length ? this.land(seats, at) : null;
+    if (way) this.second = { ...way, patron, note: null, evening: true, fire: at, state: 'come', later: 5 };
+  }
+
+  pin(v = this.now) {
     if (v?.note) { const n = v.note; v.note = null; pinNote(this.game, n); }
   }
 
   // The player speaks to the visitor: they stop, turn and answer.
-  greet() {
-    const v = this.now;
+  greet(v = this.now) {
     if (!v || v.state === 'gone') return null;
     v.greeted = true; v.talk = TALK_FOR; v.wave = 1.6;
     if (v.patron === 'host') return HOST_LINES[v.turn++ % HOST_LINES.length];
+    v.answer = null;
     if (v.state === 'sit') {
-      if (!v.told) { v.told = true; const st = this.game.state.stats; st.evenings = (st.evenings || 0) + 1; this.game.emit('evening', { patron: v.patron }); }
+      if (!v.told) { v.told = true; const st = this.game.state.stats; if (!this.people().some((o) => o !== v && o.told)) st.evenings = (st.evenings || 0) + 1; this.game.emit('evening', { patron: v.patron }); }
+      // Two who sit together have a word for each other first.
+      const o = this.people().find((q) => q !== v && q.state === 'sit'), duet = o && !v.duet && duetOf(v.patron, o.patron);
+      if (duet) { v.duet = o.duet = true; o.talk = TALK_FOR; v.answer = { patron: duet[0] === v.patron ? o.patron : v.patron, line: duet[2], by: duet[0] }; return duet[1]; }
       // Every evening begins with another story.
       const tales = PEOPLE[v.patron].evenings;
       return tales[(Math.floor(this.game.state.time.day / Math.max(1, this.friends().length)) + v.turn++) % tales.length];
     }
     return lineFor(this.game.state, v.patron, v.turn++);
   }
-  farewell() { if (this.now) this.now.talk = 0; }
+  farewell() { for (const v of this.people()) v.talk = 0; }
 
-  walk(dt) {
-    const v = this.now, g = this.game;
+  walk(v, dt) {
+    const g = this.game;
     if (!v.path.length) return true;
     const [tx, tz] = v.path[0], dx = tx - v.x, dz = tz - v.z, d = Math.hypot(dx, dz), step = PACE * dt;
     v.moving = true;
@@ -198,30 +223,33 @@ export class Visitors {
     const from = [Math.floor(v.x), Math.floor(v.z)], to = [Math.floor(nx), Math.floor(nz)];
     // Something was built, or grew, across the way: find another.
     const straight = Math.abs(from[0] - to[0]) + Math.abs(from[1] - to[1]) === 1;
-    if ((from[0] !== to[0] || from[1] !== to[1]) && (!g.walkable(...to) || (straight && g.modules.blocked(...from, ...to)))) return this.reroute();
+    if ((from[0] !== to[0] || from[1] !== to[1]) && (!g.walkable(...to) || (straight && g.modules.blocked(...from, ...to)))) return this.reroute(v);
     v.x = nx; v.z = nz;
     if (d <= step) v.path.shift();
     return !v.path.length;
   }
-  reroute() {
-    const v = this.now, g = this.game, b = this.board();
+  reroute(v) {
+    const g = this.game, b = this.board();
     if (v.home) { v.path = []; return false; }
-    const goals = v.state === 'come' ? (v.evening ? this.seats(v.fire) : b ? this.standAt(b) : []) : [v.from];
+    const goals = v.state === 'come' ? (v.evening ? this.seats(v.fire, v) : b ? this.standAt(b) : []) : [v.from];
     const path = goals.length ? g.path(v.x, v.z, goals) : null;
     if (path && ++v.stuck < 6) { v.path = way(path).slice(1); return false; }
     // No way through: the note still gets there.
-    this.pin(); v.state = 'gone';
+    this.pin(v); v.state = 'gone';
     return false;
   }
 
   update(dt) {
     this.dusk();
-    const v = this.now, g = this.game;
-    if (!v) return;
+    for (const v of this.people()) this.tend(v, dt);
+  }
+  tend(v, dt) {
+    const g = this.game;
+    if (v.later > 0) { v.later -= dt; return; }
     const p = g.state.player, b = this.board(), near = Math.hypot(p.x - v.x, p.z - v.z);
     v.moving = false;
     v.wave = Math.max(0, v.wave - dt);
-    if (v.state === 'gone') { v.fade -= dt / FADE; if (v.fade <= 0) this.now = null; return; }
+    if (v.state === 'gone') { v.fade -= dt / FADE; if (v.fade <= 0) this.gone(v); return; }
     v.fade = Math.min(1, v.fade + dt / FADE);
     // Talking, or saying hello in passing: stand still and face the forester.
     if (v.talk > 0) { v.talk = near > 6 ? 0 : v.talk - dt; if (v.state !== 'sit') v.heading = Math.atan2(p.x - v.x, p.z - v.z); return; }
@@ -230,7 +258,7 @@ export class Visitors {
 
     if (v.home) {
       // A few steps, a long look at something, a few steps more.
-      if (v.path.length) { this.walk(dt); if (near > 12) v.greeted = false; return; }
+      if (v.path.length) { this.walk(v, dt); if (near > 12) v.greeted = false; return; }
       if ((v.t -= dt) > 0) return;
       v.t = 6 + g.rnd() * 12; v.stuck = 0;
       const path = g.path(v.x, v.z, [g.rnd.pick(this.yard)]);
@@ -239,29 +267,29 @@ export class Visitors {
     }
     if (v.evening && v.state !== 'leave') {
       const t = g.state.time.t;
-      if (!(v.fire.m ? g.state.modules : g.state.buildings).includes(v.fire) || t > HOME_BY || t < DUSK[0]) { this.leave(); return; }
-      if (v.state === 'come' && this.walk(dt)) { v.state = 'sit'; v.t = 0; }
+      if (!(v.fire.m ? g.state.modules : g.state.buildings).includes(v.fire) || t > HOME_BY || t < DUSK[0]) { this.leave(v); return; }
+      if (v.state === 'come' && this.walk(v, dt)) { v.state = 'sit'; v.t = 0; }
       if (v.state === 'sit' && v.fire.m) {
         const m = v.fire; v.heading = -(m.dir ?? 0) * Math.PI / 2;
         v.seat = { x: m.x + 0.5, z: m.z + 0.5, y: m.y + FLOOR_T };
       } else if (v.state === 'sit') v.heading = Math.atan2(v.fire.x + 0.5 - v.x, v.fire.z + 0.5 - v.z);
       return;
     }
-    if (!b && v.state !== 'leave') { v.note = null; this.leave(); } // the board was taken down: never mind
+    if (!b && v.state !== 'leave') { v.note = null; this.leave(v); } // the board was taken down: never mind
     if (v.state === 'come') {
-      if (this.walk(dt)) { v.state = 'pin'; v.t = 0; }
+      if (this.walk(v, dt)) { v.state = 'pin'; v.t = 0; }
     } else if (v.state === 'pin') {
       v.heading = Math.atan2(b.x + 0.5 - v.x, b.z + 0.5 - v.z);
       v.t += dt;
-      if (v.t >= PIN_TIME) { this.pin(); v.state = 'look'; v.t = 0; }
+      if (v.t >= PIN_TIME) { this.pin(v); v.state = 'look'; v.t = 0; }
     } else if (v.state === 'look') {
       v.t += dt;
       if (v.t > 1) v.heading = near < 6 ? Math.atan2(p.x - v.x, p.z - v.z) : Math.atan2(v.x - b.x - 0.5, v.z - b.z - 0.5);
-      if (v.t >= LOOK_TIME) this.leave();
-    } else if (v.state === 'leave' && this.walk(dt)) v.state = 'gone';
+      if (v.t >= LOOK_TIME) this.leave(v);
+    } else if (v.state === 'leave' && this.walk(v, dt)) v.state = 'gone';
   }
-  leave() {
-    const v = this.now, path = this.game.path(v.x, v.z, [v.from]);
+  leave(v = this.now) {
+    const path = this.game.path(v.x, v.z, [v.from]);
     v.seat = null;
     v.state = path ? 'leave' : 'gone';
     v.path = path ? way(path).slice(1) : [];

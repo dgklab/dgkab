@@ -1,20 +1,17 @@
-// Draws the visitor who is here, if any (systems/visitors.js). One figure is
-// kept and dressed as whoever comes next, so a visit costs two draw calls.
+// Draws the visitors who are here (systems/visitors.js): one as a rule, two on
+// a sociable evening. A figure is kept and dressed as whoever comes next, so
+// each visitor costs two draw calls.
 import * as THREE from 'three';
 import { Character } from './character.js';
 import { PEOPLE } from '../data/people.js';
 import { PACE } from '../systems/visitors.js';
 
-export class VisitorView {
-  constructor(game, scene, lift) {
-    this.game = game; this.scene = scene; this.lift = lift;
-    this.who = null; this.patron = null;
-  }
-  get shown() { return this.game.visitors?.now && this.who?.group.visible ? this.who : null; }
+class Figure {
+  constructor(game, scene, lift) { this.game = game; this.scene = scene; this.lift = lift; this.who = null; this.patron = null; }
 
-  update(dt, reduced) {
-    const v = this.game.visitors?.now;
-    if (!v) { if (this.who) this.who.group.visible = false; this.patron = null; return; }
+  update(v, dt, reduced) {
+    this.v = v && !(v.later > 0) ? v : null;
+    if (!this.v) { if (this.who) this.who.group.visible = false; this.patron = null; return; }
     if (!this.who) { this.who = new Character(v.look ?? PEOPLE[v.patron].look, true); this.scene.add(this.who.group); }
     const c = this.who;
     if (this.patron !== v.patron) { this.patron = v.patron; c.setLook(v.look ?? PEOPLE[v.patron].look); c.heading = v.heading; c.swing = -1; this.state = null; }
@@ -27,12 +24,26 @@ export class VisitorView {
     if (v.seat && v.state === 'sit') c.group.position.set(v.seat.x, v.seat.y, v.seat.z);
     c.update(dt, reduced);
   }
-  // Is a screen point on the visitor? `project` turns a world point into pixels.
+}
+
+export class VisitorView {
+  constructor(game, scene, lift) { this.game = game; this.figures = [0, 1].map(() => new Figure(game, scene, lift)); }
+  get shown() { return this.figures.filter((f) => f.v && f.who?.group.visible); }
+
+  update(dt, reduced) {
+    const people = [...(this.game.visitors?.people() ?? [])], [a, b] = this.figures;
+    // Whoever is left alone keeps their own figure.
+    if (people.length === 1 && b.patron === people[0].patron) people.unshift(null);
+    a.update(people[0], dt, reduced); b.update(people[1], dt, reduced);
+  }
+  // The visitor at a screen point, or null. `project` turns a world point into pixels.
   hit(x, y, project) {
-    const c = this.shown;
-    if (!c) return false;
-    const g = c.group.position, foot = project(g), head = project(new THREE.Vector3(g.x, g.y + 1.4, g.z));
-    const h = Math.max(24, Math.abs(foot.y - head.y));
-    return Math.abs(x - foot.x) < Math.max(22, h * 0.45) && y > head.y - 14 && y < foot.y + 14;
+    let best = null, near = Infinity;
+    for (const { who, v } of this.shown) {
+      const g = who.group.position, foot = project(g), head = project(new THREE.Vector3(g.x, g.y + 1.4, g.z));
+      const h = Math.max(24, Math.abs(foot.y - head.y)), d = Math.abs(x - foot.x);
+      if (d < Math.max(22, h * 0.45) && y > head.y - 14 && y < foot.y + 14 && d < near) { near = d; best = v; }
+    }
+    return best;
   }
 }

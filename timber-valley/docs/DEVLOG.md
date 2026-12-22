@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.26.0 · Two by the fire
+
+- **Why:** the patrons mentioned one another in their lines but had never met. Company is warmer when it is not only about you.
+- **How:** `Visitors` now tends a list of people (`people()`), at most two, and the second only in the evening. A guest never sits closer than 1.2 tiles to another. With two or more friends, a visit is a pair 45 % of the time.
+- Fifteen short exchanges, one per pair. No reward beyond the evening itself, and it counts as one evening however many come.
+- **Tests:** 167/167 pass. **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.25.0 · Room for a bigger village
 
 - **Why:** each building cost two to five draw calls twice over (picture and shadow), so the reward for playing long was a slower game.

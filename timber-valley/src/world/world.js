@@ -263,7 +263,8 @@ export class World {
     let point = ground?.point;
     if (!point) { const p = new THREE.Vector3(); this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p); point = p; }
     const tile = [Math.floor(point.x), Math.floor(point.z)];
-    if (this.visitors.hit(clientX - rect.left, clientY - rect.top, (v) => this.project(v))) return { kind: 'person', point, tile };
+    const person = this.visitors.hit(clientX - rect.left, clientY - rect.top, (v) => this.project(v));
+    if (person) return { kind: 'person', person, point, tile };
     for (const h of hits) {
       let o = h.object;
       if (h.instanceId !== undefined && o.userData.instTrees) {

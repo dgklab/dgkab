@@ -365,7 +365,7 @@ class App {
 
   // A guest's tap: a word with the host, or a walk to what was tapped.
   stroll(hit) {
-    if (hit.kind === 'person') return this.talk();
+    if (hit.kind === 'person') return this.talk(hit.person);
     this.ui.hideContext();
     const m = hit.module, role = m && BUILDING_BY_ID[m.m].role;
     if (role === 'floor' || role === 'stairs') return this.walkTo(m.x, m.z, null, m.lv);
@@ -383,7 +383,7 @@ class App {
       const ring = this.ringPos;
       if ((hit.kind === 'tree' && hit.tree === this.chopping.tree) || (ring && Math.hypot(ring.x - x, ring.y - y) < 90)) { this.chopping.tap = this.chopping.t; return; }
     }
-    if (hit.kind === 'person') return this.talk();
+    if (hit.kind === 'person') return this.talk(hit.person);
     if (hit.kind === 'tree') return this.onTreeTap(hit.tree);
     if (hit.kind === 'stone') { this.select(null); this.ui.showContext('stone', hit.stone); this.walkNear(hit.stone.x, hit.stone.z, null); return; }
     if (hit.kind === 'plant') { this.select(null); this.walkTo(hit.plant.x, hit.plant.z, { type: 'gather', patch: hit.plant }); return; }
@@ -404,14 +404,13 @@ class App {
   }
 
   // Walk over to the visitor and hear what they have to say.
-  talk() {
-    const v = this.game.visitors.now;
-    const line = this.game.visitors.greet();
+  talk(v = this.game.visitors.now) {
+    const line = v && this.game.visitors.greet(v);
     if (!line) return;
     this.select(null);
     const p = this.game.state.player;
     if (Math.hypot(p.x - v.x, p.z - v.z) > 1.9) this.walkNear(Math.floor(v.x), Math.floor(v.z), null);
-    this.ui.showContext('person', { patron: v.patron, line });
+    this.ui.showContext('person', v.answer ? { patron: v.answer.by, line, answer: v.answer } : { patron: v.patron, line });
   }
   // A guest leaves a painted stone where they stand; the code goes to the host.
   leaveGreeting(line) {
@@ -422,7 +421,7 @@ class App {
   }
   // An entry from the "Around you" list (systems/nearby.js), as if tapped.
   goNear({ kind, ref }) {
-    if (kind === 'person') return this.talk();
+    if (kind === 'person') return this.talk(ref);
     if (this.home) { const at = kind === 'poi' ? this.game.terrain.pois[ref] : ref; this.walkNear(at.x, at.z, null); return; }
     if (kind === 'tree') return this.onTreeTap(ref);
     this.select(null);
@@ -522,7 +521,7 @@ class App {
     this.idle = busy ? 0 : (this.idle || 0) + dt;
     if (busy && this.resting) { this.resting = null; c.setRest(null); c.seat = null; }
     if (!this.resting && this.idle > REST_AFTER) {
-      const spot = restSpot(s, p.x, p.z, p.lv || 0, this.game.visitors?.now?.fire);
+      const spot = restSpot(s, p.x, p.z, p.lv || 0, this.game.visitors?.people().map((v) => v.fire));
       if (spot) {
         if (this.carry) this.setDownLog();
         this.resting = spot; c.setRest(spot.kind); c.targetHeading = spot.heading;
@@ -1036,7 +1035,7 @@ class App {
         if (b.type === 'pavilion') chimes = Math.max(chimes, 1 - d / 12);
       }
       for (const m of this.game.state.modules) if (m.m === 'f_stove' && m.lv === (p.lv || 0)) fire = Math.max(fire, 0.7 - Math.hypot(m.x + 0.5 - p.x, m.z + 0.5 - p.z) / 6);
-      const guest = this.game.visitors?.now, company = guest?.state === 'sit' && Math.hypot(guest.x - p.x, guest.z - p.z) < 9;
+      const company = this.game.visitors?.people().some((v) => v.state === 'sit' && Math.hypot(v.x - p.x, v.z - p.z) < 9);
       const wf = this.game.terrain.pois.waterfall;
       const dfall = wf ? Math.hypot(wf.x - p.x, wf.z - p.z) : 99;
       this.audio.update(dt, {

@@ -174,7 +174,7 @@ export class UI {
     g.on('crafted', () => { this.refreshDockBadges(); });
     g.on('jobStarted', () => this.refreshDockBadges());
     g.on('notice', (e) => this.banner('', e.text, ''));
-    g.on('visitor', ({ patron, evening, chair }) => this.toastNote(chair ? `${PATRONS[patron].name} is on the way to sit at your table` : evening ? `${PATRONS[patron].name} is on the way to sit by your fire` : `${PATRONS[patron].name} has come ashore`));
+    g.on('visitor', ({ patron, evening, chair, other }) => this.toastNote(other ? `${PATRONS[patron].name} and ${PATRONS[other].name} are on the way to sit ${chair ? 'at your table' : 'by your fire'}` : chair ? `${PATRONS[patron].name} is on the way to sit at your table` : evening ? `${PATRONS[patron].name} is on the way to sit by your fire` : `${PATRONS[patron].name} has come ashore`));
     g.on('note', ({ note }) => { this.toastNote(`${PATRONS[note.patron].name} pinned a note`); if (this.panel === 'board') this.rerender(); });
     g.on('commission', (e) => {
       this.tell('commission', 'Commission fulfilled', `${e.patron.name} sends thanks`, e.rare ? `…and a gift: ${ITEM_BY_ID[e.rare].name}.` : '');
@@ -338,7 +338,7 @@ export class UI {
       const p = PATRONS[obj.patron] ?? { name: 'Your host', role: `forester of ${g.state.forestName}` };
       html = `<div class="ctx person"><div class="ctx-ico"><img alt="" src="${portraitOf(PEOPLE[obj.patron]?.look ?? g.state.host.look)}"></div><div class="ctx-body">
         <div class="ctx-t">${esc(p.name)}</div><div class="ctx-s">${esc(p.role)}${PATRONS[obj.patron] ? ` · ${esc(TIER_NAMES[tierOf(g.state, obj.patron)].toLowerCase())}` : ''}</div>
-        <p class="ctx-say">“${esc(obj.line)}”</p></div></div>`;
+        <p class="ctx-say">“${esc(obj.line)}”</p>${obj.answer ? `<p class="ctx-say"><b>${esc(PATRONS[obj.answer.patron].name)}:</b> “${esc(obj.answer.line)}”</p>` : ''}</div></div>`;
     } else if (kind === 'stone') {
       html = `<div class="ctx person"><div class="ctx-ico"><img alt="" src="${portraitOf(obj.look)}"></div><div class="ctx-body"><div class="ctx-t">A painted stone</div><div class="ctx-s">Left by the forester of ${esc(obj.name)}</div>
         <p class="ctx-say">“${esc(GREETINGS[obj.line])}”</p><div class="ctx-actions"><button class="pill" data-ctx="unstone">Let go</button></div></div></div>`;

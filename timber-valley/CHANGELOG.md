@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.26.0 – Two by the fire
+
+- **Sometimes two friends come the same evening.** They sit down across the fire from each other, or at two chairs by the same table.
+- **They talk to each other too:** every pair has a word of their own, before they go on with their stories.
+
 ## 1.25.0 – Room for a bigger village
 
 - **Large villages run lighter.** Finished buildings are drawn together instead of one by one: a village of 48 buildings costs less than half as much to draw (345 → 154 draw calls), and looks the same.

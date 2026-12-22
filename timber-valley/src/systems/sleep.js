@@ -19,7 +19,7 @@ export function sleep(game) {
   const s = game.state;
   if (game.guest || !bedtime(s)) return null;
   const tall = () => s.trees.filter((t) => t.stage >= 3 && !t.stump).length, before = tall(), v = game.visitors;
-  if (v?.now) { v.pin(); v.now = null; } // whoever was here has gone home to bed too
+  v?.clear(); // whoever was here has gone home to bed too
   let left = ((MORNING - s.time.t + 1) % 1) * (game.settings.dayLength || 720), rain = false;
   while (left > 0) {
     const dt = Math.min(5, left); left -= dt;

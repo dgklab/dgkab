@@ -6,7 +6,7 @@ import { buildHouse, planHouse, READY_PLANS } from '../src/systems/blueprints.js
 import { restSpot } from '../src/systems/rest.js';
 import { newGame } from './helpers.js';
 import { Visitors } from '../src/systems/visitors.js';
-import { PEOPLE } from '../src/data/people.js';
+import { PEOPLE, DUETS, duetOf } from '../src/data/people.js';
 import { PATRONS } from '../src/data/commissions.js';
 import { WISHES } from '../src/data/wishes.js';
 
@@ -64,4 +64,27 @@ test('a friend comes in, sits down at your table, and goes out by the door again
   assert.deepEqual([v.seat.x, v.seat.z], [chair.x + 0.5, chair.z + 0.5]); assert.equal(v.heading, -chair.dir * Math.PI / 2); assert.ok(Math.hypot(v.x - v.seat.x, v.z - v.seat.z) <= 1.01);
   assert.equal(restSpot(s, chair.x + 1, chair.z + 1, 0, v.fire), null, 'the chair is taken'); assert.ok(PEOPLE.maren.evenings.includes(g.visitors.greet()));
   g.visitors.farewell(); until(g, (x) => !x || x.state === 'leave'); assert.equal(g.visitors.now.seat, null); until(g, (x) => !x); assert.equal(g.visitors.now, null);
+});
+
+test('two friends on the same evening: apart by the fire, a word for each other, both home at night', () => {
+  for (const seed of [12345, 1, 77]) {
+    const [g, fire] = yard(seed, { maren: 3, tobben: 5 }), seen = [];
+    g.on('visitor', (e) => seen.push(e)); let t = 0;
+    const both = () => g.visitors.people().length === 2 && g.visitors.people().every((v) => v.state === 'sit');
+    for (; t < 200 && !both(); t += 0.1) { g.visitors.update(0.1); g.state.time.t += 0.1 / 720; }
+    assert.ok(both(), `seed ${seed}`); assert.equal(seen.length, 1); assert.ok(seen[0].other && seen[0].other !== seen[0].patron);
+    const [a, b] = g.visitors.people(); assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= 1.2, 'not in each other’s lap');
+    for (const v of [a, b]) assert.ok(Math.hypot(v.x - fire.x - 0.5, v.z - fire.z - 0.5) <= 2.4);
+    const duet = duetOf(a.patron, b.patron); assert.equal(g.visitors.greet(b), duet[1]); assert.equal(b.answer.line, duet[2]); assert.notEqual(b.answer.patron, b.answer.by);
+    assert.ok(PEOPLE[b.patron].evenings.includes(g.visitors.greet(b))); assert.equal(b.answer, null); assert.ok(PEOPLE[a.patron].evenings.includes(g.visitors.greet(a)));
+    assert.equal(g.state.stats.evenings, 1, 'one evening, however many you are');
+    g.visitors.farewell(); for (t = 0; t < 300 && g.visitors.now; t += 0.1) { g.visitors.update(0.1); g.state.time.t += 0.1 / 720; }
+    assert.deepEqual(g.visitors.people(), []); assert.ok(g.state.time.t > 0.93);
+  }
+});
+
+test('every pair has a word for each other', () => {
+  const ids = Object.keys(PATRONS).filter((k) => !PATRONS[k].place);
+  for (const a of ids) for (const b of ids) if (a < b) { const d = duetOf(b, a); assert.ok(d && [a, b].includes(d[0]), `${a}+${b}`); assert.ok(d[1].length < 100 && d[2].length < 100); }
+  assert.equal(Object.keys(DUETS).length, ids.length * (ids.length - 1) / 2);
 });

@@ -248,9 +248,9 @@ function planFurniture(game, def, x, z, dir, mat) {
   if (ix.furniture(x, z, lv)) return no('Something already stands here');
   if (!isKnown(game.state, def)) return no('Not yet discovered');
   if (def.flat) return { ok: true, piece, note: '', better: null };
-  const v = game.visitors?.now;
+  const people = game.visitors?.people() ?? [];
   if (Math.floor(p.x) === x && Math.floor(p.z) === z) return no('You are standing here');
-  if (v && !lv && Math.floor(v.x) === x && Math.floor(v.z) === z) return no('Somebody is standing here');
+  if (!lv && people.some((v) => Math.floor(v.x) === x && Math.floor(v.z) === z)) return no('Somebody is standing here');
   if (tileEdges(x, z).some((e) => { const m = ix.edge(e.x, e.z, e.side, lv); return m && roleOf(m) === 'door'; })) return no('Keep the doorway clear');
   for (const [dx, dz] of DIRS) for (const l of [lv, lv - 1]) {
     const st = l >= 0 && ix.stairsAt(x + dx, z + dz, l);
