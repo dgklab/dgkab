@@ -12,6 +12,7 @@ import { nearestSpot } from './systems/spots.js';
 import { FrameMeter, Sharpness } from './core/pace.js';
 import { siteAt } from './systems/restoration.js';
 import { Visitors } from './systems/visitors.js';
+import { PAGE_AT } from './data/notebook.js';
 import { Cat } from './systems/cat.js';
 import { restSpot, inYard, REST_AFTER, CARRY_FOR } from './systems/rest.js';
 import { Game } from './core/game.js';
@@ -300,7 +301,7 @@ class App {
     g.on('caught', ({ catch: c }) => { const f = this.fishing.float; this.world.fishing.ring(f[0], f[1], 1.2); this.audio.plop(1); this.audio.pluck(440 * 2 ** ((c.letter ? 9 : c.first ? 7 : 2) / 12), 0.1, this.audio.sfx, 0.9, 0.25); this.haptic('light'); this.ui.showContext('fishing', this.fishing); });
     g.on('letGo', ({ catch: c }) => { if (c?.fish) { this.audio.plop(0.7); this.world.fishing.ring(this.fishing.float[0], this.fishing.float[1], 1); } this.ui.showContext('fishing', this.fishing); this.save(); });
     g.on('item', ({ id }) => { if (/axe|saw/.test(id) && ['felling_axe', 'bow_saw'].includes(id)) { w.character.setTool(bestTool(g.state).id); w.character.cheer = 1.2; } });
-    g.on('poi', () => { w.character.cheer = 1.2; this.save(); });
+    g.on('poi', ({ def }) => { w.character.cheer = 1.2; this.save(); if (PAGE_AT[def.id]) setTimeout(() => this.ui.toastNote('A page of somebody’s notebook'), 2600); });
     g.on('weather', () => this.ui.refreshHud());
     g.on('levelup', () => { w.character.cheer = 1.0; w.particles.sparkle(w.character.group.position.clone().setY(w.character.group.position.y + 0.9), '#e9f7c8', 18); });
   }

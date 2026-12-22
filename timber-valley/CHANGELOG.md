@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.33.0 – Whoever lived here before
+
+- **A notebook in sixteen pages.** Somebody had your cabin before you. They have left a page at every landmark, in all three places. Tap a landmark to read it there; Journal › Places puts the pages in order.
+- Landmarks you have already found have given you their pages.
+- The letters in the bottles are by the same hand, and the friends who come in the evening remember them.
+- **A bench for two,** for those who find every page. One end is taken. You sit at the other.
+
 ## 1.32.0 – Somebody by the door
 
 - **A cat moves in.** Once you have a cabin, or a house with a bed in it, somebody may be sitting by the door. Stroke it, and give it a name.

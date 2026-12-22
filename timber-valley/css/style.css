@@ -391,3 +391,5 @@ body:not(.near-on) .near-btn:not(:focus-visible) { position: absolute; width: 1p
 .offers { flex-wrap: wrap; justify-content: flex-start; gap: 6px; margin-top: 8px; }
 .mat-chip.name { padding: 8px 12px; min-height: 36px; background: var(--paper-3, #efe8d8); }
 .ctx-say.cat { font-style: italic; }
+.book { margin: 4px 0 12px; }
+.book summary { cursor: pointer; padding: 12px 4px; min-height: 44px; font-family: var(--serif); font-size: calc(17px * var(--ts)); }

@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.33.0 · Whoever lived here before
+
+- **Why:** the ruined cabin, the oiled saw blade, the tiny door in the willow and the bottles were loose ends that all pointed at one person. Now they are one quiet story, found in any order and never required.
+- **How:** `data/notebook.js` ties a page to each landmark, so nothing new is saved and old worlds have their pages at once. A new unlock condition, `notebook`, brings the bench. Six patrons have one more evening story each.
+- **Held by tests:** a page at every landmark, short enough for the card; the bench comes with the last page and not before.
+- **Checked in the browser:** landmark card, journal, the bench by lantern light.
+- **Tests:** 191/191 pass. **Playtests:** none; whether the story comes across needs readers. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.32.0 · Somebody by the door
 
 - **Why:** a home with nobody in it is a building. The rule from the start is that nothing here may use guilt, so the cat has no needs, no meter and no way to be lost.

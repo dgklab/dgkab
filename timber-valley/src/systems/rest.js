@@ -53,9 +53,10 @@ export function restSpot(state, x, z, lv = 0, taken = []) {
     if (d > reach) continue;
     const rank = (seat ? 0 : 10) + d;
     if (best && best.rank <= rank) continue;
+    const side = b.type === 'bench_two' ? 0.42 : 0; // one end is somebody else's
     best = seat
       // A bench model faces +z; the building turns by -rot quarter turns.
-      ? { kind: 'bench', x: c.x, z: c.z, heading: -(b.rot || 0) * Math.PI / 2, rank }
+      ? { kind: 'bench', x: c.x + Math.cos(-(b.rot || 0) * Math.PI / 2) * side, z: c.z - Math.sin(-(b.rot || 0) * Math.PI / 2) * side, heading: -(b.rot || 0) * Math.PI / 2, rank }
       : { kind: 'fire', x, z, heading: Math.atan2(c.x - x, c.z - z), rank };
   }
   if (best) delete best.rank;

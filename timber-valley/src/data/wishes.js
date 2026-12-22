@@ -35,7 +35,7 @@ export const WISHES = [
     of: (s) => [s.poi.meadow_landing ? 1 : 0, 1] },
   { id: 'planter', title: 'A hundred trees', hint: 'Plant a hundred trees, here and there and over the years.',
     of: (s) => [s.stats.planted || 0, 100] },
-  { id: 'landmarks', title: 'Every path walked', hint: 'Find all the landmarks, wherever the boat goes.',
+  { id: 'landmarks', title: 'Every path walked', hint: 'Find all the landmarks, wherever the boat goes. Somebody has left a page of a notebook at each.',
     of: (s) => [Object.keys(s.poi).filter((id) => POIS.some((p) => p.id === id)).length, POIS.length] },
   { id: 'healed', title: 'No bare ground', hint: 'Bring four worn places back to life.',
     of: (s) => [everywhere(s, 'sites').filter((c) => c.done).length, 4] },

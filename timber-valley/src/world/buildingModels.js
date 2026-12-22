@@ -204,6 +204,19 @@ export const MODELS = {
     for (let i = 0; i < 3; i++) k.box(0.8, 0.04, 0.1, shade(c, i % 2 ? -0.03 : 0), 0, 0.28, -0.1 + i * 0.11);
     for (let i = 0; i < 2; i++) k.box(0.8, 0.08, 0.035, c, 0, 0.45 + i * 0.14, -0.16, { rx: -0.15 });
   },
+  bench_two(k, m) {
+    const c = plankOf(m), dark = shade(woodOf(m), -0.17), cut = shade(woodOf(m), -0.42);
+    for (const x of [-0.82, 0, 0.82]) { k.box(0.09, 0.28, 0.36, dark, x, 0, 0); k.box(0.09, 0.5, 0.07, dark, x, 0.28, -0.15); }
+    for (let i = 0; i < 3; i++) k.box(1.8, 0.045, 0.11, shade(c, i % 2 ? -0.03 : 0), 0, 0.28, -0.1 + i * 0.12);
+    for (let i = 0; i < 2; i++) k.box(1.8, 0.11, 0.04, shade(c, i ? 0.02 : 0), 0, 0.45 + i * 0.16, -0.17, { rx: -0.12 });
+    // An E in one end; the other is left plain.
+    k.box(0.018, 0.1, 0.012, cut, -0.7, 0.615, -0.135, { shadow: false }); for (const y of [0, 0.041, 0.083]) k.box(0.055, 0.016, 0.012, cut, -0.675, 0.615 + y, -0.135, { shadow: false });
+    for (const s of [-1, 1]) { k.box(0.06, 0.2, 0.06, dark, s * 0.86, 0.3, 0.13); k.box(0.07, 0.045, 0.36, dark, s * 0.86, 0.5, 0); }
+    // A lantern at the foot, and two tufts of flowers.
+    k.box(0.13, 0.03, 0.13, IRON, 0.98, 0, 0.3); k.glow(new THREE.BoxGeometry(0.1, 0.13, 0.1), '#ffc46b', 0.98, 0.1, 0.3); k.cone(0.1, 0.06, IRON, 0.98, 0.165, 0.3, { seg: 4, ry: Math.PI / 4 });
+    k.lightAt = [0.98, 0.2, 0.3];
+    for (const [x, z, col] of [[-0.95, 0.28, '#e9eef6'], [-0.88, -0.32, '#f3e3a0'], [0.8, -0.34, '#e9eef6']]) for (let i = 0; i < 4; i++) { const a = i * 1.7, h = 0.09 + (i % 3) * 0.04; k.box(0.012, h, 0.012, MOSS, x + Math.cos(a) * 0.06, 0, z + Math.sin(a) * 0.05, { shadow: false }); k.add(new THREE.IcosahedronGeometry(0.03, 0), mat(col), x + Math.cos(a) * 0.06, h + 0.01, z + Math.sin(a) * 0.05); }
+  },
   planter(k, m) {
     const c = plankOf(m);
     k.box(0.8, 0.3, 0.8, c, 0, 0, 0);
