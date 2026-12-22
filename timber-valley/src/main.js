@@ -30,6 +30,9 @@ import { planModule, placeModule, turnFurniture, wayToFace, removeModule, standH
 import { drawPlan, turnPlan, inWood, planHouse, planCost, buildHouse, keepPlan } from './systems/blueprints.js';
 import { shimmerSpots, walkMultiplier, moduleCost } from './systems/perks.js';
 import { foleyFor } from './data/foley.js';
+import { PATRONS } from './data/commissions.js';
+import { Playing, canPlay } from './systems/playing.js';
+import { STRINGS } from './data/strings.js';
 import { Fishing, canFish, fishingSpot, waterAt } from './systems/fishing.js';
 import { canFell, strike, bestTool, cleanWindow, clearStump, plant, canPlant, treeHp } from './systems/forest.js';
 import { canPlace, leadsAcross, place, demolish, rotateBuilding } from './systems/construction.js';
@@ -299,6 +302,8 @@ class App {
     g.on('nibble', () => { this.world.fishing.nibble(); this.audio.plop(0.25); });
     g.on('bite', () => { this.audio.plop(0.8); this.audio.plop(0.6, 0.16); this.haptic('medium'); this.ui.showContext('fishing', this.fishing); });
     g.on('caught', ({ catch: c }) => { const f = this.fishing.float; this.world.fishing.ring(f[0], f[1], 1.2); this.audio.plop(1); this.audio.pluck(440 * 2 ** ((c.letter ? 9 : c.first ? 7 : 2) / 12), 0.1, this.audio.sfx, 0.9, 0.25); this.haptic('light'); this.ui.showContext('fishing', this.fishing); });
+    g.on('string', ({ i, soft }) => { this.audio.string(STRINGS[i], soft ? 0.12 : 0.16, (i - 3.5) * 0.09); this.playing.hands[i < 4 ? 1 : 0] = 1; if (!soft) this.haptic('light'); this.ui.stringRings(i); });
+    g.on('listened', ({ patron, line }) => { const v = g.visitors.people().find((o) => o.patron === patron); if (v) v.wave = 1.2; this.ui.toastNote(`${PATRONS[patron].name}: “${line}”`); this.ui.say(`${PATRONS[patron].name}: ${line}`); });
     g.on('letGo', ({ catch: c }) => { if (c?.fish) { this.audio.plop(0.7); this.world.fishing.ring(this.fishing.float[0], this.fishing.float[1], 1); } this.ui.showContext('fishing', this.fishing); this.save(); });
     g.on('item', ({ id }) => { if (/axe|saw/.test(id) && ['felling_axe', 'bow_saw'].includes(id)) { w.character.setTool(bestTool(g.state).id); w.character.cheer = 1.2; } });
     g.on('poi', ({ def }) => { w.character.cheer = 1.2; this.save(); if (PAGE_AT[def.id]) setTimeout(() => this.ui.toastNote('A page of somebody’s notebook'), 2600); });
@@ -360,6 +365,7 @@ class App {
       const k = e.key.toLowerCase();
       const pan = 40;
       if (k === 'escape') { if (this.ui.panel) this.ui.close(); else if (this.mode !== 'normal') this.exitMode(); else this.select(null); }
+      else if (this.playing && k >= '1' && k <= '8') this.playing.pluck(+k - 1);
       else if (k === 'w' || k === 'arrowup') this.world.pan(0, pan);
       else if (k === 's' || k === 'arrowdown') this.world.pan(0, -pan);
       else if (k === 'a' || k === 'arrowleft') this.world.pan(pan, 0);
@@ -567,6 +573,39 @@ class App {
       }
     }
   }
+  // ---------- The kantele (systems/playing.js)
+  // Sit down by `b`, or right where one is, and play.
+  goPlay(b = null) {
+    if (!canPlay(this.game)) return;
+    this.stopFishing(); this.stopPlaying(); this.stopChopping();
+    if (b) { this.walkNear(b.x, b.z, { type: 'play' }); if (!this.path && !this.action) this.startPlaying(); }
+    else { this.path = null; this.action = null; this.startPlaying(); }
+  }
+  startPlaying() {
+    const s = this.game.state, p = s.player, c = this.world.character;
+    if (this.carry) this.setDownLog();
+    const spot = restSpot(s, p.x, p.z, p.lv || 0, this.game.visitors?.people().map((v) => v.fire)) ?? { kind: 'fire', x: p.x, z: p.z, heading: c.heading };
+    this.playing = new Playing(this.game); this.playing.hands = [0, 0];
+    this.resting = spot; c.setRest(spot.kind); c.targetHeading = spot.heading; c.playing = this.playing;
+    c.seat = spot.kind === 'bench' ? { x: spot.x, z: spot.z, y: spot.y } : null;
+    c.setTool('kantele'); this.audio.setAccompany(true);
+    this.select(null); this.ui.showContext('playing', this.playing);
+  }
+  standUp() { this.resting = null; const c = this.world.character; c.setRest(null); c.seat = null; }
+  stopPlaying() {
+    if (!this.playing) return;
+    const c = this.world.character;
+    this.playing = null; c.playing = null; c.setTool(bestTool(this.game.state).id); this.audio.setAccompany(false);
+    if (this.ui.ctx?.dataset.kind === 'playing') this.ui.hideContext();
+    this.save();
+  }
+  updatePlaying(dt) {
+    const y = this.playing;
+    if (!y) return;
+    if (this.path || this.action || this.chopping || this.mode !== 'normal' || this.ui.panel || this.ui.ctx?.dataset.kind !== 'playing') { this.stopPlaying(); return; }
+    y.hands = y.hands.map((h) => Math.max(0, h - dt * 4));
+    y.update(dt, this.audio.eighth);
+  }
   // ---------- Fishing (systems/fishing.js)
   // `at`: a water tile. Walk to the bank nearest to it and sit down.
   goFishing([x, z]) {
@@ -633,6 +672,7 @@ class App {
       if (a.type === 'clear') { this.face(a.tree); if (clearStump(this.game, a.tree)) { this.audio.chop(3, 'stone'); this.select(null); } }
       if (a.type === 'gather' && gather(this.game, a.patch)) { this.audio.step('grass'); this.haptic('light'); this.save(); }
       if (a.type === 'fish') this.startFishing(a.float);
+      if (a.type === 'play') this.startPlaying();
       if (a.type === 'sleep') this.sleep(a.bed, true);
       if (a.type === 'plant') this.doPlant(a.sp, a.x, a.z);
     }
@@ -1077,7 +1117,7 @@ class App {
       this.game.update(dt);
       this.updateMovement(dt);
       this.updateLife(dt);
-      this.updateFishing(dt);
+      this.updateFishing(dt); this.updatePlaying(dt);
       this.updateChopping(dt);
       this.hintTimer = (this.hintTimer || 0) - dt;
       if (this.hintTimer <= 0) {

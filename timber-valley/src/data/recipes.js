@@ -42,6 +42,7 @@ add({ id: 'varnish', name: 'Cook Resin Varnish', station: 'workbench', in: { res
 add({ id: 'bark_basket', name: 'Fold a Bark Basket', station: 'workbench', in: { bark: 4, cord: 1 }, out: { bark_basket: 1 }, time: 4, xp: 4, unlock: { built: 'notice_board' } });
 add({ id: 'window_frame', name: 'Window Frame', station: 'workbench', in: { pine_plank: 2, resin: 1 }, out: { window_frame: 1 }, time: 5, xp: 6 });
 add({ id: 'felling_axe', name: 'Felling Axe', station: 'workbench', in: { old_axe_head: 1, birch_plank: 2, cord: 1 }, out: { felling_axe: 1 }, time: 6, xp: 15, unlock: { item: 'old_axe_head' } });
+add({ id: 'kantele', name: 'Kantele', station: 'workbench', in: { birch_plank: 3, cord: 2 }, out: { kantele: 1 }, time: 9, xp: 12, unlock: { poi: 'workshop_ruin' } });
 add({ id: 'fishing_rod', name: 'Fishing Rod', station: 'workbench', in: { branch: 3, cord: 2 }, out: { fishing_rod: 1 }, time: 5, xp: 8, unlock: { poi: 'old_cabin' } });
 add({ id: 'bow_saw', name: 'Bow Saw', station: 'workbench', in: { saw_blade: 1, birch_plank: 2, cord: 2 }, out: { bow_saw: 1 }, time: 6, xp: 20, unlock: { item: 'saw_blade' } });
 

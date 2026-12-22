@@ -95,8 +95,11 @@ export class Character {
   }
   // The tool is in the right hand, or strapped to the backpack.
   holdTool(inHand) {
+    // An instrument lies in the lap instead.
+    if (this.playing && this.rest) inHand = this.rest === 'bench' ? 'lap' : 'knees';
     if (this.inHand === inHand) return;
     this.inHand = inHand;
+    if (typeof inHand === 'string') { this.group.add(this.tool); this.tool.position.set(0, inHand === 'lap' ? 0.45 : 0.23, inHand === 'lap' ? 0.2 : 0.19); this.tool.rotation.set(0.18, 0, 0); return; }
     (inHand ? this.bones.handR : this.bones.pack).add(this.tool);
     if (inHand) { this.tool.position.set(0, -0.003, 0.012); this.tool.rotation.set(0, 0, 0); }
     else { this.tool.position.set(0.02, -0.09, -0.11); this.tool.rotation.set(-1.25, 0.12, 0.35); }
@@ -196,6 +199,13 @@ export class Character {
         const warm = reduced ? 0 : Math.sin(this.idleT * 0.7) * 0.06;
         Object.assign(p, { y: -0.225 + breath * 0.002, lean: 0.14 + breath * 0.012, legR: -2.0, legL: -1.85, shinR: 1.75, shinL: 1.6, legZ: 0.12,
           armRx: -1.2 + warm, foreR: -0.35, armLx: -1.25 - warm, foreL: -0.3, armRz: 0.05, armLz: -0.05, headX: 0.05 });
+      }
+      if (this.playing) {
+        // Crossed legs on the ground, both hands over the strings, eyes on them.
+        const [r, l] = this.playing.hands ?? [0, 0];
+        if (this.rest !== 'bench') Object.assign(p, { lean: 0.1 + breath * 0.01, legR: -1.45, legL: -1.4, shinR: 1.5, shinL: 1.45, legZ: 0.5 });
+        Object.assign(p, { armRx: -0.72 - r * 0.16, foreR: -0.95 + r * 0.28, armLx: -0.72 - l * 0.16, foreL: -0.95 + l * 0.28, armRz: -0.12, armLz: 0.12, handR: 0.3, headX: 0.3, headY: reduced ? 0 : Math.sin(this.idleT * 0.8) * 0.09, roll: reduced ? 0 : Math.sin(this.idleT * 0.8) * 0.02 });
+        return { p, k: reduced ? 1 : 1 - Math.exp(-14 * dt) };
       }
       p.headY = reduced ? 0 : Math.sin(this.idleT * 0.31) * 0.35;
       p.headX += reduced ? 0 : Math.sin(this.idleT * 0.23) * 0.08;

@@ -226,6 +226,13 @@ export function toolGeometry(id, paint = '#d9583b') {
     for (const z of [-0.04, 0.38]) p.add('', tube(0.011, 0.011, 0.15, 6), paint, 0.06, 0, z, { r: [0, 0, Math.PI / 2] });
     p.add('', box(0.024, 0.005, 0.42), '#dfe5e6', -0.008, 0, 0.17);
     p.add('', tube(0.018, 0.018, 0.09, 6), '#a9713f', 0.03, 0, -0.045, { r: [Math.PI / 2, 0, 0] });
+  } else if (id === 'kantele') {
+    // Lies across the lap: x along the strings, z away from the player.
+    p.add('', box(0.4, 0.036, 0.1), '#b87d45', 0, 0, 0); p.add('', box(0.3, 0.036, 0.05), '#b87d45', -0.05, 0, 0.07);
+    p.add('', box(0.392, 0.006, 0.094), '#dcae72', 0, 0.02, 0); p.add('', box(0.292, 0.006, 0.05), '#dcae72', -0.05, 0.02, 0.07);
+    p.add('', tube(0.02, 0.02, 0.004, 10), '#4a3222', -0.03, 0.024, 0.01);
+    p.add('', box(0.012, 0.014, 0.13), '#6b4a33', -0.17, 0.028, 0.02);
+    for (let i = 0; i < 6; i++) { const len = 0.34 - i * 0.02, z = -0.036 + i * 0.022; p.add('', box(len, 0.003, 0.003), '#f6efdc', -0.17 + len / 2, 0.036, z); p.add('', tube(0.005, 0.005, 0.02, 5), paint, -0.17 + len, 0.032, z); }
   } else if (id === 'fishing_rod') {
     p.add('', tube(0.005, 0.014, 1.12, 5), '#a9713f', 0, 0, 0.44, { r: [Math.PI / 2, 0, 0] });
     p.add('', tube(0.018, 0.018, 0.16, 6), '#6b4a33', 0, 0, -0.04, { r: [Math.PI / 2, 0, 0] });

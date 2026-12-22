@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.40.0 – A tune by the fire
+
+- **A kantele.** Somebody left the drawing in the forgotten workshop. Make it at the workbench, sit down by a fire, on a bench or right where you are, and play: tap a string, or draw a finger across all eight.
+- **There are no wrong notes.** The strings are tuned to whatever tune the valley is humming, and the background music leaves the melody to you.
+- **Just listen**, and the hands find their own way.
+- Friends by the fire have something to say about it. The cat comes too.
+- With a keyboard: 1 to 8.
+
 ## 1.39.0 – Room for the words
 
 - With large text, the buttons on a card now go below the words instead of on top of them.

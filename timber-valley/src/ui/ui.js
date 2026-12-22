@@ -4,6 +4,8 @@ import { ITEM_BY_ID, ITEMS, itemName } from '../data/items.js';
 import { SPECIES, SPECIES_BY_ID, STAGES, RARITY_LABEL } from '../data/species.js';
 import { DISH_BY_ID } from '../data/dishes.js';
 import { PAGES, PAGE_AT, LAST_PAGE, pagesFound, wholeNotebook } from '../data/notebook.js';
+import { canPlay } from '../systems/playing.js';
+import { STRINGS } from '../data/strings.js';
 import { CROPS, CROP_BY_ID, STAGE_WORDS } from '../data/garden.js';
 import { stageOf, sow, pickAround } from '../systems/garden.js';
 import { CAT_NAMES } from '../data/cat.js';
@@ -334,7 +336,7 @@ export class UI {
       const sp = obj.mat ? SPECIES_BY_ID[obj.mat] : null;
       html = `<div class="ctx"><div class="ctx-ico"><img alt="" src="${thumbnail('building', obj.type, obj.mat)}"></div><div class="ctx-body">
         <div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${sp && stageOf(obj) < 0 ? `${obj.grade ? `${GRADES[obj.grade]} ` : ''}${esc(sp.short.toLowerCase())} · ` : ''}${stageOf(obj) >= 0 ? `${CROP_BY_ID[obj.crop].name}, ${STAGE_WORDS[stageOf(obj)]}` : `built on day ${obj.day + 1}`}</div></div>
-        <div class="ctx-actions">${stageOf(obj) === 3 ? '<button class="pill go" data-ctx="pickbed">Pick</button>' : ''}${stageOf(obj) >= 0 ? '<button class="pill" data-ctx="sowing">Sow</button>' : ''}${def.bed && bedtime(g.state) ? '<button class="pill go" data-ctx="sleep">Sleep</button>' : ''}${def.station ? `<button class="pill go" data-ctx="craft">${def.station === 'cooking' ? 'Cook' : 'Craft'}</button>` : ''}${obj.type === 'dock' ? this.sailButtons() : ''}${obj.type === 'notice_board' ? `<button class="pill go" data-ctx="board">Read${boardOf(g.state).open.length ? ` · ${boardOf(g.state).open.length}` : ''}</button>` : ''}
+        <div class="ctx-actions">${stageOf(obj) === 3 ? '<button class="pill go" data-ctx="pickbed">Pick</button>' : ''}${stageOf(obj) >= 0 ? '<button class="pill" data-ctx="sowing">Sow</button>' : ''}${def.bed && bedtime(g.state) ? '<button class="pill go" data-ctx="sleep">Sleep</button>' : ''}${def.station ? `<button class="pill go" data-ctx="craft">${def.station === 'cooking' ? 'Cook' : 'Craft'}</button>` : ''}${canPlay(g) && (obj.type === 'campfire' || obj.type === 'bench' || def.seat) ? '<button class="pill" data-ctx="play">Play</button>' : ''}${obj.type === 'dock' ? this.sailButtons() : ''}${obj.type === 'notice_board' ? `<button class="pill go" data-ctx="board">Read${boardOf(g.state).open.length ? ` · ${boardOf(g.state).open.length}` : ''}</button>` : ''}
         <button class="pill" data-ctx="rotate" aria-label="Rotate">${glyph('rotate', 16)}</button>
         <button class="pill warn" data-ctx="demolish" aria-label="Take down">${glyph('trash', 16)}</button></div></div>`;
     } else if (kind === 'module') {
@@ -360,6 +362,9 @@ export class UI {
       html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(c.name ?? 'A cat')}</div><div class="ctx-s">${g.guest ? 'Lives here, and has seen visitors before' : c.name ? `Moved in on day ${c.day + 1}` : 'Nobody knows where it came from. It seems to live here now.'}</div>
         ${opts.naming ? `<div class="modebar-row offers">${CAT_NAMES.map((n) => `<button class="mat-chip name" data-ctx="catname" data-to="${n}">${n}</button>`).join('')}<button class="mat-chip name" data-ctx="catname">Another name…</button></div>`
           : `<p class="ctx-say cat">${esc(obj.line)}</p>${c.name || g.guest ? '' : '<div class="ctx-actions"><button class="pill go" data-ctx="naming">Give it a name</button></div>'}`}</div></div>`;
+    } else if (kind === 'playing') {
+      html = `<div class="ctx tall playing"><div class="ctx-body"><div class="strings" role="group" aria-label="Strings">${STRINGS.map((_, i) => `<button data-string="${i}" aria-label="String ${i + 1}"><i></i></button>`).join('')}</div>
+        <div class="ctx-actions"><span class="ctx-s">Any string, in any order</span><span class="spacer"></span><button class="pill" data-ctx="byitself" aria-pressed="false">Just listen</button><button class="pill" data-ctx="putaway2">Get up</button></div></div></div>`;
     } else if (kind === 'water') {
       html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${WATERS[waterAt(g, ...obj)]}</div><div class="ctx-s">Sit down for a while, and let everything go again.</div></div><div class="ctx-actions"><button class="pill go" data-ctx="fish">Fish here</button></div></div>`;
     } else if (kind === 'fishing') {
@@ -399,6 +404,9 @@ export class UI {
       if (a === 'askover') { if (askOver(this.game, obj.patron)) { this.app.audio.success(); this.app.save(); this.showContext('person', { ...obj, line: YES[obj.patron], answer: null }); } return; }
       if (a === 'offering') { this.showContext('person', obj, { offer: true }); return; }
       if (a === 'offer') { this.app.offer(obj.v, b.dataset.to); return; }
+      if (a === 'play') { this.hideContext(); this.app.goPlay(obj); return; }
+      if (a === 'byitself') { const on = obj.toggle(); b.setAttribute('aria-pressed', on); b.classList.toggle('go', on); return; }
+      if (a === 'putaway2') { this.app.stopPlaying(); this.app.idle = -20; this.app.standUp(); return; }
       if (a === 'fish') { this.hideContext(); this.app.goFishing(obj); return; }
       if (a === 'lift') { this.app.fishing?.lift(); return; }
       if (a === 'packup') { this.app.stopFishing(); return; }
@@ -420,8 +428,9 @@ export class UI {
       if (a === 'unbuild') { if (b.dataset.sure) this.app.removeModule(obj); else { b.dataset.sure = 1; b.innerHTML = 'Take down?'; } }
       if (a === 'demolish') { if (b.dataset.sure) this.app.demolish(obj); else { b.dataset.sure = 1; b.innerHTML = 'Take down?'; } }
     });
+    if (kind === 'playing') this.wireStrings(this.ctx.querySelector('.strings'), obj);
     this.ctx.setAttribute('role', 'region');
-    this.ctx.setAttribute('aria-label', this.ctx.querySelector('.ctx-t')?.textContent ?? 'Selected');
+    this.ctx.setAttribute('aria-label', this.ctx.querySelector('.ctx-t')?.textContent ?? (kind === 'playing' ? 'Kantele' : 'Selected'));
     this.root.appendChild(this.ctx);
     this.say([...this.ctx.querySelectorAll('.ctx-t, .ctx-s, .ctx-say')].map((e) => e.textContent).join('. '));
   }
@@ -466,6 +475,24 @@ export class UI {
     const kinds = t.kinds >= t.needKinds ? `${t.kinds} kinds` : `${t.kinds} of ${t.needKinds} kinds`;
     if (t.trees >= t.needTrees && t.kinds >= t.needKinds) return `${t.trees} trees, ${t.kinds} kinds. Now it only needs time.`;
     return `${t.trees} of ${t.needTrees} trees · ${kinds}`;
+  }
+  // A finger drawn across the strings sounds each one it passes.
+  wireStrings(el, playing) {
+    let last = -1;
+    const at = (e) => { const r = el.getBoundingClientRect(); return e.clientY < r.top - 30 || e.clientY > r.bottom + 30 ? -1 : Math.max(0, Math.min(STRINGS.length - 1, Math.floor((e.clientX - r.left) / r.width * STRINGS.length))); };
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); last = at(e); playing.pluck(last); try { el.setPointerCapture(e.pointerId); } catch { /* not a real pointer */ } });
+    el.addEventListener('pointermove', (e) => {
+      if (last < 0 || !(e.buttons || e.pointerType === 'touch')) return;
+      const i = at(e); if (i < 0) return;
+      while (last !== i) { last += Math.sign(i - last); playing.pluck(last); }
+    });
+    for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, () => { last = -1; });
+    // The keyboard, and screen readers, press a button without a pointer.
+    el.addEventListener('click', (e) => { const b = e.target.closest('[data-string]'); if (b && e.detail === 0) playing.pluck(+b.dataset.string); });
+  }
+  stringRings(i) {
+    const b = this.ctx?.querySelector(`[data-string="${i}"]`); if (!b) return;
+    b.classList.remove('rings'); void b.offsetWidth; b.classList.add('rings');
   }
   hideContext() { this.ctx?.remove(); this.ctx = null; this.ctxObj = null; }
 
@@ -590,6 +617,7 @@ export class UI {
     if (a === 'cancel') { cancelJob(g, +id); this.rerender(); }
     if (a === 'place') { this.fresh.delete(id); this.close(true); this.app.startPlacement(id, b.dataset.mat); }
     if (a === 'mat') { this.tab.mat = { ...(this.tab.mat || {}), [id]: b.dataset.mat }; this.rerender(); }
+    if (a === 'play') { this.close(true); this.app.goPlay(); return; }
     if (a === 'eat') { const line = eat(this.game, id); if (line) { this.toastNote(line); this.say(line); this.app.haptic('light'); this.app.save(); this.rerender(); } return; }
     if (a === 'plant') { this.close(true); this.app.startPlanting(id); }
     if (a === 'toggle') { this.app.settings[id] = !this.app.settings[id]; this.app.applySettings(); this.rerender(); }
@@ -707,7 +735,7 @@ export class UI {
       const bUses = BUILDINGS.filter((b) => isKnown(s, b) && (b.cost[it.id] || (b.slot && it.species && it.tags.includes(b.slot.tag) && b.slot.options.includes(it.species)))).map((b) => b.name);
       html += `<div class="detail"><div class="ico">${itemIcon(it.id)}</div><div><h3>${esc(it.name)} <small style="color:var(--muted);font-family:var(--sans);font-size:calc(13px * var(--ts))">× ${count(s, it.id)}</small></h3><p>${esc(it.desc)}</p>
         ${uses.length || bUses.length ? `<p><b>Used in:</b> ${esc([...uses, ...bUses].slice(0, 6).join(', '))}${uses.length + bUses.length > 6 ? '…' : ''}</p>` : ''}
-        ${it.tags.includes('seed') ? `<p><button class="pill go" data-a="plant" data-id="${it.species}">Plant</button></p>` : ''}${it.tags.includes('food') ? `<p><button class="pill go" data-a="eat" data-id="${it.id}">Have ${it.kind === 'cup' ? 'a cup' : 'some'}</button></p>` : ''}</div></div>`;
+        ${it.tags.includes('seed') ? `<p><button class="pill go" data-a="plant" data-id="${it.species}">Plant</button></p>` : ''}${it.id === 'kantele' && canPlay(this.game) ? '<p><button class="pill go" data-a="play">Sit down and play</button></p>' : ''}${it.tags.includes('food') ? `<p><button class="pill go" data-a="eat" data-id="${it.id}">Have ${it.kind === 'cup' ? 'a cup' : 'some'}</button></p>` : ''}</div></div>`;
     }
     html += list.length ? `<div class="grid">${list.map((it) => `<button class="slot${it.tags.includes('figured') || it.tags.includes('masterwork') ? ' rare' : ''}${this.selItem === it.id ? ' sel' : ''}" data-a="item" data-id="${it.id}"><div class="ico">${itemIcon(it.id)}</div><div class="nm">${esc(it.name)}</div><div class="ct">${count(s, it.id)}</div></button>`).join('')}</div>`
       : `<div class="empty">Nothing here yet.<br>Fell a tree to fill your pack.</div>`;

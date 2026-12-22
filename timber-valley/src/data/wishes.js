@@ -47,6 +47,8 @@ export const WISHES = [
     of: (s) => [s.stats.nights || 0, 1] },
   { id: 'cat', title: 'Somebody by the door', hint: 'Have a roof of your own: a cabin, or a house with a bed in it. Before long you may not be the only one living there.',
     of: (s) => [s.cat?.name ? 1 : 0, 1] },
+  { id: 'tune', title: 'A tune by the fire', hint: 'Somebody left the drawing of a kantele in the forgotten workshop. Make one, sit down somewhere, and play.',
+    of: (s) => [s.stats.tunes || 0, 1] },
   { id: 'evening', title: 'An evening in company', hint: 'Light a campfire, or put a chair to a table. Friends come at dusk now and then, or when you ask them: see Journal › People.',
     of: (s) => [s.stats.evenings || 0, 1] },
   { id: 'year', title: 'A year in the valley', hint: 'Bind a wreath for every season. All four can hang on a Year Pole.',

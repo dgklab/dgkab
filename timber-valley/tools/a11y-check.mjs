@@ -132,7 +132,7 @@ const tabs = await page.evaluate(async () => {
 for (const p of ['near', 'bag', 'plant', 'journal', 'settings', 'board']) views.push([p, p, null]);
 for (const t of ['species', 'timber', 'places', 'people', 'wildlife', 'seasons', 'mastery', 'stats', 'album', 'friends']) views.push([`journal › ${t}`, 'journal', t]);
 views.push(['talk to a visitor', 'card', null], ['a painted stone', 'stone', null], ['setting something out', 'setout', null], ['set sail', 'dock', null], ['a marked-out house', 'frame', null]);
-for (const c of ['cat', 'naming the cat', 'water', 'waiting for a bite', 'a bite', 'a catch', 'a letter', 'an empty bed', 'what to sow', 'a ripe bed', 'a sawmill', 'something to offer', 'asking over', 'two by the fire']) views.push([c, 'newer', c]);
+for (const c of ['cat', 'naming the cat', 'water', 'waiting for a bite', 'a bite', 'a catch', 'a letter', 'an empty bed', 'what to sow', 'a ripe bed', 'a sawmill', 'something to offer', 'asking over', 'playing', 'two by the fire']) views.push([c, 'newer', c]);
 for (const t of tabs.craft) views.push([`craft › ${t}`, 'craft', t]);
 for (const t of [...tabs.build, 'plans']) views.push([`build › ${t}`, 'build', t]);
 views.push(['a wish', 'wish', null], ['journal › wishes', 'journal', 'goals']); // last: the goals are done from here on
@@ -157,7 +157,7 @@ for (const [name, panel, tab] of views) {
       s.cat = { coat: 'calico', day: 2, name: null }; s.commissions.by = { isa: 3, tobben: 6, maren: 3 };
       Object.assign(s.inventory, { pea_soup: 1, baked_potatoes: 1, rhubarb_crumble: 1, roast_squash: 1 });
       const fish = { id: 'pike', name: 'Pike', desc: 'Long, patient and full of opinions. It looks at you for a while before it goes.' }, bed = { id: 1, type: 'garden_bed', x: 30, z: 30, rot: 0, mat: 'silverwood', grade: 2, day: 0 }, line = 'The last crossing of the day is mine, and nobody is ever in a hurry on it.';
-      s.fishing.kinds.pike = [3, 88];
+      s.fishing.kinds.pike = [3, 88]; s.inventory.kantele = 1;
       ({
         'cat': () => ui.showContext('cat', { line: 'It looks at you as if you were the one who had moved in.' }),
         'naming the cat': () => ui.showContext('cat', { line: '' }, { naming: true }),
@@ -171,6 +171,7 @@ for (const [name, panel, tab] of views) {
         'a ripe bed': () => ui.showContext('building', { ...bed, crop: 'potatoes', grown: 600 }),
         'a sawmill': () => ui.showContext('building', { ...bed, type: 'sawmill' }),
         'something to offer': () => ui.showContext('person', { patron: 'maren', line, v: { patron: 'maren', state: 'sit', evening: true } }, { offer: true }),
+        'playing': () => ui.showContext('playing', { pluck() {}, toggle() {} }),
         'asking over': () => ui.showContext('person', { patron: 'maren', line, v: { patron: 'maren', state: 'look' } }),
         'two by the fire': () => ui.showContext('person', { patron: 'maren', line, answer: { patron: 'tobben', line }, v: { patron: 'maren', state: 'sit', evening: true } }),
       })[tab]();

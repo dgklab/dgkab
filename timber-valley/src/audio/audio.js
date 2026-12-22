@@ -4,12 +4,13 @@
 // Buses: master → { music, ambience, sfx }. ASMR mode lifts close, detailed
 // sounds (chopping, footsteps, fire, leaves) and lowers the music.
 
-import { Conductor, SWING } from '../data/music.js';
+import { Conductor, SWING, TUNES, stepOf } from '../data/music.js';
 import { foleyFor } from '../data/foley.js';
 
 const PENTA = [0, 2, 4, 7, 9]; // major pentatonic degrees
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
+const LEADS = new Set(['kalimba', 'bell', 'hum', 'piano']);
 export class AudioEngine {
   constructor(settings) {
     this.settings = settings;
@@ -160,14 +161,31 @@ export class AudioEngine {
   // Plays the loop in data/music.js, a second and a half ahead of the clock so
   // that a slow frame never leaves a hole in it.
   updateMusic(ctx) {
+    // Somebody is playing: the tune stays as it is, and leaves the melody to them.
+    if (this.accompany) ctx = this.accompany.ctx ??= ctx;
     const now = this.ctx.currentTime;
     if (!this.musicAt || this.musicAt < now - 0.05) this.musicAt = now + 0.3; // first note, or back from a pause
     while (this.musicAt < now + 1.5) {
       const { key, secs, odd, notes } = this.conductor.step(ctx);
       const t = this.musicAt + (odd ? secs * SWING : 0);
-      for (const n of notes) this.playNote(n, key, t, secs);
+      for (const n of notes) if (!this.accompany || !LEADS.has(n.voice)) this.playNote(n, key, t, secs);
       this.musicAt += secs;
     }
+  }
+  // `on`: the player's own tune has the melody for now.
+  setAccompany(on) { this.accompany = on ? { ctx: null } : null; }
+  get eighth() { return this.conductor.tune ? stepOf(this.conductor.tune) : 0.47; }
+  // A thin metal string over a hollow box: a fingertip, a bright edge that is
+  // gone at once, and a long warm ring.
+  string(semis, vol = 0.16, pan = 0) {
+    const ctx = this.ctx, t = ctx.currentTime + 0.004, freq = midi((this.conductor.tune ? TUNES[this.conductor.tune].key : 62) + semis), out = this.panTo(pan, this.sfx), wet = this.panTo(pan, this.sfxVerb), ring = 3.4 - semis * 0.07;
+    for (const [mul, k, dur] of [[1, 1, ring], [2.003, 0.34, ring * 0.55], [3.01, 0.12, 0.7], [4.02, 0.05, 0.3]]) {
+      if (freq * mul > 3400) continue;
+      const o = ctx.createOscillator(); o.frequency.value = freq * mul;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * k, t + 0.007); g.gain.exponentialRampToValueAtTime(vol * k * 0.3, t + dur * 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(out); g.connect(wet); o.start(t); o.stop(t + dur);
+    }
+    this.puff(700, 1.4, vol * 1.6, 0.03, t, out);
   }
   playNote(n, key, t, secs) {
     const len = (n.len || 1) * secs, late = Math.random() * 0.014; // nobody plays exactly on time

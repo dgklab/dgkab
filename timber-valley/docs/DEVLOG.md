@@ -11,6 +11,15 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.40.0 · A tune by the fire
+
+- **Why:** the player asked for cozy, close music rather than background noise (0.9). This lets them make it.
+- **How:** eight strings of a pentatonic scale over the key of the tune being played, so no two of them grate; a test says so. While you play, the tune in the background stays put and drops its lead voice. The sound is made on the spot like all the others: a fingertip, a bright edge that is gone at once, a long warm ring.
+- **By itself:** short wandering phrases that come home and then take a breath, counted in the time of the background tune.
+- **Nothing to master:** no score, no notes to hit, no reward. Twelve notes grant a wish in the journal.
+- **Checked:** strings by touch, by dragging, by keyboard and as named buttons for a screen reader; little energy above 4 kHz.
+- **Tests:** 218/218 pass. **Playtests:** none, and nobody has listened to it yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.39.0 · Room for the words
 
 - **Why:** the cat, the fishing, the kitchen beds and the food came after the accessibility check was written, and nobody had told it about them.
