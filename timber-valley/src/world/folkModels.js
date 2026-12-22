@@ -79,31 +79,156 @@ function hull(k, y, color, inside = wood('pine')) {
   for (let r = 0; r < 4; r++) k.add(strake(r / 4, (r + 1) / 4, 0), k.plainMat(r === 3 ? tint(color, 0.09) : r % 2 ? tint(color, -0.03) : color), 0, y, 0);
   for (let r = 0; r < 2; r++) k.add(strake(r / 2, (r + 1) / 2, 0.03), k.plainMat(tint(inside, r ? 0 : -0.06)), 0, y, 0, { shadow: false });
   // The rim, laid along the top of the skin.
-  for (const side of [-1, 1]) for (let i = 0; i < 12; i++) { const a = -0.82 + i * 1.52 / 12, b = a + 1.52 / 12, m = (a + b) / 2, dx = half(b) - half(a), dy = sheer(b) - sheer(a), len = Math.hypot(b - a, dx, dy); k.add(new THREE.BoxGeometry(0.05, 0.03, len * 1.05), k.plainMat(inside), side * half(m), y + sheer(m), m, { ry: side * Math.atan2(dx, b - a), rx: -Math.atan2(dy, b - a) }); }
+  for (const side of [-1, 1]) for (let i = 0; i < 12; i++) { const a = -0.82 + i * 1.52 / 12, b = a + 1.52 / 12, m = (a + b) / 2, dx = half(b) - half(a), dy = sheer(b) - sheer(a), len = Math.hypot(b - a, dx, dy); k.add(new THREE.BoxGeometry(0.05, 0.03, len * 1.05), k.plainMat(tint(color, 0.05)), side * half(m), y + sheer(m), m, { ry: side * Math.atan2(dx, b - a), rx: -Math.atan2(dy, b - a) }); }
   for (const z of [-0.36, 0.06, 0.38]) k.box(half(z) * 1.75, 0.03, 0.13, inside, 0, y + 0.17, z);
   k.box(0.05, 0.6, 0.06, tint(color, -0.12), 0, y + 0.02, 0.7, { rx: 0.12 }); k.box(0.05, 0.52, 0.06, tint(color, -0.12), 0, y + 0.02, -0.82, { rx: -0.1 });
 }
+// Who sits at the bow.
+function figurehead(k, who) {
+  const ball = (r, y, z, c, o) => k.add(new THREE.IcosahedronGeometry(r, 1), k.plainMat(c), 0, y, z, o), eyes = (y, z, x) => { for (const s of [-1, 1]) k.add(new THREE.IcosahedronGeometry(0.018, 0), k.plainMat('#2f2a26'), s * x, y, z); };
+  if (who === 'goose') { k.cyl(0.05, 0.07, 0.34, '#f3efe4', 0, 0.5, 0.72, { rx: 0.25 }); ball(0.09, 0.9, 0.83, '#f3efe4'); k.cone(0.035, 0.15, '#e08a3c', 0, 0.88, 0.96, { rx: Math.PI / 2 }); eyes(0.93, 0.88, 0.07); }
+  else if (who === 'otter') { ball(0.12, 0.62, 0.72, '#7a5638', { sy: 1.5 }); ball(0.1, 0.84, 0.78, '#7a5638'); ball(0.055, 0.8, 0.86, '#ecd9ae'); eyes(0.87, 0.86, 0.045); for (const s of [-1, 1]) k.add(new THREE.IcosahedronGeometry(0.03, 0), k.plainMat('#5e4029'), s * 0.08, 0.92, 0.76); }
+  else { ball(0.16, 0.72, 0.74, '#c79a5c', { sy: 1.25, rz: 0.2 }); eyes(0.76, 0.885, 0.05); k.box(0.07, 0.014, 0.02, '#5e4029', 0, 0.66, 0.885); }
+}
+const FACE = '#e8b48c', CAP = '#c9503c';
+// Somebody carved, on a stump: body, head, and what they hold.
+function carved(k, { coat, cap, up = false, axe = false }) {
+  const c = tint(wood('cherry'), 0.02);
+  k.cyl(0.26, 0.32, 0.26, bark('oak'), 0, 0, 0, { seg: 9 }); k.cyl(0.25, 0.25, 0.02, wood('oak'), 0, 0.26, 0, { seg: 9 });
+  for (const s of [-1, 1]) k.cyl(0.07, 0.08, 0.26, tint(c, -0.12), s * 0.09, 0.27, 0);
+  k.cyl(0.17, 0.23, 0.44, coat ?? c, 0, 0.5, 0, { seg: 8 }); k.add(new THREE.IcosahedronGeometry(0.17, 1), k.plainMat(c), 0, 1.08, 0);
+  k.cone(0.18, 0.2, cap ?? tint(c, -0.1), 0, 1.15, -0.01, { seg: 8 }); k.add(new THREE.IcosahedronGeometry(0.045, 0), k.plainMat(tint(c, 0.08)), 0, 1.36, 0);
+  for (const s of [-1, 1]) { k.add(new THREE.IcosahedronGeometry(0.018, 0), k.plainMat('#2f2a26'), s * 0.06, 1.1, 0.155); if (up && s > 0) k.cyl(0.045, 0.05, 0.36, coat ?? c, 0.22, 0.84, 0, { rz: -0.6 }); else k.cyl(0.045, 0.05, 0.34, coat ?? c, s * 0.21, 0.55, 0.03, { rz: s * 0.25 }); }
+  k.add(new THREE.IcosahedronGeometry(0.035, 0), k.plainMat(tint(c, 0.06)), 0, 1.05, 0.17);
+  if (axe) { k.cyl(0.022, 0.026, 0.95, wood('birch'), 0.34, 0.27, 0.1); k.box(0.2, 0.15, 0.04, '#8d9499', 0.42, 1.05, 0.1); }
+}
+// A pole with something on it.
+const pole = (k, h, r = 0.035) => { k.cyl(r, r * 1.2, h, wood('oak'), 0, 0, 0); k.rock(0.08, 0.08, 0, 0.04); k.rock(0.07, -0.07, 0, 0.05); };
+
+// What your answers leave behind (data/moments.js), and what is put up for an
+// evening everybody comes to.
+const MARK_MODELS = {
+  t_float(k, m, { i = 0 } = {}) { k.cyl(0.17, 0.13, 0.07, i % 2 ? wood('birch') : wood('oak'), 0, 0.02, 0, { seg: 8 }); k.glow(new THREE.BoxGeometry(0.13, 0.17, 0.13), ['#ffcf86', '#ffb766', '#ffd9a0'][i % 3], 0, 0.09, 0); k.box(0.16, 0.02, 0.16, DARK, 0, 0.27, 0); },
+  t_seat(k) {
+    for (const x of [-0.42, 0.42]) { k.box(0.08, 0.3, 0.3, wood('oak'), x, 0, 0); k.box(0.07, 0.4, 0.06, wood('oak'), x, 0.3, -0.15, { rx: -0.16 }); }
+    for (const z of [-0.09, 0.09]) k.box(1.1, 0.045, 0.16, wood('pine'), 0, 0.3, z); for (const y of [0.42, 0.58]) k.box(1.1, 0.1, 0.035, wood('pine'), 0, y, -0.17 - (y - 0.4) * 0.16, { rx: -0.16 });
+  },
+  t_hollow(k) {
+    k.cyl(0.24, 0.32, 1.05, bark('oak'), 0, 0, 0, { seg: 9 }); k.cyl(0.18, 0.18, 0.03, DARK, 0, 1.04, 0, { seg: 9 }); k.cyl(0.075, 0.075, 0.04, '#2f2620', 0, 0.62, 0.25, { rx: Math.PI / 2, seg: 8 });
+    k.cyl(0.05, 0.07, 0.3, bark('oak'), 0.24, 0.7, 0, { rz: -0.9 }); for (let i = 0; i < 6; i++) k.add(new THREE.IcosahedronGeometry(0.02, 0), k.plainMat('#e4b84f'), Math.sin(i * 2) * 0.16, 0.55 + i * 0.07, 0.34 + (i % 2) * 0.06);
+    for (let i = 0; i < 5; i++) k.add(new THREE.IcosahedronGeometry(0.09, 0), k.plainMat('#7a9a55'), Math.cos(i * 1.4) * 0.3, 0.05, Math.sin(i * 1.4) * 0.3);
+  },
+  t_oven(k) {
+    k.box(0.86, 0.32, 0.8, STONE, 0, 0, 0); k.add(new THREE.SphereGeometry(0.4, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), k.plainMat('#c98d6a'), 0, 0.32, 0, { sy: 1.05 });
+    k.box(0.3, 0.24, 0.06, '#3a2f28', 0, 0.36, 0.36); k.glow(new THREE.BoxGeometry(0.22, 0.12, 0.05), '#ff9a4a', 0, 0.37, 0.375); k.box(0.14, 0.3, 0.14, STONE, 0, 0.66, -0.2);
+    k.box(0.3, 0.03, 0.22, wood('birch'), 0.62, 0.42, 0.16); k.cyl(0.03, 0.03, 0.42, wood('oak'), 0.62, 0, 0.16); for (const x of [0.55, 0.69]) k.add(new THREE.IcosahedronGeometry(0.07, 1), k.plainMat('#c98a45'), x, 0.49, 0.16, { sy: 0.7 });
+  },
+  t_warmseat(k) {
+    k.box(1.0, 0.3, 0.36, STONE, 0, 0, 0.05); for (let i = 0; i < 5; i++) k.box(0.19, 0.42 + (i % 2) * 0.06, 0.16, tint(STONE, i % 2 ? 0.04 : -0.03), -0.4 + i * 0.2, 0.0, -0.22); k.box(1.04, 0.05, 0.38, wood('cherry'), 0, 0.3, 0.05);
+    k.glow(new THREE.BoxGeometry(0.1, 0.05, 0.03), '#ff8a3a', -0.2, 0.1, 0.235); k.glow(new THREE.BoxGeometry(0.1, 0.05, 0.03), '#ff8a3a', 0.22, 0.12, 0.235); k.box(0.3, 0.08, 0.3, '#c9705a', 0.3, 0.35, 0.05);
+  },
+  t_sauna(k) {
+    for (let i = 0; i < 6; i++) k.box(0.96, 0.135, 0.96, tint(wood('spruce'), i % 2 ? -0.05 : 0.01), 0, i * 0.14, 0);
+    k.gable(0.98, 0.98, 0.5, '#7d8a55', 0.84, { courses: 3, endColor: wood('spruce'), overhang: 0.12, overhangZ: 0.16, z: 0 });
+    k.box(0.32, 0.62, 0.05, wood('cherry'), 0, 0.02, 0.48); k.glow(new THREE.BoxGeometry(0.12, 0.12, 0.03), '#ffb766', 0.3, 0.5, 0.485); k.cyl(0.055, 0.055, 0.5, '#4a4744', 0.24, 1.0, -0.2);
+    k.box(0.1, 0.12, 0.1, wood('oak'), -0.36, 0, 0.6); k.box(0.3, 0.02, 0.02, wood('oak'), -0.32, 0.58, 0.5); k.box(0.16, 0.24, 0.02, '#ece4d2', -0.32, 0.35, 0.51);
+  },
+  t_smokehouse(k) {
+    for (const x of [-0.3, 0.3]) for (const z of [-0.3, 0.3]) k.box(0.08, 0.3, 0.08, bark('oak'), x, 0, z);
+    for (let i = 0; i < 6; i++) k.box(0.115, 0.95, 0.72, tint('#6b5648', i % 2 ? -0.03 : 0.02), -0.3 + i * 0.12, 0.26, 0); k.gable(0.74, 0.74, 0.42, DARK, 1.2, { courses: 3, endColor: '#6b5648', overhang: 0.1, overhangZ: 0.1, z: 0 });
+    k.box(0.28, 0.7, 0.04, wood('oak'), 0, 0.32, 0.38); k.cyl(0.016, 0.016, 0.8, wood('birch'), 0.66, 0.72, 0, { rx: Math.PI / 2 }); for (const z of [-0.36, 0.36]) k.cyl(0.02, 0.025, 0.76, wood('birch'), 0.66, 0, z); for (let i = 0; i < 4; i++) k.box(0.03, 0.18, 0.06, ['#c98a45', '#e4b84f'][i % 2], 0.66, 0.52, -0.24 + i * 0.16);
+  },
+  t_shorefire(k) { for (let i = 0; i < 8; i++) k.rock(0.1, Math.cos(i * 0.785) * 0.32, 0, Math.sin(i * 0.785) * 0.32); for (let i = 0; i < 4; i++) k.cyl(0.04, 0.045, 0.42, bark('pine'), Math.cos(i * 1.57) * 0.1, 0.03, Math.sin(i * 1.57) * 0.1, { rz: Math.cos(i * 1.57) * 0.6, rx: -Math.sin(i * 1.57) * 0.6 }); k.glow(new THREE.ConeGeometry(0.13, 0.36, 6), '#ff9a4a', 0, 0.22, 0); k.glow(new THREE.ConeGeometry(0.07, 0.24, 5), '#ffd27a', 0.03, 0.2, 0.05); },
+  t_bonfire(k) { TOUCH_MODELS.t_shorefire(k); },
+  t_stones(k, m, { r = 0.15 } = {}) { for (let i = 0; i < 11; i++) { const a = i / 11 * 2 * Math.PI, d = 0.52 + r; k.rock(0.13 + (i % 3) * 0.03, Math.cos(a) * d, 0, Math.sin(a) * d); } },
+  t_ribbon(k, m, { r = 0.15, i = 0 } = {}) {
+    const c = ['#d8694a', '#e4b84f', '#7fa6bd'][i % 3]; k.cyl(r + 0.03, r + 0.035, 0.09, c, 0, 0.82, 0, { seg: 9 }); k.add(new THREE.IcosahedronGeometry(0.06, 0), k.plainMat(tint(c, 0.05)), 0, 0.87, r + 0.05);
+    for (const s of [-1, 1]) k.box(0.05, 0.34, 0.015, c, s * 0.06, 0.52, r + 0.06, { rz: s * 0.18 });
+  },
+  t_mask(k, m, { r = 0.15, i = 0 } = {}) {
+    const c = [wood('cherry'), wood('birch'), '#b9743f'][i % 3], z = r + 0.05; k.cyl(0.17, 0.17, 0.05, c, 0, 0.9, z, { rx: Math.PI / 2, seg: 10 });
+    k.cone(0.05 + i * 0.01, 0.2 + i * 0.07, tint(c, -0.06), 0, 0.86, z + 0.12, { rx: Math.PI / 2 + 0.2 }); for (const s of [-1, 1]) { k.add(new THREE.IcosahedronGeometry(0.03, 0), k.plainMat('#2f2a26'), s * 0.065, 0.97, z + 0.035); k.box(0.07, 0.018, 0.02, DARK, s * 0.065, 1.02, z + 0.04, { rz: s * (0.3 - i * 0.3) }); } k.box(0.11, 0.02, 0.02, DARK, 0, 0.8, z + 0.035);
+  },
+  t_ember(k) { carved(k, { axe: true }); },
+  t_wave(k) { carved(k, { up: true, coat: '#d9a441', cap: '#5f8fae' }); },
+  t_bear(k) {
+    const c = '#8a5a38', d = tint(c, -0.08), ball = (r, x, y, z, col = c, o) => k.add(new THREE.IcosahedronGeometry(r, 1), k.plainMat(col), x, y, z, o);
+    k.cyl(0.34, 0.4, 0.2, bark('oak'), 0, 0, 0, { seg: 9 }); for (const s of [-1, 1]) { ball(0.15, s * 0.16, 0.3, 0.06, d); ball(0.1, s * 0.34, 0.86, 0.12, d, { sy: 1.7 }); ball(0.075, s * 0.16, 1.5, 0, d); k.add(new THREE.IcosahedronGeometry(0.024, 0), k.plainMat('#241d18'), s * 0.075, 1.38, 0.22); }
+    ball(0.34, 0, 0.72, 0, c, { sy: 1.25 }); ball(0.24, 0, 0.7, 0.16, '#b98a58', { sy: 1.2 }); ball(0.23, 0, 1.33, 0.04); ball(0.1, 0, 1.28, 0.24, '#d8b98a'); ball(0.035, 0, 1.31, 0.34, '#241d18');
+  },
+  t_sign(k, m, { of = 'house' } = {}) {
+    pole(k, 1.15, 0.045); k.box(0.72, 0.28, 0.05, wood('birch'), 0.12, 0.8, 0.05); k.cone(0.2, 0.18, wood('birch'), 0.5, 0.85, 0.05, { rz: -Math.PI / 2, seg: 4 });
+    const c = '#6b4b34', z = 0.085, x = 0.1;
+    if (of === 'house') { k.box(0.13, 0.09, 0.02, c, x, 0.85, z); k.cone(0.12, 0.09, CAP, x, 0.94, z, { seg: 4 }); }
+    else if (of === 'snail') { k.cyl(0.07, 0.07, 0.02, CAP, x - 0.02, 0.92, z, { rx: Math.PI / 2, seg: 9 }); k.box(0.26, 0.04, 0.02, c, x + 0.02, 0.85, z); k.box(0.015, 0.08, 0.02, c, x + 0.13, 0.88, z); }
+    else { for (const s of [-1, 1]) k.cyl(0.05, 0.05, 0.02, CAP, x + s * 0.04, 0.96, z, { rx: Math.PI / 2, seg: 8 }); k.box(0.095, 0.095, 0.02, CAP, x, 0.87, z, { rz: Math.PI / 4 }); }
+  },
+  t_mast(k) { pole(k, 3.2, 0.05); k.add(new THREE.IcosahedronGeometry(0.07, 0), k.plainMat('#e4b84f'), 0, 3.25, 0); k.cyl(0.02, 0.02, 0.8, wood('oak'), 0, 2.3, 0.4 - 0.4, { rx: Math.PI / 2 }); for (let i = 0; i < 5; i++) k.box(0.22, 0.24 - i * 0.045, 0.02, i % 2 ? '#ece4d2' : CAP, 0.14 + i * 0.21, 2.9 + i * 0.02, Math.sin(i) * 0.05, { ry: Math.sin(i * 1.3) * 0.2 }); for (const s of [-1, 1]) k.cyl(0.007, 0.007, 2.3, ROPE, s * 0.25, 0, 0, { rz: s * 0.22 }); },
+  t_flowerboat(k) {
+    hull(k, 0.05, '#7fa6bd'); k.box(0.42, 0.1, 1.0, '#5c4634', 0, 0.22, -0.05); for (const z of [-0.45, 0.4]) for (const s of [-1, 1]) k.rock(0.1, s * 0.2, 0, z);
+    for (let i = 0; i < 26; i++) { const z = -0.5 + (i % 9) * 0.12, x = (Math.floor(i / 9) - 1) * 0.12 + Math.sin(i) * 0.03, h = 0.1 + (i * 7 % 5) * 0.03; k.box(0.014, h, 0.014, '#6a8f45', x, 0.32, z, { shadow: false }); k.add(new THREE.IcosahedronGeometry(0.055, 0), k.plainMat(BLOOMS[i % 5]), x, 0.33 + h, z); if (i % 4 === 0) k.cone(0.06, 0.14, '#7fa352', x * 1.5, 0.31, z + 0.04); }
+  },
+  t_boatroof(k) {
+    for (const x of [-0.3, 0.3]) for (const z of [-0.5, 0.4]) k.cyl(0.04, 0.05, 0.95, wood('oak'), x, 0, z); const g = k.group, up = new THREE.Group(); up.rotation.z = Math.PI; up.position.y = 1.35; up.scale.set(1.45, 1.2, 1.15); g.add(up); k.group = up; hull(k, 0, '#5f8fae'); k.group = g;
+    k.box(0.5, 0.05, 0.3, wood('pine'), 0, 0.3, -0.3); for (const x of [-0.2, 0.2]) k.box(0.05, 0.3, 0.26, wood('oak'), x, 0, -0.3); k.glow(new THREE.BoxGeometry(0.09, 0.12, 0.09), '#ffb766', 0, 0.86, 0.1);
+  },
+  t_bearhive(k) { const g = k.group, b = new THREE.Group(); b.scale.setScalar(0.85); g.add(b); k.group = b; MARK_MODELS.t_bear(k); k.group = g; k.cyl(0.07, 0.07, 0.03, '#2f2620', 0, 0.62, 0.38, { rx: Math.PI / 2, seg: 8 }); for (let i = 0; i < 8; i++) k.add(new THREE.IcosahedronGeometry(0.02, 0), k.plainMat('#e4b84f'), Math.sin(i * 2.1) * 0.3, 0.6 + (i % 4) * 0.2, 0.45 + (i % 3) * 0.06); },
+  t_scarecrow(k) {
+    pole(k, 1.2, 0.04); k.box(1.0, 0.05, 0.05, wood('oak'), 0, 0.78, 0); k.box(0.36, 0.44, 0.2, '#7fa6bd', 0, 0.42, 0); for (const s of [-1, 1]) { k.box(0.3, 0.12, 0.13, '#7fa6bd', s * 0.32, 0.74, 0); k.cone(0.07, 0.14, STRAW, s * 0.54, 0.74, 0, { rz: -s * Math.PI / 2 }); k.add(new THREE.IcosahedronGeometry(0.02, 0), k.plainMat('#2f2a26'), s * 0.055, 1.08, 0.135); }
+    k.add(new THREE.IcosahedronGeometry(0.15, 1), k.plainMat('#e0c890'), 0, 1.05, 0); k.cyl(0.24, 0.24, 0.025, DARK, 0, 1.15, 0, { seg: 10 }); k.cyl(0.12, 0.14, 0.14, DARK, 0, 1.17, 0, { seg: 9 }); k.box(0.3, 0.07, 0.24, CAP, 0, 0.86, 0); k.box(0.07, 0.26, 0.03, CAP, 0.1, 0.62, 0.12);
+    k.add(new THREE.IcosahedronGeometry(0.055, 0), k.plainMat('#7a6248'), -0.4, 0.92, 0); k.cone(0.015, 0.04, STRAW, -0.4, 0.92, 0.06, { rx: Math.PI / 2 });
+  },
+  t_bath(k) { k.cyl(0.12, 0.18, 0.42, STONE, 0, 0, 0, { seg: 8 }); k.cyl(0.36, 0.24, 0.12, tint(STONE, 0.04), 0, 0.42, 0, { seg: 11 }); k.cyl(0.3, 0.3, 0.012, '#7fb4bd', 0, 0.535, 0, { seg: 11 }); for (let i = 0; i < 6; i++) k.rock(0.05, Math.cos(i * 1.05) * 0.2, 0.52, Math.sin(i * 1.05) * 0.2); k.add(new THREE.IcosahedronGeometry(0.06, 0), k.plainMat('#7a6248'), 0.32, 0.6, 0.05); k.add(new THREE.IcosahedronGeometry(0.045, 0), k.plainMat('#d8694a'), 0.29, 0.61, 0.08); },
+  t_fallen(k) {
+    k.cyl(0.24, 0.27, 1.5, bark('oak'), 0, 0.24 - 0.75, 0, { rx: Math.PI / 2, seg: 9 }); k.cyl(0.235, 0.235, 0.02, wood('oak'), 0, 0.23, 0.76, { rx: Math.PI / 2, seg: 9 }); k.cyl(0.05, 0.08, 0.42, bark('oak'), 0.2, 0.3, -0.3, { rz: -0.8 });
+    for (let i = 0; i < 9; i++) k.add(new THREE.IcosahedronGeometry(0.11, 0), k.plainMat(i % 2 ? '#7a9a55' : '#6a8a48'), Math.sin(i * 2) * 0.12, 0.45, -0.6 + i * 0.15, { sy: 0.45 });
+    for (let i = 0; i < 8; i++) { const x = (i % 2 ? 1 : -1) * (0.26 + (i % 3) * 0.05), z = -0.55 + i * 0.16, h = 0.08 + (i % 3) * 0.03; k.cyl(0.018, 0.022, h, '#ece4d2', x, i % 3 ? 0 : 0.26, z); k.add(new THREE.SphereGeometry(0.055, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2), k.plainMat(i % 2 ? '#d8694a' : '#d9a066'), x, h + (i % 3 ? 0 : 0.26), z); }
+  },
+  t_feast(k, m, { laid = false, i = 0 } = {}) {
+    for (const x of [-0.42, 0.42]) for (const z of [-0.6, 0.6]) k.box(0.08, 0.42, 0.08, wood('oak'), x * 0.6, 0, z); for (const x of [-0.18, 0, 0.18]) k.box(0.17, 0.05, 1.6, tint(wood('oak'), x ? 0 : -0.04), x, 0.42, 0);
+    for (const s of [-1, 1]) { k.box(0.16, 0.04, 1.4, wood('pine'), s * 0.5, 0.24, 0); for (const z of [-0.5, 0.5]) k.box(0.12, 0.24, 0.05, wood('oak'), s * 0.5, 0, z); }
+    if (!laid) { k.cyl(0.06, 0.05, 0.1, '#7fa6bd', 0.05, 0.47, 0.2); return; }
+    k.box(0.3, 0.012, 1.62, '#ece4d2', 0, 0.47, 0); for (let q = 0; q < 6; q++) { const z = -0.62 + q * 0.25, s = q % 2 ? 1 : -1; k.cyl(0.075, 0.06, 0.025, q % 3 ? '#7fa6bd' : '#e4b84f', s * 0.15, 0.47, z, { seg: 9 }); k.add(new THREE.IcosahedronGeometry(0.05, 0), k.plainMat(['#c98a45', '#d24f3e', '#e9b04a', '#8cb05c'][(q + i) % 4]), s * 0.15, 0.52, z); } k.cyl(0.09, 0.07, 0.14, '#c9705a', 0, 0.48, -0.1); for (let q = 0; q < 5; q++) k.add(new THREE.IcosahedronGeometry(0.05, 0), k.plainMat(BLOOMS[q]), Math.cos(q * 1.26) * 0.06, 0.68, -0.1 + Math.sin(q * 1.26) * 0.06); k.glow(new THREE.BoxGeometry(0.05, 0.12, 0.05), '#ffcf86', 0, 0.48, 0.42);
+  },
+  t_potatoes(k, m, { i = 0 } = {}) { const c = tint('#c79a5c', (i % 3 - 1) * 0.04), h = 0.2 + (i % 2) * 0.06; k.cyl(0.13, 0.15, h, bark('birch'), 0, 0, 0, { seg: 8 }); k.add(new THREE.IcosahedronGeometry(0.19, 1), k.plainMat(c), 0, h + 0.2, 0, { sy: 1.3, rz: (i % 3 - 1) * 0.22 }); for (const s of [-1, 1]) k.add(new THREE.IcosahedronGeometry(0.022, 0), k.plainMat('#2f2a26'), s * 0.06, h + 0.27, 0.165); k.box(0.08, 0.016, 0.02, '#5e4029', 0, h + 0.14, 0.175, { rz: (i % 3 - 1) * 0.3 }); if (i % 2) k.cone(0.1, 0.12, CAP, 0.02, h + 0.4, 0, { rz: 0.1 }); },
+  t_gallery(k) {
+    for (const x of [-0.6, 0.6]) k.box(0.07, 1.15, 0.07, wood('oak'), x, 0, 0); for (const y of [0.3, 0.72]) k.box(1.24, 0.04, 0.22, wood('pine'), 0, y, 0.04); k.box(1.24, 0.95, 0.03, tint(wood('birch'), -0.03), 0, 0.2, -0.06); k.box(1.46, 0.04, 0.42, bark('pine'), 0, 1.15, 0.04, { rx: 0.14 });
+    for (let i = 0; i < 6; i++) { const x = -0.4 + (i % 3) * 0.4, y = i < 3 ? 0.34 : 0.76; k.add(new THREE.IcosahedronGeometry(0.1, 1), k.plainMat(tint('#c79a5c', (i % 3 - 1) * 0.05)), x, y + 0.11, 0.06, { sy: 1.1 + (i % 3) * 0.15, rz: Math.sin(i * 2) * 0.4 }); for (const s of [-1, 1]) k.add(new THREE.IcosahedronGeometry(0.014, 0), k.plainMat('#2f2a26'), x + s * 0.035, y + 0.15, 0.155); }
+  },
+  t_face(k) { k.cyl(0.3, 0.38, 0.62, bark('oak'), 0, 0, 0, { seg: 10 }); k.cyl(0.29, 0.29, 0.02, wood('oak'), 0, 0.62, 0, { seg: 10 }); const w = wood('oak'); k.cone(0.075, 0.22, w, 0, 0.3, 0.4, { rx: 0.5 }); for (const s of [-1, 1]) { k.add(new THREE.IcosahedronGeometry(0.06, 1), k.plainMat('#ece4d2'), s * 0.12, 0.44, 0.31); k.add(new THREE.IcosahedronGeometry(0.03, 0), k.plainMat('#2f2a26'), s * 0.115, 0.44, 0.365); k.box(0.13, 0.03, 0.04, w, s * 0.12, 0.52, 0.33, { rz: -s * 0.2 }); } k.box(0.2, 0.035, 0.04, w, 0, 0.18, 0.37); k.box(0.05, 0.08, 0.04, w, 0.11, 0.18, 0.36); for (let i = 0; i < 5; i++) k.cone(0.05, 0.16, '#7fa352', Math.cos(i * 1.3) * 0.16, 0.62, Math.sin(i * 1.3) * 0.16); },
+  t_stool(k) { k.cyl(0.2, 0.2, 0.05, wood('cherry'), 0, 0.26, 0, { seg: 10 }); for (let i = 0; i < 3; i++) k.cyl(0.022, 0.026, 0.27, wood('oak'), Math.cos(i * 2.1) * 0.13, 0, Math.sin(i * 2.1) * 0.13); k.cyl(0.05, 0.04, 0.09, '#7fa6bd', 0.32, 0, 0.1); },
+  t_bunting(k, m, { i = 0 } = {}) {
+    for (const x of [-0.85, 0.85]) k.cyl(0.025, 0.032, 1.55, wood('birch'), x, 0, 0); for (let q = 0; q < 9; q++) { const u = q / 8 * 2 - 1, y = 1.22 + u * u * 0.28; k.cone(0.085, 0.17, [CAP, '#e4b84f', '#7fa6bd', '#8fae74', '#ece4d2'][(q + i) % 5], u * 0.8, y, 0, { rx: Math.PI, seg: 3 }); if (q < 8) k.box(0.215, 0.012, 0.012, ROPE, u * 0.8 + 0.1, y + 0.16 + (u + 0.125) * 0.02, 0, { rz: u * 0.32 + 0.04 }); }
+    for (const x of [-0.85, 0.85]) k.add(new THREE.IcosahedronGeometry(0.05, 0), k.plainMat('#e4b84f'), x, 1.58, 0);
+  },
+  t_lantern(k, m, { i = 0 } = {}) { const c = ['#ffb766', '#ff9d6e', '#ffd98a'][i % 3], h = 1.0 + (i % 3) * 0.18; k.cyl(0.022, 0.03, h, wood('birch'), 0, 0, 0); k.glow(new THREE.IcosahedronGeometry(0.15, 1), c, 0, h + 0.1, 0); k.cyl(0.06, 0.06, 0.03, DARK, 0, h - 0.06, 0); k.cyl(0.05, 0.05, 0.03, DARK, 0, h + 0.24, 0); },
+  t_drum(k) { k.cyl(0.24, 0.2, 0.42, CAP, 0, 0, 0, { seg: 11 }); k.cyl(0.25, 0.25, 0.03, '#ece4d2', 0, 0.42, 0, { seg: 11 }); for (let i = 0; i < 8; i++) k.box(0.015, 0.4, 0.015, ROPE, Math.cos(i * 0.785) * 0.23, 0.02, Math.sin(i * 0.785) * 0.23); for (const s of [-1, 1]) k.cyl(0.013, 0.013, 0.34, wood('birch'), s * 0.06, 0.45, 0, { rz: Math.PI / 2 - s * 0.2, ry: s * 0.6 }); k.cyl(0.18, 0.2, 0.26, bark('birch'), 0.02, 0, -0.5, { seg: 9 }); },
+};
 export const TOUCH_MODELS = {
   t_trestle(k) {
     for (const z of [-0.26, 0.26]) { k.box(0.6, 0.05, 0.07, wood('oak'), 0, 0.36, z); for (const x of [-0.22, 0.22]) for (const s of [-1, 1]) k.box(0.05, 0.4, 0.04, wood('oak'), x, 0, z + s * 0.07, { rx: -s * 0.16 }); }
     for (let i = 0; i < 4; i++) k.box(0.12, 0.035, 1.0 - i * 0.05, tint(wood(i % 2 ? 'oak' : 'pine'), i * 0.01), -0.2 + i * 0.13, 0.41, 0.02 * i);
     k.box(0.3, 0.035, 0.8, wood('cedar'), 0, 0.445, 0.05, { ry: 0.12 });
   },
-  t_slip(k, m, { form = 0, paint = 0 } = {}) {
+  t_slip(k, m, { form = 0, paint = 0, hull: own } = {}) {
+    const color = own ?? HULLS[paint % 3];
     for (const z of [-0.45, 0.4]) k.box(0.7, 0.12, 0.12, bark('oak'), 0, 0, z);
-    if (form === 2 || form === 3) hull(k, 0.14, form === 3 ? HULLS[paint % 3] : wood('oak'));
+    if (form === 2 || form === 3) hull(k, 0.14, form === 3 ? color : wood('oak'));
     else {
       k.box(0.07, 0.09, 1.36, wood('oak'), 0, 0.12, 0); for (const s of [-1, 1]) k.box(0.06, 0.55, 0.06, wood('oak'), 0, 0.12, s * 0.7, { rx: s * 0.22 });
       if (form === 1) for (const z of RIBS) for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const a = i / 4, b = (i + 1) / 4, x0 = half(z) * flare(a), x1 = half(z) * flare(b), y0 = sheer(z) * a, y1 = sheer(z) * b; k.add(new THREE.BoxGeometry(0.035, Math.hypot(x1 - x0, y1 - y0) + 0.02, 0.05), k.plainMat(wood('birch')), s * (x0 + x1) / 2, 0.19 + (y0 + y1) / 2, z, { rz: -s * Math.atan2(x1 - x0, y1 - y0) }); }
     }
-    if (form === 3) { k.cyl(0.05, 0.05, 0.1, '#b5694a', 0.44, 0, 0.3); k.cyl(0.045, 0.045, 0.015, HULLS[paint % 3], 0.44, 0.1, 0.3); }
+    if (form === 3) { k.cyl(0.05, 0.05, 0.1, '#b5694a', 0.44, 0, 0.3); k.cyl(0.045, 0.045, 0.015, color, 0.44, 0.1, 0.3); }
   },
-  t_boat(k, m, { paint = 0 } = {}) {
-    hull(k, -0.02, HULLS[paint % 3]);
+  t_boat(k, m, { paint = 0, hull: own, figure, wreath } = {}) {
+    hull(k, -0.02, own ? tint(own, (paint - 1) * 0.045) : HULLS[paint % 3]);
+    if (figure) figurehead(k, figure);
+    if (wreath) for (let i = 0; i < 9; i++) { const a = i / 9 * 2 * Math.PI; k.add(new THREE.IcosahedronGeometry(0.055, 0), k.plainMat(i % 3 ? '#6f9a4d' : BLOOMS[i % 5]), Math.cos(a) * 0.15, 0.36 + Math.sin(a) * 0.13, 0.7); }
     for (const s of [-1, 1]) k.cyl(0.014, 0.014, 0.95, wood('spruce'), s * 0.1, -0.23, 0.05, { rx: Math.PI / 2 });
     if (paint === 1) { k.cyl(0.02, 0.025, 1.3, wood('spruce'), 0, 0.05, -0.16); k.cyl(0.05, 0.05, 0.9, '#ece4d2', 0.06, 0.12, -0.16, { seg: 6 }); }
-    k.glow(new THREE.BoxGeometry(0.09, 0.11, 0.09), '#ffcf86', 0, 0.62, 0.66);
+    if (!figure) k.glow(new THREE.BoxGeometry(0.09, 0.11, 0.09), '#ffcf86', 0, 0.62, 0.66);
   },
+  ...MARK_MODELS,
   t_nets(k) {
     for (const z of [-0.45, 0.45]) k.cyl(0.03, 0.035, 0.95, wood('pine'), 0, 0, z);
     k.cyl(0.02, 0.02, 1.0, wood('pine'), 0, 0.4, 0, { rx: Math.PI / 2 });

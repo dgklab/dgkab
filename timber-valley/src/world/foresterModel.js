@@ -45,13 +45,17 @@ export class Parts {
   build() { return mergeGeometries(this.list, false); }
 }
 
-const ball = (r, w = 10, h = 7) => new THREE.SphereGeometry(r, w, h);
-const dome = (r, from = 0, len = 0.5, w = 12, h = 6) => new THREE.SphereGeometry(r, w, h, 0, Math.PI * 2, from * Math.PI, len * Math.PI);
-const tube = (a, b, h, n = 8) => new THREE.CylinderGeometry(a, b, h, n);
+// Everybody but you is drawn a little more simply: there may be eight of them.
+let plain = false;
+const seg = (n, least = 5) => (plain ? Math.max(Math.min(n, least), Math.round(n * 0.72)) : n);
+const ball = (r, w = 10, h = 7) => new THREE.SphereGeometry(r, seg(w, 6), seg(h, 4));
+const dome = (r, from = 0, len = 0.5, w = 12, h = 6) => new THREE.SphereGeometry(r, seg(w, 7), seg(h, 3), 0, Math.PI * 2, from * Math.PI, len * Math.PI);
+const tube = (a, b, h, n = 8) => new THREE.CylinderGeometry(a, b, h, seg(n));
 const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
-const lathe = (pts, n = 12) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), n);
+const lathe = (pts, n = 12) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg(n, 7));
 
-export function foresterGeometry(look) {
+export function foresterGeometry(look, simple = false) {
+  plain = simple;
   const p = new Parts();
   const { skin, hairColor, jacket, hat } = look;
   const cream = '#f3e8d0', trousers = look.trousers ?? '#6b5a48', boot = '#5a3c28', sole = '#3a281c', leather = '#9a6a3e';
@@ -79,11 +83,11 @@ export function foresterGeometry(look) {
   for (const s of [-1, 1]) p.add('chest', box(0.056, 0.044, 0.012), coatDark, s * 0.084, 0.302, 0.108, { r: [0, s * 0.62, 0] });
   if (look.neck === 'scarf') {
     const c = look.scarf, d = shade(c, -0.2);
-    p.add('chest', new THREE.TorusGeometry(0.084, 0.036, 6, 12), c, 0, 0.578, 0.006, { r: [Math.PI / 2, 0, 0], s: [1.08, 1, 0.95] });
+    p.add('chest', new THREE.TorusGeometry(0.084, 0.036, seg(6, 4), seg(12, 7)), c, 0, 0.578, 0.006, { r: [Math.PI / 2, 0, 0], s: [1.08, 1, 0.95] });
     p.add('chest', ball(0.034, 7, 5), d, 0.05, 0.558, 0.104);
     p.add('chest', box(0.052, 0.15, 0.02), c, 0.062, 0.478, 0.127, { r: [-0.16, 0.2, 0.12] });
     p.add('chest', box(0.054, 0.018, 0.022), d, 0.071, 0.42, 0.136, { r: [-0.16, 0.2, 0.12] });
-  } else p.add('chest', new THREE.TorusGeometry(0.078, 0.03, 6, 12), cream, 0, 0.572, 0.004, { r: [Math.PI / 2, 0, 0], s: [1.05, 0.95, 0.9] });
+  } else p.add('chest', new THREE.TorusGeometry(0.078, 0.03, seg(6, 4), seg(12, 7)), cream, 0, 0.572, 0.004, { r: [Math.PI / 2, 0, 0], s: [1.05, 0.95, 0.9] });
 
   // What the coat is made of.
   const R = (y) => { const pts = [[0.255, 0.142], [0.3, 0.152], [0.38, 0.146], [0.46, 0.138], [0.53, 0.118], [0.57, 0.075]]; for (let i = 1; i < pts.length; i++) if (y <= pts[i][0]) { const [a, b] = [pts[i - 1], pts[i]], k = (y - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * k; } return 0.075; };
@@ -119,7 +123,7 @@ export function foresterGeometry(look) {
   if (look.pack === 'basket') {
     p.add('pack', lathe([[0, 0.335], [0.085, 0.335], [0.112, 0.43], [0.118, 0.545], [0.1, 0.545], [0.095, 0.5], [0, 0.5]], 10), wicker, 0, 0, -0.19, { s: [1, 1, 0.78] });
     for (const [y, r] of [[0.385, 0.1], [0.44, 0.115], [0.495, 0.118]]) p.add('pack', tube(r, r - 0.003, 0.014, 10), wickerDark, 0, y, -0.19, { s: [1, 1, 0.78] });
-    p.add('pack', new THREE.TorusGeometry(0.112, 0.012, 5, 12), wickerDark, 0, 0.548, -0.19, { r: [Math.PI / 2, 0, 0], s: [1, 0.78, 1] });
+    p.add('pack', new THREE.TorusGeometry(0.112, 0.012, seg(5, 4), seg(12, 7)), wickerDark, 0, 0.548, -0.19, { r: [Math.PI / 2, 0, 0], s: [1, 0.78, 1] });
     for (const [x, z, c] of [[-0.05, -0.17, '#7d9b5b'], [0.04, -0.2, '#d9583b'], [0.0, -0.15, '#efe6d2'], [-0.02, -0.23, '#8fb56a']]) p.add('pack', ball(0.036, 7, 5), c, x, 0.55, z, { s: [1, 0.85, 1] });
   } else if (look.pack === 'frame') {
     for (const s of [-1, 1]) p.add('pack', box(0.018, 0.36, 0.018), wickerDark, s * 0.082, 0.5, -0.135);
@@ -147,7 +151,7 @@ export function foresterGeometry(look) {
     p.add('head', ball(0.024, 7, 5), new THREE.Color(skin).lerp(new THREE.Color('#e0604a'), 0.32), s * 0.08, Y - 0.036, 0.0985, { s: [1, 0.72, 0.4], r: [0, s * 0.7, 0] });
   }
   p.add('head', ball(0.0225, 8, 6), new THREE.Color(skin).lerp(new THREE.Color('#d8604a'), 0.18), 0, Y - 0.024, 0.133, { s: [1, 0.9, 0.9] });
-  p.add('head', new THREE.TorusGeometry(0.024, 0.0048, 5, 8, Math.PI * 0.72), shade(skin, -0.55), 0, Y - 0.052, 0.1185, { r: [0.35, 0, Math.PI * 1.14] });
+  p.add('head', new THREE.TorusGeometry(0.024, 0.0048, seg(5, 4), seg(8, 7), Math.PI * 0.72), shade(skin, -0.55), 0, Y - 0.052, 0.1185, { r: [0.35, 0, Math.PI * 1.14] });
 
   if (look.face === 'freckles' || look.face === 'both') {
     const c = new THREE.Color(skin).lerp(new THREE.Color('#8a4526'), 0.42);
@@ -158,7 +162,7 @@ export function foresterGeometry(look) {
   if (look.face === 'glasses' || look.face === 'both') {
     const c = '#4a352a';
     for (const s of [-1, 1]) {
-      p.add('head', new THREE.TorusGeometry(0.033, 0.0048, 5, 14), c, s * 0.048, Y, 0.134, { r: [0, s * 0.3, 0] });
+      p.add('head', new THREE.TorusGeometry(0.033, 0.0048, seg(5, 4), seg(14, 7)), c, s * 0.048, Y, 0.134, { r: [0, s * 0.3, 0] });
       p.add('head', box(0.0055, 0.0055, 0.125), c, s * 0.108, Y + 0.004, 0.068, { r: [0, s * -0.42, 0] });
     }
     p.add('head', box(0.026, 0.0055, 0.0055), c, 0, Y + 0.006, 0.142);
@@ -203,7 +207,7 @@ export function foresterGeometry(look) {
   // Hats sit high enough to leave the brows free.
   if (look.hatStyle === 'beanie') {
     p.add('head', dome(0.142, 0, 0.5), hat, 0, Y + 0.058, -0.012, { s: [1.03, 0.98, 1.0], r: [-0.12, 0, 0] });
-    p.add('head', new THREE.TorusGeometry(0.139, 0.0235, 6, 14), hatDark, 0, Y + 0.066, -0.012, { r: [Math.PI / 2 - 0.12, 0, 0], s: [1.03, 1, 1.15] });
+    p.add('head', new THREE.TorusGeometry(0.139, 0.0235, seg(6, 4), seg(14, 7)), hatDark, 0, Y + 0.066, -0.012, { r: [Math.PI / 2 - 0.12, 0, 0], s: [1.03, 1, 1.15] });
     p.add('head', ball(0.036, 8, 6), cream, 0, Y + 0.212, -0.03);
   } else if (look.hatStyle === 'brim') {
     p.add('head', tube(0.2, 0.208, 0.016, 16), hat, 0, Y + 0.076, -0.018, { r: [-0.1, 0, 0] });
@@ -220,6 +224,7 @@ export function foresterGeometry(look) {
 
 // Tools lie along +z from the grip.
 export function toolGeometry(id, paint = '#d9583b') {
+  plain = false;
   const p = new Parts();
   if (id === 'bow_saw') {
     p.add('', tube(0.012, 0.012, 0.44, 6), paint, 0.13, 0, 0.17, { r: [Math.PI / 2, 0, 0] });

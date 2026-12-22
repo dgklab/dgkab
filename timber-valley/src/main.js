@@ -36,6 +36,7 @@ import { shimmerSpots, walkMultiplier, moduleCost } from './systems/perks.js';
 import { foleyFor } from './data/foley.js';
 import { PATRONS } from './data/commissions.js';
 import { Playing, canPlay } from './systems/playing.js';
+import { question, answer } from './systems/moments.js';
 import { STRINGS } from './data/strings.js';
 import { Fishing, canFish, fishingSpot, waterAt } from './systems/fishing.js';
 import { canFell, strike, bestTool, cleanWindow, clearStump, plant, canPlant, treeHp } from './systems/forest.js';
@@ -334,7 +335,8 @@ class App {
     g.on('nibble', () => { this.world.fishing.nibble(); this.audio.plop(0.25); });
     g.on('bite', () => { this.audio.plop(0.8); this.audio.plop(0.6, 0.16); this.haptic('medium'); this.ui.showContext('fishing', this.fishing); });
     g.on('caught', ({ catch: c }) => { const f = this.fishing.float; this.world.fishing.ring(f[0], f[1], 1.2); this.audio.plop(1); this.audio.pluck(440 * 2 ** ((c.letter ? 9 : c.first ? 7 : 2) / 12), 0.1, this.audio.sfx, 0.9, 0.25); this.haptic('light'); this.ui.showContext('fishing', this.fishing); });
-    g.on('string', ({ i, soft }) => { this.audio.string(STRINGS[i], soft ? 0.12 : 0.16, (i - 3.5) * 0.09); this.playing.hands[i < 4 ? 1 : 0] = 1; if (!soft) this.haptic('light'); this.ui.stringRings(i); });
+    g.on('feast', () => { this.revels = new Playing(this.game); this.revels.toggle(); Object.assign(this.revels, { n: 999, heard: true, answered: Infinity }); a.success(); });
+    g.on('string', ({ i, soft }) => { this.audio.string(STRINGS[i], soft ? 0.12 : 0.16, (i - 3.5) * 0.09); if (!this.playing) return; this.playing.hands[i < 4 ? 1 : 0] = 1; if (!soft) this.haptic('light'); this.ui.stringRings(i); });
     g.on('answer', ({ notes }) => { if (!this.audio.started || g.state.weather.type === 'rain') return; this.audio.answer(notes.map((i) => STRINGS[i]), this.world.night > 0.6); if (!this.playing.told) { this.playing.told = true; this.ui.say(this.world.night > 0.6 ? 'An owl answers.' : 'A bird sings it back.'); } });
     g.on('listened', ({ patron, line }) => { const v = g.visitors.people().find((o) => o.patron === patron); if (v) v.wave = 1.2; this.ui.toastNote(`${PATRONS[patron].name}: “${line}”`); this.ui.say(`${PATRONS[patron].name}: ${line}`); });
     g.on('letGo', ({ catch: c }) => { if (c?.fish) { this.audio.plop(0.7); this.world.fishing.ring(this.fishing.float[0], this.fishing.float[1], 1); } this.ui.showContext('fishing', this.fishing); this.save(); });
@@ -469,6 +471,7 @@ class App {
     if (this.fishing?.lift()) return; // a bite: a tap anywhere will do
     if (hit.kind === 'person') return this.talk(hit.person);
     if (hit.kind === 'cat') return this.petCat();
+    if (hit.kind === 'touch') { this.select(null); this.ui.showContext('touch', hit.touch); if (hit.touch.kind !== 'water') this.walkNear(hit.touch.x, hit.touch.z, null); return; }
     if (hit.kind === 'tree') return this.onTreeTap(hit.tree);
     if (hit.kind === 'stone') { this.select(null); this.ui.showContext('stone', hit.stone); this.walkNear(hit.stone.x, hit.stone.z, null); return; }
     if (hit.kind === 'plant') { this.select(null); this.walkTo(hit.plant.x, hit.plant.z, { type: 'gather', patch: hit.plant }); return; }
@@ -495,13 +498,27 @@ class App {
 
   // Walk over to the visitor and hear what they have to say.
   talk(v = this.game.visitors.now) {
-    const line = v && this.game.visitors.greet(v);
+    let line = v && this.game.visitors.greet(v);
     if (!line) return;
+    // Somebody who has something to ask, or who has a say in it.
+    const q = v.resident && !v.guest && this.game.folk.party !== 'on' ? question(this.game.state) : null, asks = q && [q.by, q.with].includes(v.patron) ? q : null;
+    if (asks) line = v.patron === q.by ? q.ask : q.also;
     this.select(null);
     const p = this.game.state.player;
     if (Math.hypot(p.x - v.x, p.z - v.z) > 1.9) this.walkNear(Math.floor(v.x), Math.floor(v.z), null);
-    this.ui.showContext('person', v.answer ? { patron: v.answer.by, line, answer: v.answer, v } : { patron: v.patron, line, v });
+    this.ui.showContext('person', v.answer ? { patron: v.answer.by, line, answer: v.answer, v } : { patron: v.patron, line, v, q: asks });
   }
+  // What you think, then. They answer, and something in the valley changes.
+  say(i, v) {
+    const r = answer(this.game, i); if (!r) return;
+    this.haptic('medium'); this.audio.success(); this.save();
+    const by = this.game.folk.list.find((o) => o.patron === r.by) ?? v; by.wave = 1.6; by.talk = 14;
+    this.ui.showContext('person', { patron: r.by, line: r.reply, v: by, said: r }); this.ui.refreshGoal();
+  }
+  // Look over there for a moment, without walking.
+  lookAt([x, z]) { this.ui.hideContext(); this.world.lookAt(x + 0.5, z + 0.5, true); }
+  // Into the ring round the fire, until you walk away.
+  dance() { this.stopChopping(); this.stopFishing(); this.path = null; this.action = null; this.walkTarget = null; if (this.carry) this.setDownLog(); this.ui.hideContext(); this.game.folk.joined = true; this.world.follow = true; }
   petCat() {
     const line = this.game.cat.stroke(), p = this.game.state.player, c = this.game.cat;
     if (!line) return;
@@ -563,9 +580,12 @@ class App {
     return true;
   }
   // Built yourself in: say so, and light what to take down (systems/shutin.js).
-  showWayOut() {
+  // What stands in the yard one simply climbs over; walls are another matter.
+  showWayOut(goals = [], action = null, target = null) {
     const o = this.home ? null : wayOut(this.game), thing = o && (o.building ?? o.module);
     if (!thing) return false;
+    const p = this.game.state.player, over = goals.length ? this.game.climb(p.x, p.z, goals) : null;
+    if (over) { this.setPath(over, action, target); this.ui.toastNote(o.building ? `You climb over the ${BUILDING_BY_ID[o.building.type].name.toLowerCase()}` : 'You climb out'); return true; }
     this.select(null); this.path = null; this.walkTarget = null; this.wayOut = thing;
     this.ui.showContext(o.building ? 'building' : 'module', thing);
     const name = BUILDING_BY_ID[thing.type ?? thing.m].name.toLowerCase();
@@ -577,7 +597,7 @@ class App {
     const p = this.game.state.player;
     const path = this.game.path(p.x, p.z, [[x, z, lv]], p.lv);
     if (!path) {
-      if (this.showWayOut()) return;
+      if (this.showWayOut(this.game.walkable(x, z) ? [[x, z]] : [], action, [x + 0.5, z + 0.5])) return;
       if (!p.lv && !lv && this.game.walkable(x, z) && this.pointOut([[x, z]])) return;
       const slip = !p.lv && !lv && this.game.walkable(x, z) ? this.game.squeeze(p.x, p.z, [[x, z]]) : null;
       if (slip) { this.setPath(slip, action, [x + 0.5, z + 0.5]); this.ui.toastNote('You squeeze through between the trunks'); return; }
@@ -600,7 +620,7 @@ class App {
     goals.sort((a, b) => Math.hypot(a[0] - px, a[1] - pz) - Math.hypot(b[0] - px, b[1] - pz));
     const path = goals.length ? this.game.path(p.x, p.z, goals, p.lv) : null;
     if (!path) {
-      if (this.showWayOut()) return;
+      if (this.showWayOut(goals, action)) return;
       if (!p.lv && this.pointOut([[0, 1], [1, 0], [0, -1], [-1, 0]].map(([dx, dz]) => [x + dx, z + dz]))) return;
       const slip = !p.lv && goals.length ? this.game.squeeze(p.x, p.z, goals) : null;
       if (slip) { this.setPath(slip, action, null); this.ui.toastNote('You squeeze through between the trunks'); return; }
@@ -791,7 +811,8 @@ class App {
   }
 
   updateMovement(dt) {
-    const p = this.game.state.player, c = this.world.character;
+    const p = this.game.state.player, c = this.world.character, folk = this.game.folk;
+    if (folk?.joined) { if (this.path || this.action || this.mode !== 'normal') folk.joined = false; else { c.targetHeading = folk.facing ?? c.targetHeading; c.moving = true; this.idle = 0; return; } }
     if (this.path && this.path.length) {
       const [tx, tz, tl = 0] = this.path[0];
       // Going up, take the new storey as the climb starts; going down, keep
@@ -1312,6 +1333,8 @@ class App {
       this.game.update(dt);
       this.updateMovement(dt);
       this.updateLife(dt);
+      // Somebody plays all through the evening, loudest by the fire.
+      if (this.revels) { const [hx, hz] = this.game.folk.hearth(), q = this.game.state.player; if (this.game.folk.party !== 'on') this.revels = null; else if (Math.hypot(hx - q.x, hz - q.z) < 13) this.revels.update(dt, 0.34); }
       this.updateFishing(dt); this.updatePlaying(dt);
       this.updateChopping(dt);
       this.hintTimer = (this.hintTimer || 0) - dt;

@@ -37,6 +37,14 @@ test('a ring of torches: one of them is the way out, and the cheapest thing at t
   for (const [dx, dz] of ring) assert.ok(place(g, dx === 1 ? 'woodpile' : 'torch', x + dx, z + dz, 0).ok);
   const o = wayOut(g); assert.equal(o.building.type, 'torch'); demolish(g, o.building.id); assert.equal(wayOut(g), null, 'and one is out');
 });
+test('one climbs over what stands in the yard, but not through walls', () => {
+  const [g, x, z] = clearing(), out = [[x + 5, z]];
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) assert.ok(place(g, 'torch', x + dx, z + dz, 0).ok);
+  assert.equal(g.path(x + 0.5, z + 0.5, out), null); assert.ok(g.climb(x + 0.5, z + 0.5, out).length > 2);
+  const [h, a, b] = clearing(); assert.ok(placeModule(h, 'm_floor', a, b, 0, 'pine').ok);
+  for (const side of [0, 1, 2, 3]) assert.ok(placeModule(h, 'm_wall', a, b, side, 'pine').ok);
+  assert.equal(h.climb(a + 0.5, b + 0.5, [[a + 5, b]]), null, 'walls stay walls');
+});
 test('two rings: one thing at a time, until one is out', () => {
   const [g, x, z] = clearing(); let n = 0;
   for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) if (dx || dz) if (place(g, 'torch', x + dx, z + dz, 0).ok) n++;

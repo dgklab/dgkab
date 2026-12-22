@@ -125,7 +125,7 @@ export class Visitors {
 
   // Send the patron of this note on their way. False if they cannot get here.
   call(note) {
-    if (this.now?.home || livesHere(this.game.state, note.patron)) return false; // the note comes by itself
+    if (this.now?.home || livesHere(this.game.state, note.patron) || this.game.folk?.party) return false; // the note comes by itself
     if (this.now) return true;
     const g = this.game, b = this.board(), p = g.state.player;
     if (!b) return false;
@@ -181,7 +181,7 @@ export class Visitors {
   friends() { const s = this.game.state; return Object.keys(PATRONS).filter((k) => mayAsk(s, k) && !livesHere(s, k)); }
   dusk() {
     const g = this.game, s = g.state, t = s.time.t;
-    if (this.now || g.guest || (s.place ?? 'vale') !== 'vale' || t < DUSK[0] || t > DUSK[1] || this.asked === s.time.day) return;
+    if (this.now || g.guest || g.folk?.party || (s.place ?? 'vale') !== 'vale' || t < DUSK[0] || t > DUSK[1] || this.asked === s.time.day) return;
     this.asked = s.time.day; // once an evening, whether anybody comes or not
     const friends = this.friends(), p = s.player, asked = s.asked.filter((k) => friends.includes(k));
     if (!friends.length || (!asked.length && g.rnd() > (paired(s, 'warm_seat') ? WITH_A_SEAT : EVENINGS))) return;
@@ -240,7 +240,7 @@ export class Visitors {
   greet(v = this.now) {
     if (!v || v.state === 'gone') return null;
     v.greeted = true; v.talk = TALK_FOR; v.wave = 1.6;
-    if (v.resident && v.state !== 'sit') { v.answer = null; return this.game.folk.line(v); }
+    if (v.resident && (v.state !== 'sit' || this.game.folk.party === 'on')) { v.answer = null; return this.game.folk.line(v); }
     if (v.patron === 'host') return HOST_LINES[v.turn++ % HOST_LINES.length];
     v.answer = null;
     if (v.family) {

@@ -41,7 +41,8 @@ const ZERO = () => ({ lie: 0, y: 0, z: 0, lean: 0, twist: 0, roll: 0, headX: 0, 
 
 export class Character {
   // `guest`: someone other than the player. No outline and no axe.
-  constructor(settings, guest = false) {
+  constructor(settings, guest = false, simple = false) {
+    this.simple = simple;
     this.group = new THREE.Group();
     this.group.scale.setScalar(1.3);
     this.bones = {};
@@ -54,7 +55,7 @@ export class Character {
     // Bind while the figure stands at the origin, unscaled.
     this.group.scale.setScalar(1); this.group.updateMatrixWorld(true);
     this.look = lookOf(settings);
-    const geo = foresterGeometry(this.look);
+    const geo = foresterGeometry(this.look, simple);
     const skeleton = new THREE.Skeleton(BONE_NAMES.map((n) => this.bones[n]));
     this.mesh = new THREE.SkinnedMesh(geo, litMaterial());
     this.outline = new THREE.SkinnedMesh(geo, outlineMaterial());
@@ -130,7 +131,7 @@ export class Character {
     this.look = look;
     if (repaint && this.toolId) this.setTool(this.toolId);
     this.mesh.geometry.dispose();
-    this.mesh.geometry = this.outline.geometry = foresterGeometry(look);
+    this.mesh.geometry = this.outline.geometry = foresterGeometry(look, this.simple);
   }
   // 0 by day to 1 at night.
   setNight(k) { uFill.value = 0.1 + k * 0.16; }

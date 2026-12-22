@@ -153,7 +153,7 @@ const tabs = await page.evaluate(async () => {
 for (const p of ['near', 'bag', 'plant', 'journal', 'settings', 'menu', 'board']) views.push([p, p, null]);
 for (const t of ['species', 'timber', 'places', 'people', 'wildlife', 'seasons', 'mastery', 'stats', 'album', 'friends']) views.push([`journal › ${t}`, 'journal', t]);
 views.push(['talk to a visitor', 'card', null], ['a painted stone', 'stone', null], ['setting something out', 'setout', null], ['set sail', 'dock', null], ['a marked-out house', 'frame', null]);
-for (const c of ['cat', 'naming the cat', 'water', 'waiting for a bite', 'a bite', 'a catch', 'a letter', 'an empty bed', 'what to sow', 'a ripe bed', 'a sawmill', 'something to offer', 'asking over', 'playing', 'two by the fire']) views.push([c, 'newer', c]);
+for (const c of ['cat', 'naming the cat', 'water', 'waiting for a bite', 'a bite', 'a catch', 'a letter', 'an empty bed', 'what to sow', 'a ripe bed', 'a sawmill', 'something to offer', 'asking over', 'playing', 'two by the fire', 'letters', 'whom you asked', 'a question', 'an answer', 'something that stands there', 'dancing']) views.push([c, 'newer', c]);
 for (const t of tabs.craft) views.push([`craft › ${t}`, 'craft', t]);
 for (const t of [...tabs.build, 'plans']) views.push([`build › ${t}`, 'build', t]);
 views.push(['a wish', 'wish', null], ['journal › wishes', 'journal', 'goals']); // last: the goals are done from here on
@@ -192,6 +192,12 @@ for (const [name, panel, tab] of views) {
         'a ripe bed': () => ui.showContext('building', { ...bed, crop: 'potatoes', grown: 600 }),
         'a sawmill': () => ui.showContext('building', { ...bed, type: 'sawmill' }),
         'something to offer': () => ui.showContext('person', { patron: 'maren', line, v: { patron: 'maren', state: 'sit', evening: true } }, { offer: true }),
+        'letters': () => { s.folk.offer = ['tobben', 'raskin', 'solve']; s.folk.next = null; ui.open('letters'); },
+        'whom you asked': () => { s.folk.offer = ['tobben']; s.folk.next = 'tobben'; ui.open('letters'); s.folk.next = null; s.folk.offer = []; },
+        'a question': () => ui.showContext('person', { patron: 'halvard', line: 'Tobben and I have some timber over, and we have come as far as this: it is to stand by the water. No further.', v: { patron: 'halvard', state: 'home' }, q: { ways: [{ say: 'A smokehouse, for the nets that come up empty' }, { say: 'A long bench for everybody' }, { say: 'A fire on the shore' }] } }),
+        'an answer': () => ui.showContext('person', { patron: 'halvard', line, v: { patron: 'halvard', state: 'home' }, said: { at: [30, 30] } }),
+        'something that stands there': () => ui.showContext('touch', { id: 'solve', mark: 'signpost', day: 3, said: '“You are nearly there”', says: 'a sign says “You are nearly there”', opts: { words: 'You are nearly there' } }),
+        'dancing': () => { a.game.folk.party = 'on'; ui.showContext('person', { patron: 'maren', line, v: { patron: 'maren', state: 'dance' } }); a.game.folk.party = null; },
         'playing': () => ui.showContext('playing', { pluck() {}, toggle() {} }),
         'asking over': () => ui.showContext('person', { patron: 'maren', line, v: { patron: 'maren', state: 'look' } }),
         'two by the fire': () => ui.showContext('person', { patron: 'maren', line, answer: { patron: 'tobben', line }, v: { patron: 'maren', state: 'sit', evening: true } }),

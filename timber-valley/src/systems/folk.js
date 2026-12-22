@@ -16,18 +16,21 @@ import { mulberry32, hashString } from '../core/rng.js';
 import { tilesOf } from './construction.js';
 import { addItem } from './progress.js';
 import { plantFor } from './forest.js';
+import { readMoments, updateMoments, marksOf, looks, echo, feastTouches, feastNow, feastLine, updateFeast } from './moments.js';
+import { PATRONS } from '../data/commissions.js';
+import { WORN_SEEN } from './trodden.js';
 
 const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
 const num = (v, d = 0) => (Number.isFinite(v) && v >= 0 ? v : d);
 export function readFolk(o) {
-  const f = obj(o), who = {};
-  for (const id of SETTLER_IDS) {
-    const r = f.who?.[id];
+  const f = obj(o), who = {}; // in the order they came
+  for (const id of Object.keys(obj(f.who)).filter((k) => SETTLER_IDS.includes(k))) {
+    const r = f.who[id];
     if (!r || typeof r !== 'object' || Object.keys(who).length >= ROOM) continue;
     who[id] = { day: num(r.day), b: num(r.b), n: Math.min(99, num(r.n) | 0), g: num(r.g), spots: Object.fromEntries(Object.entries(obj(r.spots)).filter(([, p]) => Array.isArray(p) && p.length === 2 && p.every(Number.isInteger))) };
     if (Array.isArray(r.of)) who[id].of = r.of.filter((a) => CARVABLE.includes(a)).slice(0, 12);
   }
-  return { next: SETTLER_IDS.includes(f.next) && !who[f.next] ? f.next : null, offer: Array.isArray(f.offer) ? f.offer.filter((k) => SETTLER_IDS.includes(k) && !who[k]).slice(0, 3) : [], wait: num(f.wait), who };
+  return { next: SETTLER_IDS.includes(f.next) && !who[f.next] ? f.next : null, offer: Array.isArray(f.offer) ? f.offer.filter((k) => SETTLER_IDS.includes(k) && !who[k]).slice(0, 3) : [], wait: num(f.wait), who, ...readMoments(f, who) };
 }
 export const livesHere = (s, id) => !!s.folk?.who?.[id];
 export const neighbours = (s) => Object.keys(s.folk?.who ?? {});
@@ -65,6 +68,8 @@ export function moveIn(game, b) {
 }
 
 export const homeOf = (s, id) => s.buildings.find((b) => b.id === s.folk?.who?.[id]?.b) ?? null;
+const RING = 1.75; // how far from the fire one dances
+const besidesOf = (g, { x, z }) => [[2, 0], [-2, 0], [0, 2], [0, -2], [2, 1], [-2, 1], [1, 2], [1, -2]].map(([a, b]) => [x + a, z + b]).filter((p) => g.walkable(...p));
 const mid = (b) => { const t = tilesOf(BUILDING_BY_ID[b.type], b.x, b.z, b.rot); return [t.reduce((n, q) => n + q[0], 0) / t.length + 0.5, t.reduce((n, q) => n + q[1], 0) / t.length + 0.5]; };
 // Tiles to stand on beside a building, those in front first.
 export function besides(game, b) {
@@ -89,7 +94,7 @@ export const seenAnimals = (s) => CARVABLE.filter((a) => `wildlife:${a}` in s.jo
 
 export class Folk {
   constructor(game) {
-    this.game = game; this.list = []; this.touches = []; this.timer = 0;
+    this.game = game; this.list = []; this.touches = []; this.timer = 0; this.party = null;
     this.on = !game.guest && (game.state.place ?? 'vale') === 'vale';
     game.folk = this;
     for (const e of ['built', 'moved', 'demolished', 'rebuilt', 'planted', 'treeAdded', 'moduleAdded', 'houseBuilt']) game.on(e, () => { this.stale = true; });
@@ -116,22 +121,34 @@ export class Folk {
     const g = this.game, s = g.state, W = g.terrain.W, solid = new Set(), all = [];
     this.stale = false; g.folkTiles = null; // so that walkable() tells of the ground itself
     const taken = new Set();
+    const settle = (t, id, at) => {
+      all.push({ ...t, id, x: at[0], z: at[1] });
+      if (t.kind === 'solid') for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) taken.add((at[1] + dz) * W + at[0] + dx);
+      else taken.add(at[1] * W + at[0]);
+      if (t.kind === 'solid') solid.add(at[1] * W + at[0]);
+    };
     for (const id of neighbours(s)) {
       const rec = this.rec(id), b = homeOf(s, id);
       if (!b) continue;
       const seen = seenAnimals(s), list = touchesOf(id, rec, seen), door = besides(g, b)[0] ?? [b.x, b.z], had = rec.spots; rec.spots = {};
       // What has been carved stays what it is.
       if (id === 'solve') rec.of = list.filter((t) => t.model === 't_carved').map((t) => t.opts.of);
+      if (id === 'halvard') { const { hull, figure, wreath } = looks(s); for (const t of list) if (t.model === 't_boat' || t.model === 't_slip') t.opts = { ...t.opts, hull, figure, wreath }; }
       for (const t of list) {
         const was = had[t.key];
         const at = was && this.fits(t, was, door, taken) ? was : this.find(id, t, b, door, taken);
         if (!at) continue;
-        rec.spots[t.key] = at; all.push({ ...t, id, x: at[0], z: at[1] });
-        if (t.kind === 'solid') for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) taken.add((at[1] + dz) * W + at[0] + dx);
-        else taken.add(at[1] * W + at[0]);
-        if (t.kind === 'solid') solid.add(at[1] * W + at[0]);
+        rec.spots[t.key] = at; settle(t, id, at);
       }
     }
+    // What you have said, and what is hung up for an evening.
+    const had = s.folk.marks, kept = {};
+    for (const t of [...marksOf(s), ...feastTouches(s)]) {
+      const was = had[t.key], door = [-9, -9], at = was && this.fits(t, was, door, taken) ? was : this.seek(t, taken);
+      if (!at) continue;
+      kept[t.key] = at; settle(t, t.id, at);
+    }
+    s.folk.marks = kept; this.party = feastNow(s);
     this.touches = all; g.folkTiles = solid; g.groundSeen = null;
     g.emit('touches', { touches: all });
   }
@@ -141,7 +158,9 @@ export class Folk {
     const g = this.game, W = g.terrain.W, i = z * W + x;
     if (x < 1 || z < 1 || x >= W - 1 || z >= g.terrain.H - 1 || taken.has(i)) return false;
     if (t.kind === 'water') { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (g.tileAt(x + dx, z + dz) !== TILE.WATER || g.buildingAt(x + dx, z + dz)) return false; return true; }
-    if (!g.walkable(x, z) || g.isOccupied(x, z) || g.tileAt(x, z) === TILE.SAND) return false;
+    if (t.kind === 'tree') { const q = g.index.trees.get(i); return !!q && !q.stump && q.stage >= 3; }
+    if (!g.walkable(x, z) || g.isOccupied(x, z) || (g.tileAt(x, z) === TILE.SAND && t.where !== 'shore')) return false;
+    if (t.where === 'shore' && ![[2, 0], [-2, 0], [0, 2], [0, -2], [2, 2], [-2, -2], [2, -2], [-2, 2]].some(([a, b]) => g.tileAt(x + a, z + b) === TILE.WATER)) return false;
     if (t.kind === 'flat') return true;
     if (Math.hypot(x - door[0], z - door[1]) < 1.5) return false;
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (!g.walkable(x + dx, z + dz) || g.modules.touches(x + dx, z + dz)) return false;
@@ -156,11 +175,90 @@ export class Folk {
     for (let dz = -reach; dz <= reach; dz++) for (let dx = -reach; dx <= reach; dx++) {
       const x = Math.floor(cx + dx), z = Math.floor(cz + dz), d = Math.hypot(dx, dz);
       if (d > reach || d < 1.8 || Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z) < 1.6 || this.list.some((v) => Math.hypot(x + 0.5 - v.x, z + 0.5 - v.z) < 1.2)) continue;
-      spots.push([d + r() * (t.kind === 'water' ? 1.5 : 3), x, z]);
+      spots.push([d + r() * (t.kind === 'water' ? 1.5 : 3) + this.behind(x, z), x, z]);
     }
     spots.sort((q, w) => q[0] - w[0]);
     const at = spots.find((q) => this.fits(t, [q[1], q[2]], door, taken));
     return at ? [at[1], at[2]] : null;
+  }
+
+  // Big trees between a spot and the usual way of looking at the valley, from
+  // the south-east: things are put where one can see them.
+  behind(x, z) {
+    const g = this.game, W = g.terrain.W; let n = 0;
+    for (let dz = -2; dz <= 5; dz++) for (let dx = -2; dx <= 5; dx++) {
+      const t = dx + dz > 0 && x + dx < W ? g.index.trees.get((z + dz) * W + x + dx) : null; if (!t || t.stump || t.stage < 3) continue;
+      const wide = t.sp === 'oak' || t.sp === 'willow' ? 2.4 : 1, along = (dx + dz) * 0.707;
+      if (Math.abs(dx - dz) * 0.707 < wide && along < 4.6) n += wide > 1 ? 4 : 1.5;
+    }
+    return Math.min(n, 9);
+  }
+  // The place for something that belongs to a question or an evening rather
+  // than to a house: `where` says near what, `f` how far along the way.
+  around(t) {
+    const g = this.game, s = g.state, st = g.terrain.start, home = homeOf(s, t.id), other = t.with && homeOf(s, t.with), own = s.buildings.find((b) => b.type === 'cabin') ?? s.buildings.find((b) => b.type === 'workbench');
+    const mine = own ? mid(own) : [st.x + 0.5, st.z + 0.5], a = home ? mid(home) : mine, along = (p, q) => [p[0] + (q[0] - p[0]) * t.f, p[1] + (q[1] - p[1]) * t.f];
+    if (t.where === 'fire') { const f = this.hearth(); return { at: f, from: t.feast ? 2.9 : 2.6, reach: 10 }; }
+    if (t.where === 'cabin') return { at: mine, from: 2.4, reach: 11 };
+    if (t.where === 'with' && other) return { at: mid(other), from: 2, reach: 8 };
+    if (t.where === 'mid' && other) { const b = mid(other), d = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.min(0.5, 8 / Math.max(1, d)); return { at: [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], from: 0, reach: 11 }; }
+    if (t.where === 'between') {
+      const way = home && own ? g.path(...besides(g, home)[0] ?? a, besides(g, own).slice(0, 2)) : null;
+      if (!way || way.length < 2) return { at: along(a, mine), from: 0, reach: 9 };
+      let left = way.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - way[i][0], p[1] - way[i][1]), 0) * t.f;
+      for (let i = 1; i < way.length; i++) { const d = Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1]); if (left <= d) { const k = left / d; return { at: [way[i - 1][0] + (way[i][0] - way[i - 1][0]) * k + 0.5, way[i - 1][1] + (way[i][1] - way[i - 1][1]) * k + 0.5], from: 1.2, reach: 6 }; } left -= d; }
+      return { at: mine, from: 2, reach: 8 };
+    }
+    if (t.where === 'path') {
+      const W1 = g.terrain.W + 1, worn = Object.entries(s.worn ?? {}).filter(([, n]) => n > WORN_SEEN * 2).map(([k]) => [+k % W1, Math.floor(+k / W1)]).filter(([x, z]) => Math.hypot(x - a[0], z - a[1]) < 16);
+      return worn.length > 6 ? { at: worn[Math.floor(worn.length * t.f)], from: 1.2, reach: 6 } : { at: along(a, mine), from: 0, reach: 9 };
+    }
+    if (t.where === 'shore' || t.where === 'water') return { at: t.feast ? mine : a, from: 0, reach: 26 };
+    if (t.where === 'tree') return { at: a, from: 3.5, reach: 15 };
+    return { at: a, from: 2, reach: 8 };
+  }
+  seek(t, taken) {
+    const g = this.game, s = g.state, p = s.player, { at: [cx, cz], from, reach } = this.around(t), r = mulberry32(hashString(`${s.seed}:${t.key}`)), out = [];
+    const loose = t.where === 'tree' ? 7 : t.kind === 'flat' ? 3 : 1.6;
+    for (let dz = -reach; dz <= reach; dz++) for (let dx = -reach; dx <= reach; dx++) {
+      const x = Math.floor(cx + dx), z = Math.floor(cz + dz), d = Math.hypot(dx, dz);
+      if (d > reach || d < from || (t.kind !== 'tree' && Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z) < 1.6) || this.list.some((v) => Math.hypot(x + 0.5 - v.x, z + 0.5 - v.z) < 1.2)) continue;
+      // Ribbons and noses hang where one can see the trunk.
+      const bushy = t.kind === 'tree' && !['pine', 'birch', 'silverwood'].includes(g.index.trees.get(z * g.terrain.W + x)?.sp) ? 8 : 0;
+      out.push([d + r() * loose + this.behind(x, z) + bushy, x, z]);
+    }
+    out.sort((q, w) => q[0] - w[0]);
+    const at = out.find((q) => this.fits(t, [q[1], q[2]], [-9, -9], taken));
+    return at ? [at[1], at[2]] : null;
+  }
+  // Where people gather: the campfire nearest to your cabin, or a place near it.
+  hearth() {
+    const g = this.game, s = g.state, st = g.terrain.start, own = s.buildings.find((b) => b.type === 'cabin'), c = own ? mid(own) : [st.x + 0.5, st.z + 0.5];
+    const f = s.buildings.filter((b) => b.type === 'campfire').sort((a, b) => Math.hypot(a.x - c[0], a.z - c[1]) - Math.hypot(b.x - c[0], b.z - c[1]))[0];
+    if (f) return [f.x + 0.5, f.z + 0.5];
+    const b = this.touches.find((t) => t.model === 't_bonfire'); return b ? [b.x + 0.5, b.z + 0.5] : c;
+  }
+  // Young trees set out the way you wanted them. Returns where to look.
+  plantAs(q, { shape, n, where }) {
+    const g = this.game, s = g.state, t = { id: q.by, with: q.with, where: where ?? 'home', f: 0.5 }, a = this.around(t), own = s.buildings.find((b) => b.type === 'cabin');
+    const kinds = [...new Set(s.trees.filter((o) => !o.stump && o.stage >= 3).map((o) => o.sp))]; if (!kinds.length) return null;
+    const ok = (x, z) => g.walkable(x, z) && !g.isOccupied(x, z) && !g.modules.touches(x, z);
+    let spots = [];
+    if (shape === 'ring') {
+      const ring = (x, z) => Array.from({ length: n }, (_, i) => [Math.round(x + Math.cos(i / n * 2 * Math.PI) * 3), Math.round(z + Math.sin(i / n * 2 * Math.PI) * 3)]).filter((o) => ok(...o));
+      for (let dz = -12; dz <= 12; dz++) for (let dx = -12; dx <= 12; dx++) { const d = Math.hypot(dx, dz); if (d < 5 || d > 12) continue; const r = ring(Math.floor(a.at[0] + dx), Math.floor(a.at[1] + dz)); if (r.length > spots.length) spots = r; }
+    } else if (shape === 'rows' && own) {
+      const way = g.path(...besides(g, homeOf(s, q.by))[0], besides(g, own).slice(0, 2)) ?? [];
+      for (let i = 1; i < way.length; i++) { const [x0, z0] = way[i - 1], [x1, z1] = way[i], d = Math.hypot(x1 - x0, z1 - z0), nx = -(z1 - z0) / d, nz = (x1 - x0) / d; for (let k = 1.5; k < d; k += 2) for (const side of [-2, 2]) spots.push([Math.round(x0 + (x1 - x0) * k / d + nx * side), Math.round(z0 + (z1 - z0) * k / d + nz * side)]); }
+      const on = new Set(); spots = spots.filter((o) => ok(...o) && !on.has(o.join()) && on.add(o.join())).slice(0, n);
+    }
+    if (!spots.length) {
+      const list = [];
+      for (let dz = -10; dz <= 10; dz++) for (let dx = -10; dx <= 10; dx++) { const x = Math.floor(a.at[0] + dx), z = Math.floor(a.at[1] + dz), d = Math.hypot(dx, dz); if (d <= 10 && (where === 'mid' || d > 3.5) && ok(x, z)) list.push([d + g.rnd() * 5, x, z]); }
+      for (const [, x, z] of list.sort((p, o) => p[0] - o[0])) if (spots.length < n && spots.every((o) => Math.hypot(o[0] - x, o[1] - z) >= 2)) spots.push([x, z]);
+    }
+    let last = null; spots.forEach(([x, z], i) => { if (plantFor(g, kinds[(shape === 'grove' ? i : 0) % kinds.length], x, z)) last = [x, z]; });
+    return last;
   }
 
   // One more thing by the house. Returns what it was, or null.
@@ -208,6 +306,10 @@ export class Folk {
   // What they have to say at home.
   line(v) {
     const g = this.game, s = g.state, d = SETTLERS[v.patron], rec = this.rec(v.patron), n = v.turn++;
+    if (this.party === 'on' || v.guest) return feastLine(s, n + this.list.indexOf(v) * 2);
+    if (this.party === 'after' && n === 0) return 'I am still a little tired. It was worth every minute.';
+    // Now and then something you decided comes up again.
+    const old = n % 3 === 2 || (n === 0 && s.time.day % 2) ? echo(s, v.patron, n) : null; if (old) return old;
     if (n === 1) return d.near[placeKind(g, v.patron)];
     const lines = d.lines[rec.n < 4 ? 0 : rec.n < 8 ? 1 : 2];
     return lines[(n > 1 ? n - 1 : 0) + s.time.day & 1];
@@ -224,10 +326,64 @@ export class Folk {
   update(dt) {
     if (!this.on) return;
     const s = this.game.state;
-    updateLetters(this.game, dt);
+    updateLetters(this.game, dt); updateMoments(this.game, dt); updateFeast(this.game);
+    if (feastNow(s) !== this.party) { this.stale = true; if (feastNow(s) === 'on') this.gather(); }
     if (this.stale) this.layout();
     for (const id of neighbours(s)) { const rec = this.rec(id); if (rec.n < LAST[id] && (rec.g += dt) >= GROW_EVERY) { rec.g = 0; this.grow(id); } }
-    for (const v of this.list) this.tend(v, dt);
+    for (const v of [...this.list]) { v.moving = false; if (v.guest && this.party !== 'on') this.leave(v, dt); else if (this.party === 'on') this.revel(v, dt); else { if (v.state === 'dance') { v.state = 'home'; v.t = 1; } this.tend(v, dt); } v.wave = Math.max(0, v.wave - (this.party === 'on' ? dt : 0)); }
+    if (this.party !== 'on') this.joined = false;
+    this.dance(dt);
+  }
+
+  // --- The evening everybody comes (systems/moments.js).
+  // Friends who live elsewhere row over; everybody finds the fire.
+  gather() {
+    const g = this.game, s = g.state, calls = g.visitors, [hx, hz] = this.hearth(), at = { x: Math.floor(hx), z: Math.floor(hz) };
+    if (!calls) return;
+    for (const [i, id] of Object.keys(PATRONS).filter((k) => !PATRONS[k].place && !livesHere(s, k) && ![calls.now, calls.second].some((v) => v?.patron === k)).slice(0, 4).entries()) {
+      const seats = calls.seats(at), way = seats.length ? calls.land(seats, at) : null;
+      if (way) this.list.push({ ...way, patron: id, resident: true, guest: true, state: 'home', goal: { kind: 'fire', fire: at }, t: 0, later: 3 + i * 4, work: null, carry: null });
+    }
+    for (const v of this.list) if (!v.guest) { v.path = []; v.t = g.rnd() * 5; v.state = v.state === 'in' ? 'in' : 'home'; v.goal = null; v.work = null; v.carry = null; }
+  }
+  // Is there room to dance all the way round?
+  round() { const [x, z] = this.hearth(); for (let i = 0; i < 16; i++) if (!this.game.walkable(Math.floor(x + Math.cos(i * Math.PI / 8) * RING), Math.floor(z + Math.sin(i * Math.PI / 8) * RING))) return false; return true; }
+  dancers() { return this.list.filter((v) => v.state === 'dance'); }
+  // Everybody in the ring keeps their distance; you too, if you like.
+  dance(dt) {
+    const p = this.game.state.player, ring = [...this.dancers(), ...(this.joined ? [p] : [])]; if (!ring.length) return;
+    this.spin = (this.spin ?? 0) + dt * 0.5; const [x, z] = this.hearth();
+    ring.forEach((v, i) => {
+      const a = this.spin + i / ring.length * 2 * Math.PI, dx = x + Math.cos(a) * RING - v.x, dz = z + Math.sin(a) * RING - v.z, d = Math.hypot(dx, dz), k = Math.min(1, dt * 2.1 / Math.max(0.001, d));
+      v.x += dx * k; v.z += dz * k;
+      const h = Math.atan2(-Math.sin(a), Math.cos(a)); if (v === p) this.facing = h; else { v.heading = h; v.moving = true; }
+    });
+  }
+  revel(v, dt) {
+    const g = this.game, s = g.state, calls = g.visitors, kind = s.folk.feast.kind, near = Math.hypot(s.player.x - v.x, s.player.z - v.z);
+    if (v.later > 0) { v.later -= dt; return; }
+    v.fade = Math.min(1, v.fade + dt / 1.2);
+    if (v.state === 'in') v.state = 'home';
+    if (v.talk > 0 && v.state !== 'dance') { v.talk = near > 6 ? 0 : v.talk - dt; if (v.state !== 'sit') v.heading = Math.atan2(s.player.x - v.x, s.player.z - v.z); return; }
+    v.talk = 0;
+    if (v.path.length) { if (calls?.walk(v, dt)) this.arrive(v); else if (!v.path.length) { v.state = 'home'; v.t = 1; } return; }
+    if (v.state === 'sit' && v.fire) v.heading = Math.atan2(v.fire.x + 0.5 - v.x, v.fire.z + 0.5 - v.z);
+    if ((v.t -= dt) > 0) return;
+    const [hx, hz] = this.hearth(), at = { x: Math.floor(hx), z: Math.floor(hz) }, others = this.dancers().filter((o) => o !== v).length;
+    v.t = 14 + g.rnd() * 22; v.work = null;
+    if ((kind === 'dance' ? others < 5 && (v.state !== 'dance' || others < 3) : others < 3 && g.rnd() < 0.3) && Math.hypot(v.x - hx, v.z - hz) < 5 && this.round()) { v.state = 'dance'; v.t *= 1.6; return; }
+    const things = this.touches.filter((t) => t.feast && t.kind === 'solid' && ['t_feast', 't_lantern'].includes(t.model)), q = things.length && v.state !== 'home' ? g.rnd.pick(things) : null;
+    if (q && this.go(v, [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => [q.x + x, q.z + z]).filter((a) => g.walkable(...a)), { kind: 'look', at: [q.x + 0.5, q.z + 0.5] })) return;
+    const seats = calls?.seats(at, v) ?? [];
+    if (!seats.length || !this.go(v, seats.slice(0, 5), { kind: 'fire', fire: at })) this.go(v, besidesOf(g, at), { kind: 'look', at: [hx, hz] });
+  }
+  // Home again across the water.
+  leave(v, dt) {
+    const g = this.game;
+    if (!v.leaving) { v.leaving = true; const way = g.path(v.x, v.z, [v.from]); v.path = way ? way.slice(1).map(([x, z]) => [x + 0.5, z + 0.5]) : []; v.state = 'home'; }
+    v.moving = false;
+    if (v.path.length) { g.visitors?.walk(v, dt); return; }
+    if ((v.fade -= dt) <= 0) this.list.splice(this.list.indexOf(v), 1);
   }
 
   // --- The day: at work by the house, errands to where the work is, a word
@@ -288,7 +444,7 @@ export class Folk {
     if (goal.at) v.heading = Math.atan2(goal.at[0] - v.x, goal.at[1] - v.z);
     v.carry = null;
     if (goal.kind === 'bed') { v.state = 'in'; return; }
-    if (goal.kind === 'fire') { v.state = 'sit'; v.fire = goal.fire; v.told = false; return; }
+    if (goal.kind === 'fire') { v.state = 'sit'; v.fire = goal.fire; v.told = false; if (this.party === 'on') v.t = 8 + this.game.rnd() * 14; return; }
     if (goal.kind === 'work') {
       v.state = 'work'; v.pose = goal.pose; v.t = 9 + this.game.rnd() * 12;
       if (goal.bring) { // and home again with something on the shoulder

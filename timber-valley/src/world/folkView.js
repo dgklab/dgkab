@@ -6,9 +6,15 @@ import { mergeGeometries } from '../../vendor/addons/BufferGeometryUtils.js';
 import { buildModel } from './buildingModels.js';
 import { glowMatShared } from './materials.js';
 import { vertexColorMaterial } from './merge.js';
+import { trunkRadius } from './treeModels.js';
+import { looks } from '../systems/moments.js';
 import { WORN_FULL, WORN_SEEN } from '../systems/trodden.js';
+import { TILE } from '../core/worldgen.js';
 import { SITE_R } from '../data/restoration.js';
 
+const SMOKES = { t_kiln: 0.75, t_oven: 1.0, t_sauna: 1.5, t_smokehouse: 1.6, t_shorefire: 0.5, t_bonfire: 0.6 };
+const GLOWS = { t_lantern: [1.2, 5], t_float: [0.3, 3], t_shorefire: [0.4, 7], t_bonfire: [0.5, 9], t_sauna: [0.6, 3], t_boatroof: [0.9, 4], t_oven: [0.5, 3] };
+const FRONT = new Set(['t_seat', 't_sign', 't_ember', 't_wave', 't_bear', 't_bearhive', 't_scarecrow', 't_gallery', 't_potatoes', 't_face', 't_mask', 't_ribbon', 't_oven', 't_warmseat', 't_sauna', 't_smokehouse', 't_hollow', 't_mast', 't_bunting', 't_carved', 't_hives', 't_skeps', 't_jars', 't_stack']);
 const angleOf = (t) => (t.x * 73 + t.z * 31) % 8 * Math.PI / 4;
 
 export class FolkView {
@@ -24,16 +30,17 @@ export class FolkView {
   }
 
   build(touches) {
-    const was = this.known; this.known = new Set(touches.map((t) => `${t.id}:${t.key}:${t.opts?.form ?? ''}:${t.x},${t.z}`));
+    const was = this.known, sign = (t) => `${t.id}:${t.key}:${JSON.stringify(t.opts ?? 0)}:${t.x},${t.z}`; this.known = new Set(touches.map(sign));
+    const night = looks(this.game.state).nightSmoke;
     const now = [...this.known].sort().join('|'); if (now === this.shape) return; this.shape = now;
     for (const m of [...this.meshes, ...this.boats.map((b) => b.group)]) { m.removeFromParent(); m.traverse((o) => { if (o.isMesh) o.geometry.dispose(); }); }
     this.meshes = []; this.boats = []; this.smoke = []; this.lights = [];
     const groups = new Map(), tiles = new Set();
     for (const t of touches) {
-      const kit = buildModel(t.model, 'pine', 0, t.opts ?? {}), g = new THREE.Group(), fresh = was && !was.has(`${t.id}:${t.key}:${t.opts?.form ?? ''}:${t.x},${t.z}`);
+      const tree = t.kind === 'tree' && this.game.index.trees.get(t.z * this.game.terrain.W + t.x), kit = buildModel(t.model, 'pine', 0, tree ? { ...t.opts, r: trunkRadius(tree.sp) * 1.1 } : t.opts ?? {}), g = new THREE.Group(), fresh = was && !was.has(sign(t));
       g.add(kit.group);
       const x = t.x + 0.5, z = t.z + 0.5, water = t.kind === 'water', y = water ? -0.05 : this.heightAt(x, z) - 0.01;
-      g.position.set(x, y, z); g.rotation.y = angleOf(t);
+      g.position.set(x, y, z); g.rotation.y = this.facing(t);
       // Glowing parts share the light of every other window in the valley.
       g.traverse((o) => { if (o.isMesh && kit.glows.includes(o.material)) o.material = glowMatShared(`#${o.material.emissive.getHexString()}`); });
       if (water) { this.root.add(g); this.boats.push({ group: g, y, k: t.x * 1.7 + t.z }); g.traverse((o) => { o.castShadow = false; }); } else {
@@ -44,9 +51,10 @@ export class FolkView {
           if (!groups.has(id)) groups.set(id, { material: o.material, cast: o.castShadow, geos: [] });
           groups.get(id).geos.push(geo);
         });
-        tiles.add(t.z * this.game.terrain.W + t.x);
+        if (!tree) tiles.add(t.z * this.game.terrain.W + t.x);
       }
-      if (t.model === 't_kiln') this.smoke.push(new THREE.Vector3(x, y + 0.75, z));
+      if (SMOKES[t.model]) this.smoke.push(Object.assign(new THREE.Vector3(x, y + SMOKES[t.model], z), { night: t.model === 't_kiln' && night }));
+      if (GLOWS[t.model]) this.lights.push({ pos: new THREE.Vector3(x, y + GLOWS[t.model][0], z), color: new THREE.Color('#ffb766'), distance: 4.5, intensity: 0, max: GLOWS[t.model][1] });
       if (t.model === 't_lamp') this.lights.push({ pos: new THREE.Vector3(x, y + 0.85, z), color: new THREE.Color('#ffb766'), distance: 4.5, intensity: 0, max: 5 });
       if (fresh) { this.particles.dustPuff(new THREE.Vector3(x, y, z), '#d8cdb8', 10, 0.3); this.particles.sparkle(new THREE.Vector3(x, y + 0.6, z), '#ffe9a8', 10); }
     }
@@ -59,6 +67,24 @@ export class FolkView {
     for (const i of this.hidden) if (!tiles.has(i) && !this.lying?.has(i) && !this.game.index.buildings.has(i) && !this.game.modules.tiles.has(i)) this.decor.showTile(i % W, Math.floor(i / W));
     for (const i of tiles) this.decor.hideTile(i % W, Math.floor(i / W));
     this.hidden = tiles;
+  }
+
+  // Seats by the water look out over it; what has a front turns it to you.
+  facing(t) {
+    if (t.where === 'shore' && ['t_seat', 't_sauna', 't_boatroof'].includes(t.model)) {
+      let x = 0, z = 0; for (let b = -5; b <= 5; b++) for (let a = -5; a <= 5; a++) if (this.game.tileAt(t.x + a, t.z + b) === TILE.WATER) { const d = Math.hypot(a, b) || 1; x += a / d / d; z += b / d / d; }
+      if (x || z) return Math.atan2(x, z);
+    }
+    if (t.kind === 'water' || t.kind === 'flat' || !FRONT.has(t.model)) return angleOf(t);
+    return Math.PI / 4 + ((t.x * 7 + t.z * 5) % 5 - 2) * 0.22;
+  }
+
+  // What stands (or floats) where somebody tapped. Tall things are tapped a
+  // little above the ground they stand on, which lies behind them.
+  touchAt(x, z) {
+    let best = null, near = 0.85;
+    for (const t of this.game.folk?.touches ?? []) { if (t.kind === 'flat' || t.kind === 'tree') continue; const d = Math.hypot(t.x + 0.5 - x, t.z + 0.5 - z); if (d < near) { near = d; best = t; } }
+    return best;
   }
 
   // Paths. The ground's own colours are changed at the corner of a tile.
@@ -94,7 +120,7 @@ export class FolkView {
   update(dt, clock, night, reduced) {
     if ((this.timer += dt) > 2) { this.timer = 0; this.wear(); }
     for (const b of this.boats) { b.group.position.y = b.y + (reduced ? 0 : Math.sin(clock * 1.1 + b.k) * 0.02); b.group.rotation.z = reduced ? 0 : Math.sin(clock * 0.8 + b.k) * 0.035; }
-    for (const p of this.smoke) if (Math.random() < dt * (reduced ? 0.4 : 1.1)) this.particles.smoke(p.clone());
+    for (const p of this.smoke) if ((!p.night || night > 0.5) && Math.random() < dt * (reduced ? 0.4 : 1.1)) this.particles.smoke(p.clone());
     for (const l of this.lights) l.intensity = l.max * night * 0.8;
   }
 }

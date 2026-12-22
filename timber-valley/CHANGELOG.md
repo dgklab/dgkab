@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.66.0 – What do you think?
+- Your neighbours ask you things. Where shall the swarm live? What is the boat called? Shall the straightest pine stand, or be a mast? There are twenty questions, and no answer is wrong.
+- Whatever you say can be seen in the valley afterwards: a sauna by the water, lamps along the path, a ring of young trees, potatoes with faces. Tap them to remember what you said.
+- Ten of the questions only come up when two particular people live here together.
+- When two have settled, there will be an evening for everybody: lights, dancing or a long table. You choose. Friends row over, and there is room for you in the ring. It comes round once a year.
+- If you have built yourself in with things in the yard, you now simply climb over them.
+
 ## 1.65.0 – Somebody moves in
 - Once your cabin stands, letters come. Halvard, Isa, Tobben, Raskin and Sölve would all like to live in the valley, and there is room for three. You choose who, and where their house stands.
 - What they bring changes the valley for good: boats that are built plank by plank and end up in the water, hives and flowers, kilns and lights, new trees, or carved animals in unexpected places.

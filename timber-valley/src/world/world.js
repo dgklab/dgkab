@@ -255,9 +255,12 @@ export class World {
       const at = it.own ? g.position.clone().add(new THREE.Vector3(size.x / 2, 0, size.z / 2)) : g.position.clone(); at.y += size.y * 0.4;
       spot(at, Math.max(size.x, size.z) * 0.62 + size.y * 0.25 + 0.9);
     }
-    const thin = !!(it || room);
+    // Looking at one spot on purpose: what stands in front of it thins out too.
+    const look = !it && !room && this.glance; if (look && (this.follow || Math.hypot(this.targetGoal.x - look.x, this.targetGoal.z - look.z) > 4)) this.glance = null;
+    else if (look) spot(new THREE.Vector3(look.x, this.heightAt(look.x, look.z) + 0.5, look.z), 1.7);
+    const thin = !!(it || room || this.glance);
     if (!thin && !this.thinned) return;
-    if (room && this.thinned && (this.thinTick = (this.thinTick ?? 0) + 1) % 30) return; // now and then, for new plants
+    if ((room || this.glance) && !it && this.thinned && (this.thinTick = (this.thinTick ?? 0) + 1) % 30) return; // now and then, for new plants
     this.thinned = thin;
     const [from, to] = thin ? [treeMaterialInstanced, treeMaterialThin] : [treeMaterialThin, treeMaterialInstanced];
     this.scene.traverse((o) => { if (o.material === from) o.material = to; });
@@ -278,7 +281,7 @@ export class World {
   zoomBy(f) { this.zoomTarget = THREE.MathUtils.clamp(this.zoomTarget * f, 0.45, 2.6); }
   rotate(dir) { this.azimuthTarget += dir * Math.PI / 2; }
   recenter() { this.follow = true; }
-  lookAt(x, z) { this.targetGoal.set(x, 0, z); this.follow = false; }
+  lookAt(x, z, through = false) { this.targetGoal.set(x, 0, z); this.follow = false; this.glance = through ? { x, z } : null; }
   // Where on the screen the guiding light stands, if there is one.
   lightAt() { return this.beacon.visible ? this.project(this.beacon.position) : null; }
 
@@ -342,6 +345,8 @@ export class World {
         o = o.parent;
       }
     }
+    const touch = this.folk.touchAt(point.x, point.z);
+    if (touch) return { kind: 'touch', touch, point, tile };
     const stone = stoneAt(this.game.state, point.x, point.z);
     if (stone) return { kind: 'stone', stone, point, tile };
     const plant = patchAt(this.game, point.x, point.z);

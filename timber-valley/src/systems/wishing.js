@@ -22,6 +22,7 @@ import { fishHere, waterAt } from './fishing.js';
 import { isBed, bedtime } from './sleep.js';
 import { seasonalNow } from './seasonal.js';
 import { canOffer } from './table.js';
+import { asker } from './moments.js';
 
 const has = (s, id) => (s.inventory[id] || 0) > 0;
 const here = (s) => s.place ?? 'vale';
@@ -81,6 +82,8 @@ function masterworks(game) {
 const NOTES = [{ board: true }, { say: 'Nothing on the board can be helped along just now. New notes come by themselves.' }];
 
 export const WAYS = {
+  // Whoever has something to ask (systems/moments.js), wherever they are.
+  asked: (game) => { const id = asker(game.state), v = game.folk?.list.find((q) => q.patron === id && q.state !== 'in'); return [...(v ? [{ at: v }] : []), { say: 'Asleep just now. It can wait until morning.' }]; },
   upstairs: ({ state: s }) => (s.frame ? [{ frame: true }] : [{ plan: 'cottage' }]),
   lights: () => [{ build: 'torch' }],
   friends: () => NOTES,

@@ -11,6 +11,16 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.66.0 · What do you think?
+- **Why:** more recipes do not help when it is the *doing* that has become familiar. Here one is asked for an opinion instead of for goods.
+- **Question:** “What will come of it if I say that?”, and once a year “What kind of evening shall it be?” Step 3. The answers give older things a new meaning: the path you wore gets potatoes with faces, the fire you built becomes the place where everybody dances, the shore becomes somewhere to sit. Whoever does not care leaves the question where it is.
+- **How:** `data/moments.js`, `systems/moments.js`, marks placed by `Folk.seek` where one can see them, `t_*` models, `data-ctx="say"` on the card of whoever asks, a speech bubble over them, and “Hear what … has to ask” as the first wish.
+- **Found on the way:** CI’s simulated newcomer had been shut in by their own sawmill for half an hour: one now climbs over what stands in the yard. Neighbours changed order when a world was loaded, so that things moved; they now keep the order they came in.
+- **Lighter:** everybody but the forester is drawn with 38 % fewer triangles; nobody can see it, and an evening with eight people fits the budget.
+- **Tests:** 335/335 pass (24 new in tests/moments.test.js). All sixty answers were also looked at in pictures.
+- **Playtests:** simulated only.
+- **GQI:** unchanged.
+
 ## 2026-12-22 · 1.65.0 · Somebody moves in
 - **Why:** the player asked for a game that is still fun after twenty minutes and that one wants to come back to. Until now nothing one did decided what the valley became.
 - **Question:** “Who shall live here, and what will it be like then?” and then, every time one passes, “What has happened over there?” Step 3 and 4. It gives rack, saw, campfire and garden beds a new meaning: they are places other people come to. Whoever does not care leaves the letters unopened.

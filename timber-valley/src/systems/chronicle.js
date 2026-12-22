@@ -9,6 +9,7 @@ import { FISH } from '../data/fish.js';
 import { DISH_BY_ID } from '../data/dishes.js';
 import { KEEPS } from '../data/whittling.js';
 import { PATRONS } from '../data/commissions.js';
+import { MOMENT_BY_ID, FEAST } from '../data/moments.js';
 
 const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
@@ -48,7 +49,7 @@ function events(state) {
   return at;
 }
 
-function tell(e) {
+function tell(e, state) {
   const out = [], has = (k) => e[k]?.length, names = (k, by, f = (x) => x) => (e[k] ?? []).map((id) => by[id] && f(by[id])).filter(Boolean);
   const sp = names('species', SPECIES_BY_ID, (x) => x.short.toLowerCase());
   if (sp.length) out.push(`You got to know the ${and(sp)}.`);
@@ -58,6 +59,10 @@ function tell(e) {
   for (const id of Object.keys(RAISED)) if (RAISED[id] && built.includes(id)) out.push(RAISED[id]);
   if (has('moggy')) out.push(e.moggy[0] ? `A cat moved in. You called it ${e.moggy[0]}.` : 'A cat moved in.');
   for (const s of names('healed', SITE_BY_ID)) out.push(`${s.name} turned green again, and a ${WILDLIFE_BY_ID[s.brings].name.toLowerCase()} moved in.`);
+  for (const id of e.folk ?? []) if (PATRONS[id]) out.push(`${PATRONS[id].name} moved in, for good.`);
+  const said = (e.said ?? []).map((id) => state?.folk?.done?.[id] && MOMENT_BY_ID[id]?.ways[state.folk.done[id][0]]?.says).filter(Boolean);
+  if (said.length) out.push(`Somebody asked what you thought, and since then ${and(said.slice(0, 3))}.`);
+  for (const k of e.feast ?? []) { const w = FEAST.ways.find((q) => q.key === k); if (w) out.push(`${w.says} came, and so did everybody.`); }
   const glory = (e.glory ?? []).map((q) => SEASONAL.find((d) => d.season === q)).filter(Boolean);
   for (const d of glory) out.push(`You met the ${d.tree.name}.`);
   const old = names('ancient', SPECIES_BY_ID, (x) => `an ancient ${x.short.toLowerCase()}`);
@@ -82,7 +87,7 @@ export function chronicle(state) {
   const title = (n) => { const y = Math.floor(n / 4), s = SEASONS[n % 4].name.toLowerCase(); return `The ${NTH[y] ?? `${y + 1}th`} ${s}`; };
   let quiet = 0;
   for (let n = 0; n <= last; n++) {
-    const lines = at.has(n) ? tell(at.get(n)) : [];
+    const lines = at.has(n) ? tell(at.get(n), state) : [];
     if (!lines.length && n < last) { quiet++; continue; }
     if (quiet) { out.push({ n: n - 1, quiet, title: '', now: false, lines: [quiet === 1 ? 'Then came a quiet season, and the trees grew.' : quiet < 5 ? `Then came ${number(quiet)} quiet seasons, and the trees grew.` : 'Then came a long quiet time, and the trees grew.'] }); quiet = 0; }
     out.push({ n, title: title(n), now: n === last, lines: lines.length ? lines : ['It has only just begun.'] });

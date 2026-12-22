@@ -22,6 +22,7 @@ import { nextPart } from '../data/legend.js';
 import { noteNeighbours, morningSeed } from '../systems/neighbours.js';
 import { updateSeasonal } from '../systems/seasonal.js';
 import { Folk } from '../systems/folk.js';
+import { question, nick } from '../systems/moments.js';
 import { tread, overgrow } from '../systems/trodden.js';
 import { updateCommissions } from '../systems/commissions.js';
 
@@ -104,9 +105,14 @@ export class Game extends Emitter {
 
   // The last resort: squeeze between the trunks. Woods can grow up around you,
   // of a kind your tools cannot fell yet, and must never shut you in.
-  squeeze(fromX, fromZ, goals) {
+  // `over`: climb over what you have built, too. Low things if that will do.
+  climb(fromX, fromZ, goals) {
+    const small = (b) => { const [w, d] = BUILDING_BY_ID[b.type].size; return w * d === 1; };
+    return this.squeeze(fromX, fromZ, goals, small) ?? this.squeeze(fromX, fromZ, goals, () => true);
+  }
+  squeeze(fromX, fromZ, goals, over = null) {
     const t = this.terrain, sx = Math.floor(fromX), sz = Math.floor(fromZ);
-    const open = (x, z) => this.walkable(x, z) || (x === sx && z === sz) || this.index.trees.has(z * t.W + x);
+    const open = (x, z) => this.walkable(x, z) || (x === sx && z === sz) || this.index.trees.has(z * t.W + x) || !!(over && this.buildingAt(x, z) && over(this.buildingAt(x, z)));
     return findPath(t.W, t.H, open, sx, sz, goals, 6000, this.modules.slots.size ? (...e) => this.modules.blocked(...e) : null);
   }
   // No way through the woods? The first tree on the way with the fewest of
@@ -202,8 +208,15 @@ export class Game extends Emitter {
   // Once the goals are done: something one might like to do (data/wishes.js).
   // The player can ask for another idea, which is remembered in `state.wish`.
   openWishes() { return WISHES.filter((w) => !this.state.goalsDone[wishKey(w)]); }
-  currentWish() { if (this.currentGoal()) return null; const open = this.openWishes(); return open.find((w) => w.id === this.state.wish) ?? open[0] ?? null; }
-  anotherWish() { const open = this.openWishes(), i = open.indexOf(this.currentWish()); this.state.wish = open.length ? open[(i + 1) % open.length].id : null; return this.currentWish(); }
+  currentWish() {
+    if (this.currentGoal()) return null; const open = this.openWishes(), q = question(this.state);
+    // Somebody has something to ask: that comes first, unless you would rather do something else.
+    if (q && this.later !== q.id) return { id: 'asked', title: `Hear what ${nick(q.by)} has to ask`, hint: 'There is no hurry, and no answer is wrong.', of: () => [0, 1] };
+    return open.find((w) => w.id === this.state.wish) ?? open[0] ?? null;
+  }
+  anotherWish() {
+    if (this.currentWish()?.id === 'asked') { this.later = question(this.state).id; return this.currentWish(); }
+    const open = this.openWishes(), i = open.indexOf(this.currentWish()); this.state.wish = open.length ? open[(i + 1) % open.length].id : null; return this.currentWish(); }
   // Wishes that come true before the goals are done, or in a world from before
   // there were any, are simply ticked off.
   checkWishes(quiet) {

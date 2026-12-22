@@ -19,7 +19,7 @@ import { createRequire } from 'node:module';
 // frame rate of the machine, so they are reported separately with a
 // generous limit of their own instead of making the main number noisy.
 const TRIANGLES = 380_000; // a frame, shadows included; what is out of the picture is not sent (world/sight.js)
-const BUDGET = { start: 160, village: 200, town: 230, valley: 160, meadow: 160 };
+const BUDGET = { start: 160, village: 200, town: 230, feast: 250, valley: 160, meadow: 160 };
 const LIVING_LIMIT = 60;
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
@@ -149,6 +149,10 @@ try {
   report('town', await measure(page));
   const again = await page.evaluate(() => { const v = window.__timberValley.world.buildings; for (const b of window.__timberValley.game.state.buildings) v.yard.touch(b); const t = performance.now(); v.yard.update(v.items.values()); return Math.round(performance.now() - t); });
   console.log(`      (${town} buildings; drawn together anew in ${again} ms)`);
+  // The evening everybody comes, in the middle of all that.
+  await page.evaluate(() => { const g = window.__timberValley.game, s = g.state; s.folk.feast = { kind: 'dance', day: s.time.day, n: 1, held: false }; s.time.t = 0.76; for (let i = 0; i < 300; i++) g.folk.update(0.1); });
+  await settle(page, 20);
+  report('feast', await measure(page));
   if (town < 60) { console.log('the big village did not build as expected'); failed = true; }
   // Over the water: the other valley, after a trip there, back and there again,
   // which must leave nothing of the worlds in between behind.

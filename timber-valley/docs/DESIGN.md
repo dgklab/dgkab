@@ -94,6 +94,16 @@ After the cabin come letters. Five of the people you know would like to live her
 - They live by the clock: at work in the morning, errands to *your* buildings, the fire at dusk, bed at night.
 - Paths belong to nobody. They wear in where you and your neighbours walk, and grass comes back where nobody does.
 
+## What do you think?
+
+Neighbours ask (`data/moments.js`): twenty questions with three answers each, and an evening for everybody. Ten of them only exist when two particular people live here together, so nobody hears them all. Rules:
+
+- Every answer is good. Nothing is won or lost by it, nobody is disappointed, and a question waits for ever. Never a fourth answer that is a joke at somebody’s expense.
+- Every answer can be **seen** in the valley from that moment, and “Show me” looks over there. An answer that changes only a line of text is not enough.
+- It comes back: whoever asked mentions it long after, and a tap on the thing itself says what you said and when.
+- One question at a time, about seven minutes apart, and never while there is something else to celebrate.
+- The evening for everybody is **tomorrow** when you have chosen what kind, waits if you sleep through it, and comes round once a year with a new choice.
+
 ## The legend
 
 The family tells tall tales about Ember Stillwood; the valley remembers something smaller and kinder. Every part is that contrast, and each points towards the last two: Ember was no blood relation, and the next legend is you. No part is ever missed, timed or needed for anything else.
