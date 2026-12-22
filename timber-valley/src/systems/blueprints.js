@@ -9,14 +9,15 @@
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { HOUSE_PLANS } from '../data/plans.js';
 import { TILE } from '../core/worldgen.js';
-import { ModuleIndex, canonEdge, keyOf, supported, touchedTiles } from './modules.js';
+import { ModuleIndex, canonEdge, isFurniture, keyOf, supported, touchedTiles } from './modules.js';
 import { hasAll, removeItems, addXp, isKnown, discover } from './progress.js';
 import { maxWallLevel, moduleCost } from './perks.js';
 
 export const MAX_PLANS = 12, MAX_SIZE = 24, MAX_PIECES = 500, NAME_LENGTH = 40;
 // Shared codes depend on these orders: only ever add at the end.
-const PIECES = ['m_floor', 'm_wall', 'm_window', 'm_door', 'm_roof', 'm_stairs', 'm_rail'];
+const PIECES = ['m_floor', 'm_wall', 'm_window', 'm_door', 'm_roof', 'm_stairs', 'm_rail', 'f_table', 'f_chair', 'f_bed', 'f_shelf', 'f_lamp', 'f_rug'];
 const WOODS = ['pine', 'birch', 'oak', 'cedar', 'silverwood', 'spruce'];
+const TURNS = new Set(['roof', 'stairs', 'furniture']); // pieces that face a way
 const isEdge = (m) => BUILDING_BY_ID[m.m].module === 'edge';
 
 // The corner points a piece reaches; pieces that share one belong together.
@@ -38,7 +39,7 @@ function normalise(name, list) {
   const x0 = Math.min(...pts.map((p) => p[0])), z0 = Math.min(...pts.map((p) => p[1]));
   const pieces = list.map((m) => {
     const p = { m: m.m, x: m.x - x0, z: m.z - z0, lv: m.lv, mat: m.mat };
-    if (isEdge(m)) p.side = m.side; else if (['roof', 'stairs'].includes(BUILDING_BY_ID[m.m].role)) p.dir = m.dir ?? 0;
+    if (isEdge(m)) p.side = m.side; else if (TURNS.has(BUILDING_BY_ID[m.m].role)) p.dir = m.dir ?? 0;
     return p;
   }).sort((a, b) => a.lv - b.lv || PIECES.indexOf(a.m) - PIECES.indexOf(b.m) || a.z - b.z || a.x - b.x || (a.side ?? 0) - (b.side ?? 0));
   return { name, w: Math.max(...pts.map((p) => p[0])) - x0, d: Math.max(...pts.map((p) => p[1])) - z0, pieces };
@@ -84,7 +85,7 @@ export function decodePlan(code) {
     const def = BUILDING_BY_ID[PIECES[m]];
     if (!def || !WOODS[mat] || !def.slot.options.includes(WOODS[mat])) return bad('This plan is from a newer version');
     const p = { m: def.id, x, z, lv: where >> 2, mat: WOODS[mat] }, r = where & 3;
-    if (def.module === 'edge') { if (r !== 0 && r !== 3) return bad('Part of the code is wrong'); p.side = r; } else if (def.role === 'roof' || def.role === 'stairs') p.dir = r;
+    if (def.module === 'edge') { if (r !== 0 && r !== 3) return bad('Part of the code is wrong'); p.side = r; } else if (TURNS.has(def.role)) p.dir = r;
     pieces.push(p);
   }
   let title; try { title = decodeURIComponent(name); } catch { title = 'House'; }
@@ -164,7 +165,7 @@ export function planHouse(game, plan, x, z) {
   if (hi - lo > 1.2) return no('The ground is too uneven here');
   const top = maxWallLevel(game.state);
   if (pieces.some((m) => m.lv > (['m_floor', 'm_roof'].includes(m.m) ? top + 1 : top))) return no('Too tall for you yet. Architecture 5 adds a storey');
-  if (pieces.some((m) => !isKnown(game.state, BUILDING_BY_ID[m.m]))) return no('Not yet discovered');
+  if (pieces.some((m) => !isFurniture(m) && !isKnown(game.state, BUILDING_BY_ID[m.m]))) return no('Not yet discovered');
   return { ok: true, pieces, y };
 }
 export function buildHouse(game, plan, x, z) {

@@ -73,6 +73,7 @@ export function conditionMet(state, u) {
   if (u.poi) return !!state.poi[u.poi];
   if (u.mastery) return level(state, u.mastery[0]) >= u.mastery[1];
   if (u.friend) return (state.commissions?.by?.[u.friend[0]] || 0) >= u.friend[1];
+  if (u.floor) return state.modules.some((m) => m.m === 'm_floor');
   if (u.built) return state.buildings.some((b) => b.type === u.built);
   return false;
 }

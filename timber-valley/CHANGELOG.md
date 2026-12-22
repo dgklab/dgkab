@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.20.0 – Make yourself at home
+
+- **Furniture for the houses you raise:** table, chair, bed, bookshelf, floor lamp and rug, in any of your woods. Lay a floor and they turn up under Build › Furniture.
+- Chairs turn to the table, shelves and beds put their back to the wall, and you can turn anything yourself. Doors and stairs are always kept clear.
+- Stand by a chair for a while and you sit down. Floor lamps light the room at night.
+- House plans bring the furniture along, also to a friend. Earlier versions cannot read plans that have furniture in them.
+- While you furnish, you look straight into the house, even from outside.
+- The tab you have chosen in a panel is always in view.
+- A new wish: make a room of it.
+
 ## 1.19.0 – A painted stone
 
 - **Guests can leave a greeting.** When you visit a friend’s valley, “Greeting” leaves a painted stone where you stand, with one of ten lines on it. A short code goes back to your friend, who opens it under Journal › Friends, and there the stone lies, with your forester’s face on the card.

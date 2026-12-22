@@ -22,7 +22,7 @@ import { SPECIES_BY_ID } from './data/species.js';
 import { BUILDING_BY_ID, BUILDINGS, buildingCost, footprint } from './data/buildings.js';
 import { guideFor } from './systems/guide.js';
 import { installErrorLog, logError } from './core/errlog.js';
-import { planModule, placeModule, removeModule, standHeight, touchedTiles } from './systems/modules.js';
+import { planModule, placeModule, turnFurniture, wayToFace, removeModule, standHeight, touchedTiles } from './systems/modules.js';
 import { drawPlan, turnPlan, inWood, planHouse, planCost, buildHouse, keepPlan } from './systems/blueprints.js';
 import { shimmerSpots, walkMultiplier, moduleCost } from './systems/perks.js';
 import { foleyFor } from './data/foley.js';
@@ -487,12 +487,12 @@ class App {
     }
     this.idle = busy ? 0 : (this.idle || 0) + dt;
     if (busy && this.resting) { this.resting = null; c.setRest(null); c.seat = null; }
-    if (!this.resting && this.idle > REST_AFTER && !p.lv) {
-      const spot = restSpot(s, p.x, p.z);
+    if (!this.resting && this.idle > REST_AFTER) {
+      const spot = restSpot(s, p.x, p.z, p.lv || 0);
       if (spot) {
         if (this.carry) this.setDownLog();
         this.resting = spot; c.setRest(spot.kind); c.targetHeading = spot.heading;
-        c.seat = spot.kind === 'bench' ? { x: spot.x, z: spot.z } : null;
+        c.seat = spot.kind === 'bench' ? { x: spot.x, z: spot.z, y: spot.y } : null;
       }
     }
   }
@@ -622,6 +622,11 @@ class App {
       // Free building: pieces snap to the tile (and edge) you point at.
       this.mode = 'place';
       this.placing = { type, module: true, mat: mat || this.lastModuleMat || def.slot.options[0], rot: 0, side: 0, x: Math.floor(p.x) + 1, z: Math.floor(p.z) - 1 };
+      // Furniture starts on the nearest floor with room for it.
+      if (def.role === 'furniture') {
+        const at = nearestSpot((x, z) => planModule(this.game, type, x, z, 0, this.placing.mat).ok, Math.floor(p.x), Math.floor(p.z), [0], 40);
+        if (at) { this.placing.x = at.x; this.placing.z = at.z; this.faceIt(); if (Math.hypot(at.x - p.x, at.z - p.z) > 2) { this.world.follow = false; this.world.targetGoal.set(at.x + 0.5, this.game.heightAt(at.x + 0.5, at.z + 0.5), at.z + 0.5); } }
+      }
       this.updateGhost();
       return;
     }
@@ -715,6 +720,7 @@ class App {
         const d = [fz, 1 - fx, 1 - fz, fx];
         pl.side = d.indexOf(Math.min(...d));
       }
+      this.faceIt();
       this.updateGhost();
       return;
     }
@@ -724,6 +730,7 @@ class App {
     this.placing.z = Math.round(hit.point.z - d / 2);
     this.updateGhost();
   }
+  faceIt() { const pl = this.placing; pl.side = wayToFace(this.game, pl.type, pl.x, pl.z) ?? pl.side; }
   placeRotate() {
     if (this.placing.house) {
       const pl = this.placing, p = turnPlan(pl.plan, pl.rot), cx = pl.x + p.w / 2, cz = pl.z + p.d / 2;
@@ -742,10 +749,10 @@ class App {
     this.world.modules.showGhost(piece, plan.ok && afford);
     const ok = plan.ok && afford;
     const mats = def.slot.options.filter((sp) => s.seen[`${sp}_log`]).map((sp) => { const c = moduleCost(s, def, sp).cost; return `<button class="mat-chip${sp === pl.mat ? ' on' : ''}${hasAll(s, c) ? '' : ' short'}" data-m="mat:${sp}"><i style="background:${SPECIES_BY_ID[sp].wood}"></i>${SPECIES_BY_ID[sp].short} <small>${count(s, `${sp}_${def.slot.tag}`)}/${c[`${sp}_${def.slot.tag}`]}</small></button>`; }).join('');
-    const pieces = BUILDINGS.filter((b) => b.module && isKnown(s, b)).map((b) => `<button class="mat-chip${b.id === pl.type ? ' on' : ''}" data-m="piece:${b.id}">${this.escape(b.name)}</button>`).join('');
+    const pieces = BUILDINGS.filter((b) => b.module && b.category === def.category && isKnown(s, b)).map((b) => `<button class="mat-chip${b.id === pl.type ? ' on' : ''}" data-m="piece:${b.id}">${this.escape(b.name)}</button>`).join('');
     const where = plan.ok ? (piece.lv ? `storey ${piece.lv + 1}` : 'ground floor') : '';
     const msg = !plan.ok ? plan.reason : !afford ? 'Not enough materials' : plan.note ? `${plan.note} · ${where}` : `Tap to move · ${where}`;
-    const turn = def.module === 'edge' ? 'Turn' : def.role === 'roof' ? 'Turn slope' : def.role === 'stairs' ? 'Turn stairs' : '';
+    const turn = def.module === 'edge' || (def.role === 'furniture' && plan.ok) ? 'Turn' : def.role === 'roof' ? 'Turn slope' : def.role === 'stairs' ? 'Turn stairs' : '';
     this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">${this.escape(def.name)}</span><span class="modebar-h${ok ? '' : ' bad'}">${this.escape(msg)}</span></div>
       <div class="modebar-row scrollrow">${pieces}</div>
       <div class="modebar-row scrollrow">${mats}</div>
@@ -755,7 +762,7 @@ class App {
       else if (m === 'rot') this.placeRotate();
       else if (m === 'better') { pl.x = plan.better.x; pl.z = plan.better.z; pl.side = plan.better.dir; this.updateGhost(); }
       else if (m.startsWith('mat:')) { pl.mat = m.slice(4); this.lastModuleMat = pl.mat; this.updateGhost(); }
-      else if (m.startsWith('piece:')) { pl.type = m.slice(6); this.updateGhost(); }
+      else if (m.startsWith('piece:')) { pl.type = m.slice(6); this.faceIt(); this.updateGhost(); }
       else if (m === 'place') this.confirmPlace();
     });
     for (const el of this.ui.modebar?.querySelectorAll('.scrollrow .on') ?? []) el.parentElement.scrollLeft = Math.max(0, el.offsetLeft - 12);
@@ -818,7 +825,9 @@ class App {
     if (def.category === 'garden' && hasAll(this.game.state, buildingCost(def, pl.mat))) { const [w] = footprint(def, pl.rot); pl.x += pl.rot % 2 ? 0 : w; this.updateGhost(); }
     else this.exitMode();
   }
+  turnFurniture(m) { this.idle = 0; if (this.resting) { this.resting = null; this.world.character.setRest(null); this.world.character.seat = null; } turnFurniture(this.game, m); this.audio.chop(3); this.save(); }
   removeModule(m) {
+    if (this.resting && m.m === 'f_chair') { this.idle = 0; this.resting = null; this.world.character.setRest(null); this.world.character.seat = null; }
     const r = removeModule(this.game, m.id);
     if (!r.ok) { this.ui.banner('', r.reason, ''); return; }
     this.ui.hideContext(); this.audio.thud(); this.save();
@@ -923,11 +932,13 @@ class App {
   // taken away) and cut away the house above them when they are inside.
   updateStorey() {
     const g = this.game, p = g.state.player;
-    const tx = Math.floor(p.x), tz = Math.floor(p.z);
+    let tx = Math.floor(p.x), tz = Math.floor(p.z);
     if (p.lv > 0 && !this.path && standHeight(g, p.x, p.z, p.lv) === null) {
       p.lv = 0;
       if (!g.walkable(tx, tz)) { const [nx, nz] = this.nearbyWalkable(tx, tz)[0] ?? [tx, tz]; p.x = nx + 0.5; p.z = nz + 0.5; }
     }
+    // Furnishing: look into the house being furnished, not the one you are in.
+    if (this.mode === 'place' && BUILDING_BY_ID[this.placing?.type]?.role === 'furniture') { tx = this.placing.x; tz = this.placing.z; }
     const mods = g.state.modules;
     let hide = new Set();
     if (mods.length) {

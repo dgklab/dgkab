@@ -42,8 +42,10 @@ export function edgeBetween(ax, az, bx, bz) {
 }
 
 const tileKey = (x, z, lv) => `t${x},${z},${lv}`;
+const furnitureKey = (x, z, lv) => `f${x},${z},${lv}`;
 const edgeKey = (x, z, side, lv) => `e${x},${z},${side},${lv}`;
-export const keyOf = (m) => (BUILDING_BY_ID[m.m].module === 'tile' ? tileKey(m.x, m.z, m.lv) : edgeKey(m.x, m.z, m.side, m.lv));
+export const isFurniture = (m) => roleOf(m) === 'furniture';
+export const keyOf = (m) => (isFurniture(m) ? furnitureKey(m.x, m.z, m.lv) : BUILDING_BY_ID[m.m].module === 'tile' ? tileKey(m.x, m.z, m.lv) : edgeKey(m.x, m.z, m.side, m.lv));
 export function touchedTiles(m) { return BUILDING_BY_ID[m.m].module === 'tile' ? [[m.x, m.z]] : edgeTiles(m.x, m.z, m.side); }
 
 // Spatial index over pieces: slot keys, touched tiles, ground-floor blockers.
@@ -61,6 +63,9 @@ export class ModuleIndex {
   touches(x, z) { return this.tiles.has(z * this.W + x); }
   tile(x, z, lv) { return this.slots.get(tileKey(x, z, lv)) ?? null; }
   edge(x, z, side, lv) { return this.slots.get(edgeKey(x, z, side, lv)) ?? null; }
+  furniture(x, z, lv) { return this.slots.get(furnitureKey(x, z, lv)) ?? null; }
+  // Is something standing on this floor that one cannot walk through?
+  furnished(x, z, lv) { const m = this.furniture(x, z, lv); return !!m && !BUILDING_BY_ID[m.m].flat; }
   // Does a ground-floor wall, window or rail stand between two adjacent tiles?
   blocked(ax, az, bx, bz) { return this.wallOn(ax, az, bx, bz, 0); }
   floorAt(x, z) { return this.tile(x, z, 0)?.m === 'm_floor' ? this.tile(x, z, 0) : null; }
@@ -89,7 +94,7 @@ export function makeLevels(game) {
   const passable = (x, z, lv) => {
     if (lv === 0) return game.walkable(x, z);
     const m = ix.tile(x, z, lv);
-    return !!m && (m.m === 'm_floor' || m.m === 'm_stairs');
+    return !!m && (m.m === 'm_floor' || m.m === 'm_stairs') && !ix.furnished(x, z, lv);
   };
   const step = (ax, az, bx, bz, lv) => {
     if (ix.wallOn(ax, az, bx, bz, lv)) return false;
@@ -141,6 +146,7 @@ export function supported(ix, m) {
   const role = roleOf(m), lv = m.lv;
   const wallish = (e, l) => { const p = ix.edge(e.x, e.z, e.side, l); return p && WALLISH.has(roleOf(p)) ? p : null; };
   if (role === 'floor' || role === 'stairs') return lv === 0 || tileEdges(m.x, m.z).some((e) => wallish(e, lv - 1));
+  if (role === 'furniture') return ix.tile(m.x, m.z, lv)?.m === 'm_floor';
   if (role === 'roof') return lv >= 1 && tileEdges(m.x, m.z).some((e) => wallish(e, lv - 1));
   if (role === 'rail') return edgeTiles(m.x, m.z, m.side).some(([x, z]) => ix.tile(x, z, lv)?.m === 'm_floor');
   // walls, windows, doors
@@ -154,6 +160,7 @@ export function supported(ix, m) {
 export function planModule(game, id, x, z, sideOrDir, mat, quiet = false) {
   const def = BUILDING_BY_ID[id];
   if (!def?.module) return { ok: false, reason: 'Not a building piece' };
+  if (def.role === 'furniture') return planFurniture(game, def, x, z, sideOrDir, mat);
   const ix = game.modules;
   const top_lv = maxWallLevel(game.state);
   const piece = { m: id, x, z, mat: mat || def.slot.options[0], lv: 0 };
@@ -226,6 +233,41 @@ export function planModule(game, id, x, z, sideOrDir, mat, quiet = false) {
   }
   return { ok: true, piece, note, better };
 }
+
+// Furniture goes on a floor of the storey the forester is on, and never where
+// it would bar a door or the stairs, or on top of somebody.
+function planFurniture(game, def, x, z, dir, mat) {
+  const ix = game.modules, p = game.state.player, lv = p.lv || 0, floor = ix.tile(x, z, lv);
+  const piece = { m: def.id, x, z, dir: (dir ?? 0) % 4, mat: mat || def.slot.options[0], lv };
+  const no = (reason) => ({ ok: false, reason, piece });
+  if (floor?.m !== 'm_floor') return no(lv ? 'Furniture needs a floor, on the storey you are on' : 'Furniture needs a floor to stand on');
+  piece.y = floor.y;
+  if (ix.furniture(x, z, lv)) return no('Something already stands here');
+  if (!isKnown(game.state, def)) return no('Not yet discovered');
+  if (def.flat) return { ok: true, piece, note: '', better: null };
+  const v = game.visitors?.now;
+  if (Math.floor(p.x) === x && Math.floor(p.z) === z) return no('You are standing here');
+  if (v && !lv && Math.floor(v.x) === x && Math.floor(v.z) === z) return no('Somebody is standing here');
+  if (tileEdges(x, z).some((e) => { const m = ix.edge(e.x, e.z, e.side, lv); return m && roleOf(m) === 'door'; })) return no('Keep the doorway clear');
+  for (const [dx, dz] of DIRS) for (const l of [lv, lv - 1]) {
+    const st = l >= 0 && ix.stairsAt(x + dx, z + dz, l);
+    if (st && Object.values(stairsEnds(st)).some(([a, b, c]) => a === x && b === z && c === lv)) return no('Keep the stairs clear');
+  }
+  return { ok: true, piece, note: '', better: null };
+}
+// The way a piece would naturally face here: chairs towards a table, shelves
+// and beds with their back to a wall. Null if any way is as good.
+export function wayToFace(game, id, x, z) {
+  const ix = game.modules, lv = game.state.player.lv || 0;
+  for (let d = 0; d < 4; d++) { // the back is towards DIRS[d]
+    const [dx, dz] = DIRS[d];
+    if (id === 'f_chair' && ix.furniture(x - dx, z - dz, lv)?.m === 'f_table') return d;
+    if ((id === 'f_shelf' || id === 'f_bed') && ix.wallOn(x, z, x + dx, z + dz, lv)) return d;
+  }
+  return null;
+}
+// A quarter turn, where it stands.
+export function turnFurniture(game, m) { m.dir = ((m.dir ?? 0) + 1) % 4; game.emit('moduleTurned', { module: m }); }
 
 // The tiles of the room around (x, z): everything reachable on that storey
 // without passing a wall, window, rail or door. Null when it is not closed in.
@@ -330,7 +372,7 @@ export function canRemoveModule(game, m) {
   ix.remove(m);
   const orphan = game.state.modules.find((o) => o !== m && !supported(ix, o));
   ix.add(m);
-  return orphan ? { ok: false, reason: `The ${BUILDING_BY_ID[orphan.m].name.toLowerCase()} above rests on it` } : { ok: true };
+  return orphan ? { ok: false, reason: isFurniture(orphan) ? `The ${BUILDING_BY_ID[orphan.m].name.toLowerCase()} stands on it` : `The ${BUILDING_BY_ID[orphan.m].name.toLowerCase()} above rests on it` } : { ok: true };
 }
 
 export function removeModule(game, id) {
@@ -352,7 +394,7 @@ export function removeModule(game, id) {
 export function moduleTransform(m) {
   const def = BUILDING_BY_ID[m.m];
   const y = m.y + m.lv * LEVEL_H;
-  if (def.module === 'tile') return { x: m.x + 0.5, y, z: m.z + 0.5, ry: def.role === 'roof' || def.role === 'stairs' ? -(m.dir ?? 0) * Math.PI / 2 : 0 };
+  if (def.module === 'tile') return { x: m.x + 0.5, y, z: m.z + 0.5, ry: m.dir !== undefined ? -(m.dir ?? 0) * Math.PI / 2 : 0 };
   return m.side === 0 ? { x: m.x + 0.5, y, z: m.z, ry: 0 } : { x: m.x, y, z: m.z + 0.5, ry: Math.PI / 2 };
 }
 

@@ -10,11 +10,13 @@
 // ground, facing the fire. Any instruction gets them up again.
 
 import { BUILDING_BY_ID } from '../data/buildings.js';
+import { LEVEL_H, FLOOR_T } from './modules.js';
 
 export const REST_AFTER = 8;       // seconds of stillness before sitting down
 export const CARRY_FOR = 60;       // seconds before a carried log is set down anyway
 const BENCH_REACH = 2.2;           // from the forester to the bench's centre
 const FIRE_REACH = 3;
+const CHAIR_REACH = 1.6;
 const YARD = ['woodpile', 'log_rack', 'cabin', 'workbench', 'sawmill', 'carpentry'];
 const YARD_REACH = 2.5;
 
@@ -25,9 +27,16 @@ const centre = (b) => {
 };
 
 // The nearest place to rest from (x, z), or null. A bench beats a fire.
-export function restSpot(state, x, z) {
+export function restSpot(state, x, z, lv = 0) {
   let best = null;
-  for (const b of state.buildings) {
+  // A chair in a house of your own, on the storey you are on.
+  for (const m of state.modules ?? []) {
+    if (m.m !== 'f_chair' || m.lv !== lv) continue;
+    const d = Math.hypot(m.x + 0.5 - x, m.z + 0.5 - z);
+    if (d > CHAIR_REACH || (best && best.rank <= d)) continue;
+    best = { kind: 'bench', x: m.x + 0.5, z: m.z + 0.5, y: m.y + m.lv * LEVEL_H + FLOOR_T, heading: -(m.dir ?? 0) * Math.PI / 2, rank: d };
+  }
+  if (!lv) for (const b of state.buildings) {
     if (b.type !== 'bench' && b.type !== 'campfire') continue;
     const c = centre(b);
     const d = Math.hypot(c.x - x, c.z - z);

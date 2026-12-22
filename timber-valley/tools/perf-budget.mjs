@@ -113,6 +113,7 @@ try {
     for (let dx = 0; dx < 2; dx++) { placeModule(g, 'm_wall', x + dx, z, 0, 'pine'); placeModule(g, dx ? 'm_door' : 'm_window', x + dx, z + 1, 2, 'pine'); }
     for (let dz = 0; dz < 2; dz++) { placeModule(g, 'm_wall', x, z + dz, 3, 'pine'); placeModule(g, 'm_window', x + 1, z + dz, 1, 'pine'); }
     for (let dx = 0; dx < 2; dx++) { placeModule(g, 'm_roof', x + dx, z, 0, 'pine'); placeModule(g, 'm_roof', x + dx, z + 1, 2, 'pine'); }
+    placeModule(g, 'f_bed', x, z, 0, 'pine'); placeModule(g, 'f_lamp', x + 1, z, 0, 'oak'); placeModule(g, 'f_rug', x + 1, z + 1, 0, 'birch');
     // Someone at the notice board, standing still so the count is steady.
     g.visitors.call({ patron: 'isa' });
     const v = g.visitors.now;

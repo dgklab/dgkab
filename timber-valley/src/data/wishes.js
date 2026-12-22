@@ -35,6 +35,8 @@ export const WISHES = [
     of: (s) => [everywhere(s, 'sites').filter((c) => c.done).length, 4] },
   { id: 'exquisite', title: 'A light hand', hint: 'Find Exquisite timber in four kinds of tree. Clean strikes on old trees.',
     of: (s) => [noted(s, 'exquisite'), 4] },
+  { id: 'furnish', title: 'Make a room of it', hint: 'Put a bed, a table and a chair in a house you have raised. See Build › Furniture.',
+    of: (s) => [['f_bed', 'f_table', 'f_chair'].filter((k) => everywhere(s, 'modules').some((m) => m.m === k)).length, 3] },
   { id: 'evening', title: 'An evening by the fire', hint: 'Light a campfire. Now and then a friend of the vale comes at dusk and sits down. Say hello.',
     of: (s) => [s.stats.evenings || 0, 1] },
   { id: 'year', title: 'A year in the valley', hint: 'Bind a wreath for every season. All four can hang on a Year Pole.',

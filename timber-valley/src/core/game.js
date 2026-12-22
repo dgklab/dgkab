@@ -39,6 +39,7 @@ export class Game extends Emitter {
     if (!state.sites?.length) state.sites = guest ? [] : chooseSites(this);
     updateSeasonal(this, 0);
     this.goalTimer = 0;
+    for (const e of ['moduleAdded', 'houseBuilt']) this.on(e, () => checkUnlocks(this)); // a first floor: furniture
     if (!guest) this.checkWishes(true);
     checkUnlocks(this);
   }
@@ -68,7 +69,7 @@ export class Game extends Emitter {
     if (this.blockedPoi.has(i)) return false;
     const tree = this.index.trees.get(i);
     if (tree && !tree.stump && tree.stage >= 2) return false;
-    return true;
+    return !this.modules.furnished(x, z, 0);
   }
   regionAt(x, z) { const t = this.terrain; return t.region[Math.floor(z) * t.W + Math.floor(x)]; }
 

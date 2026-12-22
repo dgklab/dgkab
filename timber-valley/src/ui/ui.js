@@ -59,8 +59,9 @@ function planSvg(plan) {
   const line = (m, extra) => (m.side === 0 ? `<line x1="${m.x}" y1="${m.z}" x2="${m.x + 1}" y2="${m.z}" ${extra}/>` : `<line x1="${m.x}" y1="${m.z}" x2="${m.x}" y2="${m.z + 1}" ${extra}/>`);
   const LINE = { m_wall: 'stroke="#4a3a2c" stroke-width=".16"', m_window: 'stroke="#7fb4c4" stroke-width=".16"', m_door: 'stroke="#c98a3a" stroke-width=".16" stroke-dasharray=".25 .13"', m_rail: 'stroke="#8c7a63" stroke-width=".07"' };
   const tiles = at0.filter((m) => m.m === 'm_floor').map((m) => `<rect x="${m.x + 0.02}" y="${m.z + 0.02}" width=".96" height=".96" fill="${wood(m)}"/>`);
+  const things = at0.filter((m) => m.m.startsWith('f_') && m.m !== 'f_rug').map((m) => `<rect x="${m.x + 0.24}" y="${m.z + 0.24}" width=".52" height=".52" rx=".1" fill="#6b5236" opacity=".55"/>`);
   const steps = at0.filter((m) => m.m === 'm_stairs').map((m) => `<g transform="translate(${m.x + 0.5} ${m.z + 0.5}) rotate(${(m.dir ?? 0) * 90})">${[-0.4, -0.2, 0, 0.2, 0.4].map((y, i) => `<rect x="-.45" y="${y - 0.1}" width=".9" height=".17" fill="#6b5236" opacity="${1 - i * 0.17}"/>`).join('')}</g>`);
-  return `<svg viewBox="-.6 -.6 ${plan.w + 1.2} ${plan.d + 1.2}" aria-hidden="true">${tiles.join('')}${steps.join('')}${at0.filter((m) => LINE[m.m]).map((m) => line(m, `stroke-linecap="square" ${LINE[m.m]}`)).join('')}</svg>`;
+  return `<svg viewBox="-.6 -.6 ${plan.w + 1.2} ${plan.d + 1.2}" aria-hidden="true">${tiles.join('')}${things.join('')}${steps.join('')}${at0.filter((m) => LINE[m.m]).map((m) => line(m, `stroke-linecap="square" ${LINE[m.m]}`)).join('')}</svg>`;
 }
 
 export class UI {
@@ -133,6 +134,10 @@ export class UI {
       this.fresh.add(e.id);
       const def = BUILDING_BY_ID[e.id], go = e.kind === 'recipe' ? ['craft', RECIPE_BY_ID[e.id].station] : ['build', def.category];
       // Free-build pieces unlock together: one banner for the lot.
+      if (def?.role === 'furniture') {
+        if (e.id === 'f_table') this.tell('build', 'Furniture', 'Make yourself at home', 'Tables, beds and chairs for the houses you raise. Find them in Build › Furniture.', { go: ['build', 'furnish'], sound: discoverSound });
+        return;
+      }
       if (def?.module) {
         if (this.freeBuildAnnounced) return;
         this.freeBuildAnnounced = true;
@@ -321,7 +326,7 @@ export class UI {
       html = `<div class="ctx"><div class="ctx-ico"><img alt="" src="${thumbnail('building', obj.m, obj.mat)}"></div><div class="ctx-body">
         <div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${esc(sp.short)} · ${obj.lv ? `storey ${obj.lv + 1}` : 'ground floor'}</div></div>
         <div class="ctx-actions"><button class="pill go" data-ctx="freebuild">Build</button>
-        <button class="pill" data-ctx="keep" aria-label="Keep the plans of this house">Plans</button>
+        ${def.role === 'furniture' ? `<button class="pill" data-ctx="turn" aria-label="Turn">${glyph('rotate', 16)}</button>` : '<button class="pill" data-ctx="keep" aria-label="Keep the plans of this house">Plans</button>'}
         <button class="pill warn" data-ctx="unbuild" aria-label="Take down">${glyph('trash', 16)}</button></div></div>`;
     } else if (kind === 'person') {
       const p = PATRONS[obj.patron] ?? { name: 'Your host', role: `forester of ${g.state.forestName}` };
@@ -360,6 +365,7 @@ export class UI {
       if (a === 'board') this.open('board');
       if (a === 'plant') { this.hideContext(); this.open('plant'); }
       if (a === 'rotate') this.app.rotateBuilding(obj);
+      if (a === 'turn') { this.app.turnFurniture(obj); return; }
       if (a === 'freebuild') { this.hideContext(); this.app.startPlacement(obj.m, obj.mat); return; }
       if (a === 'keep') { this.app.keepHouse(obj); return; }
       if (a === 'unbuild') { if (b.dataset.sure) this.app.removeModule(obj); else { b.dataset.sure = 1; b.innerHTML = 'Take down?'; } }
@@ -462,6 +468,9 @@ export class UI {
     const tabEl = this.sheet.querySelector('.tabs');
     tabEl.innerHTML = (tabs || []).map((t) => `<button class="tab${t.on ? ' on' : ''}" role="tab" aria-selected="${!!t.on}" data-tab="${t.id}">${esc(t.name)}${t.n !== undefined ? `<span class="n">${t.n}</span>` : ''}</button>`).join('');
     tabEl.classList.toggle('hidden', !tabs?.length);
+    // The chosen tab may be further along the row than fits.
+    const on = tabEl.querySelector('.on');
+    if (on && (on.offsetLeft < tabEl.scrollLeft || on.offsetLeft + on.offsetWidth > tabEl.scrollLeft + tabEl.clientWidth)) tabEl.scrollLeft = on.offsetLeft - 16;
     const active = document.activeElement;
     // Rebuilding the panel must not throw the reader back to the top: find the
     // same button again afterwards.
@@ -653,6 +662,7 @@ export class UI {
     const q = this.search.trim().toLowerCase();
     const list = RECIPES.filter((r) => r.station === tab && (q ? (r.name + Object.keys(r.out).map(itemName).join(' ')).toLowerCase().includes(q) : true));
     const known = list.filter((r) => isKnown(s, r));
+    if (tab === 'furnish') html = `<p class="jnote">Furniture stands on the floors you have laid, on the storey you are on. Plans you share bring it along.</p>` + html;
     const hidden = list.length - known.length;
     known.sort((a, b) => (canCraft(s, b).ok - canCraft(s, a).ok));
     html += known.map((r) => {
@@ -688,7 +698,7 @@ export class UI {
   renderBuild() {
     const s = this.game.state;
     const free = BUILDINGS.some((b) => b.module && isKnown(s, b));
-    const cats = CATEGORIES.filter((c) => free || c.id !== 'modular').flatMap((c) => (c.id === 'modular' ? [{ id: 'plans', name: 'House plans' }, c] : [c]));
+    const cats = CATEGORIES.filter((c) => (c.id === 'modular' ? free : c.id === 'furnish' ? s.known.f_table : true)).flatMap((c) => (c.id === 'modular' ? [{ id: 'plans', name: 'House plans' }, c] : [c]));
     const tab = cats.some((c) => c.id === this.tab.build) ? this.tab.build : 'craft';
     const tabs = cats.map((c) => ({ id: c.id, name: c.name, on: c.id === tab }));
     if (tab === 'plans') return { title: 'Build', tabs, html: this.renderPlans() };

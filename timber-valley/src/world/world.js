@@ -348,8 +348,8 @@ export class World {
   // Six real lights are shared by all lamps, windows and fires: the nearest
   // ones have them. A light that moves on to another lamp fades out and in, so
   // nothing blinks as you walk through a big village.
-  assignLights(dt) {
-    const src = this.buildings.lightSources().filter((l) => l.intensity > 0.05);
+  assignLights(dt, night) {
+    const src = [...this.buildings.lightSources(), ...this.modules.lightSources(night)].filter((l) => l.intensity > 0.05);
     src.sort((a, b) => a.pos.distanceToSquared(this.target) - b.pos.distanceToSquared(this.target));
     const near = new Set(src.slice(0, this.pointLights.length));
     for (const L of this.pointLights) if (near.has(L.src)) near.delete(L.src); else L.fading = true;
@@ -410,7 +410,7 @@ export class World {
     const c = this.character;
     c.group.position.set(p.x, this.heightAt(p.x, p.z) + (ctx.onBridge || 0), p.z);
     // Sitting on a bench: the forester sits on its seat, not beside it.
-    if (c.seat && c.rest === 'bench') c.group.position.set(c.seat.x, this.heightAt(c.seat.x, c.seat.z), c.seat.z);
+    if (c.seat && c.rest === 'bench') c.group.position.set(c.seat.x, c.seat.y ?? this.heightAt(c.seat.x, c.seat.z), c.seat.z);
     c.setNight(night);
     c.outline.visible = !ctx.photo;
     c.update(dt, reduced);
@@ -421,7 +421,7 @@ export class World {
     this.forest.update(dt, playerPos, reduced);
     this.buildings.update(dt, this.clock, night, this.night, reduced, ctx.activeStations);
     this.lightTimer -= dt;
-    this.assignLights(dt);
+    this.assignLights(dt, night);
     this.wildlife.update(dt, playerPos, daylight, night, this.game.season.id, reduced);
     // Weather particles
     const w = this.game.state.weather.type;

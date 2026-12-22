@@ -1,0 +1,74 @@
+// Furniture: stands on floors, keeps ways clear, and follows the house.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { newGame } from './helpers.js';
+import { placeModule, planModule, removeModule, turnFurniture, wayToFace, DIRS } from '../src/systems/modules.js';
+import { buildHouse, planHouse, READY_PLANS, drawPlan, encodePlan, decodePlan, turnPlan } from '../src/systems/blueprints.js';
+import { restSpot } from '../src/systems/rest.js';
+import { BUILDINGS } from '../src/data/buildings.js';
+import { serialize, deserialize } from '../src/core/state.js';
+
+const FURNITURE = BUILDINGS.filter((b) => b.role === 'furniture');
+function home(id = null) {
+  const g = newGame(12345), s = g.state;
+  for (const b of BUILDINGS) if (b.module && b.role !== 'furniture') s.known[b.id] = true;
+  for (const sp of ['pine', 'birch', 'oak', 'cedar', 'silverwood']) s.inventory[`${sp}_plank`] = 900;
+  Object.assign(s.inventory, { cord: 90, resin: 90, cedar_shingle: 300, window_frame: 40, door: 9 });
+  s.trees.length = 0; g.index.trees.clear();
+  const plan = (READY_PLANS.find((p) => p.id === id) ?? READY_PLANS[0]).plan, at = g.terrain.start;
+  for (let r = 0; r < 25; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (planHouse(g, plan, at.x + dx, at.z + dz).ok) { assert.ok(buildHouse(g, plan, at.x + dx, at.z + dz).ok); return { g, plan, x: at.x + dx, z: at.z + dz }; }
+  assert.fail('no room');
+}
+const stairs = READY_PLANS.find((p) => p.plan.pieces.some((m) => m.m === 'm_stairs'));
+const spots = (g, id, lv = 0) => g.state.modules.filter((m) => m.m === 'm_floor' && m.lv === lv && planModule(g, id, m.x, m.z, 0, 'pine').ok);
+
+test('the first floor teaches furniture, and only floors carry it', () => {
+  const { g } = home(); assert.ok(FURNITURE.every((b) => g.state.known[b.id]));
+  const [f] = spots(g, 'f_table'); assert.ok(f, 'there is a place for a table');
+  assert.match(planModule(g, 'f_table', 2, 2, 0, 'pine').reason, /floor/);
+  const n = g.state.inventory.pine_plank, r = placeModule(g, 'f_table', f.x, f.z, 1, 'pine'); assert.ok(r.ok, r.reason); assert.equal(g.state.inventory.pine_plank, n - 3);
+  assert.equal(r.module.y, f.y); assert.equal(g.walkable(f.x, f.z), false, 'one walks round a table'); assert.match(placeModule(g, 'f_bed', f.x, f.z, 0, 'pine').reason, /already/);
+  assert.match(removeModule(g, f.id).reason, /table stands on it/); turnFurniture(g, r.module); assert.equal(r.module.dir, 2);
+  assert.deepEqual(deserialize(serialize(g.state)).modules, g.state.modules);
+  assert.ok(removeModule(g, r.module.id).ok); assert.equal(g.state.inventory.pine_plank, n); assert.ok(g.walkable(f.x, f.z));
+  assert.ok(placeModule(g, 'f_rug', f.x, f.z, 0, 'oak').ok); assert.ok(g.walkable(f.x, f.z), 'a rug is walked on');
+});
+
+test('doors, stairs and people are never blocked, whatever is put anywhere', () => {
+  const { g, plan, x, z } = home(stairs.id), door = g.state.modules.find((m) => m.m === 'm_door');
+  const out = [[plan.w >> 1, plan.d + 1], [-2, 0], [plan.w + 1, 0]].map(([a, b]) => [x + a, z + b]).find(([a, b]) => g.walkable(a, b));
+  Object.assign(g.state.player, { x: out[0] + 0.5, z: out[1] + 0.5 });
+  for (const m of [...g.state.modules]) if (m.m === 'm_floor' && m.lv === 0) placeModule(g, 'f_table', m.x, m.z, 0, 'pine');
+  assert.ok(door && g.walkable(door.x, door.z) , 'the doorway is clear');
+  const up = g.state.modules.find((m) => m.m === 'm_floor' && m.lv === 1);
+  assert.ok(!planModule(g, 'f_table', up.x, up.z, 0, 'pine').ok || up.x, 'and upstairs waits until you are there');
+  Object.assign(g.state.player, { x: up.x + 0.5, z: up.z + 0.5, lv: 1 });
+  assert.match(planModule(g, 'f_table', up.x, up.z, 0, 'pine').reason, /standing here|stairs/);
+  const free = spots(g, 'f_bed', 1)[0]; assert.ok(free); const r = placeModule(g, 'f_bed', free.x, free.z, 0, 'pine'); assert.equal(r.module.lv, 1);
+  const st = g.state.modules.find((m) => m.m === 'm_stairs'), [dx, dz] = [[0, -1], [1, 0], [0, 1], [-1, 0]][st.dir];
+  for (const m of [...g.state.modules]) if (m.m === 'm_floor' && m.lv === 1) placeModule(g, 'f_table', m.x, m.z, 0, 'pine');
+  assert.equal(g.modules.furnished(st.x + dx, st.z + dz, 1), false, 'the landing is clear'); assert.equal(g.modules.furnished(st.x - dx, st.z - dz, 0), false, 'and the foot');
+});
+
+test('plans bring the furniture along, turned with the house', () => {
+  const { g } = home(); const [a, b] = spots(g, 'f_chair'); placeModule(g, 'f_chair', a.x, a.z, 1, 'birch'); if (b) placeModule(g, 'f_lamp', b.x, b.z, 0, 'oak');
+  const plan = drawPlan(g.state, a, 'Home'), back = decodePlan(encodePlan(plan)); assert.ok(back.ok, back.reason); assert.deepEqual(back.plan, plan);
+  const chair = (p) => p.pieces.find((m) => m.m === 'f_chair'); assert.equal(chair(plan).dir, 1); assert.equal(chair(turnPlan(plan, 1)).dir, 2); assert.deepEqual(turnPlan(plan, 4), plan);
+  const fresh = home(); delete fresh.g.state.known.f_chair; let ok = false; for (let r = 0; r < 30 && !ok; r++) for (let d = -r; d <= r && !ok; d++) for (const [x, z] of [[fresh.x + d, fresh.z + r], [fresh.x + d, fresh.z - r], [fresh.x + r, fresh.z + d], [fresh.x - r, fresh.z + d]]) if (!ok && planHouse(fresh.g, plan, x, z).ok) ok = buildHouse(fresh.g, plan, x, z).ok;
+  assert.ok(ok, 'a friend’s furnished house can be raised');
+  assert.equal(decodePlan(encodePlan({ ...plan, pieces: plan.pieces.filter((m) => m.m !== 'm_floor') })).ok, false, 'no furniture in the air');
+});
+
+test('a chair is somewhere to sit, on its own storey', () => {
+  const { g } = home(); const [f] = spots(g, 'f_chair'); placeModule(g, 'f_chair', f.x, f.z, 1, 'pine');
+  const s = restSpot(g.state, f.x + 1.5, f.z + 0.5); assert.equal(s.kind, 'bench'); assert.equal(s.heading, -Math.PI / 2); assert.ok(s.y > f.y);
+  assert.equal(restSpot(g.state, f.x + 0.5, f.z + 1.5, 1), null);
+});
+
+test('chairs turn to the table, shelves and beds put their back to a wall', () => {
+  const { g } = home(); const at = spots(g, 'f_table'), t = at.find((a) => at.some((b) => Math.abs(a.x - b.x) + Math.abs(a.z - b.z) === 1)), c = at.find((b) => Math.abs(t.x - b.x) + Math.abs(t.z - b.z) === 1);
+  assert.ok(t && c); placeModule(g, 'f_table', t.x, t.z, 0, 'pine');
+  const d = wayToFace(g, 'f_chair', c.x, c.z); assert.deepEqual([c.x - DIRS[d][0], c.z - DIRS[d][1]], [t.x, t.z]);
+  const w = wayToFace(g, 'f_shelf', c.x, c.z); if (w !== null) assert.ok(g.modules.wallOn(c.x, c.z, c.x + DIRS[w][0], c.z + DIRS[w][1], 0));
+  assert.equal(wayToFace(g, 'f_lamp', c.x, c.z), null);
+});

@@ -647,6 +647,47 @@ export const MODELS = {
     for (const z of [0.42, -0.42]) k.box(0.05, 0.75, 0.05, side, 0.41, 0.1 + (0.5 - z) * H, z);
     const rail = k.box(0.05, 0.05, len, p, 0.41, 0, 0, { rx: ang }); rail.position.set(0.41, 0.1 + H / 2 + 0.75, 0);
   },
+  // --- Furniture. Stands on a floor (0.1 up); the front faces +z.
+  f_table(k, m) {
+    const p = plankOf(m), leg = shade(woodOf(m), -0.14);
+    for (const x of [-0.34, 0.34]) for (const z of [-0.26, 0.26]) k.box(0.07, 0.38, 0.07, leg, x, 0.1, z);
+    for (let i = 0; i < 4; i++) k.box(0.86, 0.05, 0.165, shade(p, i % 2 ? -0.03 : 0.02), 0, 0.48, -0.255 + i * 0.17);
+    k.cyl(0.075, 0.05, 0.05, '#c8a36a', -0.2, 0.53, 0.06); k.cyl(0.075, 0.05, 0.05, '#b5674a', 0.2, 0.53, -0.1);
+    k.cyl(0.07, 0.09, 0.13, '#6d7f8c', 0.02, 0.53, 0.02); k.cone(0.07, 0.05, '#5b6b77', 0.02, 0.66, 0.02);
+  },
+  f_chair(k, m) {
+    const c = plankOf(m), dark = shade(woodOf(m), -0.14);
+    for (const x of [-0.19, 0.19]) { k.box(0.05, 0.28, 0.05, dark, x, 0.1, 0.16); k.box(0.05, 0.74, 0.05, dark, x, 0.1, -0.18); }
+    k.box(0.45, 0.045, 0.42, c, 0, 0.37, 0);
+    for (let i = 0; i < 3; i++) k.box(0.36, 0.06, 0.03, shade(c, i % 2 ? -0.03 : 0.02), 0, 0.5 + i * 0.12, -0.18);
+  },
+  f_bed(k, m) {
+    const c = plankOf(m), dark = shade(woodOf(m), -0.1);
+    k.box(0.72, 0.5, 0.06, dark, 0, 0.1, -0.46); k.box(0.72, 0.3, 0.06, dark, 0, 0.1, 0.46);
+    k.box(0.7, 0.12, 0.88, c, 0, 0.18, 0); k.box(0.64, 0.1, 0.86, '#f1e9da', 0, 0.3, 0);
+    k.box(0.68, 0.09, 0.56, '#a8483c', 0, 0.34, 0.14); k.box(0.69, 0.095, 0.08, '#efe2c8', 0, 0.34, -0.1); k.box(0.69, 0.095, 0.05, '#e0b04c', 0, 0.34, 0.26);
+    k.box(0.46, 0.09, 0.2, '#fbf6ec', 0, 0.39, -0.31, { rx: 0.12 });
+  },
+  f_shelf(k, m) {
+    const c = plankOf(m), dark = shade(woodOf(m), -0.12), book = ['#8c3f35', '#3f6b57', '#c79a3e', '#44607d', '#7a5a78', '#d8c7a4'];
+    for (const x of [-0.41, 0.41]) k.box(0.05, 0.98, 0.26, dark, x, 0.1, -0.33);
+    k.box(0.8, 0.96, 0.03, shade(c, -0.1), 0, 0.1, -0.45);
+    for (let s = 0; s < 4; s++) k.box(0.8, 0.035, 0.25, c, 0, 0.14 + s * 0.3, -0.33);
+    for (let s = 0; s < 3; s++) { let x = -0.35; for (let i = 0; x < 0.3 - (s === 1 ? 0.25 : 0); i++) { const w = 0.045 + ((i * 7 + s * 3) % 4) * 0.012, h = 0.17 + ((i * 5 + s) % 3) * 0.025; k.box(w, h, 0.15, book[(i * 5 + s * 2) % 6], x + w / 2, 0.175 + s * 0.3, -0.33, { shadow: false }); x += w + 0.004; } }
+    k.cyl(0.05, 0.035, 0.08, '#b5674a', 0.25, 0.475, -0.33); k.add(new THREE.IcosahedronGeometry(0.075, 0), mat('#5f8a48'), 0.25, 0.6, -0.33);
+  },
+  f_lamp(k, m) {
+    const c = shade(woodOf(m), -0.1);
+    k.cyl(0.15, 0.17, 0.05, c, 0, 0.1, 0, { seg: 8 }); k.cyl(0.025, 0.03, 0.72, c, 0, 0.14, 0);
+    k.add(new THREE.CylinderGeometry(0.1, 0.18, 0.24, 8), glowMatShared('#ffb766'), 0, 0.94, 0, { shadow: false });
+    k.cyl(0.105, 0.105, 0.02, c, 0, 1.05, 0, { seg: 8 }); k.cyl(0.187, 0.187, 0.02, c, 0, 0.81, 0, { seg: 8 });
+  },
+  f_rug(k, m) {
+    const c = new THREE.Color(woodOf(m)).lerp(new THREE.Color('#a8483c'), 0.45).getStyle();
+    k.box(0.92, 0.015, 0.72, shade(c, 0.02), 0, 0.1, 0, { shadow: false });
+    for (const [z, w, col] of [[-0.24, 0.08, '#efe2c8'], [0, 0.16, '#44607d'], [0.24, 0.08, '#efe2c8']]) k.box(0.925, 0.018, w, col, 0, 0.1, z, { shadow: false });
+    for (let i = 0; i < 7; i++) for (const x of [-0.49, 0.49]) k.box(0.05, 0.01, 0.025, '#efe2c8', x, 0.1, -0.3 + i * 0.1, { shadow: false });
+  },
   m_roof(k, m) {
     // Slopes down towards -z (north) from a ridge at +z; rotate to face.
     const roof = shade(woodOf('cedar'), -0.05), rise = 0.62, run = 1.0;

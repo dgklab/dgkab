@@ -20,6 +20,7 @@ export const CATEGORIES = [
   { id: 'garden', name: 'Garden & Paths' },
   { id: 'utility', name: 'Structures' },
   { id: 'modular', name: 'Free build' },
+  { id: 'furnish', name: 'Furniture' },
 ];
 
 // Free-build pieces unlock once you have a carpenter's workshop.
@@ -47,6 +48,23 @@ const MODULE_PIECES = [
     desc: 'A railing along the edge of a floor, for porches and balconies.', cost: {},
     slot: { tag: 'plank', count: 1, label: 'Rails', options: TIMBER } },
 ].map((m) => ({ category: 'modular', size: [1, 1], unlock: FREE, ...m }));
+
+// Furniture stands on the floors of free-build houses, on any storey. It is
+// known once the first floor is laid. `flat` pieces can be walked over.
+const FURNITURE = [
+  { id: 'f_table', name: 'Table', desc: 'Room for a pot, two bowls and a map.', cost: {},
+    slot: { tag: 'plank', count: 3, label: 'Timber', options: TIMBER } },
+  { id: 'f_chair', name: 'Chair', desc: 'Stand beside it for a while and you sit down.', cost: {},
+    slot: { tag: 'plank', count: 2, label: 'Timber', options: TIMBER } },
+  { id: 'f_bed', name: 'Bed', desc: 'Strung with cord, with a woollen blanket on top.', cost: { cord: 2 },
+    slot: { tag: 'plank', count: 4, label: 'Timber', options: TIMBER } },
+  { id: 'f_shelf', name: 'Bookshelf', desc: 'Books about trees, mostly. Set its back to a wall.', cost: {},
+    slot: { tag: 'plank', count: 4, label: 'Timber', options: TIMBER } },
+  { id: 'f_lamp', name: 'Floor Lamp', desc: 'A warm light in the corner. Resin keeps it burning.', cost: { resin: 1, cord: 1 },
+    slot: { tag: 'plank', count: 1, label: 'Stand', options: TIMBER } },
+  { id: 'f_rug', name: 'Woven Rug', desc: 'Bark cord on a wooden frame, soft underfoot. You can walk on it.', cost: { cord: 3 }, flat: true,
+    slot: { tag: 'plank', count: 1, label: 'Colour', options: TIMBER } },
+].map((m) => ({ category: 'furnish', role: 'furniture', module: 'tile', size: [1, 1], xp: 1, unlock: { floor: true }, ...m }));
 
 export const BUILDINGS = [
   { id: 'workbench', name: 'Workbench', category: 'craft', size: [1, 1], station: 'workbench', xp: 10,
@@ -136,7 +154,7 @@ export const BUILDINGS = [
     cost: { silverwood_plank: 10, oak_beam: 4, cedar_shingle: 8, silver_chime: 2 }, unlock: { item: 'silverwood_log' } },
 ];
 
-BUILDINGS.push(...MODULE_PIECES);
+BUILDINGS.push(...MODULE_PIECES, ...FURNITURE);
 
 export const BUILDING_BY_ID = Object.fromEntries(BUILDINGS.map((b) => [b.id, b]));
 

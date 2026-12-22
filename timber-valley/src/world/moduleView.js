@@ -55,6 +55,7 @@ export class ModuleView {
     for (const e of ['moduleAdded', 'moduleRemoved']) game.on(e, () => { if (game.state.frame) this.showFrame(); });
     game.on('moduleAdded', ({ module }) => { this.rebuild(); this.puff(module); });
     game.on('houseBuilt', ({ modules }) => { this.rebuild(); for (const m of modules) if (m.lv === 0) this.puff(m); });
+    game.on('moduleTurned', () => this.rebuild());
     game.on('moduleRemoved', ({ module }) => { this.rebuild(); this.puff(module); });
   }
 
@@ -72,6 +73,15 @@ export class ModuleView {
     for (const mesh of this.meshes) { mesh.removeFromParent(); mesh.geometry.dispose(); }
     this.meshes = mergePieces(this.game.state.modules.filter((m) => !this.hiddenIds.has(m.id)));
     for (const mesh of this.meshes) this.root.add(mesh);
+    // The same lamp keeps the same light, so nothing blinks when you build.
+    const lit = this.lampById ?? new Map(); this.lampById = new Map();
+    this.lamps = this.game.state.modules.filter((m) => m.m === 'f_lamp' && !this.hiddenIds.has(m.id)).map((m) => { const t = moduleTransform(m); const l = lit.get(m.id) ?? { pos: new THREE.Vector3(t.x, t.y + 1.15, t.z), color: new THREE.Color('#ffb766'), distance: 4.5, intensity: 0 }; this.lampById.set(m.id, l); return l; });
+  }
+
+  // The light of the floor lamps, for the few real lights of the world.
+  lightSources(night) {
+    for (const l of this.lamps) l.intensity = 5 * night;
+    return this.lamps;
   }
 
   // Nearest piece to a ray hit on the merged meshes.
@@ -81,7 +91,7 @@ export class ModuleView {
       if (this.hiddenIds.has(m.id)) continue;
       const t = moduleTransform(m);
       const def = BUILDING_BY_ID[m.m];
-      const cy = t.y + (def.role === 'floor' ? 0.05 : def.role === 'roof' ? 0.35 : LEVEL_H * 0.45);
+      const cy = t.y + (def.role === 'floor' ? 0.05 : def.role === 'furniture' ? 0.35 : def.role === 'roof' ? 0.35 : LEVEL_H * 0.45);
       const d = Math.hypot(point.x - t.x, (point.y - cy) * 0.8, point.z - t.z);
       if (d < bd) { bd = d; best = m; }
     }

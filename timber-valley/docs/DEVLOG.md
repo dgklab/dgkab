@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.20.0 · Make yourself at home
+
+- **Why:** free building made fine shells with nothing in them. The cabin came furnished; your own house did not.
+- **How:** furniture is a building piece of its own kind, standing on a floor on the storey you are on, so plans, invitations, saves and the merged drawing all carry it. A furnished house adds no draw calls of its own beyond the materials it uses.
+- **To watch in playtests:** whether it is clear that furniture goes on the storey you are on, and whether people find it.
+- **Tests:** 155/155 pass. **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.19.0 · A painted stone
 
 - **Why:** a visit went one way. Now something small comes back, still without a server or an account.
