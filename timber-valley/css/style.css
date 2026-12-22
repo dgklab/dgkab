@@ -134,6 +134,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .modebar-row .spacer { flex: 1; }
 .mat-chip { display: flex; align-items: center; gap: 6px; padding: 6px 10px 6px 6px; border-radius: 999px; background: var(--paper-2); font-size: calc(12.5px * var(--ts)); border: 2px solid transparent; }
 .mat-chip i { width: 18px; height: 18px; border-radius: 50%; display: block; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+.mat-chip .mini { width: 22px; height: 22px; display: inline-block; }
+.ctx .modebar-row.scrollrow { margin-top: 8px; }
 .mat-chip.on { border-color: var(--moss); background: #fff; }
 .mat-chip.short { opacity: .5; }
 .mat-chip small { color: var(--muted); }

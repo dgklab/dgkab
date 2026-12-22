@@ -9,7 +9,7 @@ import { buildModel } from './buildingModels.js';
 import { mergeGeometries } from '../../vendor/addons/BufferGeometryUtils.js';
 
 function pieceGroup(m) {
-  const kit = buildModel(m.m, m.mat, 0, { upper: m.lv > 0 });
+  const kit = buildModel(m.m, m.mat, 0, { upper: m.lv > 0, on: m.on });
   const t = moduleTransform(m);
   kit.group.position.set(t.x, t.y, t.z);
   kit.group.rotation.y = t.ry;

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.21.0 – Something you are proud of
+
+- **Set your own things out** on tables and bookshelves: carvings, masterworks, wreaths, baskets, and flowers or berries of the season. Tap the table and choose “Set out”.
+- What stands there comes out of your bag, and goes back when you swap it, put it away or take the table down.
+- Friends who visit your valley see it too. House plans leave it out: your fox is yours.
+
 ## 1.20.0 – Make yourself at home
 
 - **Furniture for the houses you raise:** table, chair, bed, bookshelf, floor lamp and rug, in any of your woods. Lay a floor and they turn up under Build › Furniture.

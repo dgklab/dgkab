@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.21.0 · Something you are proud of
+
+- **Why:** a carved owl, a wreath or an Amber Fox was a picture in the bag. Now it has somewhere to be.
+- **How:** one item for each table or shelf (`piece.on`), sixteen small models, all drawn together with the house.
+- **Checked:** nothing is lost however things are swapped, put away, saved or taken down.
+- **Tests:** 156/156 pass. **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.20.0 · Make yourself at home
 
 - **Why:** free building made fine shells with nothing in them. The cabin came furnished; your own house did not.

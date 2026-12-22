@@ -9,6 +9,7 @@ import { writeInvitation, readInvitation } from '../systems/visits.js';
 import { placeOf, otherPlaces } from '../systems/travel.js';
 import { BUILDINGS, BUILDING_BY_ID, CATEGORIES, buildingCost } from '../data/buildings.js';
 import { POIS, WILDLIFE, SKILLS } from '../data/world.js';
+import { toSetOut, setOut } from '../systems/shelf.js';
 import { GREETINGS, isGreeting, layGreeting, letGo } from '../systems/greetings.js';
 import { ALBUM_SIZE, captionOf } from '../core/album.js';
 import { drawPostcard } from './postcard.js';
@@ -323,9 +324,12 @@ export class UI {
     } else if (kind === 'module') {
       const def = BUILDING_BY_ID[obj.m];
       const sp = SPECIES_BY_ID[obj.mat];
-      html = `<div class="ctx"><div class="ctx-ico"><img alt="" src="${thumbnail('building', obj.m, obj.mat)}"></div><div class="ctx-body">
-        <div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${esc(sp.short)} · ${obj.lv ? `storey ${obj.lv + 1}` : 'ground floor'}</div></div>
-        <div class="ctx-actions"><button class="pill go" data-ctx="freebuild">Build</button>
+      if (opts.choose) html = `<div class="ctx tall"><div class="ctx-body"><div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">What shall stand here?</div>
+        <div class="modebar-row scrollrow">${toSetOut(g.state).map((it) => `<button class="mat-chip" data-ctx="puton" data-to="${it.id}"><span class="mini">${itemIcon(it.id)}</span>${esc(it.name)}</button>`).join('') || '<span class="ctx-s">Nothing in your bag to set out yet. Flowers, wreaths, carvings and masterworks will do.</span>'}</div>
+        <div class="ctx-actions">${obj.on ? '<button class="pill" data-ctx="putaway">Put away</button>' : ''}<span class="spacer"></span><button class="pill" data-ctx="chosen">Done</button></div></div></div>`;
+      else html = `<div class="ctx"><div class="ctx-ico"><img alt="" src="${thumbnail('building', obj.m, obj.mat)}"></div><div class="ctx-body">
+        <div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${esc(sp.short)} · ${obj.on ? esc(itemName(obj.on).toLowerCase()) : obj.lv ? `storey ${obj.lv + 1}` : 'ground floor'}</div></div>
+        <div class="ctx-actions">${def.holds ? '<button class="pill go" data-ctx="choose">Set out</button>' : '<button class="pill go" data-ctx="freebuild">Build</button>'}
         ${def.role === 'furniture' ? `<button class="pill" data-ctx="turn" aria-label="Turn">${glyph('rotate', 16)}</button>` : '<button class="pill" data-ctx="keep" aria-label="Keep the plans of this house">Plans</button>'}
         <button class="pill warn" data-ctx="unbuild" aria-label="Take down">${glyph('trash', 16)}</button></div></div>`;
     } else if (kind === 'person') {
@@ -365,6 +369,8 @@ export class UI {
       if (a === 'board') this.open('board');
       if (a === 'plant') { this.hideContext(); this.open('plant'); }
       if (a === 'rotate') this.app.rotateBuilding(obj);
+      if (a === 'choose' || a === 'chosen') { this.showContext('module', obj, { choose: a === 'choose' }); return; }
+      if (a === 'puton' || a === 'putaway') { if (setOut(this.game, obj, a === 'puton' ? b.dataset.to : null)) { this.app.haptic('light'); this.app.save(); } this.showContext('module', obj); return; }
       if (a === 'turn') { this.app.turnFurniture(obj); return; }
       if (a === 'freebuild') { this.hideContext(); this.app.startPlacement(obj.m, obj.mat); return; }
       if (a === 'keep') { this.app.keepHouse(obj); return; }

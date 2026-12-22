@@ -123,7 +123,7 @@ const tabs = await page.evaluate(async () => {
 });
 for (const p of ['near', 'bag', 'plant', 'journal', 'settings', 'board']) views.push([p, p, null]);
 for (const t of ['species', 'timber', 'places', 'people', 'wildlife', 'seasons', 'mastery', 'stats', 'album', 'friends']) views.push([`journal › ${t}`, 'journal', t]);
-views.push(['talk to a visitor', 'card', null], ['a painted stone', 'stone', null], ['set sail', 'dock', null], ['a marked-out house', 'frame', null]);
+views.push(['talk to a visitor', 'card', null], ['a painted stone', 'stone', null], ['setting something out', 'setout', null], ['set sail', 'dock', null], ['a marked-out house', 'frame', null]);
 for (const t of tabs.craft) views.push([`craft › ${t}`, 'craft', t]);
 for (const t of [...tabs.build, 'plans']) views.push([`build › ${t}`, 'build', t]);
 views.push(['a wish', 'wish', null], ['journal › wishes', 'journal', 'goals']); // last: the goals are done from here on
@@ -144,6 +144,7 @@ for (const [name, panel, tab] of views) {
       a.startHouse(ui.planBy('cottage'), 'silverwood'); a.markHouse(); return;
     }
     if (panel === 'stone') { ui.close(true); ui.showContext('stone', { p: 'vale', x: 30, z: 30, line: 2, name: 'A Forest With Quite A Long Name', look: {} }); return; }
+    if (panel === 'setout') { ui.close(true); Object.assign(ui.game.state.inventory, { carved_owl: 1, wreath_spring: 1, anemone: 3, mw_amber_fox: 1 }); ui.showContext('module', { m: 'f_table', x: 30, z: 30, lv: 0, mat: 'oak', y: 0, dir: 0, on: 'silver_chime' }, { choose: true }); return; }
     if (panel === 'dock') { ui.close(true); ui.showContext('building', { type: 'dock', day: 0 }); return; }
     ui.open(panel);
     if (tab) { ui.tab[panel] = tab; ui.rerender(); }
@@ -160,7 +161,7 @@ for (const [name, panel, tab] of views) {
     }
   });
   const r = await inspect();
-  if (panel && !['card', 'stone', 'dock', 'frame', 'wish', 'tools'].includes(panel) && r.sheet < 2) r.spills.push(`the panel itself was not measured (${r.sheet} of its texts read)`);
+  if (panel && !['card', 'stone', 'setout', 'dock', 'frame', 'wish', 'tools'].includes(panel) && r.sheet < 2) r.spills.push(`the panel itself was not measured (${r.sheet} of its texts read)`);
   const fresh = [...r.spills.map((x) => x.startsWith('the panel') ? x : `spills off screen: ${x}`), ...r.low.map((x) => `low contrast: ${x}`)].filter((x) => !seen.has(x));
   fresh.forEach((x) => seen.add(x));
   failed ||= r.spills.length > 0 || r.low.length > 0;

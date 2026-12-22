@@ -15,6 +15,7 @@
 import { BUILDING_BY_ID, buildingCost } from '../data/buildings.js';
 import { TILE } from '../core/worldgen.js';
 import { hasAll, removeItems, addItem, addXp, isKnown, discover } from './progress.js';
+import { putAway } from './shelf.js';
 import { maxWallLevel, moduleCost } from './perks.js';
 
 export const LEVEL_H = 1.25;      // storey height, matching the cabin
@@ -386,6 +387,7 @@ export function removeModule(game, id) {
   const def = BUILDING_BY_ID[m.m], back = buildingCost(def, m.mat);
   if (m.saved && def.slot) back[`${m.mat}_${def.slot.tag}`] -= m.saved;
   for (const [item, n] of Object.entries(back)) addItem(game, item, n, 'refund');
+  if (m.on) putAway(game, m);
   game.emit('moduleRemoved', { module: m });
   return { ok: true };
 }

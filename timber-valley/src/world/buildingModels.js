@@ -3,6 +3,7 @@
 // The species chosen for a building's material slot colours its timber.
 import * as THREE from 'three';
 import { SPECIES_BY_ID } from '../data/species.js';
+import { ITEM_BY_ID } from '../data/items.js';
 import { mat, glowMat, glowMatShared } from './materials.js';
 import { treeGeometry } from './treeModels.js';
 import { treeMaterial } from './materials.js';
@@ -648,10 +649,11 @@ export const MODELS = {
     const rail = k.box(0.05, 0.05, len, p, 0.41, 0, 0, { rx: ang }); rail.position.set(0.41, 0.1 + H / 2 + 0.75, 0);
   },
   // --- Furniture. Stands on a floor (0.1 up); the front faces +z.
-  f_table(k, m) {
+  f_table(k, m, opts = {}) {
     const p = plankOf(m), leg = shade(woodOf(m), -0.14);
     for (const x of [-0.34, 0.34]) for (const z of [-0.26, 0.26]) k.box(0.07, 0.38, 0.07, leg, x, 0.1, z);
     for (let i = 0; i < 4; i++) k.box(0.86, 0.05, 0.165, shade(p, i % 2 ? -0.03 : 0.02), 0, 0.48, -0.255 + i * 0.17);
+    if (opts.on) return setThing(k, opts.on, 0, 0.53, 0);
     k.cyl(0.075, 0.05, 0.05, '#c8a36a', -0.2, 0.53, 0.06); k.cyl(0.075, 0.05, 0.05, '#b5674a', 0.2, 0.53, -0.1);
     k.cyl(0.07, 0.09, 0.13, '#6d7f8c', 0.02, 0.53, 0.02); k.cone(0.07, 0.05, '#5b6b77', 0.02, 0.66, 0.02);
   },
@@ -668,13 +670,14 @@ export const MODELS = {
     k.box(0.68, 0.09, 0.56, '#a8483c', 0, 0.34, 0.14); k.box(0.69, 0.095, 0.08, '#efe2c8', 0, 0.34, -0.1); k.box(0.69, 0.095, 0.05, '#e0b04c', 0, 0.34, 0.26);
     k.box(0.46, 0.09, 0.2, '#fbf6ec', 0, 0.39, -0.31, { rx: 0.12 });
   },
-  f_shelf(k, m) {
+  f_shelf(k, m, opts = {}) {
     const c = plankOf(m), dark = shade(woodOf(m), -0.12), book = ['#8c3f35', '#3f6b57', '#c79a3e', '#44607d', '#7a5a78', '#d8c7a4'];
     for (const x of [-0.41, 0.41]) k.box(0.05, 0.98, 0.26, dark, x, 0.1, -0.33);
     k.box(0.8, 0.96, 0.03, shade(c, -0.1), 0, 0.1, -0.45);
     for (let s = 0; s < 4; s++) k.box(0.8, 0.035, 0.25, c, 0, 0.14 + s * 0.3, -0.33);
     for (let s = 0; s < 3; s++) { let x = -0.35; for (let i = 0; x < 0.3 - (s === 1 ? 0.25 : 0); i++) { const w = 0.045 + ((i * 7 + s * 3) % 4) * 0.012, h = 0.17 + ((i * 5 + s) % 3) * 0.025; k.box(w, h, 0.15, book[(i * 5 + s * 2) % 6], x + w / 2, 0.175 + s * 0.3, -0.33, { shadow: false }); x += w + 0.004; } }
     k.cyl(0.05, 0.035, 0.08, '#b5674a', 0.25, 0.475, -0.33); k.add(new THREE.IcosahedronGeometry(0.075, 0), mat('#5f8a48'), 0.25, 0.6, -0.33);
+    if (opts.on) setThing(k, opts.on, 0, 1.075, -0.33);
   },
   f_lamp(k, m) {
     const c = shade(woodOf(m), -0.1);
@@ -824,6 +827,31 @@ const MASTERWORK_MODELS = {
     k.glow(new THREE.OctahedronGeometry(0.03, 0), '#cffaf2', x, y + 0.12, z);
   },
 };
+
+// Smaller things that can be set out on tables and shelves (systems/shelf.js).
+const petals = (k, color, x, y, z, n, r, s) => { for (let i = 0; i < n; i++) { const a = i * 2.4, d = r * Math.sqrt((i + 0.5) / n); k.add(new THREE.IcosahedronGeometry(s, 0), mat(color), x + Math.cos(a) * d, y + (i % 3) * s * 0.6, z + Math.sin(a) * d); } };
+const bowlOf = (k, x, y, z) => k.cyl(0.13, 0.08, 0.08, '#c8a36a', x, y, z, { seg: 10 });
+const wreath = (leaf, dots) => (k, w, x, y, z) => {
+  // Leaning back a little on a small stand.
+  k.box(0.1, 0.03, 0.12, '#7a5a40', x, y, z); k.add(new THREE.TorusGeometry(0.13, 0.04, 5, 12), mat(leaf), x, y + 0.17, z, { rx: -0.15 });
+  for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; k.add(new THREE.IcosahedronGeometry(0.03, 0), mat(dots), x + Math.cos(a) * 0.13, y + 0.17 + Math.sin(a) * 0.13, z + 0.035); }
+};
+const THINGS = {
+  ...MASTERWORK_MODELS,
+  owl: (k, w, x, y, z) => {
+    k.add(new THREE.SphereGeometry(0.09, 8, 6), mat(w), x, y + 0.1, z, { sy: 1.2 }); k.add(new THREE.SphereGeometry(0.075, 8, 6), mat(shade(w, -0.05)), x, y + 0.23, z);
+    for (const s of [-1, 1]) { k.add(new THREE.SphereGeometry(0.022, 6, 5), mat('#2e2620'), x + s * 0.03, y + 0.24, z + 0.065); k.cone(0.02, 0.05, shade(w, -0.12), x + s * 0.045, y + 0.28, z, { seg: 4 }); }
+    k.cone(0.014, 0.03, '#d99a2b', x, y + 0.2, z + 0.075, { seg: 4, rx: 1.8 });
+  },
+  chime: (k, w, x, y, z) => { for (const s of [-0.13, 0.13]) k.box(0.02, 0.32, 0.02, shade(w, -0.2), x + s, y, z); k.box(0.3, 0.02, 0.03, shade(w, -0.2), x, y + 0.31, z); for (let i = 0; i < 5; i++) k.cyl(0.014, 0.014, 0.2 - i * 0.022, w, x - 0.08 + i * 0.04, y + 0.09 + i * 0.022, z); },
+  basket: (k, w, x, y, z) => { k.cyl(0.12, 0.09, 0.12, '#9a7450', x, y, z, { seg: 9 }); k.cyl(0.13, 0.13, 0.02, '#7a5a40', x, y + 0.11, z, { seg: 9 }); k.add(new THREE.TorusGeometry(0.1, 0.012, 4, 10, Math.PI), mat('#7a5a40'), x, y + 0.12, z); },
+  wreath_spring: wreath('#7f9f5a', '#fbf7f2'), wreath_summer: wreath('#5c8a4a', '#3d5a9e'), wreath_autumn: wreath('#c2452f', '#f2a71e'), wreath_winter: wreath('#3f6b57', '#5a6fa8'),
+  anemone: (k, w, x, y, z) => { k.cyl(0.04, 0.055, 0.13, '#6d8ea0', x, y, z, { seg: 8 }); petals(k, '#fbf7f2', x, y + 0.2, z, 6, 0.08, 0.034); petals(k, '#5f8a48', x, y + 0.15, z, 5, 0.06, 0.03); },
+  juniper: (k, w, x, y, z) => { k.cyl(0.04, 0.055, 0.13, '#b5674a', x, y, z, { seg: 8 }); for (let i = 0; i < 4; i++) k.cone(0.035, 0.22, '#4d7a62', x + Math.cos(i * 1.6) * 0.03, y + 0.1, z + Math.sin(i * 1.6) * 0.03, { seg: 5, rz: Math.cos(i * 1.6) * -0.35, rx: Math.sin(i * 1.6) * 0.35 }); },
+  blueberry: (k, w, x, y, z) => { bowlOf(k, x, y, z); petals(k, '#3d5a9e', x, y + 0.08, z, 11, 0.1, 0.028); },
+  chanterelle: (k, w, x, y, z) => { bowlOf(k, x, y, z); petals(k, '#f2a71e', x, y + 0.08, z, 8, 0.09, 0.04); },
+};
+function setThing(k, id, x, y, z) { const it = ITEM_BY_ID[id]; if (it) THINGS[it.kind]?.(k, it.kind === 'fox' ? '#e0952f' : it.species ? woodOf(it.species) : '#c8a36a', x, y, z); }
 
 // `items` = [{ kind, species }] in display order. Built once per change.
 export function masterworkDisplay(items) {

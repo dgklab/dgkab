@@ -6,7 +6,11 @@ import { placeModule, planModule, removeModule, turnFurniture, wayToFace, DIRS }
 import { buildHouse, planHouse, READY_PLANS, drawPlan, encodePlan, decodePlan, turnPlan } from '../src/systems/blueprints.js';
 import { restSpot } from '../src/systems/rest.js';
 import { BUILDINGS } from '../src/data/buildings.js';
-import { serialize, deserialize } from '../src/core/state.js';
+import { setOut, toSetOut, canStandOut } from '../src/systems/shelf.js';
+import { readFileSync } from 'node:fs';
+import { ITEMS } from '../src/data/items.js';
+import { writeInvitation, readInvitation } from '../src/systems/visits.js';
+import { DEFAULT_SETTINGS, serialize, deserialize } from '../src/core/state.js';
 
 const FURNITURE = BUILDINGS.filter((b) => b.role === 'furniture');
 function home(id = null) {
@@ -71,4 +75,20 @@ test('chairs turn to the table, shelves and beds put their back to a wall', () =
   const d = wayToFace(g, 'f_chair', c.x, c.z); assert.deepEqual([c.x - DIRS[d][0], c.z - DIRS[d][1]], [t.x, t.z]);
   const w = wayToFace(g, 'f_shelf', c.x, c.z); if (w !== null) assert.ok(g.modules.wallOn(c.x, c.z, c.x + DIRS[w][0], c.z + DIRS[w][1], 0));
   assert.equal(wayToFace(g, 'f_lamp', c.x, c.z), null);
+});
+
+test('things of your own stand on tables and shelves, and nothing is ever lost', async () => {
+  const { g } = home(), s = g.state, [f] = spots(g, 'f_table'); const t = placeModule(g, 'f_table', f.x, f.z, 0, 'pine').module;
+  Object.assign(s.inventory, { carved_owl: 1, mw_amber_fox: 2 });
+  assert.ok(toSetOut(s).some((it) => it.id === 'carved_owl')); assert.equal(setOut(g, t, 'pine_plank'), false); assert.equal(setOut(g, t, 'silver_chime'), false, 'one must have it');
+  assert.ok(setOut(g, t, 'carved_owl')); assert.equal(s.inventory.carved_owl ?? 0, 0); assert.ok(setOut(g, t, 'mw_amber_fox')); assert.equal(s.inventory.carved_owl, 1); assert.equal(s.inventory.mw_amber_fox, 1);
+  assert.ok(setOut(g, t, 'mw_amber_fox')); assert.equal(s.inventory.mw_amber_fox, 1);
+  assert.equal(deserialize(serialize(s)).modules.find((m) => m.id === t.id).on, 'mw_amber_fox');
+  const { state } = await readInvitation(await writeInvitation(s, DEFAULT_SETTINGS)); assert.equal(state.modules.find((m) => m.m === 'f_table').on, 'mw_amber_fox', 'guests see it');
+  assert.ok(!drawPlan(s, t).pieces.some((m) => m.on), 'but it is not in the plans');
+  assert.ok(removeModule(g, t.id).ok); assert.equal(s.inventory.mw_amber_fox, 2);
+  const [c] = spots(g, 'f_chair'), chair = placeModule(g, 'f_chair', c.x, c.z, 0, 'pine').module; assert.equal(setOut(g, chair, 'carved_owl'), false);
+  // Three.js does not load here, so the models are looked up by name.
+  const models = readFileSync(new URL('../src/world/buildingModels.js', import.meta.url), 'utf8');
+  for (const it of ITEMS) if (canStandOut(it.id)) assert.ok(new RegExp(`\\b${it.kind}: (\\(k|wreath)`).test(models), `${it.id} has a model`);
 });

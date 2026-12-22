@@ -52,13 +52,13 @@ const MODULE_PIECES = [
 // Furniture stands on the floors of free-build houses, on any storey. It is
 // known once the first floor is laid. `flat` pieces can be walked over.
 const FURNITURE = [
-  { id: 'f_table', name: 'Table', desc: 'Room for a pot, two bowls and a map.', cost: {},
+  { id: 'f_table', name: 'Table', desc: 'Room for a pot and two bowls, or something you are proud of.', cost: {}, holds: true,
     slot: { tag: 'plank', count: 3, label: 'Timber', options: TIMBER } },
   { id: 'f_chair', name: 'Chair', desc: 'Stand beside it for a while and you sit down.', cost: {},
     slot: { tag: 'plank', count: 2, label: 'Timber', options: TIMBER } },
   { id: 'f_bed', name: 'Bed', desc: 'Strung with cord, with a woollen blanket on top.', cost: { cord: 2 },
     slot: { tag: 'plank', count: 4, label: 'Timber', options: TIMBER } },
-  { id: 'f_shelf', name: 'Bookshelf', desc: 'Books about trees, mostly. Set its back to a wall.', cost: {},
+  { id: 'f_shelf', name: 'Bookshelf', desc: 'Books about trees, mostly. Something of your own can stand on top.', cost: {}, holds: true,
     slot: { tag: 'plank', count: 4, label: 'Timber', options: TIMBER } },
   { id: 'f_lamp', name: 'Floor Lamp', desc: 'A warm light in the corner. Resin keeps it burning.', cost: { resin: 1, cord: 1 },
     slot: { tag: 'plank', count: 1, label: 'Stand', options: TIMBER } },

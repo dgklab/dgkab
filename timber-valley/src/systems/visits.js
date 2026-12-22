@@ -16,6 +16,7 @@ import { ITEM_BY_ID } from '../data/items.js';
 import { lookOf, LOOK_KEYS } from '../data/look.js';
 import { tilesOf } from './construction.js';
 import { keyOf } from './modules.js';
+import { holds, canStandOut } from './shelf.js';
 import { OF_THE_PLACE, placeOf } from './travel.js';
 
 const MAX_TEXT = 200_000, MAX_JSON = 1_500_000, MAX = { trees: W * H, buildings: 2000, modules: 8000 };
@@ -30,7 +31,7 @@ export function pictureOf(state, settings) {
     sp: SPECIES.map((sp) => sp.id),
     tr: state.trees.flatMap((t) => [t.z * W + t.x, SPECIES.findIndex((sp) => sp.id === t.sp) * 32 + t.stage * 4 + (t.stump ? 2 : 0) + (t.golden ? 1 : 0)]),
     b: state.buildings.map((b) => [b.type, b.x, b.z, b.rot, b.mat ?? 0, b.grade ?? 0]),
-    m: state.modules.map((m) => [m.m, m.x, m.z, m.lv, m.side ?? m.dir ?? 0, m.mat, m.y]),
+    m: state.modules.map((m) => [m.m, m.x, m.z, m.lv, m.side ?? m.dir ?? 0, m.mat, m.y, ...(m.on ? [m.on] : [])]),
     si: (state.sites ?? []).map((c) => [c.id, c.x, c.z, r2(c.heal), c.done ? 1 : 0]),
     mw: Object.keys(state.inventory).filter((k) => state.inventory[k] > 0 && ITEM_BY_ID[k]?.tags.includes('masterwork')),
   };
@@ -93,11 +94,12 @@ export function stateFrom(pic) {
     s.trees.push(t);
   }
   const slots = new Set();
-  for (const [id, x, z, lv, r, mat, y] of m.filter(Array.isArray)) {
+  for (const [id, x, z, lv, r, mat, y, on] of m.filter(Array.isArray)) {
     const def = typeof id === 'string' && Object.hasOwn(BUILDING_BY_ID, id) ? BUILDING_BY_ID[id] : null;
     if (!def?.module || !int(x, 0, W - 1) || !int(z, 0, H - 1) || !int(lv, 0, 5) || !int(r, 0, 3) || !def.slot.options.includes(mat) || !(y > -5 && y < 30)) continue;
     const p = { id: s.nextId++, m: id, x, z, lv, mat, y: +y, day: 0 };
     if (def.module === 'edge') { if (r !== 0 && r !== 3) continue; p.side = r; } else p.dir = r;
+    if (holds(p) && canStandOut(on)) p.on = on;
     if (slots.has(keyOf(p))) continue;
     slots.add(keyOf(p)); s.modules.push(p);
   }
