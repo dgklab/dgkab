@@ -74,7 +74,7 @@ export function stateFrom(pic) {
   const kinds = (list(pic.sp, 32) ?? []).map((id) => SPECIES.find((sp) => sp.id === id));
   const tr = list(pic.tr, MAX.trees * 2), b = list(pic.b, MAX.buildings), m = list(pic.m, MAX.modules), si = list(pic.si, 12), mw = list(pic.mw, 60);
   if (!tr || !b || !m || !si || !mw) return null;
-  const name = plain(String(pic.n ?? '')).trim().slice(0, 40) || 'Timber Valley';
+  const name = plain(String(pic.n ?? '')).trim().slice(0, 40) || 'Stillwood Valley';
   const s = createNewState({ seed: pic.s, forestName: name }), rnd = mulberry32(pic.s ^ 0x7ee5);
   for (const k of OF_THE_PLACE) s[k] = ['sites', 'forage', 'frame'].includes(k) ? null : [];
   s.place = pic.p; s.playTime = 1; s.nextId = 1;

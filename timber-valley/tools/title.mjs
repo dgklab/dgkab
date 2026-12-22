@@ -36,7 +36,7 @@ async function story() {
   await page.waitForSelector('.title-scene.on canvas', { timeout: 30000 });
   check('a first visit asks for a name', await page.isVisible('#forest-name'));
   await page.click('.boot-head');
-  await page.click('[data-go=name]'); check('another name is suggested', (await page.inputValue('#forest-name')) !== 'Timber Valley');
+  await page.click('[data-go=name]'); check('another name is suggested', (await page.inputValue('#forest-name')) !== 'Stillwood Valley');
   await page.fill('#forest-name', 'First <b>wood'); await page.click('[data-go=begin]'); await playing(page);
   check('the first world has begun', (await name(page)) === 'First <b>wood');
   await page.waitForTimeout(1800); check('the picture has been put away', await page.evaluate(() => document.querySelectorAll('canvas').length === 1));
@@ -90,6 +90,8 @@ async function sizes() {
           const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (at && at !== el && !el.contains(at)) note(`${what} is covered`);
           if (el.scrollWidth > el.clientWidth + 1 && el.tagName === 'BUTTON') note(`${what} is cut off`);
         }
+        const h1 = document.querySelector('.boot h1'), line = document.createRange(); line.selectNodeContents(h1);
+        if (h1.offsetParent && (line.getClientRects().length > 1 || line.getBoundingClientRect().right > W - 8)) note('the name of the game does not fit on a line');
         const head = document.querySelector('.boot-head').getBoundingClientRect(), form = document.querySelector('.title-form').getBoundingClientRect();
         if (head.height && head.bottom > form.top + 1) note('the name of the game runs into the menu');
         return out;

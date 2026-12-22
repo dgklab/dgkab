@@ -963,7 +963,7 @@ export class UI {
         const k = J[`species:${sp.id}`] !== undefined;
         return `<div class="jcard${k ? '' : ' unknown'}"><div class="thumb">${sp.inSlice ? `<img alt="" loading="lazy" src="${thumbnail('tree', sp.id)}">` : `<span style="font-family:var(--serif);font-size:calc(34px * var(--ts));color:var(--muted)">?</span>`}</div>
           <h5>${k ? esc(sp.name) : sp.inSlice ? 'Undiscovered' : esc(sp.name)}</h5><small class="rar ${sp.rarity}">${RARITY_LABEL[sp.rarity]}</small>
-          <small>${k ? `${s.stats.felled[sp.id] || 0} felled` : sp.inSlice ? (sp.place ? `Grows in ${esc(PLACE_BY_ID[sp.place].name.replace('The', 'the'))}` : 'Grows in Timber Valley') : esc(sp.region)}</small></div>`;
+          <small>${k ? `${s.stats.felled[sp.id] || 0} felled` : sp.inSlice ? (sp.place ? `Grows in ${esc(PLACE_BY_ID[sp.place].name.replace('The', 'the'))}` : 'Grows in Stillwood Valley') : esc(sp.region)}</small></div>`;
       }).join('')}</div>
       <div class="section-t">Field notes</div>${SPECIES.filter((sp) => J[`species:${sp.id}`] !== undefined).map((sp) => `<div class="jentry"><div class="ico">${itemIcon(`${sp.id}_log`)}</div><div><h4>${esc(sp.name)}</h4><p class="q">${esc(sp.epithet)}</p><p>${esc(sp.desc)}</p><p><b>Uses:</b> ${esc(sp.uses)}</p></div></div>`).join('') || '<div class="empty">Fell a tree to begin your field notes.</div>'}`;
     } else if (tab === 'timber') {
@@ -1075,7 +1075,7 @@ export class UI {
       ${errorLog().length ? `<div class="section-t">Something went wrong</div>
       <p style="font-size:calc(13px * var(--ts));color:var(--ink-2);margin:4px">The game noted ${errorLog().length === 1 ? 'a problem' : `${errorLog().length} problems`} on this device. Nothing is sent anywhere; if you are helping test, copy the log and pass it on.</p>
       <div class="row-btns"><button class="pill" data-a="errcopy">Copy error log</button><span style="flex:1"></span><button class="pill" data-a="errclear">Clear</button></div>` : ''}
-      <p class="empty" style="padding:24px 10px 6px;font-size:calc(13px * var(--ts))">Timber Valley · ${VERSION}</p>`;
+      <p class="empty" style="padding:24px 10px 6px;font-size:calc(13px * var(--ts))">Stillwood Valley · ${VERSION}</p>`;
     return { title: 'Settings', tabs: [], html };
   }
 }

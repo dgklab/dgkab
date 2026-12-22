@@ -1,4 +1,4 @@
-# Timber Valley – Technical architecture
+# Stillwood Valley – Technical architecture
 
 ## Technology choice
 

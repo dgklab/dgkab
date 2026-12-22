@@ -7,7 +7,7 @@
 // growSec   – real seconds from sprout to mature (split over 3 stages)
 // habitat   – elevation / moisture ranges (0..1) used by world generation
 // inSlice   – grows somewhere you can go today
-// place     – where, if not in Timber Valley (data/places.js)
+// place     – where, if not in Stillwood Valley (data/places.js)
 
 export const SPECIES = [
   {

@@ -11,6 +11,12 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.52.0 · Stillwood Valley
+
+- **Why:** at least three other forest games are called Timber Valley, one of them in the App Store. The new name was chosen by the player.
+- **How:** changed wherever it is seen. Storage keys, the folder and the code prefix of house plans keep the old one, so that nothing is left behind.
+- **Tests:** 271/271 pass. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.51.1 · Smoke from the chimney
 
 - **What:** small changes to the title picture after seeing it at full size.

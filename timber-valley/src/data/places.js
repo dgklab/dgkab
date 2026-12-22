@@ -4,7 +4,7 @@
 //   after  – the landmark that tells you of it: until then the boat says nothing
 //   landing – where the boat waits, away from home
 export const PLACES = [
-  { id: 'vale', name: 'Timber Valley', seed: 0,
+  { id: 'vale', name: 'Stillwood Valley', seed: 0,
     line: 'Everything is where you left it, only a little taller.' },
   { id: 'alpine', name: 'The High Valley', seed: 0x2a17b3, landing: 'alpine_landing',
     line: 'Cold air, long views, and spruce all the way up to the snow.' },

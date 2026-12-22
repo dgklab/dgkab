@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.52.0 – Stillwood Valley
+
+- The game has a new name: Stillwood Valley. Everything you have made is still there, and old invitations and house plans still work.
+- A forest you never named follows along to the new name. One you did name keeps it.
+
 ## 1.51.1 – Smoke from the chimney
 
 - The title picture: clearer smoke, a warmer fire, and the whole lantern in view. The menu comes in softly, unless motion is reduced.

@@ -5,7 +5,7 @@ import { Album, ALBUM_SIZE, fitWithin, captionOf } from '../src/core/album.js';
 import { cover } from '../src/ui/postcard.js';
 
 const memory = () => { const m = new Map(); return { m, all: async () => [...m.values()], put: async (p) => { m.set(p.id, p); }, remove: async (id) => { m.delete(id); } }; };
-const pic = (n = 'Timber Valley') => ({ src: 'data:image/jpeg;base64,AAAA', name: n, place: 'Timber Valley', season: 'Spring', day: 3, t: 0.8 });
+const pic = (n = 'Stillwood Valley') => ({ src: 'data:image/jpeg;base64,AAAA', name: n, place: 'Stillwood Valley', season: 'Spring', day: 3, t: 0.8 });
 
 test('pictures are kept, newest first, and can be let go', async () => {
   const store = memory(), a = await new Album(store).load();

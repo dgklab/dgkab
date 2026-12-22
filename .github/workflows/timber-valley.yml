@@ -1,6 +1,6 @@
-# Timber Valley: model tests and the draw-call budget on every push and
+# Stillwood Valley: model tests and the draw-call budget on every push and
 # pull request that touches the game.
-name: Timber Valley
+name: Stillwood Valley
 on:
   push:
     paths: ['timber-valley/**', '.github/workflows/timber-valley.yml']

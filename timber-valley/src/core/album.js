@@ -13,7 +13,7 @@ export function fitWithin(w, h, side) {
 export function hourName(t) { return t < 0.2 || t > 0.86 ? 'night' : t < 0.32 ? 'early morning' : t < 0.46 ? 'morning' : t < 0.6 ? 'midday' : t < 0.72 ? 'afternoon' : 'evening'; }
 
 // What is written under a picture.
-export function captionOf(p) { return `${p.place && p.place !== 'Timber Valley' ? `${p.place} · ` : ''}${p.season}, day ${p.day} · ${hourName(p.t)}`; }
+export function captionOf(p) { return `${p.place && !['Stillwood Valley', 'Timber Valley'].includes(p.place) ? `${p.place} · ` : ''}${p.season}, day ${p.day} · ${hourName(p.t)}`; }
 
 const sound = (p) => p && Number.isFinite(p.id) && typeof p.src === 'string' && /^data:image\/(jpeg|png);base64,/.test(p.src) && typeof p.name === 'string';
 

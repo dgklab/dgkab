@@ -8,7 +8,7 @@ import { createNewState, importSave } from '../core/state.js';
 import { VERSION } from '../data/version.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const FIRST = 'Timber Valley';
+const FIRST = 'Stillwood Valley';
 const NAMES = ['Mossy Hollow', 'Lantern Woods', 'Birchwater', 'Quiet Pines', 'Heron’s Rest', 'Amber Glade', 'Fernlight', 'Cedar Bend', 'Snowberry Vale', 'Oxbow Wood', 'Thistledown', 'Kettle Lake', 'Larkspur Hill', 'Embers End', 'Willow Reach', 'Stillwater'];
 
 export class Title {

@@ -127,6 +127,6 @@ test('Ylva is at home by the refuge, talks, and writes once you have met', () =>
   assert.equal(g.visitors.call({ patron: 'isa' }), false, 'notes are simply pinned here');
   const ylva = TEMPLATES.find((t) => t.patron === 'ylva');
   assert.ok(!ylva.needs(g.state)); g.visitPoi('mountain_hut'); addItem(g, 'spruce_log', 1); assert.ok(ylva.needs(g.state));
-  // Nobody lives in Timber Valley but you.
+  // Nobody lives in Stillwood Valley but you.
   const h = newGame(); h.visitors = new Visitors(h); assert.equal(h.visitors.now, null);
 });

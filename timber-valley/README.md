@@ -1,4 +1,4 @@
-# Timber Valley – A World to Build
+# Stillwood Valley – A World to Build
 
 A cozy forestry and crafting game. You start in an untouched vale with a stone hatchet and slowly turn it into a place of your own: felling and replanting trees, milling timber, raising cabins, bridges and landmarks, and filling a journal with what you find.
 
@@ -59,7 +59,7 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 npm test
 ```
 
-Runs Node's built-in test runner (270 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, a scripted player that completes every goal, and one that reaches the cabin by following only the in-world guidance.
+Runs Node's built-in test runner (271 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, a scripted player that completes every goal, and one that reaches the cabin by following only the in-world guidance.
 
 ```
 npm run budget

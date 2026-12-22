@@ -42,9 +42,16 @@ test('export / import string round-trips (unicode names too)', () => {
   assert.equal(back.forestName, 'Skogsgläntan 🌲');
 });
 
-test('version 8 saves wake up in Timber Valley, with nothing elsewhere', () => {
+test('version 8 saves wake up in Stillwood Valley, with nothing elsewhere', () => {
   const s = createNewState({ seed: 7 }); s.version = 8; delete s.place; delete s.elsewhere;
   const m = deserialize(JSON.stringify(s));
   assert.equal(m.version, SAVE_VERSION); assert.equal(m.place, 'vale'); assert.deepEqual(m.elsewhere, {});
   assert.equal(new Game(m).terrain.place, 'vale');
+});
+
+test('a forest that never had a name of its own follows the new name of the game, once', () => {
+  const old = JSON.parse(serialize(createNewState({ seed: 3 }))); delete old.named;
+  for (const [was, is] of [['Timber Valley', 'Stillwood Valley'], ['Everwood', 'Stillwood Valley'], ['Mossy Hollow', 'Mossy Hollow']]) assert.equal(deserialize(JSON.stringify({ ...old, forestName: was })).forestName, is);
+  const s = deserialize(JSON.stringify(old)); s.forestName = 'Timber Valley'; // chosen, this time
+  assert.equal(deserialize(serialize(s)).forestName, 'Timber Valley');
 });

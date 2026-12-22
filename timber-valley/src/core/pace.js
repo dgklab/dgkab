@@ -49,7 +49,7 @@ export class FrameMeter {
     return { fps: Math.round(1000 / (k.sum / k.n)), low: Math.min(Math.round(1000 / (k.sum / k.n)), Math.round(1000 / (i * 2 + 1))), n: k.n };
   }
   report(meta = {}) {
-    const lines = ['Timber Valley speed report', ...Object.entries(meta).map(([k, v]) => `${k}: ${v}`)];
+    const lines = ['Stillwood Valley speed report', ...Object.entries(meta).map(([k, v]) => `${k}: ${v}`)];
     for (const w of Object.keys(this.kinds)) { const r = this.of(w); if (r) lines.push(`${w}: ${r.fps} frames a second, slowest 5% at ${r.low} (${Math.round(this.kinds[w].sum / 1000)} s measured)`); }
     return lines.join('\n');
   }

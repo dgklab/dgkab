@@ -1,4 +1,4 @@
-// Timber Valley – application controller: boot, input, player actions and the loop.
+// Stillwood Valley – application controller: boot, input, player actions and the loop.
 import { Album, ALBUM_SIZE } from './core/album.js';
 import { gather } from './systems/seasonal.js';
 import { writeGreeting, layGreeting } from './systems/greetings.js';
@@ -67,13 +67,13 @@ class App {
   // ---------- Boot & title
   boot() {
     const msg = $('#boot-msg');
-    if (!this.webglOk()) { msg.textContent = 'Timber Valley needs WebGL, which this browser does not offer.'; return; }
+    if (!this.webglOk()) { msg.textContent = 'Stillwood Valley needs WebGL, which this browser does not offer.'; return; }
     // Allow ?autostart for automated testing and demos.
     const q = new URLSearchParams(location.search);
     if (q.has('autostart')) {
       const saved = hasSave() ? loadGame() : null;
       const seed = +q.get('seed') || 12345;
-      this.start(saved && !q.has('fresh') ? saved.state : createNewState({ seed, forestName: 'Timber Valley' }), false, !saved || q.has('fresh'));
+      this.start(saved && !q.has('fresh') ? saved.state : createNewState({ seed, forestName: 'Stillwood Valley' }), false, !saved || q.has('fresh'));
       return;
     }
     const title = new Title(this);

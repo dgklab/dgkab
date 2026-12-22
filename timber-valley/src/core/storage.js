@@ -17,7 +17,8 @@ const TURN = 'timbervalley.turn';
 export const MAX_WORLDS = 6;
 const SHELF = Array.from({ length: MAX_WORLDS }, (_, i) => `timbervalley.world.${i}`);
 const SNAPSHOTS = [0, 1, 2].map((i) => `timbervalley.snapshot.${i}`);
-// The game was called Everwood until 0.4.1. Saves under the old keys still
+// The keys keep the name the game had when they were made (Timber Valley), so
+// that nobody's world is left behind. It was called Everwood until 0.4.1. Saves under the old keys still
 // load; the next save writes the new keys.
 const LEGACY = { save: 'everwood.save', backup: 'everwood.save.backup', settings: 'everwood.settings' };
 

@@ -1,4 +1,4 @@
-/* Timber Valley – interface
+/* Stillwood Valley – interface
    Warm paper, ink and moss. The world is the hero; the UI steps aside. */
 :root {
   --paper: rgba(250, 246, 237, 0.94);
@@ -48,7 +48,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .boot::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(20, 22, 48, .44) 0%, rgba(20, 22, 48, .28) 17%, transparent 34%, transparent 56%, rgba(14, 18, 38, .5) 74%, rgba(12, 15, 32, .82) 100%); }
 .boot-inner { position: relative; z-index: 1; flex: 1; min-height: 0; width: 100%; max-width: 400px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
 .boot-head { flex: none; }
-.boot h1 { font-family: var(--serif); font-weight: 600; font-size: min(calc(50px * var(--ts)), 14.2vw); line-height: 1; letter-spacing: .005em; margin: 0; text-shadow: 0 2px 22px rgba(16, 14, 40, .6), 0 1px 3px rgba(16, 14, 40, .5); }
+.boot h1 { font-family: var(--serif); font-weight: 600; font-size: min(calc(50px * var(--ts)), 11.9vw); line-height: 1; letter-spacing: .005em; margin: 0; text-shadow: 0 2px 22px rgba(16, 14, 40, .6), 0 1px 3px rgba(16, 14, 40, .5); }
 .boot-sub { font-family: var(--serif); font-style: italic; margin: 8px 0 0; font-size: calc(18px * var(--ts)); text-shadow: 0 1px 10px rgba(16, 14, 40, .85); }
 .boot-loading { font-size: calc(15px * var(--ts)); }
 .title-form { display: grid; gap: 10px; min-height: 0; }
@@ -106,7 +106,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   .boot::after { background: linear-gradient(90deg, rgba(14, 16, 38, .82) 0%, rgba(14, 16, 38, .6) 34%, transparent 62%); }
   .boot { align-items: flex-start; padding-top: calc(16px + var(--safe-t)); padding-bottom: calc(12px + var(--safe-b)); padding-left: calc(30px + var(--safe-l)); }
   .boot-inner { max-width: min(350px, 54vw); text-align: left; }
-  .boot h1 { font-size: min(calc(40px * var(--ts)), 7.4vw); }
+  .boot h1 { font-size: min(calc(40px * var(--ts)), 6.4vw); }
   .boot[data-view=list] .boot-head, .boot[data-view=bring] .boot-head, .boot[data-view=new] .boot-head { display: none; }
   .boot[data-view=list] .title-form, .boot[data-view=bring] .title-form, .boot[data-view=new] .title-form { display: block; margin: 0; }
   .title-card, .title-card.wide { max-height: calc(100vh - 28px - var(--safe-t) - var(--safe-b)); max-height: calc(100dvh - 28px - var(--safe-t) - var(--safe-b)); overflow-y: auto; }

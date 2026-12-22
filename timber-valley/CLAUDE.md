@@ -1,4 +1,4 @@
-# Timber Valley – working notes for Claude
+# Stillwood Valley – working notes for Claude
 
 ## Always propose the next iteration
 

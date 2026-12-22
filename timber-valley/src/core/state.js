@@ -32,7 +32,7 @@ export function upgradeSettings(saved) {
   return s;
 }
 
-export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestName = 'Timber Valley' } = {}) {
+export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestName = 'Stillwood Valley' } = {}) {
   const terrain = generateTerrain(seed);
   const { trees, nextId } = generateTrees(terrain, seed);
   const now = Date.now();
@@ -40,6 +40,7 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     version: SAVE_VERSION,
     seed,
     forestName,
+    named: true,      // the name has followed the game's last change of name
     createdAt: now,
     savedAt: now,
     playTime: 0,
@@ -191,7 +192,11 @@ export function validate(s) {
   s.sites = Array.isArray(s.sites) ? s.sites.filter((c) => c && Number.isFinite(c.x) && Number.isFinite(c.z)).map((c) => ({ ...c, heal: Math.min(1, Math.max(0, +c.heal || 0)) })) : null;
   s.known = s.known ?? {}; s.journal = s.journal ?? {}; s.poi = s.poi ?? {}; s.goalsDone = s.goalsDone ?? {};
   // Forests left with the old default name take the game's new name.
-  if (s.forestName === 'Everwood') s.forestName = 'Timber Valley';
+  // The game has been called Everwood and Timber Valley. A forest that still
+  // has one of those names was never given one of its own, and follows along,
+  // once: after that the name is whatever the player says.
+  if (!s.named && ['Everwood', 'Timber Valley'].includes(s.forestName)) s.forestName = 'Stillwood Valley';
+  s.named = true;
   s.mastery = { forestry: 0, carpentry: 0, architecture: 0, cultivation: 0, exploration: 0, ...s.mastery };
   return s;
 }

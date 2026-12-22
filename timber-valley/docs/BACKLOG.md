@@ -1,4 +1,4 @@
-# Timber Valley – Backlog
+# Stillwood Valley – Backlog
 
 Prioritised. Each item has acceptance criteria; an item is done when they all hold and `npm test` passes.
 
@@ -112,3 +112,4 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 54. **“Show me” for wishes** – *done (1.50)*: all 23 wishes can be shown, or say in a sentence why there is nothing to do just now. Can be picked from Journal › Goals. A simulated player that only follows the light fulfils every one of them (`tests/wishing.test.js`). Open: whether people find it helpful or in the way.
 55. **A title screen worth arriving at** – *done (1.51)*, asked for by the player: a cabin by a lake made of the game's own models, with a mirror in the water, in the season and light of the world you left. Open: how fast it draws on a real iPhone.
 56. **Several worlds** – *done (1.51)*, asked for by the player: up to six, each with a small picture; play, copy, remove, bring one from elsewhere, save now. Checked for page loss half-way through a change, full storage, damaged saves and the same game in two windows (`tests/worlds.test.js`, `npm run title`). Open: worlds shared between devices (iCloud, needs the iOS app).
+57. **A name of its own** – *done (1.52)*, decided by the player: Stillwood Valley, since other forest games are called Timber Valley. Saves, invitations and plans from before still work. Open: a search in the trademark registers; a free horror game on Steam is called just “Stillwood”.
