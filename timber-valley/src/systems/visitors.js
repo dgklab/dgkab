@@ -6,6 +6,7 @@
 // Nothing depends on the visit: if there is no way to the board, or the walk
 // is cut off, the note is pinned anyway. Visits are never saved: a game closed
 // half-way simply lets the patron set out again.
+import { DIRS, FLOOR_T } from './modules.js';
 import { TILE } from '../core/worldgen.js';
 import { ITEM_BY_ID } from '../data/items.js';
 import { PEOPLE, TIERS } from '../data/people.js';
@@ -132,6 +133,8 @@ export class Visitors {
   // sits down by your campfire for a while, and rows home in the dark.
   seats(fire) {
     const g = this.game, p = g.state.player, out = [];
+    // A chair in your house: from any side one can walk up to.
+    if (fire.m) return DIRS.map(([dx, dz]) => [fire.x + dx, fire.z + dz]).filter(([x, z]) => g.walkable(x, z) && !g.modules.blocked(fire.x, fire.z, x, z) && Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z) >= 0.9);
     for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
       const x = fire.x + dx, z = fire.z + dz, d = Math.hypot(dx, dz);
       if (d < 1 || d > 2.3 || !g.walkable(x, z) || g.modules.touches(x, z) || Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z) < 0.9) continue;
@@ -140,6 +143,11 @@ export class Visitors {
     return out.sort((a, b) => a[2] - b[2]).map(([x, z]) => [x, z]);
   }
   fires() { return this.game.state.buildings.filter((b) => b.type === 'campfire'); }
+  // Chairs at a table on the ground floor, while the forester is not in them.
+  chairs() {
+    const g = this.game, p = g.state.player;
+    return g.state.modules.filter((m) => m.m === 'f_chair' && !m.lv && DIRS.some(([dx, dz]) => g.modules.furniture(m.x + dx, m.z + dz, 0)?.m === 'f_table') && Math.hypot(m.x + 0.5 - p.x, m.z + 0.5 - p.z) > 1.7);
+  }
   friends() { const s = this.game.state; return Object.keys(PATRONS).filter((k) => !PATRONS[k].place && tierOf(s, k) >= 2); }
   dusk() {
     const g = this.game, s = g.state, t = s.time.t;
@@ -148,11 +156,13 @@ export class Visitors {
     const friends = this.friends(), p = s.player;
     if (!friends.length || g.rnd() > EVENINGS) return;
     const patron = friends[s.time.day % friends.length];
-    for (const fire of this.fires().sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, 2)) {
+    const near = (l) => l.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, 2), fires = near(this.fires()), chairs = near(this.chairs());
+    // By the fire one evening, at your table the next.
+    for (const fire of s.time.day % 2 ? [...chairs, ...fires] : [...fires, ...chairs]) {
       const seats = this.seats(fire), way = seats.length ? this.land(seats, fire) : null;
       if (!way) continue;
       this.now = { ...way, patron, note: null, evening: true, fire, state: 'come' };
-      g.emit('visitor', { patron, evening: true });
+      g.emit('visitor', { patron, evening: true, chair: !!fire.m });
       return;
     }
   }
@@ -229,9 +239,12 @@ export class Visitors {
     }
     if (v.evening && v.state !== 'leave') {
       const t = g.state.time.t;
-      if (!g.state.buildings.includes(v.fire) || t > HOME_BY || t < DUSK[0]) { this.leave(); return; }
+      if (!(v.fire.m ? g.state.modules : g.state.buildings).includes(v.fire) || t > HOME_BY || t < DUSK[0]) { this.leave(); return; }
       if (v.state === 'come' && this.walk(dt)) { v.state = 'sit'; v.t = 0; }
-      if (v.state === 'sit') v.heading = Math.atan2(v.fire.x + 0.5 - v.x, v.fire.z + 0.5 - v.z);
+      if (v.state === 'sit' && v.fire.m) {
+        const m = v.fire; v.heading = -(m.dir ?? 0) * Math.PI / 2;
+        v.seat = { x: m.x + 0.5, z: m.z + 0.5, y: m.y + FLOOR_T };
+      } else if (v.state === 'sit') v.heading = Math.atan2(v.fire.x + 0.5 - v.x, v.fire.z + 0.5 - v.z);
       return;
     }
     if (!b && v.state !== 'leave') { v.note = null; this.leave(); } // the board was taken down: never mind
@@ -249,6 +262,7 @@ export class Visitors {
   }
   leave() {
     const v = this.now, path = this.game.path(v.x, v.z, [v.from]);
+    v.seat = null;
     v.state = path ? 'leave' : 'gone';
     v.path = path ? way(path).slice(1) : [];
     v.stuck = 0;

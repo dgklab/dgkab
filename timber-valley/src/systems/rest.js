@@ -27,11 +27,12 @@ const centre = (b) => {
 };
 
 // The nearest place to rest from (x, z), or null. A bench beats a fire.
-export function restSpot(state, x, z, lv = 0) {
+// `taken`: the chair a guest is sitting in.
+export function restSpot(state, x, z, lv = 0, taken = null) {
   let best = null;
   // A chair in a house of your own, on the storey you are on.
   for (const m of state.modules ?? []) {
-    if (m.m !== 'f_chair' || m.lv !== lv) continue;
+    if (m.m !== 'f_chair' || m.lv !== lv || m === taken) continue;
     const d = Math.hypot(m.x + 0.5 - x, m.z + 0.5 - z);
     if (d > CHAIR_REACH || (best && best.rank <= d)) continue;
     best = { kind: 'bench', x: m.x + 0.5, z: m.z + 0.5, y: m.y + m.lv * LEVEL_H + FLOOR_T, heading: -(m.dir ?? 0) * Math.PI / 2, rank: d };

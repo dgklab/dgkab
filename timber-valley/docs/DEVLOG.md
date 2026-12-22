@@ -11,6 +11,12 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.23.0 · Come in
+
+- **Why:** the furniture and the evening guests were made the same day and did not know about each other.
+- **How:** a chair next to a table counts as somewhere to spend the evening, like a campfire. The guest walks to it through the door, and needs a free tile beside the chair.
+- **Tests:** 164/164 pass. **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.22.1 · Loose ends
 
 - **Found by** going through the day’s new parts once more, looking for what they do to each other.

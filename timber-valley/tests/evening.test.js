@@ -1,6 +1,9 @@
 // Friends who come at dusk to sit by the fire.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { placeModule, planModule, wayToFace } from '../src/systems/modules.js';
+import { buildHouse, planHouse, READY_PLANS } from '../src/systems/blueprints.js';
+import { restSpot } from '../src/systems/rest.js';
 import { newGame } from './helpers.js';
 import { Visitors } from '../src/systems/visitors.js';
 import { PEOPLE } from '../src/data/people.js';
@@ -44,4 +47,21 @@ test('if the fire is taken away the guest gets up and goes', () => {
 test('everyone who can come has stories, short enough to read', () => {
   for (const [id, p] of Object.entries(PATRONS)) if (!p.place) { assert.ok(PEOPLE[id].evenings.length >= 3); for (const l of PEOPLE[id].evenings) assert.ok(l.length < 125, `${id}: ${l.length}`); }
   assert.ok(WISHES.some((w) => w.id === 'evening'));
+});
+
+test('a friend comes in, sits down at your table, and goes out by the door again', () => {
+  const [g] = yard(), s = g.state, at = g.terrain.start; s.buildings.length = 0; g.index.buildings.clear(); s.trees.length = 0; g.index.trees.clear();
+  for (const m of ['m_floor', 'm_wall', 'm_window', 'm_door', 'm_roof', 'm_stairs', 'm_rail']) s.known[m] = true;
+  Object.assign(s.inventory, { pine_plank: 900, cedar_shingle: 300, window_frame: 40, door: 9, cord: 90 });
+  const plan = READY_PLANS[0].plan; let ok = false;
+  for (let r = 3; r < 20 && !ok; r++) for (let d = -r; d <= r && !ok; d++) if (planHouse(g, plan, at.x + d, at.z - r).ok) ok = buildHouse(g, plan, at.x + d, at.z - r).ok;
+  assert.ok(ok); const free = s.modules.filter((m) => m.m === 'm_floor' && planModule(g, 'f_table', m.x, m.z, 0, 'pine').ok);
+  // A table and a chair side by side, with a way in to the chair.
+  let chair = null;
+  for (const t of free) for (const c of free) { if (chair || Math.abs(t.x - c.x) + Math.abs(t.z - c.z) !== 1) continue; placeModule(g, 'f_table', t.x, t.z, 0, 'pine'); chair = placeModule(g, 'f_chair', c.x, c.z, wayToFace(g, 'f_chair', c.x, c.z), 'pine').module; }
+  assert.ok(chair); Object.assign(s.player, { x: at.x + 0.5, z: at.z + 6.5 });
+  assert.ok(until(g, (v) => v?.state === 'sit') < 200); const v = g.visitors.now; g.visitors.update(0.1);
+  assert.deepEqual([v.seat.x, v.seat.z], [chair.x + 0.5, chair.z + 0.5]); assert.equal(v.heading, -chair.dir * Math.PI / 2); assert.ok(Math.hypot(v.x - v.seat.x, v.z - v.seat.z) <= 1.01);
+  assert.equal(restSpot(s, chair.x + 1, chair.z + 1, 0, v.fire), null, 'the chair is taken'); assert.ok(PEOPLE.maren.evenings.includes(g.visitors.greet()));
+  g.visitors.farewell(); until(g, (x) => !x || x.state === 'leave'); assert.equal(g.visitors.now.seat, null); until(g, (x) => !x); assert.equal(g.visitors.now, null);
 });

@@ -174,7 +174,7 @@ export class UI {
     g.on('crafted', () => { this.refreshDockBadges(); });
     g.on('jobStarted', () => this.refreshDockBadges());
     g.on('notice', (e) => this.banner('', e.text, ''));
-    g.on('visitor', ({ patron, evening }) => this.toastNote(evening ? `${PATRONS[patron].name} is on the way to sit by your fire` : `${PATRONS[patron].name} has come ashore`));
+    g.on('visitor', ({ patron, evening, chair }) => this.toastNote(chair ? `${PATRONS[patron].name} is on the way to sit at your table` : evening ? `${PATRONS[patron].name} is on the way to sit by your fire` : `${PATRONS[patron].name} has come ashore`));
     g.on('note', ({ note }) => { this.toastNote(`${PATRONS[note.patron].name} pinned a note`); if (this.panel === 'board') this.rerender(); });
     g.on('commission', (e) => {
       this.tell('commission', 'Commission fulfilled', `${e.patron.name} sends thanks`, e.rare ? `…and a gift: ${ITEM_BY_ID[e.rare].name}.` : '');

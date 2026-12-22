@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.23.0 – Come in
+
+- **Friends sit down at your table.** Put a chair beside a table on the ground floor, and a friend who comes in the evening may walk in through the door and take a seat. By the fire one evening, at the table the next.
+- If you stand by the other chair for a while, you sit down too. Nobody takes the chair you are in.
+
 ## 1.22.1 – Loose ends
 
 - Beds, tables and shelves are in the “Around you” list, so they can be used without tapping the picture.

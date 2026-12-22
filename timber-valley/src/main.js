@@ -509,7 +509,7 @@ class App {
     this.idle = busy ? 0 : (this.idle || 0) + dt;
     if (busy && this.resting) { this.resting = null; c.setRest(null); c.seat = null; }
     if (!this.resting && this.idle > REST_AFTER) {
-      const spot = restSpot(s, p.x, p.z, p.lv || 0);
+      const spot = restSpot(s, p.x, p.z, p.lv || 0, this.game.visitors?.now?.fire);
       if (spot) {
         if (this.carry) this.setDownLog();
         this.resting = spot; c.setRest(spot.kind); c.targetHeading = spot.heading;

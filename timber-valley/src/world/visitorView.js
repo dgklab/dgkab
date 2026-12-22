@@ -23,7 +23,8 @@ export class VisitorView {
     c.group.scale.setScalar(1.3 * (reduced ? 1 : 0.6 + 0.4 * v.fade));
     c.group.position.set(v.x, this.game.heightAt(v.x, v.z) + this.lift(v.x, v.z), v.z);
     c.moving = v.moving; c.pace = PACE / 2.4; c.targetHeading = v.heading;
-    c.wave = v.wave; c.setRest(v.state === 'sit' ? 'fire' : null);
+    c.wave = v.wave; c.setRest(v.state !== 'sit' ? null : v.seat ? 'bench' : 'fire');
+    if (v.seat && v.state === 'sit') c.group.position.set(v.seat.x, v.seat.y, v.seat.z);
     c.update(dt, reduced);
   }
   // Is a screen point on the visitor? `project` turns a world point into pixels.
