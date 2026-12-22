@@ -18,7 +18,7 @@ import { createRequire } from 'node:module';
 // particles wander and spawn at random, and how far they get depends on the
 // frame rate of the machine, so they are reported separately with a
 // generous limit of their own instead of making the main number noisy.
-const BUDGET = { start: 160, village: 260, valley: 160 };
+const BUDGET = { start: 160, village: 200, town: 230, valley: 160 };
 const LIVING_LIMIT = 60;
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
@@ -83,6 +83,7 @@ try {
   await page.goto(`http://localhost:${port}/?autostart&fresh&seed=12345`);
   await page.waitForFunction(() => window.__timberValley?.world, null, { timeout: 30000 });
   await page.evaluate(() => { const g = window.__timberValley.game; g.state.weather = { type: 'clear', left: 9999 }; });
+  if (!process.env.SHOT) await page.evaluate(() => window.__timberValley.world.renderer.setPixelRatio(0.3)); // fewer pixels, the same draw calls
   await settle(page);
   report('start', await measure(page));
 
@@ -124,6 +125,27 @@ try {
   await settle(page);
   const v = await measure(page);
   report('village', v);
+  // A big village: rows of buildings of every kind. What it costs to draw must
+  // not grow with every building (world/yard.js).
+  const town = await page.evaluate(async () => {
+    const g = window.__timberValley.game, s = g.state, st = g.terrain.start;
+    const { place } = await import('/src/systems/construction.js');
+    const { removeTree } = await import('/src/systems/forest.js');
+    for (const t of [...s.trees]) if (Math.abs(t.x - st.x) < 14 && Math.abs(t.z - st.z) < 14) removeTree(g, t);
+    const kinds = ['cabin', 'pavilion', 'workbench', 'lantern', 'woodpile', 'campfire', 'bench', 'planter', 'carving', 'torch', 'log_rack', 'fence'];
+    let n = 0;
+    for (let z = -11; z < 12; z += 2) for (let x = -11; x < 12; x += 2) for (let i = 0; i < kinds.length; i++) {
+      for (const sp of ['pine', 'birch', 'oak', 'cedar', 'silverwood']) for (const k of ['log', 'plank', 'beam']) s.inventory[`${sp}_${k}`] = 900;
+      for (const k of ['cord', 'resin', 'cedar_shingle', 'furniture_set', 'window_frame', 'door', 'silver_chime', 'branch', 'bark']) s.inventory[k] = 900;
+      if (place(g, kinds[(n + i) % kinds.length], st.x + x, st.z + z, 0, ['pine', 'birch', 'oak', 'cedar'][n % 4]).ok) { n++; break; }
+    }
+    return s.buildings.length;
+  });
+  await settle(page, 40);
+  report('town', await measure(page));
+  const again = await page.evaluate(() => { const v = window.__timberValley.world.buildings; for (const b of window.__timberValley.game.state.buildings) v.yard.touch(b); const t = performance.now(); v.yard.update(v.items.values()); return Math.round(performance.now() - t); });
+  console.log(`      (${town} buildings; drawn together anew in ${again} ms)`);
+  if (town < 60) { console.log('the big village did not build as expected'); failed = true; }
   // Over the water: the other valley, after a trip there, back and there again,
   // which must leave nothing of the worlds in between behind.
   const trips = await page.evaluate(async () => {
@@ -135,6 +157,7 @@ try {
     return { place: a.game.terrain.place, canvases: document.querySelectorAll('#world canvas').length, home: a.game.state.elsewhere.vale.buildings.length };
   });
   if (trips.place !== 'alpine' || trips.canvases !== 1 || trips.home < 10) { failed = true; console.log('FAIL sailing', JSON.stringify(trips)); }
+  if (!process.env.SHOT) await page.evaluate(() => window.__timberValley.world.renderer.setPixelRatio(0.3));
   await settle(page);
   report('valley', await measure(page));
   if (process.env.SHOT) {

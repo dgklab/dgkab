@@ -6,7 +6,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 
 1. **Performance pass** – *partly done*
    - Done: instanced trees; static building parts merged, with plain colours baked into one vertex-coloured mesh per model; rigid parts of animals and the forester merged per joint; glow materials shared per model; small parts skip the shadow pass. Starting view (seed 12345): 683 → 141 draw calls, shadow pass included, so under the 150 target there.
-   - Open: a built-up village with 21 buildings and a free-built house still costs about 220 draw calls; 60 fps on iPhone 12 at Medium and 45+ at night with 10 lit buildings, measured on a real device.
+   - Open: a built-up village with 21 buildings and a free-built house now costs about 150 draw calls (1.25), and one with 129 buildings about 200; 60 fps on iPhone 12 at Medium and 45+ at night with 10 lit buildings, measured on a real device.
 2. **iOS app shell** – *not started* (needs Xcode and a device)
    - WKWebView app with haptics bridge, `.ambient` audio session, saves in the app container.
    - Survives backgrounding mid-chop and restores exactly.

@@ -57,6 +57,7 @@ src/
   systems/rest.js     where the forester sits down to rest and sets down a carried log (looks only)
   data/foley.js       the synthesised voice of each timber when struck or sawn
   world/moduleView.js draws all free-build pieces as merged meshes
+  world/yard.js       joins the still parts of finished buildings, per material and patch
   data/       content (pure data)
   core/       rng, events, worldgen, path, state (save format), storage, Game
   systems/    progress, forest, crafting, construction

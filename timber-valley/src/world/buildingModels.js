@@ -584,6 +584,7 @@ export const MODELS = {
     const silver = woodOf('silverwood'), oak = shade(woodOf('oak'), -0.1), roof = shade(woodOf('cedar'), -0.12);
     k.cyl(1.45, 1.55, 0.2, STONE, 0, -0.05, 0, { seg: 6 });
     k.cyl(1.3, 1.3, 0.06, shade(silver, -0.08), 0, 0.15, 0, { seg: 6 });
+    const chimes = [];
     for (let i = 0; i < 6; i++) {
       const a = i / 6 * Math.PI * 2 + Math.PI / 6;
       const x = Math.cos(a) * 1.15, z = Math.sin(a) * 1.15;
@@ -591,12 +592,10 @@ export const MODELS = {
       k.cyl(0.11, 0.11, 0.06, oak, x, 2.05, z, { seg: 6 });
       // Chimes
       const cx = Math.cos(a + 0.52) * 1.0, cz = Math.sin(a + 0.52) * 1.0;
-      for (let j = 0; j < 3; j++) {
-        const ch = k.glow(new THREE.CylinderGeometry(0.02, 0.02, 0.28 + j * 0.08, 5), '#cffaf2', cx + (j - 1) * 0.05, 1.7 - j * 0.04, cz);
-        k.live(ch);
-        k.anim.push((t) => { ch.rotation.z = Math.sin(t * 1.7 + i + j) * 0.12; });
-      }
+      for (let n = 0; n < 3; n++) chimes.push(new THREE.CylinderGeometry(0.02, 0.02, 0.28 + n * 0.08, 5).rotateZ((n - 1) * 0.05).translate(cx + (n - 1) * 0.05, 1.7 - n * 0.04, cz));
     }
+    const ring = k.glow(mergeGeometries(chimes), '#cffaf2', 0, 0, 0);
+    k.live(ring); k.anim.push((t) => { ring.rotation.y = Math.sin(t * 1.7) * 0.03; ring.position.y = Math.sin(t * 2.3) * 0.008; });
     k.cyl(1.25, 1.25, 0.1, oak, 0, 2.08, 0, { seg: 6 });
     k.cone(1.75, 0.9, roof, 0, 2.18, 0, { seg: 6 });
     k.cone(0.5, 0.5, shade(roof, -0.05), 0, 2.95, 0, { seg: 6 });

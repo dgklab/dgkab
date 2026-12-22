@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.25.0 – Room for a bigger village
+
+- **Large villages run lighter.** Finished buildings are drawn together instead of one by one: a village of 48 buildings costs less than half as much to draw (345 → 154 draw calls), and looks the same.
+- The Moon Pavilion’s chimes sway together.
+
 ## 1.24.0 – At home in the evening
 
 - **A wood stove** that glows, ticks and smokes through the roof. Stand near it and you sit down to warm your hands.

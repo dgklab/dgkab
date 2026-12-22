@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.25.0 · Room for a bigger village
+
+- **Why:** each building cost two to five draw calls twice over (picture and shadow), so the reward for playing long was a slower game.
+- **How:** `world/yard.js` merges the still parts of finished buildings per material and 24 × 24-tile patch. The buildings keep their own meshes, unseen, for picking. Flames and whatever else moves stay separate.
+- **Measured** (software GL, same seed): village of the budget check 225 → 149 draw calls; 48 buildings 345 → 154; 129 buildings about 200. Joining everything again takes about 17 ms here, once per building placed. Frame rate on an iPhone is still unmeasured.
+- The budget check has a new scene, `town` (129 buildings, limit 230), and `village` is held to 200 instead of 260.
+- **Tests:** 165/165 pass. **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.24.0 · At home in the evening
 
 - **Why:** the pieces from 1.18–1.23 were there, but the evening had no middle: nothing warm in the room, no sound of its own, and bed was a black screen.

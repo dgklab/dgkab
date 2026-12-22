@@ -4,6 +4,7 @@ import { bestStock } from '../systems/quality.js';
 import { sharedGlowMaterials } from './materials.js';
 import { BUILDING_BY_ID, footprint } from '../data/buildings.js';
 import { buildModel, masterworkDisplay } from './buildingModels.js';
+import { Yard } from './yard.js';
 import { ITEMS } from '../data/items.js';
 
 const MASTERWORKS = ITEMS.filter((it) => it.tags.includes('masterwork'));
@@ -15,6 +16,7 @@ export class BuildingView {
   constructor(game, scene, particles, heightAt, decor) {
     this.game = game; this.scene = scene; this.particles = particles; this.heightAt = heightAt; this.decor = decor;
     this.root = new THREE.Group(); scene.add(this.root);
+    this.yard = new Yard(this.root);
     this.items = new Map(); // building id -> { group, kit, building }
     this.pois = [];
     this.lights = [];
@@ -63,6 +65,7 @@ export class BuildingView {
       item.light = { pos: at.applyMatrix4(group.matrixWorld), color: new THREE.Color(def.light.color), distance: def.light.windows ? 5.5 : 4.5, intensity: 0 };
     }
     this.items.set(b.id, item);
+    if (!animate) this.yard.touch(b);
     if (b.type === 'pavilion') this.refreshDisplay(item);
     if (!def.walkable) for (const [tx, tz] of tilesOf(def, b.x, b.z, b.rot)) this.decor?.hideTile(tx, tz);
     if (animate) {
@@ -86,7 +89,7 @@ export class BuildingView {
   remove(b, silent = false) {
     const it = this.items.get(b.id);
     if (!it) return;
-    this.items.delete(b.id);
+    this.items.delete(b.id); this.yard.touch(b);
     it.group.removeFromParent();
     for (const [tx, tz] of tilesOf(it.def, b.x, b.z, b.rot)) this.decor?.showTile(tx, tz);
     if (!silent) this.particles.dustPuff(it.group.position.clone(), '#d8cdb8', 14, 0.3);
@@ -133,6 +136,7 @@ export class BuildingView {
   hideGhost() { if (this.ghost) { this.ghost.group.removeFromParent(); this.ghost = null; } }
 
   update(dt, time, night, glow, reduced, activeStations) {
+    this.yard.update(this.items.values());
     for (const g of sharedGlowMaterials()) g.emissiveIntensity = 0.25 + night * 2.4; // free-build windows
     for (const it of this.items.values()) {
       if (it.raise < 1) {
@@ -140,6 +144,7 @@ export class BuildingView {
         const t = it.raise;
         const e = reduced ? 1 : 1 - Math.pow(1 - t, 3) + Math.sin(t * Math.PI) * 0.08;
         it.kit.group.scale.set(1, Math.max(0.01, e), 1);
+        if (t === 1) { it.kit.group.scale.y = 1; this.yard.touch(it.building); }
       }
       const active = activeStations.has(it.def.station);
       for (const f of it.kit.anim) f(time, active);
