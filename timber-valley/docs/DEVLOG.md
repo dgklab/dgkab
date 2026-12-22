@@ -11,11 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
-## 2026-12-22 · 1.27.0 · Something else to wear
+## 2026-12-22 · 1.28.0 · The Water Meadows
 
-- **Why:** the last open part of character customisation (1.8). It also makes the visitors easier to tell apart from a distance.
-- **How:** new parts in the one skinned mesh, so still one draw call. Looks travel in codes as an ordered list; the three new choices sit at the end, and a test now holds the order.
-- **Tests:** 168/168 pass. **Playtests:** none yet; whether the player likes the look is theirs to say. **GQI:** unchanged.
+- **Why:** the largest open wish in the backlog, a third place to sail to. Willow and cherry had been described since 0.1 but grew nowhere.
+- **How:** a third composition in worldgen with ponds and green banks. You hear of it only after the High Valley. Cherry leaves have a material code of their own, and one uniform turns them pink in spring.
+- **Fixed:** healed places in the High Valley did not get their animal back after sailing or loading; only the vale did.
+- **Measured:** in eight worlds every landmark on the near side can be reached, the river can be bridged to the other half, and there are 180–600 trees, at least 30% of them willow. The budget check has a `meadow` scene (97 draw calls, limit 160).
+- **Tests:** 173/173 pass. **Playtests:** none; how it looks and sounds has only been judged from pictures and measurements. **GQI:** unchanged.
 
 ## 2026-12-22 · 1.27.0 · Something else to wear
 

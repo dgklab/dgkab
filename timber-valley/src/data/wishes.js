@@ -21,7 +21,7 @@ export const WISHES = [
     of: (s) => [friends(s, 3), 3] },
   { id: 'watermill', title: 'Put the river to work', hint: 'There is an old mill in the High Valley. Find it, and you will know how to build one.',
     of: (s) => [built(s, 'watermill'), 1] },
-  { id: 'wildlife', title: 'Know your neighbours', hint: 'Meet the animals of both valleys. Some come only at dusk, some only to places that have healed.',
+  { id: 'wildlife', title: 'Know your neighbours', hint: 'Meet the animals of every valley. Some come only at dusk, some only to places that have healed.',
     of: (s) => [noted(s, 'wildlife'), Math.min(12, WILDLIFE.length)] },
   { id: 'masterworks', title: 'Six masterworks', hint: 'Rare figured timber becomes a masterwork at the carving studio. They are shown in the Moon Pavilion.',
     of: (s) => [MASTERWORKS.filter((id) => (s.inventory[id] || 0) > 0 || (s.stats.crafted?.[id] || 0) > 0).length, 6] },
@@ -31,7 +31,7 @@ export const WISHES = [
     of: (s) => [s.poi.meadow_landing ? 1 : 0, 1] },
   { id: 'planter', title: 'A hundred trees', hint: 'Plant a hundred trees, here and there and over the years.',
     of: (s) => [s.stats.planted || 0, 100] },
-  { id: 'landmarks', title: 'Every path walked', hint: 'Find all the landmarks in both valleys.',
+  { id: 'landmarks', title: 'Every path walked', hint: 'Find all the landmarks, wherever the boat goes.',
     of: (s) => [Object.keys(s.poi).filter((id) => POIS.some((p) => p.id === id)).length, POIS.length] },
   { id: 'healed', title: 'No bare ground', hint: 'Bring four worn places back to life.',
     of: (s) => [everywhere(s, 'sites').filter((c) => c.done).length, 4] },
@@ -47,7 +47,7 @@ export const WISHES = [
     of: (s) => [['spring', 'summer', 'autumn', 'winter'].filter((q) => (s.inventory[`wreath_${q}`] || 0) > 0 || (s.stats.crafted?.[`wreath_${q}`] || 0) > 0).length, 4] },
   { id: 'old_friend', title: 'An old friend', hint: 'Six commissions for one and the same person. They will have more to tell you by then.',
     of: (s) => [Math.max(0, ...Object.values(s.commissions?.by ?? {})), 6] },
-  { id: 'species', title: 'One of each', hint: 'Get to know every kind of tree that grows in the two valleys.',
+  { id: 'species', title: 'One of each', hint: 'Get to know every kind of tree that grows where the boat goes.',
     of: (s) => [noted(s, 'species'), SPECIES.filter((sp) => sp.inSlice).length] },
 ];
 export const wishKey = (w) => `wish:${w.id}`;

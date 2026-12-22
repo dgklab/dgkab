@@ -1,12 +1,14 @@
 # Changelog
 
-## 1.27.0 – Something else to wear
+## 1.28.0 – The Water Meadows
 
-- **Coats:** plain, checked, knitted, or with a leather apron.
-- **On your back:** the knapsack, a wicker basket, a pack frame with firewood, or nothing at all.
-- **Painted tools:** the colour of your axe, saw and bedroll straps.
-- The people who visit have dressed for their trades: aprons for Tobben and Old Halvard, baskets for Isa and Raskin.
-- As before, everything is free from the start. See Settings › Your forester.
+- **A third place to sail to.** Once you have seen the High Valley, the boat can also take you to the Water Meadows: low green land, a slow river, a mere, and ponds with lilies.
+- **Two new trees:** weeping willow, and wild cherry that stands in pink blossom all spring. Both can be sawn, and built with everywhere.
+- **Withies and baskets:** split willow at the workbench and weave it. New to build: a willow arbour with a seat, a wattle fence, and a house on stilts with its front legs in the water.
+- **Linnea, a basket weaver,** lives there, writes to your notice board once you have met, and has a keepsake to give a friend.
+- Five landmarks, two worn places to heal, and herons, swans, dragonflies, an otter and a kingfisher.
+- Two new masterworks, and a piano tune of its own.
+- **Fixed:** the animals you brought back in the High Valley are still there when you return.
 
 ## 1.27.0 – Something else to wear
 
