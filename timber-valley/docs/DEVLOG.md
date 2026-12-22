@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.46.0 · Room to read
+
+- **Why:** the newcomer was given the largest text on the smallest screens, and got stuck on two of three.
+- **What was wrong:** the card of a landmark could only be dismissed by tapping something else, and at 320 × 568 it covered almost everything there was to tap. At 568 × 320 the goal card lay under other cards.
+- **Checked:** all 23 goals by touch at 130 % text on 320 × 568, 568 × 320, 667 × 375 and 844 × 390; the accessibility check, upright and sideways.
+- **Tests:** 227/227 pass. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.45.0 · On your Home Screen
 
 - **Why:** most of what is still unknown can only be found out on a real iPhone, and that has waited for a Mac and Xcode. A web app on the Home Screen needs neither. Nobody should lose a valley to a browser tidying up, either.

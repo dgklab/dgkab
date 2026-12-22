@@ -434,4 +434,11 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
   .cam-ctrl { top: calc(66px + var(--safe-t)); bottom: auto; transform: none; gap: 4px; }
   .banner { top: calc(70px + var(--safe-t)); padding: 9px 20px 11px; }
   .toasts { bottom: calc(80px + var(--safe-b)); }
+  .goal { top: calc(12px + var(--safe-t)); bottom: auto; left: auto; right: calc(120px + var(--safe-r)); transform: none; max-width: calc(100vw - 320px); }
+  .goal.open { z-index: 6; max-height: calc(100vh - 24px); overflow-y: auto; }
+  .sheet { left: auto; right: calc(12px + var(--safe-r)); top: calc(8px + var(--safe-t)); bottom: calc(8px + var(--safe-b)); width: min(440px, 72vw); height: auto; border-radius: 24px; padding-bottom: 0; }
 }
+
+/* Cards to read have a corner to put them away by. */
+.ctx.reads { padding-right: 44px; }
+.ctx-x { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink-2); }

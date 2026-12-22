@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.46.0 – Room to read
+
+- Cards to read (landmarks, neighbours, painted stones, worn places) have a **corner to put them away by**. The longer ones could hide what you were on your way to.
+- On a small phone held sideways, panels open at the side rather than from below, and the card with something to do has a place of its own.
+
 ## 1.45.0 – On your Home Screen
 
 - **Timber Valley can live on the Home Screen of an iPhone or iPad**: full screen, with an icon of its own, and it plays without a network. (On a site that hosts the game: see the README.)

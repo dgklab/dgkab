@@ -33,6 +33,7 @@ async function play(browser, seed, i) {
   const [width, height] = (process.env.SIZE ?? ['375x667', '667x375', '820x1180'][i % 3]).split('x').map(Number);
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true }), errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  if (process.env.BIG) await page.addInitScript(() => localStorage.setItem('timbervalley.settings', JSON.stringify({ textSize: 1.3 }))); // the largest text
   await page.goto(`http://localhost:${server.address().port}/?autostart&fresh&seed=${seed}`);
   await page.waitForFunction(() => window.__timberValley?.world);
   await page.waitForTimeout(500);
@@ -63,6 +64,7 @@ async function play(browser, seed, i) {
     const reach = async (x, z, name) => {
       settle(); const y = w.heightAt(x, z);
       let p = w.project(new V(x, y + 0.3, z)), drags = 0;
+      const shut = document.querySelector('.ctx-x'); if (shut && at(p.x, p.y) !== canvas) { await press(shut, 'Close the card'); step(0.2); }
       if (p.x < 0 || p.y < 0 || p.x > innerWidth || p.y > innerHeight - 90) {
         const lamp = document.querySelector('.toward:not([hidden])');
         if (!lamp) note('the light was outside the picture, and nothing said so');

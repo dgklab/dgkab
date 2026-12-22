@@ -416,6 +416,7 @@ export class UI {
     this.ctx.dataset.kind = kind;
     this.ctxObj = obj;
     this.ctx.addEventListener('click', (e) => {
+      if (e.target.closest('.ctx-x')) { this.app.audio.ui(); this.app.select(null); return; }
       const b = e.target.closest('[data-ctx]'); if (!b) return;
       this.app.audio.ui();
       const a = b.dataset.ctx;
@@ -453,6 +454,8 @@ export class UI {
       if (a === 'demolish') { if (b.dataset.sure) this.app.demolish(obj); else { b.dataset.sure = 1; b.innerHTML = 'Take down?'; } }
     });
     if (kind === 'playing') this.wireStrings(this.ctx.querySelector('.strings'), obj);
+    // Something to read rather than to do: it can be put away.
+    if (['poi', 'site', 'stone', 'person'].includes(kind)) { this.ctx.classList.add('reads'); this.ctx.appendChild(h(`<button class="ctx-x" aria-label="Close">${glyph('close', 15)}</button>`)); }
     this.ctx.setAttribute('role', 'region');
     this.ctx.setAttribute('aria-label', this.ctx.querySelector('.ctx-t')?.textContent ?? (kind === 'playing' ? 'Kantele' : 'Selected'));
     this.root.appendChild(this.ctx);
