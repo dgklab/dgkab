@@ -6,7 +6,7 @@ import { Visitors, lineFor, tierOf } from '../src/systems/visitors.js';
 import { boardOf, updateCommissions, fulfil } from '../src/systems/commissions.js';
 import { NOTE_EVERY, PATRONS } from '../src/data/commissions.js';
 import { PEOPLE } from '../src/data/people.js';
-import { lookOf } from '../src/data/look.js';
+import { DEFAULT_LOOK, lookOf } from '../src/data/look.js';
 import { serialize, deserialize } from '../src/core/state.js';
 
 function village(seed = 12345) {
@@ -97,7 +97,7 @@ test('patrons remember what you did for them', () => {
 
 test('every patron is written and dressed', () => {
   for (const [id, p] of Object.entries(PEOPLE)) {
-    assert.deepEqual(lookOf(p.look), p.look, `${id}: a look the model knows`);
+    assert.deepEqual(lookOf(p.look), { ...DEFAULT_LOOK, ...p.look }, `${id}: a look the model knows`);
     assert.equal(p.lines.length, 4);
     for (const l of [...p.lines.flat(), ...p.thanks]) assert.ok(l.length <= 90, `${id}: "${l}" fits the card`);
     for (const l of p.thanks) assert.match(l, /\{item\}/);

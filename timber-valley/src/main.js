@@ -4,6 +4,7 @@ import { travelTo, canSail } from './systems/travel.js';
 import { PLACE_BY_ID } from './data/places.js';
 import { plantingSpot } from './systems/nearby.js';
 import { markOut, unmark, buildOn } from './systems/outline.js';
+import { nearestSpot } from './systems/spots.js';
 import { siteAt } from './systems/restoration.js';
 import { Visitors } from './systems/visitors.js';
 import { restSpot, inYard, REST_AFTER, CARRY_FOR } from './systems/rest.js';
@@ -598,10 +599,11 @@ class App {
     this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">${this.escape(pl.plan.name)}</span><span class="modebar-h${site.ok ? '' : ' bad'}">${this.escape(msg)}</span></div>
       <div class="modebar-row scrollrow">${chip('', 'As drawn')}${woods.map((sp) => chip(sp, SPECIES_BY_ID[sp].short, `<i style="background:${SPECIES_BY_ID[sp].wood}"></i>`)).join('')}</div>
       <div class="modebar-row scrollrow">${this.ui.costChips(cost)}</div>
-      <div class="modebar-row"><button class="pill" data-m="cancel">${glyph('close', 15)} Cancel</button><button class="pill" data-m="rot">${glyph('rotate', 15)} Turn</button><span class="spacer"></span>${site.ok && !afford ? `<button class="pill go" data-m="mark">${glyph('pin', 15)} Mark it out</button>` : `<button class="pill go" data-m="place" ${ok ? '' : 'disabled'}>${glyph('check', 15)} Build here</button>`}</div>`,
+      <div class="modebar-row"><button class="pill" data-m="cancel">${glyph('close', 15)} Cancel</button><button class="pill" data-m="rot">${glyph('rotate', 15)} Turn</button><span class="spacer"></span>${!site.ok ? `<button class="pill go" data-m="spot">${glyph('pin', 15)} Find a place</button>` : !afford ? `<button class="pill go" data-m="mark">${glyph('pin', 15)} Mark it out</button>` : `<button class="pill go" data-m="place" ${ok ? '' : 'disabled'}>${glyph('check', 15)} Build here</button>`}</div>`,
     (m) => {
       if (m === 'cancel') this.exitMode();
       else if (m === 'mark') this.markHouse();
+      else if (m === 'spot') this.findSpot();
       else if (m === 'rot') this.placeRotate();
       else if (m.startsWith('mat:')) { pl.mat = m.slice(4) || null; this.updateGhost(); }
       else if (m === 'place') this.confirmPlace();
@@ -615,27 +617,21 @@ class App {
     this.ui.toastNote(r.ok ? 'Plans kept · Build › Free build' : r.reason);
     if (r.ok) this.save();
   }
-  findFreeSpot(type, x0, z0) {
-    if (canPlace(this.game, type, x0, z0, 0).ok) return {};
-    for (let r = 1; r <= 8; r++) {
-      let best = null, bd = Infinity;
-      for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
-        if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
-        const d = Math.hypot(dx, dz);
-        if (d < bd && canPlace(this.game, type, x0 + dx, z0 + dz, 0).ok) { bd = d; best = { x: x0 + dx, z: z0 + dz }; }
-      }
-      if (best) return best;
-    }
-    return {};
-  }
-  findWaterSpot(type) {
-    const p = this.game.state.player;
-    let best = null, bd = Infinity;
-    for (let z = 1; z < this.game.terrain.H - 1; z++) for (let x = 1; x < this.game.terrain.W - 1; x++) for (const rot of [0, 1]) {
-      const d = Math.hypot(x - p.x, z - p.z);
-      if (d < bd && canPlace(this.game, type, x, z, rot).ok) { bd = d; best = { x, z, rot }; }
-    }
-    return best || {};
+  findFreeSpot(type, x, z, rots = [0], reach = 8) { return nearestSpot((a, b, rot) => canPlace(this.game, type, a, b, rot).ok, x, z, rots, reach) ?? {}; }
+  findWaterSpot(type) { const p = this.game.state.player; return this.findFreeSpot(type, Math.floor(p.x), Math.floor(p.z), [0, 1, 2, 3], 120); }
+  // "Find a place": the nearest one that works, keeping the way it is turned
+  // if that is possible, and the view follows.
+  findSpot() {
+    const pl = this.placing, rots = [0, 1, 2, 3].map((r) => (pl.rot + r) % 4);
+    let best;
+    if (pl.house) {
+      const turned = rots.map((r) => turnPlan(pl.plan, r));
+      best = nearestSpot((x, z, r) => planHouse(this.game, turned[rots.indexOf(r)], x, z).ok, pl.x, pl.z, rots, 40);
+    } else best = nearestSpot((x, z, r) => canPlace(this.game, pl.type, x, z, r).ok, pl.x, pl.z, rots, 120);
+    if (!best) { this.ui.toastNote('No room for it here. Clearing a few trees may help.'); return; }
+    Object.assign(pl, best);
+    this.world.follow = false; this.world.targetGoal.set(best.x + 1, this.game.heightAt(best.x + 1, best.z + 1), best.z + 1);
+    this.updateGhost();
   }
   moveGhostTo(cx, cy, hit) {
     hit = hit || this.world.pick(cx, cy);
@@ -708,9 +704,10 @@ class App {
     const msg = !c.ok ? `${c.reason} · tap the ground to move it` : !afford ? 'Not enough materials' : def.place === 'bridge' ? 'Looks sturdy' : 'Tap to move · looks good here';
     this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">${this.escape(def.name)}</span><span class="modebar-h${c.ok && afford ? '' : ' bad'}">${this.escape(msg)}</span></div>
       ${mats ? `<div class="modebar-row">${mats}</div>` : ''}
-      <div class="modebar-row"><button class="pill" data-m="cancel">${glyph('close', 15)} Cancel</button><button class="pill" data-m="rot">${glyph('rotate', 15)} Rotate</button><span class="spacer"></span><button class="pill go" data-m="place" ${c.ok && afford ? '' : 'disabled'}>${glyph('check', 15)} Build here</button></div>`,
+      <div class="modebar-row"><button class="pill" data-m="cancel">${glyph('close', 15)} Cancel</button><button class="pill" data-m="rot">${glyph('rotate', 15)} Rotate</button><span class="spacer"></span>${c.ok ? `<button class="pill go" data-m="place" ${afford ? '' : 'disabled'}>${glyph('check', 15)} Build here</button>` : `<button class="pill go" data-m="spot">${glyph('pin', 15)} Find a place</button>`}</div>`,
     (m) => {
       if (m === 'cancel') this.exitMode();
+      else if (m === 'spot') this.findSpot();
       else if (m === 'rot') this.placeRotate();
       else if (m.startsWith('mat:')) { pl.mat = m.slice(4); this.updateGhost(); }
       else if (m === 'place') this.confirmPlace();
@@ -757,7 +754,10 @@ class App {
     if (!r.ok) { this.ui.banner('', r.reason, ''); return; }
     this.ui.hideContext(); this.audio.thud(); this.save();
   }
-  rotateBuilding(b) { if (rotateBuilding(this.game, b.id)) { this.ui.showContext('building', b); this.audio.chop(3); } }
+  rotateBuilding(b) {
+    if (rotateBuilding(this.game, b.id)) { this.ui.showContext('building', b); this.audio.chop(3); }
+    else this.ui.toastNote('There is no room to turn it here.');
+  }
   demolish(b) { demolish(this.game, b.id); this.ui.hideContext(); this.audio.thud(); this.save(); }
 
   exitMode() {

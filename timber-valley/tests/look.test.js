@@ -13,6 +13,9 @@ test('look: settings of any age give a complete look', () => {
   assert.equal(old.jacket, DEFAULT_LOOK.jacket, 'the old dark green gives way to the new coat');
   const chosen = { ...DEFAULT_LOOK, hair: 'curly', beard: 'full', hatStyle: 'none' };
   assert.deepEqual(lookOf(chosen), chosen);
+  const more = { ...DEFAULT_LOOK, hair: 'braids', face: 'both', neck: 'scarf' };
+  assert.deepEqual(lookOf(more), more);
+  assert.equal(lookOf({ hair: 'bun' }).neck, 'collar', 'nobody changes clothes in an update');
   assert.deepEqual(lookOf({ hair: '<b>', skin: 7, jacket: null }), DEFAULT_LOOK);
   assert.deepEqual(Object.keys(DEFAULT_LOOK).sort(), [...LOOK_KEYS].sort());
 });

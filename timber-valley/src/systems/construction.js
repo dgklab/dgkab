@@ -101,7 +101,7 @@ export function rotateBuilding(game, buildingId) {
   if (!b) return false;
   const def = BUILDING_BY_ID[b.type];
   const rot = (b.rot + 1) % 4;
-  if (!canPlace(game, b.type, b.x, b.z, rot, b.id).ok && def.size[0] !== def.size[1]) return false;
+  if (!canPlace(game, b.type, b.x, b.z, rot, b.id).ok) return false;
   game.unindexBuilding(b); b.rot = rot; game.indexBuilding(b);
   game.emit('rebuilt', { building: b, def });
   return true;

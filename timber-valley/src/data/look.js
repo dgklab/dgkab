@@ -6,15 +6,20 @@
 
 export const SKINS = ['#f6d7bd', '#e9b994', '#cf9468', '#a86f48', '#7c4c30', '#5b3623'];
 export const HAIR_COLORS = ['#3a2a22', '#6f4527', '#b06a34', '#dcb266', '#b9b2a6', '#c4553a'];
-export const HAIR = [['short', 'Short'], ['curly', 'Curly'], ['long', 'Long'], ['bun', 'Bun'], ['none', 'None']];
+export const HAIR = [['short', 'Short'], ['curly', 'Curly'], ['long', 'Long'], ['bun', 'Bun'], ['braids', 'Braids'], ['none', 'None']];
 export const BEARDS = [['none', 'None'], ['short', 'Short'], ['full', 'Full']];
 export const HATS = [['beanie', 'Beanie'], ['brim', 'Felt hat'], ['cap', 'Cap'], ['none', 'None']];
 export const HAT_COLORS = ['#d9583b', '#e8b23f', '#5d8fb8', '#9a77b8', '#efe6d2'];
 export const JACKET_COLORS = ['#e3a53c', '#d8694a', '#5f9cc0', '#8fb56a', '#e6d8bd'];
 
+export const TROUSER_COLORS = ['#6b5a48', '#46586e', '#5f7050', '#8a4f40', '#a9977a'];
+export const FACES = [['plain', 'Plain'], ['freckles', 'Freckles'], ['glasses', 'Glasses'], ['both', 'Both']];
+export const NECKS = [['collar', 'Collar'], ['scarf', 'Scarf']];
+export const SCARF_COLORS = ['#d9583b', '#efe6d2', '#5d8fb8', '#e8b23f', '#7d9b5b'];
+
 export const DEFAULT_LOOK = {
   skin: SKINS[1], hairColor: HAIR_COLORS[1], hair: 'short', beard: 'none', hatStyle: 'beanie',
-  hat: HAT_COLORS[0], jacket: JACKET_COLORS[0],
+  hat: HAT_COLORS[0], jacket: JACKET_COLORS[0], trousers: TROUSER_COLORS[0], face: 'plain', neck: 'collar', scarf: SCARF_COLORS[0],
 };
 
 // Colours from before 0.9, and the lighter ones that took their place.
@@ -23,7 +28,8 @@ const OLD = {
   jacket: { '#4f6b4a': JACKET_COLORS[0], '#7a4a3a': '#d8694a', '#3f556b': '#5f9cc0', '#8a7a5a': '#e6d8bd', '#5a5a5a': '#e6d8bd' },
 };
 const CHOICES = {
-  skin: SKINS, hairColor: HAIR_COLORS, hat: HAT_COLORS, jacket: JACKET_COLORS,
+  skin: SKINS, hairColor: HAIR_COLORS, hat: HAT_COLORS, jacket: JACKET_COLORS, trousers: TROUSER_COLORS, scarf: SCARF_COLORS,
+  face: FACES.map(([id]) => id), neck: NECKS.map(([id]) => id),
   hair: HAIR.map(([id]) => id), beard: BEARDS.map(([id]) => id), hatStyle: HATS.map(([id]) => id),
 };
 export const LOOK_KEYS = Object.keys(CHOICES);

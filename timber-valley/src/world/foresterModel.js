@@ -54,7 +54,7 @@ const lathe = (pts, n = 12) => new THREE.LatheGeometry(pts.map(([x, y]) => new T
 export function foresterGeometry(look) {
   const p = new Parts();
   const { skin, hairColor, jacket, hat } = look;
-  const cream = '#f3e8d0', trousers = '#6b5a48', boot = '#5a3c28', sole = '#3a281c', leather = '#9a6a3e';
+  const cream = '#f3e8d0', trousers = look.trousers ?? '#6b5a48', boot = '#5a3c28', sole = '#3a281c', leather = '#9a6a3e';
   const coatDark = shade(jacket, -0.22), hatDark = shade(hat, -0.18);
 
   // Legs: rolled-up trousers over sturdy boots.
@@ -77,7 +77,13 @@ export function foresterGeometry(look) {
   p.add('chest', box(0.012, 0.15, 0.01), coatDark, 0, 0.45, 0.114, { r: [-0.13, 0, 0] });
   for (const y of [0.415, 0.465]) p.add('chest', ball(0.011, 6, 4), cream, 0.024, y, 0.119 - (y - 0.415) * 0.13);
   for (const s of [-1, 1]) p.add('chest', box(0.056, 0.044, 0.012), coatDark, s * 0.084, 0.302, 0.108, { r: [0, s * 0.62, 0] });
-  p.add('chest', new THREE.TorusGeometry(0.078, 0.03, 6, 12), cream, 0, 0.572, 0.004, { r: [Math.PI / 2, 0, 0], s: [1.05, 0.95, 0.9] });
+  if (look.neck === 'scarf') {
+    const c = look.scarf, d = shade(c, -0.2);
+    p.add('chest', new THREE.TorusGeometry(0.084, 0.036, 6, 12), c, 0, 0.578, 0.006, { r: [Math.PI / 2, 0, 0], s: [1.08, 1, 0.95] });
+    p.add('chest', ball(0.034, 7, 5), d, 0.05, 0.558, 0.104);
+    p.add('chest', box(0.052, 0.15, 0.02), c, 0.062, 0.478, 0.127, { r: [-0.16, 0.2, 0.12] });
+    p.add('chest', box(0.054, 0.018, 0.022), d, 0.071, 0.42, 0.136, { r: [-0.16, 0.2, 0.12] });
+  } else p.add('chest', new THREE.TorusGeometry(0.078, 0.03, 6, 12), cream, 0, 0.572, 0.004, { r: [Math.PI / 2, 0, 0], s: [1.05, 0.95, 0.9] });
 
   // Arms: sleeves with cream cuffs and mittens of skin.
   for (const [s, arm, fore, hand] of [[-1, 'armR', 'foreR', 'handR'], [1, 'armL', 'foreL', 'handL']]) {
@@ -111,6 +117,21 @@ export function foresterGeometry(look) {
   p.add('head', ball(0.0225, 8, 6), new THREE.Color(skin).lerp(new THREE.Color('#d8604a'), 0.18), 0, Y - 0.024, 0.133, { s: [1, 0.9, 0.9] });
   p.add('head', new THREE.TorusGeometry(0.024, 0.0048, 5, 8, Math.PI * 0.72), shade(skin, -0.55), 0, Y - 0.052, 0.1185, { r: [0.35, 0, Math.PI * 1.14] });
 
+  if (look.face === 'freckles' || look.face === 'both') {
+    const c = new THREE.Color(skin).lerp(new THREE.Color('#8a4526'), 0.42);
+    for (const s of [-1, 1]) for (const [x, y] of [[0.044, -0.026], [0.062, -0.02], [0.056, -0.038], [0.076, -0.032]]) {
+      const X = x * 1.02, Yy = y; p.add('head', ball(0.0046, 5, 4), c, s * X, Y + Yy, Math.sqrt(0.0169 - X * X - Yy * Yy) * 0.985, { s: [1, 1, 0.5] });
+    }
+  }
+  if (look.face === 'glasses' || look.face === 'both') {
+    const c = '#4a352a';
+    for (const s of [-1, 1]) {
+      p.add('head', new THREE.TorusGeometry(0.033, 0.0048, 5, 14), c, s * 0.048, Y, 0.134, { r: [0, s * 0.3, 0] });
+      p.add('head', box(0.0055, 0.0055, 0.125), c, s * 0.108, Y + 0.004, 0.068, { r: [0, s * -0.42, 0] });
+    }
+    p.add('head', box(0.026, 0.0055, 0.0055), c, 0, Y + 0.006, 0.142);
+  }
+
   // Beard
   if (look.beard !== 'none') {
     p.add('head', new THREE.SphereGeometry(0.139, 14, 5, -Math.PI * 0.02, Math.PI * 1.04, Math.PI * 0.645, Math.PI * 0.3), hairColor, 0, Y, 0.0, { s: [1.01, 0.96, 0.97], r: [0, 0, 0] });
@@ -133,6 +154,13 @@ export function foresterGeometry(look) {
     if (look.hair === 'long') {
       p.add('head', ball(0.13, 10, 7), hairColor, 0, Y - 0.07, -0.062, { s: [1.02, 1.1, 0.6] });
       for (const s of [-1, 1]) p.add('head', ball(0.04, 8, 6), hairColor, s * 0.124, Y - 0.075, 0.016, { s: [0.72, 2, 0.9] });
+    }
+    if (look.hair === 'braids') {
+      for (const s of [-1, 1]) {
+        for (let i = 0; i < 4; i++) p.add('head', ball(0.036 - i * 0.003, 7, 5), hairColor, s * (0.122 + i * 0.004), Y - 0.055 - i * 0.045, 0.014 + i * 0.012, { s: [0.95, 0.85, 0.95] });
+        p.add('head', tube(0.02, 0.022, 0.016), look.scarf ?? '#d9583b', s * 0.137, Y - 0.222, 0.056);
+        p.add('head', ball(0.02, 6, 4), hairColor, s * 0.138, Y - 0.242, 0.058, { s: [0.9, 1.2, 0.9] });
+      }
     }
     if (look.hair === 'bun') {
       p.add('head', ball(0.056, 9, 7), hairColor, 0, covered ? Y - 0.03 : Y + 0.13, covered ? -0.165 : -0.075);

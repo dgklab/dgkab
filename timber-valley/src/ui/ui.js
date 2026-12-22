@@ -26,7 +26,7 @@ import { READY_PLANS, MAX_PLANS, decodePlan, keepPlan, planCost, inWood } from '
 import { boardOf, canFulfil, gradedOk, fulfil, setAside, PATRONS } from '../systems/commissions.js';
 import { errorLog, errorReport, clearErrors } from '../core/errlog.js';
 import { guideFor } from '../systems/guide.js';
-import { SKINS, HAIR_COLORS, HAIR, BEARDS, HATS, HAT_COLORS, JACKET_COLORS, lookOf } from '../data/look.js';
+import { SKINS, HAIR_COLORS, HAIR, BEARDS, HATS, HAT_COLORS, JACKET_COLORS, TROUSER_COLORS, FACES, NECKS, SCARF_COLORS, lookOf } from '../data/look.js';
 import { FOLEY } from '../data/foley.js';
 import { listSnapshots } from '../core/storage.js';
 import { VERSION } from '../data/version.js';
@@ -746,8 +746,9 @@ export class UI {
       <div class="setting"><label>${esc(s.forestName)}<small>Seed ${s.seed}</small></label><button class="pill" data-a="rename">Rename</button></div>
       <div class="section-t">Your forester</div>
       <div class="portrait"><img alt="Your forester as they look now" src="${portraitOf(st)}"></div>
-      ${colors('skin', 'Skin', SKINS)}${styles('hair', 'Hair', HAIR)}${colors('hairColor', 'Hair colour', HAIR_COLORS)}${styles('beard', 'Beard', BEARDS)}
-      ${styles('hatStyle', 'Hat', HATS)}${look.hatStyle === 'none' ? '' : colors('hat', 'Hat colour', HAT_COLORS)}${colors('jacket', 'Coat', JACKET_COLORS)}
+      ${colors('skin', 'Skin', SKINS)}${styles('hair', 'Hair', HAIR)}${colors('hairColor', 'Hair colour', HAIR_COLORS)}${styles('beard', 'Beard', BEARDS)}${styles('face', 'Face', FACES)}
+      ${styles('hatStyle', 'Hat', HATS)}${look.hatStyle === 'none' ? '' : colors('hat', 'Hat colour', HAT_COLORS)}${colors('jacket', 'Coat', JACKET_COLORS)}${colors('trousers', 'Trousers', TROUSER_COLORS)}
+      ${styles('neck', 'Neck', NECKS)}${look.neck === 'scarf' || look.hair === 'braids' ? colors('scarf', look.neck === 'scarf' ? 'Scarf colour' : 'Ribbon colour', SCARF_COLORS) : ''}
       <div class="section-t">Sound</div>
       ${slider('master', 'Master')}${slider('music', 'Music')}${slider('ambience', 'Nature', 'Wind, water, rain, fire and birds. Off unless you turn it up.')}${slider('sfx', 'Effects')}
       ${toggle('asmr', 'Close listening', 'ASMR mode: the taps, brushing and footsteps come closer')}

@@ -1,0 +1,80 @@
+// A restless player: thousands of random but legal and illegal actions, in both
+// valleys, with saving in between. After each batch the world must still add up.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { newGame, findSpot } from './helpers.js';
+import { mulberry32 } from '../src/core/rng.js';
+import { Game } from '../src/core/game.js';
+import { serialize, deserialize } from '../src/core/state.js';
+import { SPECIES } from '../src/data/species.js';
+import { ITEMS } from '../src/data/items.js';
+import { BUILDINGS, BUILDING_BY_ID } from '../src/data/buildings.js';
+import { RECIPES } from '../src/data/recipes.js';
+import { strike, clearStump, plant } from '../src/systems/forest.js';
+import { place, demolish, rotateBuilding, canPlace } from '../src/systems/construction.js';
+import { placeModule, removeModule, supported } from '../src/systems/modules.js';
+import { enqueue, cancelJob } from '../src/systems/crafting.js';
+import { boardOf, fulfil, setAside } from '../src/systems/commissions.js';
+import { READY_PLANS, buildHouse, planHouse, turnPlan } from '../src/systems/blueprints.js';
+import { markOut, unmark, buildOn } from '../src/systems/outline.js';
+import { travelTo, otherPlaces } from '../src/systems/travel.js';
+import { gather } from '../src/systems/seasonal.js';
+import { nearby } from '../src/systems/nearby.js';
+import { addItem, checkUnlocks } from '../src/systems/progress.js';
+
+const items = Array.isArray(ITEMS) ? ITEMS.map((i) => i.id) : Object.keys(ITEMS);
+
+function check(g, what) {
+  const s = g.state, W = g.terrain.W;
+  for (const [k, n] of Object.entries(s.inventory)) assert.ok(Number.isInteger(n) && n >= 0, `${what}: ${k} = ${n}`);
+  for (const [k, n] of Object.entries(s.graded)) assert.ok(n.every((v) => Number.isInteger(v) && v >= 0), `${what}: graded ${k}`);
+  const ids = [...s.trees, ...s.buildings, ...s.modules].map((o) => o.id);
+  assert.equal(new Set(ids).size, ids.length, `${what}: one id each`); assert.ok(Math.max(...ids) < s.nextId, `${what}: nextId`);
+  assert.equal(g.index.trees.size, s.trees.length, `${what}: one tree a tile`);
+  for (const t of s.trees) { const i = t.z * W + t.x; assert.equal(g.index.trees.get(i), t, `${what}: tree index`); assert.ok(!g.index.buildings.has(i), `${what}: tree ${t.sp} in a building`); }
+  for (const m of s.modules) assert.ok(supported(g.modules, m), `${what}: ${m.m} floats`);
+  for (const b of s.buildings) assert.ok(canPlace(g, b.type, b.x, b.z, b.rot, b.id).ok, `${what}: ${b.type} stands where it could not be built`);
+  assert.ok(!/null,"z"|NaN/.test(serialize(s)), what);
+}
+
+for (const seed of [3, 77, 2024]) test(`a restless player leaves a world that adds up (seed ${seed})`, () => {
+  let g = newGame(seed); const rnd = mulberry32(seed * 31), pick = (a) => a[Math.floor(rnd() * a.length)], done = {};
+  for (const b of BUILDINGS) g.state.known[b.id] = true;
+  for (const r of RECIPES) g.state.known[r.id] = true;
+  const near = (r) => [Math.floor(g.state.player.x + (rnd() - 0.5) * r), Math.floor(g.state.player.z + (rnd() - 0.5) * r)];
+  // Somewhere near a house already begun, or anywhere the plan fits.
+  const fit = (p) => { for (let i = 0; i < 60; i++) { const [x, z] = [Math.floor(rnd() * g.terrain.W), Math.floor(rnd() * g.terrain.H)]; if (planHouse(g, p, x, z).ok) return [x, z]; } return near(30); };
+  const acts = {
+    fell() { const t = pick(g.state.trees); if (!t || t.stump) return; for (let i = 0; i < 40; i++) if (strike(g, t, rnd() < 0.5).felled) return true; },
+    clear() { const t = g.state.trees.find((o) => o.stump); if (t) { clearStump(g, t); return true; } },
+    plant() { const sp = pick(SPECIES).id, [x, z] = near(16); return plant(g, sp, x, z)?.ok; },
+    build() { const d = pick(BUILDINGS.filter((b) => !b.module)), rot = Math.floor(rnd() * 4), [x, z] = rnd() < 0.3 ? findSpot(g, d.id, rot) ?? near(20) : near(20); return place(g, d.id, x, z, rot, d.slot ? pick(d.slot.options) : null).ok; },
+    turn() { const b = pick(g.state.buildings); return b && rotateBuilding(g, b.id); },
+    demolish() { const b = pick(g.state.buildings); return b && b.type !== 'notice_board' && demolish(g, b.id); },
+    module() { const d = pick(BUILDINGS.filter((b) => b.module)), m = rnd() < 0.7 && pick(g.state.modules), [x, z] = m ? [m.x + Math.floor(rnd() * 3) - 1, m.z + Math.floor(rnd() * 3) - 1] : near(12); return placeModule(g, d.id, x, z, Math.floor(rnd() * 4), pick(d.slot.options)).ok; },
+    unmodule() { const m = pick(g.state.modules); return m && removeModule(g, m.id).ok; },
+    house() { const p = turnPlan(pick(READY_PLANS).plan, Math.floor(rnd() * 4)), [x, z] = fit(p); return (rnd() < 0.5 ? markOut : buildHouse)(g, p, x, z).ok; },
+    buildOn() { return !!g.state.frame && buildOn(g).ok; },
+    unmark() { if (rnd() < 0.2 && g.state.frame) { unmark(g); return true; } },
+    craft() { return enqueue(g, pick(RECIPES).id, 1 + Math.floor(rnd() * 5))?.ok; },
+    cancel() { const j = pick(g.state.jobs); if (j) { cancelJob(g, j.id); return true; } },
+    note() { const c = pick(boardOf(g.state).open); if (!c) return; if (rnd() < 0.3) { setAside(g, c.id); return true; } return fulfil(g, c.id)?.ok; },
+    gift() { for (let i = 0; i < 6; i++) addItem(g, pick(items), 1 + Math.floor(rnd() * 60), 'gift'); for (const c of boardOf(g.state).open) if (rnd() < 0.2) for (const [k, n] of Object.entries(c.wants)) addItem(g, k, n, 'gift'); return true; },
+    gather() { const p = g.patches ? pick([...g.patches]) : null; if (p) { gather(g, p); return true; } },
+    walk() { const [x, z] = near(40); if (g.walkable(x, z)) { g.state.player.x = x + 0.5; g.state.player.z = z + 0.5; return true; } },
+    list() { nearby(g, { reach: 30, limit: 40 }); return true; },
+    wait() { const n = 5 + rnd() * 200; for (let t = 0; t < n; t += 1) g.update(1); return true; },
+    sail() { if (rnd() > 0.15) return; travelTo(g.state, pick(otherPlaces(g.state)).id); g = new Game(g.state, { dayLength: 720 }); g.rnd = rnd; return true; },
+    save() { if (rnd() > 0.3) return; const before = serialize(g.state, 1); const s = deserialize(before); assert.deepEqual(JSON.parse(serialize(s, 1)), JSON.parse(before), 'a save comes back as it was'); g = new Game(s, { dayLength: 720 }); g.rnd = rnd; return true; },
+  };
+  addItem(g, 'pine_log', 99, 'gift'); addItem(g, 'pine_plank', 99, 'gift'); addItem(g, 'branch', 99, 'gift'); addItem(g, 'cord', 99, 'gift');
+  assert.ok(place(g, 'notice_board', ...findSpot(g, 'notice_board'), 0, 'pine').ok);
+  const names = Object.keys(acts);
+  let last = '';
+  for (let i = 0; i < 4000; i++) {
+    const a = pick(names);
+    let ok; try { ok = acts[a](); } catch (e) { e.message = `${a} (step ${i}, after ${last}): ${e.message}`; throw e; }
+    if (ok) { done[a] = (done[a] || 0) + 1; last = a; check(g, `${a}, step ${i}`); }
+  }
+  for (const a of names) assert.ok(done[a] || a === 'gather', `${a} was never possible`);
+});

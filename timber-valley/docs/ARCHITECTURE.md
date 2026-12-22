@@ -37,6 +37,8 @@ src/
   data/places.js, systems/travel.js   the valleys you can sail to. `state` always holds the place you are in; the others wait in `state.elsewhere`. App.sail() swaps them and builds a new Game, World and UI around the same state
   systems/visitors.js   settle() gives a place its resident (PATRONS[id].place); everyone else comes and goes
   systems/outline.js   a house marked out and filled in over time: `state.frame` holds the plan, what is built is read from the modules themselves
+  systems/spots.js     the nearest place where something can stand, for any `fits(x, z, rot)`
+  tests/soak.test.js   a bot that does everything in random order and checks the world after every step
   data/seasonal.js, systems/seasonal.js  the season's plants and the tree in its glory (pure); drawn by world/seasonalView.js and, for the tree, by gloryGeometry in world/treeModels.js
   data/restoration.js, systems/restoration.js  worn places: where they lie, what heals them (pure); drawn by world/siteView.js in the terrain's own vertex colours
   data/people.js      the patrons: looks, lines and what they remember

@@ -11,6 +11,12 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.8.0 · A good spot
+
+- **Change:** the High Valley has far more slopes than the vale, and “too steep” was a dead end there. Now it comes with a way out.
+- **Found by a bot:** tests/soak.test.js does everything in random order, 4,000 steps in each of three worlds, and checks after every step that inventory, trees, buildings, houses and saves add up. It found that a watermill could be turned away from its water. Random taps in the real game in a browser (1,140 in two worlds) raised no errors.
+- **Tests:** 114/114 pass. **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.7.0 · Bit by bit
 
 - **Change:** the outline first, the timber later. The largest ready-made plan needs about 100 planks, which used to be one long wait with nothing to see.

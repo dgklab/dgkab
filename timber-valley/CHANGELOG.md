@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.0 – A good spot
+
+- **Find a place.** When a building or a house plan cannot stand where you put it, one tap moves it to the nearest place where it can, on steep ground, by the water or between the trees, and turns it if that is what it takes.
+- **More of you.** Braids, freckles, glasses, a scarf and trousers in five colours for your forester, all free as always. Ylva and Sölve have taken a liking to some of it.
+- Fixed: a watermill could be turned away from its water.
+- When a building has no room to turn, the game now says so.
+
 ## 1.7.0 – Bit by bit
 
 - **Mark out a house.** No need to gather everything first: find a house plan its place, mark it out, and the house stands there like chalk on the ground. Come back whenever you have timber, choose “Build on”, and every piece you can afford is set, from the ground up.
