@@ -167,4 +167,13 @@ export const DUETS = {
   'maren+solve': ['solve', 'I fell in on the way over.', 'Twice. The second time was to fetch the hat.'],
   'halvard+solve': ['halvard', 'That is a fine spoon, lad.', 'It is an oar!'],
 };
+// What they say when you ask them over for the evening.
+export const YES = {
+  maren: 'I will make it the last crossing, then nobody can hurry me.',
+  isa: 'I shall bring nothing. Last time I brought bees.',
+  raskin: 'Gladly. I have been talking to seedlings all week.',
+  halvard: 'If my knees will have it. They have been asking about you.',
+  tobben: 'Then somebody else will have to mind the kiln. Or I will just look over my shoulder.',
+  solve: 'Yes! I mean, I will have to see. Yes.',
+};
 export const duetOf = (a, b) => DUETS[[a, b].sort().join('+')] ?? null;

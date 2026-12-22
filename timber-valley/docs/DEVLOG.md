@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.36.0 · Ask them over
+
+- **Why:** evenings by the fire, food, and lines two patrons have for each other were all left to chance. Somebody who has cooked for Halvard wants to choose the evening.
+- **How:** `state.asked` holds up to two names. At dusk they go before chance, by the same code that seats everybody else. With nowhere to sit, or the forester in another valley, the name simply stays on the list.
+- **Not a duty:** no date, no countdown, no disappointed guest. “Another time” takes it back.
+- **Tests:** 208/208 pass. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.35.0 · Only what you see
 
 - **Why:** a relaxing game should not warm the phone. The whole forest, 64 by 64 tiles, was sent to the graphics chip every frame, twice with shadows, though the picture shows a small part of it.

@@ -66,6 +66,7 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     graded: {},       // species -> [fine, exquisite] timber set aside
     modules: [],      // free-build pieces (systems/modules.js)
     fishing: newFishing(),
+    asked: [],        // friends asked over for an evening (systems/visitors.js)
     cat: null,        // { coat, day, name } once one has moved in (systems/cat.js)
     tasted: {},       // patron -> dishes they have been offered
     commissions: { open: [], done: 0, seq: 0, wait: 0 }, // notice board (systems/commissions.js)
@@ -182,6 +183,7 @@ export function validate(s) {
   s.fishing = readFishing(s.fishing);
   s.tasted = readTasted(s.tasted);
   s.cat = readCat(s.cat);
+  s.asked = Array.isArray(s.asked) ? [...new Set(s.asked.filter((k) => typeof k === 'string'))].slice(0, 2) : [];
   s.forage = s.forage && Number.isInteger(s.forage.n) ? { n: s.forage.n, picked: { ...s.forage.picked }, tree: s.forage.tree ?? null, met: !!s.forage.met } : null;
   s.plans = Array.isArray(s.plans) ? s.plans.filter((p) => p && typeof p.code === 'string').map((p) => ({ code: p.code })) : [];
   s.sites = Array.isArray(s.sites) ? s.sites.filter((c) => c && Number.isFinite(c.x) && Number.isFinite(c.z)).map((c) => ({ ...c, heal: Math.min(1, Math.max(0, +c.heal || 0)) })) : null;

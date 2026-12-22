@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.36.0 – Ask them over
+
+- **Ask friends over.** Open Journal › People, or tap a friend who has come ashore, and ask them over for an evening: one, or two together. They come the next evening you are at home, as long as there is a fire or a chair at a table.
+- Nothing is lost if you are away, or asleep. They have it in mind until it suits.
+
 ## 1.35.0 – Only what you see
 
 - **Lighter on the phone.** Trees, grass and bushes outside the picture are no longer drawn: between a quarter and two thirds less work for the graphics chip, and exactly the same picture.

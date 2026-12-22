@@ -47,6 +47,19 @@ export function lineFor(s, patron, turn = 0) {
   return lines[(turn + (item ? 0 : n)) % lines.length];
 }
 
+// Friends may be asked over: one or two at a time, who then surely come the
+// next evening there is somewhere to sit. Until then they simply have it in
+// mind; asking again takes it back, and nobody minds.
+export const ASK_MAX = 2;
+export const mayAsk = (s, patron) => !!PATRONS[patron] && !PATRONS[patron].place && tierOf(s, patron) >= 2;
+export function askOver(game, patron) {
+  const s = game.state, had = s.asked.includes(patron);
+  if (game.guest || !mayAsk(s, patron) || (!had && s.asked.length >= ASK_MAX)) return null;
+  s.asked = had ? s.asked.filter((k) => k !== patron) : [...s.asked, patron];
+  if (!had && game.visitors) game.visitors.asked = null; // it may still be this evening
+  return !had;
+}
+
 export class Visitors {
   constructor(game) {
     this.game = game;
@@ -156,22 +169,23 @@ export class Visitors {
     const g = this.game, p = g.state.player;
     return g.state.modules.filter((m) => m.m === 'f_chair' && !m.lv && DIRS.some(([dx, dz]) => g.modules.furniture(m.x + dx, m.z + dz, 0)?.m === 'f_table') && Math.hypot(m.x + 0.5 - p.x, m.z + 0.5 - p.z) > 1.7 && !this.people().some((v) => v.fire === m));
   }
-  friends() { const s = this.game.state; return Object.keys(PATRONS).filter((k) => !PATRONS[k].place && tierOf(s, k) >= 2); }
+  friends() { const s = this.game.state; return Object.keys(PATRONS).filter((k) => mayAsk(s, k)); }
   dusk() {
     const g = this.game, s = g.state, t = s.time.t;
     if (this.now || g.guest || (s.place ?? 'vale') !== 'vale' || t < DUSK[0] || t > DUSK[1] || this.asked === s.time.day) return;
     this.asked = s.time.day; // once an evening, whether anybody comes or not
-    const friends = this.friends(), p = s.player;
-    if (!friends.length || g.rnd() > EVENINGS) return;
-    const patron = friends[s.time.day % friends.length];
+    const friends = this.friends(), p = s.player, asked = s.asked.filter((k) => friends.includes(k));
+    if (!friends.length || (!asked.length && g.rnd() > EVENINGS)) return;
+    const patron = asked[0] ?? friends[s.time.day % friends.length];
     const near = (l) => l.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, 2), fires = near(this.fires()), chairs = near(this.chairs());
     // By the fire one evening, at your table the next.
     for (const fire of s.time.day % 2 ? [...chairs, ...fires] : [...fires, ...chairs]) {
       const seats = this.seats(fire), way = seats.length ? this.land(seats, fire) : null;
       if (!way) continue;
       this.now = { ...way, patron, note: null, evening: true, fire, state: 'come' };
-      const other = friends.length > 1 && g.rnd() < TWO ? friends[(s.time.day + 1 + s.time.day % (friends.length - 1)) % friends.length] : null;
+      const other = asked.length ? asked[1] : friends.length > 1 && g.rnd() < TWO ? friends[(s.time.day + 1 + s.time.day % (friends.length - 1)) % friends.length] : null;
       this.join(other !== patron ? other : null, fire);
+      s.asked = s.asked.filter((k) => k !== patron && k !== this.second?.patron);
       g.emit('visitor', { patron, evening: true, chair: !!fire.m, other: this.second?.patron });
       return;
     }
