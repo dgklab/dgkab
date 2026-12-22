@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.63.0 · At the bench
+- **Why:** testers found the tree card too large, the felling animation too aggressive and the goal box too dominant, wanted to build with Enter or a double click, and saw the forester hop once and then stand still while something was being made.
+- **How:** `.ctx.mini`; `.goal` hangs under the valley's name (`--tl`, measured); hit-stop removed, camera nudge only on clean strikes at a quarter, tree shake slower and smaller, fall 1.5 → 2.1 s, no jump after every tree; `goWork`/`updateWork` in main.js with the poses `bench`, `stir` and `hands` in character.js. A job is never held up by the forester being elsewhere: standing at the bench is for the look of it. Strike timing is untouched.
+- **Found by CI:** 1.62.0 failed there: “Open in another window” had passed before the check looked, as it could for a player. It now stays (`toastStays`).
+- **Tests:** 286/286 pass. New in `npm run a11y`: Enter builds, one tap moves and two build, the forester works at the bench, work goes on without them, the size of the tree card and the goal.
+- **Playtests:** simulated only; the testers have not seen it yet.
+- **GQI:** unchanged.
+
 ## 2026-12-22 · 1.62.0 · Looking in
 
 - **Why:** The graphics review, asked for by the player, went on with furnished rooms by day and night, every icon and every picture in the build menu.

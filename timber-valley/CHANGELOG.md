@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.63.0 – At the bench
+- The forester walks to the bench when something is to be made, and works there: taps, long strokes and a look at the piece. At the fire they stir the pot; cord is twisted by hand. Walk away and the work is finished all the same.
+- Felling is calmer: a softer swing, much less shaking, no freeze as the blade bites, and trees take their time to fall. The rhythm and the clean strike are the same.
+- Tap a tree and its name comes up in one slim row instead of a large card.
+- “Something to do” is a small tag under the name of the valley. Tap it to read more.
+- Press Enter, or tap or click twice in the same place, to build what you are holding.
+- If the same game is open in two windows, the one that no longer saves keeps saying so. The message used to pass after a few seconds.
+
 ## 1.62.0 – Looking in
 
 - When you are in your house, the trees in front of it thin out, so that you can

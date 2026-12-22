@@ -134,9 +134,9 @@ export class ForestView {
     const dir = new THREE.Vector3(p.x - (tree.x + 0.5), 0, p.z - (tree.z + 0.5)).normalize();
     const r = trunkRadius(tree.sp) * mesh.scale.x;
     const at = mesh.position.clone().add(new THREE.Vector3(dir.x * r, 0.32, dir.z * r));
-    this.particles.chipsBurst(at, sp.wood, clean ? 14 : 7, dir, clean ? 1.2 : 1);
-    if (clean) this.particles.chipsBurst(at, sp.bark, 5, dir, 0.9);
-    this.shakes.set(tree.id, { t: 0, amp: clean ? 0.07 : 0.04, dir });
+    this.particles.chipsBurst(at, sp.wood, clean ? 8 : 4, dir, clean ? 0.9 : 0.75);
+    if (clean) this.particles.chipsBurst(at, sp.bark, 3, dir, 0.7);
+    this.shakes.set(tree.id, { t: 0, amp: clean ? 0.026 : 0.016, dir });
     // A few leaves shiver loose from the crown.
     if (!isConifer(sp)) for (let i = 0; i < (clean ? 3 : 1); i++) this.particles.fallingLeaf(mesh.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.2, 2.2 * mesh.scale.y, (Math.random() - 0.5) * 1.2)), sp.leaf);
     // Visible notch that deepens with every strike.
@@ -186,8 +186,8 @@ export class ForestView {
     for (const [id, s] of this.shakes) {
       const mesh = this.meshes.get(id);
       s.t += dt;
-      if (!mesh || s.t > 0.45) { if (mesh) { mesh.rotation.x = 0; mesh.rotation.z = 0; this.dirty = true; } this.shakes.delete(id); continue; }
-      const k = Math.sin(s.t * 40) * s.amp * (1 - s.t / 0.45) * (reduced ? 0.3 : 1);
+      if (!mesh || s.t > 0.7) { if (mesh) { mesh.rotation.x = 0; mesh.rotation.z = 0; this.dirty = true; } this.shakes.delete(id); continue; }
+      const k = Math.sin(s.t * 18) * s.amp * (1 - s.t / 0.7) ** 2 * (reduced ? 0.3 : 1);
       mesh.rotation.x = -s.dir.z * k; mesh.rotation.z = s.dir.x * k;
       this.dirty = true;
     }
@@ -199,7 +199,7 @@ export class ForestView {
         if (f.t > 1.2) { f.mesh.removeFromParent(); return false; }
         return true;
       }
-      const T = 1.5;
+      const T = 2.1; // it takes its time
       if (f.t < T) {
         const x = f.t / T;
         const ang = (Math.PI / 2 - 0.08) * x * x * x * (reduced ? 1 : 1);
@@ -209,8 +209,8 @@ export class ForestView {
         const sp = SPECIES_BY_ID[f.tree.sp];
         const h = f.mesh.scale.y;
         const crown = f.mesh.position.clone().addScaledVector(f.away, 2.2 * h); crown.y += 0.4;
-        this.particles.leafBurst(crown, sp.leaf, isConifer(sp) ? 10 : 22, 0.9 * h);
-        this.particles.dustPuff(f.mesh.position.clone().addScaledVector(f.away, 1.4 * h), '#cfc2a6', 14, 0.3);
+        this.particles.leafBurst(crown, sp.leaf, isConifer(sp) ? 7 : 14, 0.7 * h);
+        this.particles.dustPuff(f.mesh.position.clone().addScaledVector(f.away, 1.4 * h), '#cfc2a6', 8, 0.24);
         this.game.emit('fx', { type: 'thud', tree: f.tree });
         // Spawn logs along the trunk which then hop home to the player.
         const n = Math.min(5, Object.entries(f.yields).filter(([k]) => k.endsWith('_log')).reduce((a, [, v]) => a + v, 0));
@@ -227,8 +227,8 @@ export class ForestView {
         f.settle = 0;
       } else {
         f.settle += dt;
-        if (f.settle < 0.25 && !reduced) {
-          const b = Math.sin(f.settle / 0.25 * Math.PI) * 0.06;
+        if (f.settle < 0.4 && !reduced) {
+          const b = Math.sin(f.settle / 0.4 * Math.PI) * 0.03;
           f.mesh.quaternion.copy(f.q0).premultiply(new THREE.Quaternion().setFromAxisAngle(f.axis, Math.PI / 2 - 0.08 - b));
         }
         if (f.settle > 0.6) { f.mesh.position.y -= dt * 0.6; f.mesh.scale.multiplyScalar(1 - dt * 1.4); }

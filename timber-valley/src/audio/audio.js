@@ -522,6 +522,7 @@ export class AudioEngine {
     src.connect(f).connect(lp).connect(g).connect(this.sfx); src.start(now, Math.random() * 3, 0.16);
   }
   // A log set down on the ground: a soft, low knock.
+  tapWood() { if (this.started) this.chop(foleyFor('birch'), 'stone', false, 0, 0.13); } // somebody at work, not a blow
   setDown() { if (this.started) this.chop(foleyFor('oak'), 'stone', false, 0, 0.45); }
   pickup(i = 0) { if (this.started) this.pluck(midi(74 + PENTA[i % 5]), 0.16, this.sfx, 0.5); }
   ui() { if (this.started) this.pluck(midi(81), 0.025, this.sfx, 0.25); }

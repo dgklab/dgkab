@@ -133,6 +133,9 @@ export class UI {
       this.dock.innerHTML = `<button data-act="home">${glyph('house')}<span>Go home</span></button><button data-panel="greet">${glyph('leaf')}<span>Greeting</span></button><button data-act="photo">${glyph('camera')}<span>Photo</span></button>`;
     }
     this.ctx = null; this.modebar = null; this.bannerBusy = false;
+    // The goal hangs under the name of the valley, however tall that is.
+    const under = () => r.style.setProperty('--tl', `${Math.round(this.hudTL.offsetTop + this.hudTL.offsetHeight + 8)}px`);
+    under(); new ResizeObserver(under).observe(this.hudTL);
     this.refreshHud(); this.refreshGoal();
   }
 
@@ -282,9 +285,11 @@ export class UI {
   toastNote(text, rare = false) {
     const el = h(`<div class="toast${rare ? ' rare' : ''}"><span class="ti">${glyph('leaf', 18)}</span><span>${esc(text)}</span></div>`);
     this.toasts.appendChild(el);
-    while (this.toasts.children.length > 5) this.toasts.firstElementChild.remove();
+    while (this.toasts.children.length > 5) this.toasts.querySelector('.toast:not(.stays)').remove();
     el._t = setTimeout(() => this.dropToast(el), rare ? 4200 : 3000);
   }
+  // Something one has to know, however long one was looking elsewhere.
+  toastStays(text) { this.toastNote(text, true); const el = this.toasts.lastElementChild; clearTimeout(el._t); el.classList.add('stays'); }
   dropToast(el) { el.classList.add('out'); setTimeout(() => el.remove(), 500); }
 
   // Banners show one at a time; systems/news.js decides which and when.
@@ -363,7 +368,7 @@ export class UI {
         const tool = TOOLS.slice().reverse().find((t) => count(g.state, t.id) > 0) || TOOLS[0];
         status = tool.tier >= sp.tier ? `${STAGES[obj.stage]} · ${sp.uses.toLowerCase()}` : `Needs a ${TOOLS.find((t) => t.tier === sp.tier).name.toLowerCase()}`;
       }
-      html = `<div class="ctx"><div class="ctx-ico"><img alt="" src="${thumbnail('tree', obj.sp)}"></div><div class="ctx-body">
+      html = `<div class="ctx mini"><div class="ctx-ico"><img alt="" src="${thumbnail('tree', obj.sp)}"></div><div class="ctx-body">
         <div class="ctx-t">${g.glory?.tree === obj ? esc(g.glory.def.tree.name) : `${obj.stage === 4 && !obj.stump ? 'Ancient ' : ''}${esc(sp.name)}`}</div><div class="ctx-s">${esc(status)}</div>
         ${chop ? `<div class="ctx-bar"><i style="width:0%"></i></div>` : ''}</div><div class="ctx-actions">${actions}</div></div>`;
     } else if (kind === 'building' && obj.type === 'garden_bed' && (opts.sow || !obj.crop)) {

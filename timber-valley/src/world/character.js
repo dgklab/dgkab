@@ -145,7 +145,7 @@ export class Character {
     let rate = 12, grounded = true;
     if (this.swing >= 0) {
       const t = Math.min(1, this.swing);
-      rate = 45;
+      rate = this.motion === 'saw' ? 30 : 24;
       if (this.kind === 'plant') {
         const k = Math.sin(Math.min(1, t * 1.6) * Math.PI / 2) * (t > 0.8 ? (1 - t) / 0.2 : 1), pat = Math.sin(t * Math.PI * 6) * 0.12;
         Object.assign(p, { lean: 0.55 * k, headX: 0.15 * k, legR: -0.35 * k, shinR: 1.75 * k, legL: -1.6 * k, shinL: 1.6 * k,
@@ -163,15 +163,15 @@ export class Character {
         p.handR = -(p.armRx + p.foreR + p.lean);
       } else {
         // Wind up over the right shoulder, strike at about 0.7, follow through.
-        const w = t < 0.55 ? Math.sin(t / 0.55 * Math.PI / 2) : 1 - Math.min(1, (t - 0.55) / 0.17) ** 2, hit = 1 - w;
-        Object.assign(p, { twist: -0.55 * w + 0.3 * hit, lean: -0.1 * w + 0.26 * hit, headX: -0.08 * w + 0.1 * hit, headY: 0.45 * w - 0.25 * hit,
-          armRx: -2.25 * w - 1.05 * hit, foreR: -1.25 * w - 0.2 * hit, handR: 1.15, armLx: -1.95 * w - 1.05 * hit, foreL: -1.3 * w - 0.25 * hit,
+        const w = t < 0.46 ? Math.sin(t / 0.46 * Math.PI / 2) ** 2 : 1 - Math.min(1, (t - 0.46) / 0.22) ** 2, hit = 1 - w;
+        Object.assign(p, { twist: -0.42 * w + 0.2 * hit, lean: -0.05 * w + 0.2 * hit, headX: -0.08 * w + 0.1 * hit, headY: 0.45 * w - 0.25 * hit,
+          armRx: -1.8 * w - 1.05 * hit, foreR: -1.15 * w - 0.25 * hit, handR: 1.15, armLx: -1.6 * w - 1.05 * hit, foreL: -1.2 * w - 0.3 * hit,
           armRz: 0.12, armLz: -0.45, legR: 0.26, legL: -0.34, shinR: 0.1 + 0.12 * hit, shinL: 0.2 + 0.24 * hit, brow: -0.6 });
       }
     } else if (this.cheer > 0) {
       const wave = Math.sin(this.cheer * 14) * 0.18;
       Object.assign(p, { armRx: -2.75, foreR: -0.35, armLx: -2.75, foreL: -0.35, armRz: -0.3 + wave, armLz: 0.3 - wave, headX: -0.2, brow: 1, handR: 0.6 });
-      if (!reduced) { p.y = Math.abs(Math.sin(this.cheer * 9)) * 0.09; p.shinR = p.shinL = 0.25; p.legR = p.legL = -0.12; }
+      if (!reduced) { p.y = Math.abs(Math.sin(this.cheer * 6)) * 0.035; p.shinR = p.shinL = 0.25; p.legR = p.legL = -0.12; }
       rate = 18;
     } else if (this.moving) {
       const s = Math.sin(this.walkPhase), c = Math.cos(this.walkPhase);
@@ -180,6 +180,27 @@ export class Character {
         twist: s * 0.12, roll: c * 0.035, lean: 0.07, headY: -s * 0.08,
         armRx: 0.55 * s, foreR: -0.45 - 0.25 * Math.max(0, -s), armLx: -0.55 * s, foreL: -0.45 - 0.25 * Math.max(0, s), armRz: -0.08, armLz: 0.08, handR: 0.35 });
       rate = 30;
+    } else if (this.work) {
+      const t = reduced ? 0 : this.idleT;
+      if (this.work === 'stir') {
+        Object.assign(p, { lean: 0.24, headX: 0.16, armRx: -1.05 + Math.sin(t * 2.6) * 0.14, armRz: Math.cos(t * 2.6) * 0.2, foreR: -0.45, armLx: 0.25, foreL: -1.1, armLz: 0.4, legL: -0.14, shinL: 0.14, legR: 0.1 });
+      } else if (this.work === 'hands') {
+        // Twisting cord: both hands in front of the chest, round and round.
+        const a = Math.sin(t * 4), b = Math.cos(t * 4);
+        Object.assign(p, { lean: 0.08, headX: 0.24, headY: Math.sin(t * 0.6) * 0.1, armRx: -0.62 + a * 0.12, foreR: -1.05 + b * 0.16, armRz: -0.22, armLx: -0.62 - a * 0.12, foreL: -1.05 - b * 0.16, armLz: 0.22, legL: -0.08, shinL: 0.08 });
+      } else {
+        // A few taps, then long strokes along the wood, and a look at it.
+        const round = t % 7.2, taps = this.motion !== 'saw' && round < 3.4, look = round > 6.2;
+        const up = Math.max(0, Math.sin(round * 5.5)), s = Math.sin(round * 3.2);
+        Object.assign(p, { legL: -0.2, shinL: 0.2, legR: 0.14, headX: 0.18, headY: look ? 0.3 : 0 });
+        if (look) Object.assign(p, { lean: 0.12, armRx: -0.75, foreR: -0.7, armLx: -0.75, foreL: -0.7, headX: 0.26 });
+        else if (taps) Object.assign(p, { lean: 0.2 - up * 0.05, armRx: -0.95 - up * 0.4, foreR: -0.55 - up * 0.55, handR: 0.8, armLx: -0.95, foreL: -0.45, armLz: -0.2 });
+        else Object.assign(p, { lean: 0.22 + s * 0.07, twist: s * 0.08, armRx: -0.98 - s * 0.2, foreR: -0.7 + s * 0.4, armLx: -0.98 - s * 0.2, foreL: -0.7 + s * 0.4, armRz: -0.08, armLz: 0.08, handR: 0.5 });
+        const beat = taps ? Math.floor((round * 5.5 + Math.PI) / (Math.PI * 2)) : 0;
+        if (beat && beat !== this.beat) this.tapped = true;
+        this.beat = beat;
+      }
+      rate = 14;
     } else if (this.rest) {
       const breath = reduced ? 0 : Math.sin(this.idleT * 1.2);
       grounded = false;
@@ -241,7 +262,7 @@ export class Character {
     if (this.wave > 0) this.wave -= dt;
     const sitting = !!this.rest && !this.moving && this.swing < 0;
     this.takeOffPack(sitting, this.rest === 'bench');
-    this.holdTool((!sitting || this.rest === 'fish') && !this.log.visible && !(this.swing >= 0 && this.kind === 'plant'));
+    this.holdTool((!sitting || this.rest === 'fish') && !this.log.visible && !(this.swing >= 0 && this.kind === 'plant') && !(this.work && this.work !== 'bench' && !this.moving));
 
     const { p, k } = this.target(dt, reduced), q = this.pose, b = this.bones;
     for (const n in q) q[n] += (p[n] - q[n]) * k;

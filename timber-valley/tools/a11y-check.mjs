@@ -230,9 +230,9 @@ const motion = await page.evaluate(async () => {
   a.ui.close(true);
   a.settings.reducedMotion = true; a.applySettings();
   const tree = g.state.trees.find((t) => !t.felled) ?? g.state.trees[0];
-  a.hitStop = 0; w.nudgeV = null;
+  w.nudgeV = null;
   g.emit('strike', { tree, clean: true, tool: { motion: 'axe', sound: 'steel' } });
-  const shake = !!(a.hitStop || w.nudgeV);
+  const shake = !!w.nudgeV;
   w.rotate(1);
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const cut = Math.abs(w.azimuth - w.azimuthTarget) < 1e-6;
@@ -265,6 +265,34 @@ const reach = await page.evaluate(async () => {
   // Walk and chop at speed: the game's own steps, without drawing.
   for (let i = 0; i < 4000 && felled() === before; i++) { a.game.update(0.05); a.updateMovement(0.05); a.updateChopping(0.05); if (i % 400 === 399) await frame(); }
   out['the tree is felled'] = felled() > before && trees > 0;
+  // Building: Enter, or two taps in the same place.
+  const s = g.state, canvas = a.world.renderer.domElement, built = () => s.buildings.length;
+  a.ui.hideContext(); s.known.workbench = 1; Object.assign(s.inventory, { pine_log: 60 });
+  let n = built(); a.startPlacement('workbench', 'pine');
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  out['Enter builds'] = built() === n + 1 && a.mode === 'normal';
+  n = built(); a.startPlacement('workbench', 'pine'); a.world.follow = false; a.world.targetGoal.set(a.placing.x + 0.5, 0, a.placing.z + 0.5); a.world.target.copy(a.world.targetGoal); a.world.updateCamera();
+  const V = a.world.character.group.position.constructor, q = a.placing, at = a.world.project(new V(q.x + 0.5, g.heightAt(q.x + 0.5, q.z + 0.5), q.z + 0.5));
+  a.tap(at.x, at.y); const one = built(); a.tap(at.x + 2, at.y);
+  out['one tap moves, two taps build'] = one === n && built() === n + 1;
+  a.exitMode();
+  // Whoever orders something made walks to the bench and works there.
+  const { enqueue } = await import('/src/systems/crafting.js');
+  a.path = a.action = a.carry = null; a.stopChopping(); s.jobs = []; enqueue(g, 'wb_pine_plank', 3);
+  const c = a.world.character, bench = () => s.buildings.filter((b) => b.type === 'workbench').some((b) => Math.max(Math.abs(b.x + 0.5 - s.player.x), Math.abs(b.z + 0.5 - s.player.z)) < 1.6);
+  for (let i = 0; i < 400 && !c.work; i++) { a.updateMovement(0.05); a.updateLife(0.05); }
+  out['the forester works at the bench'] = c.work === 'bench' && bench();
+  // Leaving does not hold the work up.
+  a.walkTo(Math.floor(s.player.x) + 4, Math.floor(s.player.z)); a.updateLife(0.05);
+  for (let i = 0; i < 2000 && s.jobs.length; i++) g.update(0.05);
+  a.updateLife(0.05);
+  out['work goes on without them'] = !c.work && !s.jobs.length;
+  // Small things stay small.
+  a.path = null; ui.showContext('tree', s.trees.find((t) => t.sp === 'pine' && t.stage === 3 && !t.stump));
+  const card = ui.ctx.getBoundingClientRect(); ui.goal.classList.remove('open', 'hidden');
+  const goal = ui.goal.getBoundingClientRect();
+  out[`a tree's card is slim (${Math.round(card.width)} × ${Math.round(card.height)})`] = card.height <= 76 && card.width <= 330;
+  out[`the goal is a small tag (${Math.round(goal.width)} × ${Math.round(goal.height)})`] = goal.height <= 44 && goal.width <= 300;
   return out;
 });
 for (const [what, ok] of Object.entries(reach)) { failed ||= !ok; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); }

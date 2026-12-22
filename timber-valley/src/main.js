@@ -283,11 +283,10 @@ class App {
       const sp = SPECIES_BY_ID[tree.sp];
       if (tool.motion === 'saw') a.saw(foleyFor(sp.id)); else a.chop(foleyFor(sp.id), tool.sound === 'steel' ? 'steel' : 'stone', clean);
       if (!this.settings.reducedMotion) {
-        // Hit-stop: the world holds still for a breath as the blade bites.
-        this.hitStop = clean ? 0.07 : 0.035;
         const p = this.game.state.player;
         const d = Math.hypot(tree.x + 0.5 - p.x, tree.z + 0.5 - p.z) || 1;
-        w.nudge({ x: (tree.x + 0.5 - p.x) / d, z: (tree.z + 0.5 - p.z) / d }, clean ? 0.09 : 0.045);
+        // Only a clean strike is felt in the picture, and barely.
+        if (clean) w.nudge({ x: (tree.x + 0.5 - p.x) / d, z: (tree.z + 0.5 - p.z) / d }, 0.022);
       }
       if (clean) {
         const p = w.project(w.forest.meshes.get(tree.id)?.position.clone().setY(this.game.heightAt(tree.x + 0.5, tree.z + 0.5) + 1.2) ?? w.character.group.position);
@@ -306,7 +305,7 @@ class App {
       if (figured) setTimeout(() => { w.particles.sparkle(w.character.group.position.clone().setY(w.character.group.position.y + 0.8), '#ffe9a8', 26); a.sparkle(); }, 1700);
       if (this.selected === tree) this.select(null);
       // Shoulder a log of this tree to carry home (see updateLife).
-      setTimeout(() => { if (!this.chopping && !inYard(this.game.state, this.game.state.player.x, this.game.state.player.z)) { this.carry = { t: 0 }; w.character.setCarry(SPECIES_BY_ID[tree.sp].bark); } }, 900);
+      setTimeout(() => { if (!this.chopping && !inYard(this.game.state, this.game.state.player.x, this.game.state.player.z)) { this.carry = { t: 0 }; w.character.setCarry(SPECIES_BY_ID[tree.sp].bark); } }, 2300);
       this.save();
     });
     g.on('built', () => { a.build(); this.haptic('medium'); this.save(); });
@@ -318,6 +317,7 @@ class App {
       this.ui.toastNote(`A planted ${SPECIES_BY_ID[tree.sp].short.toLowerCase()} has grown golden`, true);
     });
     g.on('planted', ({ tree }) => { a.plant(); w.particles.dustPuff(new (w.character.group.position.constructor)(tree.x + 0.5, this.game.heightAt(tree.x + 0.5, tree.z + 0.5), tree.z + 0.5), '#8a6a48', 6, 0.12); });
+    g.on('jobStarted', ({ recipe }) => this.goWork(recipe.station));
     g.on('crafted', ({ recipe }) => { if (recipe.station !== 'hand') a.pickup(2); this.save(); });
     g.on('floatDown', () => this.audio.plop(0.5));
     g.on('nibble', () => { this.world.fishing.nibble(); this.audio.plop(0.25); });
@@ -398,6 +398,7 @@ class App {
       else if (k === '-') this.world.zoomBy(0.83);
       else if (k === ' ') { e.preventDefault(); this.world.recenter(); }
       else if (k === 'r' && this.mode === 'place') this.placeRotate();
+      else if (k === 'enter' && this.mode === 'place' && !e.repeat && !e.target.closest?.('.modebar')) { e.preventDefault(); this.confirmPlace(); }
       else if (this.mode === 'normal' && { i: 1, c: 1, b: 1, p: 1, j: 1, n: 1 }[k]) this.ui.toggle({ n: 'near', i: 'bag', c: 'craft', b: 'build', p: 'plant', j: 'journal' }[k]);
     }, { signal: this.wires.signal });
   }
@@ -441,7 +442,13 @@ class App {
     let hit = this.world.pick(x, y);
     if (this.home) return this.stroll(hit);
     if (this.mode === 'normal' && !this.chopping) hit = this.litAt(x, y) ?? hit;
-    if (this.mode === 'place') { this.moveGhostTo(x, y, hit); return; }
+    if (this.mode === 'place') {
+      // Twice in the same place builds it there.
+      const now = performance.now(), last = this.lastTap;
+      if (last && now - last.t < 400 && Math.hypot(last.x - x, last.y - y) < 26) { this.lastTap = null; this.confirmPlace(); return; }
+      this.lastTap = { t: now, x, y };
+      this.moveGhostTo(x, y, hit); return;
+    }
     if (this.mode === 'plant') { this.plantAt(hit.tile[0], hit.tile[1]); return; }
     // Timing tap during chopping: anywhere near the tree or the ring counts.
     if (this.chopping) {
@@ -614,7 +621,8 @@ class App {
   // for the look of it: nothing here changes what the player has or can do.
   updateLife(dt) {
     const p = this.game.state.player, c = this.world.character, s = this.game.state;
-    const busy = !!(this.path || this.action || this.chopping || this.fishing || c.swing >= 0 || c.cheer > 0 || this.mode !== 'normal');
+    this.updateWork(c, s);
+    const busy = !!(this.working || this.path || this.action || this.chopping || this.fishing || c.swing >= 0 || c.cheer > 0 || this.mode !== 'normal');
     if (this.carry) {
       this.carry.t += dt;
       if (this.chopping || this.carry.t > CARRY_FOR || (!this.path && inYard(s, p.x, p.z)) || this.resting) this.setDownLog();
@@ -630,6 +638,57 @@ class App {
         if (this.carry) this.setDownLog();
         this.resting = spot; c.setRest(spot.kind); c.targetHeading = spot.heading;
         c.seat = spot.kind === 'bench' ? { x: spot.x, z: spot.z, y: spot.y } : null;
+      }
+    }
+  }
+  // ---------- At the bench
+  // Whoever orders something made goes to the bench and works there. Walk away
+  // and it is finished without you: nothing here can hold a job up.
+  atRest() { return !(this.home || this.path || this.action || this.chopping || this.fishing || this.playing || this.mode !== 'normal'); }
+  benches(station) {
+    const s = this.game.state, p = s.player;
+    return [...s.buildings.map((b) => { const def = BUILDING_BY_ID[b.type], [w, d] = footprint(def, b.rot); return { def, x: b.x, z: b.z, w, d }; }),
+      ...(s.modules ?? []).filter((m) => !m.lv).map((m) => ({ def: BUILDING_BY_ID[m.m], x: m.x, z: m.z, w: 1, d: 1 }))]
+      .filter((b) => b.def?.station === station).map((b) => ({ ...b, at: { x: b.x + b.w / 2, z: b.z + b.d / 2 } }))
+      .sort((a, b) => Math.hypot(a.at.x - p.x, a.at.z - p.z) - Math.hypot(b.at.x - p.x, b.at.z - p.z));
+  }
+  goWork(station) {
+    const p = this.game.state.player;
+    if (!this.atRest() || p.lv) return;
+    if (this.working?.station === station) return;
+    if (station === 'hand') { this.working = { station, at: null }; return; }
+    for (const b of this.benches(station).slice(0, 3)) {
+      const round = [];
+      for (let x = b.x - 1; x <= b.x + b.w; x++) for (let z = b.z - 1; z <= b.z + b.d; z++) if ((x < b.x || x >= b.x + b.w) !== (z < b.z || z >= b.z + b.d) && this.game.walkable(x, z)) round.push([x, z]);
+      const path = round.length ? this.game.path(p.x, p.z, round, 0) : null;
+      if (!path || path.length > 40) continue;
+      this.working = null;
+      const action = { type: 'work', station, at: b.at };
+      if (path.length < 2) { this.path = null; this.walkTarget = null; this.action = action; } else this.setPath(path, action, null);
+      return;
+    }
+  }
+  updateWork(c, s) {
+    const going = (st) => s.jobs.some((j) => RECIPE_BY_ID[j.recipe]?.station === st);
+    if (this.working && (!this.atRest() || !going(this.working.station))) this.working = null;
+    // Back at a bench where something is being made: take it up again.
+    if (!this.working && s.jobs.length && !s.player.lv && this.idle > 0.8 && this.atRest()) {
+      for (const st of new Set(s.jobs.map((j) => RECIPE_BY_ID[j.recipe]?.station))) {
+        const b = this.benches(st)[0];
+        if (b && Math.abs(b.at.x - s.player.x) <= b.w / 2 + 0.8 && Math.abs(b.at.z - s.player.z) <= b.d / 2 + 0.8) { this.working = { station: st, at: b.at }; break; }
+      }
+    }
+    const w = this.working;
+    c.work = w ? (w.station === 'cooking' ? 'stir' : w.station === 'hand' ? 'hands' : 'bench') : null;
+    if (!w) return;
+    if (this.carry) this.setDownLog();
+    if (w.at) c.targetHeading = Math.atan2(w.at.x - s.player.x, w.at.z - s.player.z);
+    if (c.tapped) {
+      c.tapped = false;
+      this.audio.tapWood();
+      if (w.at && !this.settings.reducedMotion) {
+        const V = c.group.position.constructor, k = 0.62, x = s.player.x + Math.sin(c.heading) * k, z = s.player.z + Math.cos(c.heading) * k;
+        this.world.particles.chipsBurst(new V(x, this.game.heightAt(x, z) + 0.62, z), '#d9b77c', 2, new V(0, 0, 0), 0.4);
       }
     }
   }
@@ -733,6 +792,7 @@ class App {
       if (a.type === 'gather' && gather(this.game, a.patch)) { this.audio.step('grass'); this.haptic('light'); this.save(); }
       if (a.type === 'fish') this.startFishing(a.float);
       if (a.type === 'play') this.startPlaying();
+      if (a.type === 'work') this.working = { station: a.station, at: a.at };
       if (a.type === 'sleep') this.sleep(a.bed, true);
       if (a.type === 'plant') this.doPlant(a.sp, a.x, a.z);
     }
@@ -778,7 +838,7 @@ class App {
       const clean = ch.tap !== null && ch.tap >= impact - win && ch.tap <= impact + 0.06;
       ch.wasClean = clean;
       const res = strike(this.game, ch.tree, clean);
-      if (res.felled) { this.chopping = null; this.ui.hideStrike(); this.world.character.cheer = 0.6; return; }
+      if (res.felled) { this.chopping = null; this.ui.hideStrike(); return; }
     }
     if (ch.t >= ch.interval) {
       ch.t = 0; ch.tap = null; ch.resolved = false; ch.wasClean = false;
@@ -869,7 +929,7 @@ class App {
     this.world.modules.showHouse(`${pl.plan.name}|${pl.rot}|${pl.mat}|${plan.pieces.length}`, plan, pl.x, site.y, pl.z, site.ok);
     const woods = ['pine', 'birch', 'oak', 'cedar', 'silverwood', 'spruce', 'willow', 'cherry'].filter((sp) => s.seen[`${sp}_log`]);
     const chip = (sp, name, dot = '') => `<button class="mat-chip${(pl.mat || '') === sp ? ' on' : ''}" data-m="mat:${sp}">${dot}${name}</button>`;
-    const msg = !site.ok ? `${site.reason} · tap the ground to move it` : !afford ? 'It fits here · build it bit by bit' : 'Tap to move · looks good here';
+    const msg = !site.ok ? `${site.reason} · tap the ground to move it` : !afford ? 'It fits here · build it bit by bit' : 'Tap to move · tap twice to build';
     this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">${this.escape(pl.plan.name)}</span><span class="modebar-h${site.ok ? '' : ' bad'}">${this.escape(msg)}</span></div>
       <div class="modebar-row scrollrow">${chip('', 'As drawn')}${woods.map((sp) => chip(sp, SPECIES_BY_ID[sp].short, `<i style="background:${SPECIES_BY_ID[sp].wood}"></i>`)).join('')}</div>
       <div class="reqs">${this.ui.costChips(cost)}</div>
@@ -982,7 +1042,7 @@ class App {
     this.world.buildings.showGhost(pl.type, pl.mat, pl.x, pl.z, pl.rot, c.ok && afford);
     const s = this.game.state;
     const mats = def.slot ? def.slot.options.filter((sp) => s.seen[`${sp}_log`]).map((sp) => `<button class="mat-chip${sp === pl.mat ? ' on' : ''}${hasAll(s, buildingCost(def, sp)) ? '' : ' short'}" data-m="mat:${sp}"><i style="background:${SPECIES_BY_ID[sp].wood}"></i>${SPECIES_BY_ID[sp].short} <small>${count(s, `${sp}_${def.slot.tag}`)}/${def.slot.count}</small></button>`).join('') : '';
-    const msg = !c.ok ? `${c.reason} · tap the ground to move it` : !afford ? 'Not enough materials' : def.place === 'bridge' ? (leadsAcross(this.game, pl.x, pl.z, pl.rot) ? 'Leads to the other side' : 'Both ends are on the same side') : 'Tap to move · looks good here';
+    const msg = !c.ok ? `${c.reason} · tap the ground to move it` : !afford ? 'Not enough materials' : def.place === 'bridge' ? (leadsAcross(this.game, pl.x, pl.z, pl.rot) ? 'Leads to the other side' : 'Both ends are on the same side') : 'Tap to move · tap twice to build';
     this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">${this.escape(def.name)}</span><span class="modebar-h${c.ok && afford ? '' : ' bad'}">${this.escape(msg)}</span></div>
       ${mats ? `<div class="modebar-row">${mats}</div>` : ''}
       <div class="modebar-row"><button class="pill" data-m="cancel">${glyph('close', 15)} Cancel</button><button class="pill" data-m="rot">${glyph('rotate', 15)} Rotate</button><span class="spacer"></span>${c.ok ? `<button class="pill go" data-m="place" ${afford ? '' : 'disabled'}>${glyph('check', 15)} Build here</button>` : `<button class="pill go" data-m="spot">${glyph('pin', 15)} Find a place</button>`}</div>`,
@@ -1122,7 +1182,7 @@ class App {
   save() {
     if (!this.game || this.leaving || this.home) return false;
     if (isElsewhere()) {
-      if (!this.toldElsewhere) { this.toldElsewhere = true; this.ui.banner('Open in another window', 'This one no longer saves', 'Close it, and go on in the other.'); }
+      if (!this.toldElsewhere) { this.toldElsewhere = true; this.ui.banner('Open in another window', 'This one no longer saves', 'Close it, and go on in the other.'); this.ui.toastStays('Open in another window. This one no longer saves.'); }
       return false;
     }
     return saveGame(this.game.state);
@@ -1212,11 +1272,7 @@ class App {
       const slots = {};
       for (const j of this.game.state.jobs) { const st = RECIPE_BY_ID[j.recipe]?.station; slots[st] = (slots[st] || 0) + 1; active.add(st); }
       const onBridge = this.world.groundLift(p.x, p.z, p.lv);
-      // During hit-stop the world animates at a crawl; the game clock and the
-      // strike timing run on real time so rhythm and fairness are untouched.
-      const wdt = this.hitStop > 0 ? dt * 0.12 : dt;
-      this.hitStop = Math.max(0, (this.hitStop || 0) - dt);
-      this.world.update(wdt, { realDt: dt, photo: this.mode === 'photo', fishing: this.fishing, shimmer: this.shimmer, selected: this.selected && !this.selected.stump ? this.selected : this.selected, walkTarget: this.walkTarget, activeStations: active, onBridge, hintTree: this.wayOut ?? this.hint?.tree });
+      this.world.update(dt, { realDt: dt, photo: this.mode === 'photo', fishing: this.fishing, shimmer: this.shimmer, selected: this.selected && !this.selected.stump ? this.selected : this.selected, walkTarget: this.walkTarget, activeStations: active, onBridge, hintTree: this.wayOut ?? this.hint?.tree });
       // Audio context
       const wd = this.waterDist[Math.floor(p.z) * t.W + Math.floor(p.x)] ?? 99;
       let fire = 0, chimes = 0;
