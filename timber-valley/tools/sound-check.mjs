@@ -33,7 +33,7 @@ const browser = await pw.chromium.launch();
 const page = await browser.newPage();
 await page.goto(`http://localhost:${server.address().port}/README.md`);
 
-const result = await page.evaluate(async () => {
+const result = await page.evaluate(async (seed) => {
   const { AudioEngine } = await import('/src/audio/audio.js');
   const { foleyFor } = await import('/src/data/foley.js');
   const SR = 44100;
@@ -75,27 +75,38 @@ const result = await page.evaluate(async () => {
     const steady = rms.length ? Math.min(...rms) / (Math.max(...rms) || 1) : null;
     return { harsh: +(hi / (tot || 1)).toFixed(3), peak: +(20 * Math.log10(peak || 1e-9)).toFixed(1), steady: steady === null ? null : +steady.toFixed(2) };
   }
+  // The sounds are built from random noise, so one take can come out several
+  // dB louder than the next. Each effect is judged by nine takes: the median
+  // peak, and the harshest take. A fixed seed makes every run
+  // the same (SEED=2 npm run sound tries another).
+  Math.random = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  async function takes(secs, play, n = 9) {
+    const all = [];
+    for (let i = 0; i < n; i++) all.push(measure(await render(secs, play)));
+    const mid = (k) => all.map((m) => m[k]).sort((a, b) => a - b)[n >> 1];
+    return { harsh: Math.max(...all.map((m) => m.harsh)), peak: mid('peak'), steady: mid('steady') };
+  }
   const out = {};
-  out['strike pine'] = measure(await render(1, (e) => e.chop(foleyFor('pine'), 'stone', true)));
-  out['strike birch'] = measure(await render(1, (e) => e.chop(foleyFor('birch'), 'steel', true)));
-  out['strike silverwood'] = measure(await render(1.5, (e) => e.saw(foleyFor('silverwood'))));
-  out['tree falls (creak)'] = measure(await render(2.2, (e) => e.creak()));
-  out['tree lands (thud)'] = measure(await render(1.6, (e) => e.thud()));
-  for (const surface of ['grass', 'wood', 'snow', 'sand']) out[`step ${surface}`] = measure(await render(0.5, (e) => { e.lastStep = -1; e.step(surface); }));
-  out['set down log'] = measure(await render(0.8, (e) => e.setDown()));
-  out['pick up'] = measure(await render(1, (e) => e.pickup(2)));
-  out['ui tap'] = measure(await render(0.6, (e) => e.ui()));
-  out['plant'] = measure(await render(1.2, (e) => e.plant()));
-  out['build'] = measure(await render(3.5, (e) => e.build()));
-  out['success'] = measure(await render(2.2, (e) => e.success()));
-  out['discover'] = measure(await render(3, (e) => e.discover()));
-  out['sparkle'] = measure(await render(1.8, (e) => e.sparkle()));
-  out['bird'] = measure(await render(1.2, (e) => { for (let i = 0; i < 3; i++) e.bird(); }));
-  out['cricket'] = measure(await render(0.5, (e) => e.cricket()));
-  out['owl'] = measure(await render(1.6, (e) => e.owl()));
-  out['fire crackle'] = measure(await render(0.4, (e) => { for (let i = 0; i < 4; i++) e.crackle(1); }));
-  out['chimes'] = measure(await render(3.5, (e) => e.chime(1)));
-  out['music'] = measure(await render(14, (e) => { e.settings.music = 0.8; e.applyVolumes(); e.nextNote = 0; e.nextChord = 0; for (let t = 0; t < 14; t += 0.25) e.ctx.suspend(t).then(() => { e.updateMusic({ night: 0 }); e.ctx.resume(); }); }));
+  out['strike pine'] = await takes(1, (e) => e.chop(foleyFor('pine'), 'stone', true));
+  out['strike birch'] = await takes(1, (e) => e.chop(foleyFor('birch'), 'steel', true));
+  out['strike silverwood'] = await takes(1.5, (e) => e.saw(foleyFor('silverwood')));
+  out['tree falls (creak)'] = await takes(2.2, (e) => e.creak());
+  out['tree lands (thud)'] = await takes(1.6, (e) => e.thud());
+  for (const surface of ['grass', 'wood', 'snow', 'sand']) out[`step ${surface}`] = await takes(0.5, (e) => { e.lastStep = -1; e.step(surface); });
+  out['set down log'] = await takes(0.8, (e) => e.setDown());
+  out['pick up'] = await takes(1, (e) => e.pickup(2));
+  out['ui tap'] = await takes(0.6, (e) => e.ui());
+  out['plant'] = await takes(1.2, (e) => e.plant());
+  out['build'] = await takes(3.5, (e) => e.build());
+  out['success'] = await takes(2.2, (e) => e.success());
+  out['discover'] = await takes(3, (e) => e.discover());
+  out['sparkle'] = await takes(1.8, (e) => e.sparkle());
+  out['bird'] = await takes(1.2, (e) => { for (let i = 0; i < 3; i++) e.bird(); });
+  out['cricket'] = await takes(0.5, (e) => e.cricket());
+  out['owl'] = await takes(1.6, (e) => e.owl());
+  out['fire crackle'] = await takes(0.4, (e) => { for (let i = 0; i < 4; i++) e.crackle(1); });
+  out['chimes'] = await takes(3.5, (e) => e.chime(1));
+  out['music'] = await takes(14, (e) => { e.settings.music = 0.8; e.applyVolumes(); e.nextNote = 0; e.nextChord = 0; for (let t = 0; t < 14; t += 0.25) e.ctx.suspend(t).then(() => { e.updateMusic({ night: 0 }); e.ctx.resume(); }); }, 3);
   const amb = { night: 0, weather: 'clear', season: 'summer', waterNear: 0, fireNear: 0, chimesNear: 0, birds: 0 };
   const ambience = async (ctx) => measure(await render(12, async (e) => {
     e.settings.music = 0; e.birdTimer = 1e9; e.chimeTimer = 1e9;
@@ -106,7 +117,7 @@ const result = await page.evaluate(async () => {
   out['by the stream'] = await ambience({ ...amb, waterNear: 1 });
   out['rain'] = await ambience({ ...amb, weather: 'rain' });
   return out;
-});
+}, Number(process.env.SEED) || 1);
 await browser.close();
 server.close();
 const HARSH = 0.05, PEAK = -3;

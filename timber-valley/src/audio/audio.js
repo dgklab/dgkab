@@ -362,11 +362,11 @@ export class AudioEngine {
     if (!this.started) return;
     const ctx = this.ctx, t = ctx.currentTime;
     const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(35, t + 0.5);
-    const g = ctx.createGain(); g.gain.setValueAtTime(0.55, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.45, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
     o.connect(g); g.connect(this.sfx); g.connect(this.reverbIn); o.start(t); o.stop(t + 0.8);
     const src = ctx.createBufferSource(); src.buffer = this.brown;
     const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 700;
-    const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.42, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.35, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
     src.connect(f).connect(g2).connect(this.sfx); src.start(t, Math.random(), 1);
     // Branches and leaves settling: a short, soft rustle.
     const s2 = ctx.createBufferSource(); s2.buffer = this.brown;

@@ -39,6 +39,7 @@ Scores may only go up when there is new evidence.
 - **Bug found while building snapshots:** `pagehide` autosaves, so Import and New world had their result overwritten by the old world during the reload. `App.leave()` stops saving first. Checked in a browser through New world and Restore; Import uses the same path.
 - **Snapshots** hold the world as it was left on an earlier day, not a copy of today, so a mistake made today does not overwrite them. A damaged save is never rotated in. When storage is full the oldest go first.
 - **Sound:** 26 sounds measured, none over 5% above 4 kHz. Peaks lie within 6 dB inside each group (working wood, rewards). Birds and crickets are pitched lower than real ones on purpose.
+- **The first CI run failed on sound balance** (7.6 dB; 3.5 dB locally). The sounds are made of random noise and one take was measured. The check now takes the median peak of nine seeded takes, with the limit unchanged, and the landing thud is a little quieter: about 4 dB with three different seeds.
 - **Accessibility:** on a 375 px screen at 130% nothing spills sideways in the HUD or 15 panel views. `--muted` was 4.31:1 and `--rose` 3.98:1; both are darker now. Not covered: text straight on the 3D world, greyed-out items, VoiceOver.
 - **Budget:** start 136, village 233 draw calls.
 - **Next, asked for by the player:** a better design for the forester (backlog 25).
