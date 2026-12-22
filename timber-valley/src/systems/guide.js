@@ -1,11 +1,13 @@
 // Guidance, shown in the world rather than in text: a soft light on the tree
 // to fell or the place to visit, a pulse on the dock button to open, and a
 // highlight on the card or recipe to choose. Goals up to the forest cabin are
-// guided; after that the player has the rhythm and discovery is theirs.
+// guided; after that the player has the rhythm and discovery is theirs, and the
+// light only comes when it is asked for (for wishes: systems/wishing.js).
 //
 // For a goal the guide works out the next concrete step: what the goal needs,
 // what is missing, and how to get it (a tree to fell, a recipe to make, a
 // building to place), following recipes a few levels down. Pure: no DOM.
+import { DAYS_PER_SEASON } from '../data/world.js';
 import { SPECIES_BY_ID } from '../data/species.js';
 import { RECIPES } from '../data/recipes.js';
 import { BUILDINGS, BUILDING_BY_ID, buildingCost } from '../data/buildings.js';
@@ -16,6 +18,13 @@ import { siteStatus } from './restoration.js';
 import { SITE_R } from '../data/restoration.js';
 import { isKnown, hasAll } from './progress.js';
 import { stationCount } from './crafting.js';
+import { WAYS } from './wishing.js';
+import { POI_BY_ID } from '../data/world.js';
+import { PLACE_BY_ID } from '../data/places.js';
+import { SEASONAL } from '../data/seasonal.js';
+import { piecesLeft, frameStatus } from './outline.js';
+import { supported } from './modules.js';
+import { moduleCost } from './perks.js';
 
 const TARGETS = {
   g_fell_pine: { fell: 'pine' },
@@ -46,7 +55,7 @@ const ASKED = {
   g_restore: { heal: true },
   g_commissions: { board: true },
 };
-export const canAsk = (goalId) => !!ASKED[goalId];
+export const canAsk = (goalId) => Object.hasOwn(ASKED, goalId) || Object.hasOwn(WAYS, goalId);
 
 const inv = (s, id) => s.inventory[id] || 0;
 // Raw materials and the tree that gives them.
@@ -71,8 +80,15 @@ function recipeFor(s, id) {
   return RECIPES.filter((r) => r.out[id] && isKnown(s, r) && stationCount(s, r.station) > 0).sort((a, b) => b.out[id] - a.out[id])[0] ?? null;
 }
 
+// The nearest place to pick this season's plant, if it is the one wanted.
+function patchNear(game, id) {
+  const p = game.state.player;
+  if (SEASONAL[Math.floor(game.state.time.day / DAYS_PER_SEASON) % 4].plant !== id) return null;
+  return (game.openPatches ?? []).filter((q) => game.canStandBy(q.x, q.z)).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0] ?? null;
+}
+
 // The next step towards having everything in `wants`: { fell }, { poi } or
-// { recipe }, or null when the guide does not know (it then stays quiet).
+// { recipe } and so on, or null when the guide does not know (it then stays quiet).
 export function nextStep(game, wants, depth = 0) {
   const s = game.state;
   if (depth > 4) return null;
@@ -80,13 +96,21 @@ export function nextStep(game, wants, depth = 0) {
     if (inv(s, id) >= n) continue;
     const log = id.match(/^(\w+)_(log|seed)$/);
     const sp = log ? log[1] : SOURCE[id];
-    if (sp) { if (nearestFellable(game, sp, 80)) return { fell: sp }; continue; }
+    if (sp) {
+      if (nearestFellable(game, sp, 80)) return { fell: sp };
+      const home = SPECIES_BY_ID[sp]?.place ?? 'vale'; // it grows in another valley
+      if (home !== placeOf(s).id && !s.trees.some((t) => t.sp === sp && !t.stump)) return { sail: home };
+      continue;
+    }
+    if (SEASONAL.some((q) => q.plant === id)) { if (patchNear(game, id)) return { gather: id }; continue; }
     if (id === 'old_axe_head' && !s.poi.old_cabin) return { poi: 'old_cabin' };
     if (id === 'saw_blade' && !s.poi.workshop_ruin) return { poi: 'workshop_ruin' };
     const r = recipeFor(s, id);
     if (!r) {
       // A recipe still hidden behind an item (cedar shingles behind a cedar
       // log): getting that item is the step.
+      const drawn = RECIPES.find((x) => x.out[id] && x.unlock?.poi && !s.poi[x.unlock.poi]);
+      if (drawn) return { poi: drawn.unlock.poi };
       const hidden = RECIPES.find((x) => x.out[id] && x.unlock?.item && !s.seen[x.unlock.item]);
       const via = hidden && nextStep(game, { [hidden.unlock.item]: 1 }, depth + 1);
       if (via) return via;
@@ -114,10 +138,10 @@ export function likelyMaterial(s, def) {
 // A worn place: go there, plant what it lacks, and fetch seeds in between.
 function heal(game, ctx, out, light) {
   const s = game.state, p = s.player, far = (c) => Math.hypot(c.x + 0.5 - p.x, c.z + 0.5 - p.z);
-  const site = (s.sites ?? []).filter((c) => !c.done && game.canStandBy(c.x, c.z)).sort((a, b) => b.heal - a.heal || far(a) - far(b))[0];
+  const needs = (c) => { const q = siteStatus(game, c); return q.trees < q.needTrees || q.kinds < q.needKinds; }; // else it only takes time
+  const site = (s.sites ?? []).filter((c) => !c.done && needs(c) && game.canStandBy(c.x, c.z)).sort((a, b) => b.heal - a.heal || far(a) - far(b))[0];
   if (!site) return;
   const st = siteStatus(game, site), here = s.trees.filter((t) => !t.stump && Math.hypot(t.x - site.x, t.z - site.z) <= SITE_R);
-  if (st.trees >= st.needTrees && st.kinds >= st.needKinds) return; // now it only takes time
   const lacks = (sp) => st.kinds >= st.needKinds || !here.some((t) => t.sp === sp);
   const kinds = Object.keys(SPECIES_BY_ID), seed = kinds.find((sp) => inv(s, `${sp}_seed`) > 0 && lacks(sp)) ?? (st.trees < st.needTrees - (st.needKinds - st.kinds) ? kinds.find((sp) => inv(s, `${sp}_seed`) > 0) : null);
   if (!seed) { const t = kinds.filter(lacks).map((sp) => nearestFellable(game, sp, 80)).filter(Boolean).sort((a, b) => far(a) - far(b))[0]; if (t) light(t.sp); return; }
@@ -134,11 +158,11 @@ function heal(game, ctx, out, light) {
 // { x, z } to light: a tree or a landmark. `ctx` tells what the player is doing
 // now: { panel, mode, choppingId, prevTree }.
 export function guideFor(game, ctx = {}) {
-  const none = { tree: null, dock: null, card: null, recipe: null, seed: null };
+  const none = { tree: null, dock: null, card: null, plan: null, recipe: null, seed: null, say: null };
   const s = game.state;
-  const goal = game.currentGoal();
-  const target = goal && (TARGETS[goal.id] ?? (ctx.ask === goal.id ? ASKED[goal.id] : null));
-  if (!target) return none;
+  const goal = game.currentGoal() ?? game.currentWish(), asked = !!goal && ctx.ask === goal.id;
+  const targets = goal && (TARGETS[goal.id] ?? (asked ? ASKED[goal.id] ?? WAYS[goal.id]?.(game) : null));
+  if (!targets) return none;
   const out = { ...none };
   const busy = ctx.choppingId || ctx.panel || ctx.mode === 'place' || ctx.mode === 'plant';
   // A place shut in by trees: first the tree that is in the way.
@@ -153,8 +177,29 @@ export function guideFor(game, ctx = {}) {
     // Keep pointing at the same tree while it stands, so the light doesn't hop around.
     out.tree = prev && !prev.stump && prev.sp === sp && s.trees.includes(prev) && game.canStandBy(prev.x, prev.z) ? prev : nearestFellable(game, sp, 80);
   };
+  // Over the water: the boat at the landing or your dock, or a dock to build.
+  const sail = (to, depth = 0) => {
+    if (to === placeOf(s).id) return;
+    const boat = placeOf(s).landing, dock = s.buildings.find((b) => b.type === 'dock');
+    if (boat) at(game.terrain.pois[boat]); else if (dock) at(dock); else raise('dock', depth + 1);
+  };
+  const visit = (id) => { const home = POI_BY_ID[id]?.place ?? 'vale'; if (home === placeOf(s).id) at(game.terrain.pois[id]); else sail(PLACE_BY_ID[home].id); };
+  // Not something one knows how to build yet: how one gets to know it.
+  const learn = (u, depth) => {
+    if (u.poi) visit(u.poi);
+    else if (u.built) raise(u.built, depth + 1);
+    else if (u.floor) raise('m_floor', depth + 1);
+    else if (u.anyItem) {
+      // Figured timber may be in any tree, so when nothing else is known: the next one.
+      const sp = u.anyItem.map((id) => id.match(/^(\w+)_figured$/)?.[1]).find((k) => k && nearestFellable(game, k, 80));
+      apply(u.anyItem.map((id) => nextStep(game, { [id]: 1 })).find(Boolean) ?? (sp && { fell: sp }), depth + 1);
+    }
+    else if (u.item) apply(nextStep(game, { [u.item]: 1 }), depth + 1);
+  };
   const raise = (id, depth = 0) => {
-    const def = BUILDING_BY_ID[id], cost = buildingCost(def, likelyMaterial(s, def));
+    const def = BUILDING_BY_ID[id];
+    if (!isKnown(s, def)) { if (depth < 3) learn(def.unlock, depth); if (depth >= 3 || Object.values(out).some(Boolean)) return; }
+    const cost = buildingCost(def, likelyMaterial(s, def));
     if (hasAll(s, cost)) {
       if (ctx.mode !== 'place') { if (ctx.panel === 'build') out.card = id; else out.dock = 'build'; }
     } else if (depth < 3) apply(nextStep(game, cost), depth + 1);
@@ -163,37 +208,54 @@ export function guideFor(game, ctx = {}) {
     if (!step) return;
     if (step.build) return raise(step.build, depth);
     if (step.fell) light(step.fell);
-    else if (step.poi) at(game.terrain.pois[step.poi]);
+    else if (step.poi) visit(step.poi);
+    else if (step.sail) sail(step.sail, depth);
+    else if (step.gather) { if (!busy) out.tree = patchNear(game, step.gather); }
     else if (step.recipe) { if (ctx.panel === 'craft') out.recipe = step.recipe; else if (!ctx.mode || ctx.mode === 'normal') out.dock = 'craft'; }
   };
 
-  if (target.fell) light(target.fell);
-  else if (target.poi) apply({ poi: target.poi });
-  else if (target.planks) {
-    const r = ['wb_pine_plank', 'wb_birch_plank'].map((id) => RECIPES.find((x) => x.id === id)).find((x) => x && hasAll(s, x.in));
-    if (r) apply({ recipe: r.id }); else light('pine');
-  } else if (target.plant) {
-    const seed = Object.keys(SPECIES_BY_ID).find((sp) => inv(s, `${sp}_seed`) > 0);
-    if (seed && ctx.mode !== 'plant') { if (ctx.panel === 'plant') out.seed = seed; else out.dock = 'plant'; }
-    else if (!seed) light('pine'); // no seed yet: the next pine may have one
-  } else if (target.make) {
-    const r = recipeFor(s, target.make);
-    if (r && hasAll(s, r.in)) apply({ recipe: r.id });
-    else apply(r ? nextStep(game, r.in) : nextStep(game, { [target.make]: 1 }));
-  } else if (target.build) {
-    raise(target.build);
-  } else if (target.sail) {
-    const dock = s.buildings.find((b) => b.type === 'dock');
-    if (game.terrain.pois.alpine_landing) apply({ poi: 'alpine_landing' }); // there already, a few steps from it
-    else if (dock) at(dock); else raise('dock');
-  } else if (target.board) {
-    // A note that can be answered, or the first one we know how to answer.
-    const board = s.buildings.find((b) => b.type === 'notice_board'), notes = boardOf(s).open;
-    const boat = placeOf(s).landing;
-    if (!board && boat) apply({ poi: boat }); // the board is at home
-    else if (!board) raise('notice_board');
-    else if (notes.some((c) => canFulfil(s, c))) at(board);
-    else for (const c of notes) { apply(nextStep(game, c.wants)); if (Object.values(out).some(Boolean)) break; }
-  } else if (target.heal) heal(game, ctx, out, light);
+  const follow = (target) => {
+    if (target.fell) light(target.fell);
+    else if (target.poi) visit(target.poi);
+    else if (target.at) at(target.at);
+    else if (target.want) apply(nextStep(game, target.want));
+    else if (typeof target.sail === 'string') sail(target.sail);
+    else if (target.say) out.say = target.say;
+    else if (target.plan) { if (ctx.panel === 'build') out.plan = target.plan; else if (!ctx.mode || ctx.mode === 'normal') { if (s.known.m_floor) out.dock = 'build'; else raise('m_floor'); } }
+    else if (target.frame) {
+      const ready = piecesLeft(game).find((m) => supported(game.modules, m) && hasAll(s, moduleCost(s, BUILDING_BY_ID[m.m], m.mat).cost));
+      if (ready) { if (!busy) out.tree = { x: ready.x, z: ready.z, frame: true }; } else apply(nextStep(game, frameStatus(game).cost));
+    }
+    else if (target.planks) {
+      const r = ['wb_pine_plank', 'wb_birch_plank'].map((id) => RECIPES.find((x) => x.id === id)).find((x) => x && hasAll(s, x.in));
+      if (r) apply({ recipe: r.id }); else light('pine');
+    } else if (target.plant) {
+      const seed = Object.keys(SPECIES_BY_ID).find((sp) => inv(s, `${sp}_seed`) > 0);
+      if (seed && ctx.mode !== 'plant') { if (ctx.panel === 'plant') out.seed = seed; else out.dock = 'plant'; }
+      else if (!seed) for (const sp of Object.keys(SPECIES_BY_ID)) { light(sp); if (out.tree) break; } // no seed yet: the next tree may have one
+    } else if (target.make) {
+      const r = recipeFor(s, target.make);
+      if (r && hasAll(s, r.in)) apply({ recipe: r.id });
+      else apply(r ? nextStep(game, r.in) : nextStep(game, { [target.make]: 1 }));
+    } else if (target.build) {
+      raise(target.build);
+    } else if (target.sail) {
+      const dock = s.buildings.find((b) => b.type === 'dock');
+      if (game.terrain.pois.alpine_landing) apply({ poi: 'alpine_landing' }); // there already, a few steps from it
+      else if (dock) at(dock); else raise('dock');
+    } else if (target.board) {
+      // A note that can be answered, or the first one we know how to answer.
+      const board = s.buildings.find((b) => b.type === 'notice_board'), notes = boardOf(s).open;
+      const boat = placeOf(s).landing;
+      if (!board && boat) apply({ poi: boat }); // the board is at home
+      else if (!board) raise('notice_board');
+      else if (notes.some((c) => canFulfil(s, c))) at(board);
+      else for (const c of notes) { apply(nextStep(game, c.wants)); if (Object.values(out).some(Boolean)) break; }
+    } else if (target.heal) heal(game, ctx, out, light);
+  };
+  for (const t of [targets].flat()) { follow(t); if (Object.values(out).some(Boolean)) break; }
+  // The same place as a moment ago is the same light, or it would flicker.
+  const was = ctx.prevTree, q = out.tree;
+  if (q && was && !q.sp && !was.sp && q !== was && q.x === was.x && q.z === was.z && !q.frame === !was.frame && !q.type && !q.patron) out.tree = was;
   return out;
 }

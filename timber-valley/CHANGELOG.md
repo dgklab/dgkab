@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.50.0 – The way there
+
+- **“Show me” now works for wishes too.** All 23 of them: the light shows the next step, over the water as well, and when there is nothing to do but wait, the card says why.
+- **Pick any wish** under Journal › Goals and press *Show me*.
+- The guide now knows about seasonal plants, trees that grow in another valley, houses that are marked out, and plans found at landmarks.
+- Fixed: the light over a place to plant faded in and out instead of staying lit.
+
 ## 1.49.0 – Nothing lost by accident
 
 - **Importing a save keeps the forest you had.** Before, an older save of the same forest from the same day could replace a newer one with no copy left. The copy is found under Settings › Saves, as when starting over.

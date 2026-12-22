@@ -243,7 +243,7 @@ export class World {
     u.a += (want - u.a) * Math.min(1, dt * (want ? 1.5 : 4));
     b.visible = u.a > 0.01 && !!u.tree;
     if (!b.visible) return;
-    const t = u.tree, x = t.x + 0.5, z = t.z + 0.5;
+    const t = u.tree, on = t.patron || t.pose ? 0 : 0.5, x = t.x + on, z = t.z + on; // people and cats stand anywhere
     b.position.set(x, this.heightAt(x, z) - 0.02, z);
     const k = reduced ? 0.85 : 0.75 + Math.sin(this.clock * 2.2) * 0.25;
     u.shaft.material.opacity = u.a * k * 0.45 * (1 - this.night * 0.55); // a glow, never a wall

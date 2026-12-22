@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.50.0 · The way there
+
+- **Why:** the help ended with the last goal, just where the game becomes widest.
+- **How:** `systems/wishing.js` holds one small rule per wish, giving steps the guide can light, best first, and last an honest sentence. Nothing is lit unless it is asked for.
+- **Found by a simulated player that only does what is lit:** a masterwork that sent one back and forth over the water, a dish with nowhere to take it, and a light that flickered over planting places since 1.44. All fixed.
+- **What the simulation does not show:** it is placed next to what is lit instead of walking there, meets animals and casts a line without trying, and never misunderstands. In a browser, each wish was started from the journal and its first step checked.
+- **Tests:** 260/260 pass. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.49.0 · Nothing lost by accident
 
 - **Why:** the dead copy button in 1.48's notes had been there for seven versions, with every test passing. Nobody had pressed it.

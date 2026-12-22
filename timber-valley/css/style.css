@@ -448,3 +448,6 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 .kept .mini { width: 26px; height: 26px; }
 .kept .mini svg { width: 100%; height: 100%; }
 .ctx.person .offers { max-height: calc(176px * var(--ts)); overflow-y: auto; }
+/* “Show me” under a wish. */
+.goal-row [data-a=showwish] { margin-top: 8px; }
+.goal .goal-more + .goal-more { margin-left: 8px; }

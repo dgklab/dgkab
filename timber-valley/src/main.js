@@ -394,16 +394,23 @@ class App {
   }
   // “Show me”: the light of the first goals, for this one goal.
   askTheWay() {
-    const goal = this.game.currentGoal();
+    const goal = this.game.currentGoal() ?? this.game.currentWish();
     this.asked = this.asked === goal?.id ? null : goal?.id;
     this.hintTimer = 0;
   }
+  // The same for a wish picked in the journal.
+  askFor(id) { this.game.state.wish = id; this.asked = id; this.hintTimer = 0; this.save(); }
   // A tap in the light means what the light stands on, even when something
   // else is in front of it.
   litAt(x, y) {
     const lit = this.hint?.tree, q = lit && this.world.lightAt();
     if (!q || Math.abs(x - q.x) > 24 || y > q.y + 30 || y < q.y - 110) return null;
     if (lit.sp) return { kind: 'tree', tree: lit };
+    if (lit.patron) return { kind: 'person', person: lit };
+    if (lit === this.game.cat) return { kind: 'cat' };
+    if (lit.frame) return { kind: 'frame', tile: [lit.x, lit.z] };
+    if (lit.m) return { kind: 'module', module: lit };
+    if (this.game.openPatches?.includes(lit)) return { kind: 'plant', plant: lit };
     const poi = Object.keys(this.game.terrain.pois).find((k) => this.game.terrain.pois[k] === lit);
     if (poi) return { kind: 'poi', poi };
     if (lit.type) return { kind: 'building', building: lit, tile: [lit.x, lit.z] };
@@ -1149,8 +1156,9 @@ class App {
         this.hint = this.settings.showGoals && !this.home ? guideFor(this.game, { panel: this.ui.panel, mode: this.mode, choppingId: this.chopping?.tree.id, prevTree: this.hint?.tree, ask: this.asked, seed: this.plantSp }) : null;
         this.ui.applyHint(this.hint);
         // Asked, and nothing to point at: say so on the card.
-        const h = this.hint, waiting = !!this.asked && !!h && this.mode === 'normal' && !this.ui.panel && !this.chopping && !h.tree && !h.dock;
-        if (waiting !== !!this.waiting) { this.waiting = waiting; this.ui.refreshGoal(); }
+        const h = this.hint, still = !!this.asked && !!h && !this.fishing && !this.playing && this.mode === 'normal' && !this.ui.panel && !this.chopping && !h.tree && !h.dock;
+        const waiting = still && (h.say ?? 'Nothing to show just now: some things only take time.');
+        if (waiting !== (this.waiting ?? false)) { this.waiting = waiting; this.ui.refreshGoal(); }
       }
       const p = this.game.state.player;
       const t = this.game.terrain;

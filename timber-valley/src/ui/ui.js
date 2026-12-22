@@ -234,9 +234,9 @@ export class UI {
     const [n, of] = wish ? goal.of(g.state) : [0, 1];
     this.goal.querySelector('.goal-k').textContent = wish ? 'Whenever you like' : 'Something to do';
     this.goal.querySelector('.goal-t').textContent = goal.title;
-    this.goal.querySelector('.goal-h').textContent = `${goal.hint}${of > 1 ? ` ${Math.min(n, of)} of ${of} so far.` : ''}${this.app.asked === goal.id && this.app.waiting ? ' Nothing to show just now: some things only take time.' : ''}`;
+    this.goal.querySelector('.goal-h').textContent = `${goal.hint}${of > 1 ? ` ${Math.min(n, of)} of ${of} so far.` : ''}${this.app.asked === goal.id && this.app.waiting ? ` ${this.app.waiting}` : ''}`;
     const asked = this.app.asked === goal.id;
-    this.showMe.classList.toggle('hidden', wish || !canAsk(goal.id)); this.showMe.textContent = asked ? 'I’ll find it myself' : 'Show me'; this.showMe.setAttribute('aria-pressed', asked);
+    this.showMe.classList.toggle('hidden', !canAsk(goal.id)); this.showMe.textContent = asked ? 'I’ll find it myself' : 'Show me'; this.showMe.setAttribute('aria-pressed', asked);
     this.goalMore.classList.toggle('hidden', !wish || g.openWishes().length < 2);
   }
   refreshDockBadges() {
@@ -430,7 +430,7 @@ export class UI {
       if (a === 'askover') { if (askOver(this.game, obj.patron)) { this.app.audio.success(); this.app.save(); this.showContext('person', { ...obj, line: YES[obj.patron], answer: null }); } return; }
       if (a === 'offering') { this.showContext('person', obj, { offer: true }); return; }
       if (a === 'offer') { this.app.offer(obj.v, b.dataset.to); return; }
-      if (a === 'play') { this.hideContext(); this.app.goPlay(obj); return; }
+    if (a === 'play') { this.hideContext(); this.app.goPlay(obj); return; }
       if (a === 'byitself') { const on = obj.toggle(); b.setAttribute('aria-pressed', on); b.classList.toggle('go', on); return; }
       if (a === 'putaway2') { this.app.stopPlaying(); this.app.idle = -20; this.app.standUp(); return; }
       if (a === 'fish') { this.hideContext(); this.app.goFishing(obj); return; }
@@ -544,10 +544,10 @@ export class UI {
     this.hint = hint;
     for (const b of this.dock.querySelectorAll('[data-panel]')) b.classList.toggle('hint', hint?.dock === b.dataset.panel);
     if (!this.panel || !this.layer) return;
-    const want = hint?.card ? `[data-a=place][data-id="${hint.card}"]` : hint?.recipe ? `[data-a=craft][data-id="${hint.recipe}"]` : hint?.seed ? `[data-a=plant][data-id="${hint.seed}"]` : null;
+    const want = hint?.plan ? `[data-a=house][data-id="${hint.plan}"]` : hint?.card ? `[data-a=place][data-id="${hint.card}"]` : hint?.recipe ? `[data-a=craft][data-id="${hint.recipe}"]` : hint?.seed ? `[data-a=plant][data-id="${hint.seed}"]` : null;
     const cur = this.layer.querySelector('.hint');
     // On another tab? Then that tab is what to press.
-    const tab = hint?.recipe ? RECIPE_BY_ID[hint.recipe].station : hint?.card ? BUILDING_BY_ID[hint.card].category : null;
+    const tab = hint?.plan ? 'plans' : hint?.recipe ? RECIPE_BY_ID[hint.recipe].station : hint?.card ? BUILDING_BY_ID[hint.card].category : null;
     const el = want ? this.layer.querySelector(want)?.closest('.bcard,.recipe,.slot') ?? (tab && this.layer.querySelector(`.tab[data-tab="${tab}"]:not(.on)`)) : null;
     if (cur === el) return;
     cur?.classList.remove('hint');
@@ -565,6 +565,7 @@ export class UI {
       const h = guideFor(this.game, { panel: name, ask: this.app.asked });
       if (name === 'craft' && h.recipe) this.tab.craft = RECIPE_BY_ID[h.recipe].station;
       if (name === 'build' && h.card) this.tab.build = BUILDING_BY_ID[h.card].category;
+      if (h.plan) this.tab.build = 'plans';
     }
     if (name === 'journal') this.hudTR.querySelector('.dot').classList.add('hidden');
     this.dock.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.panel === name));
@@ -670,6 +671,7 @@ export class UI {
     if (a === 'restore') { if (b.dataset.sure) this.app.restore(id); else { b.dataset.sure = 1; b.textContent = 'Tap again to restore'; } }
     if (a === 'goto') { this.close(); this.app.bookmarkGo(+id); }
     if (a === 'near') { const e = this.around[+id]; this.close(); if (e) this.app.goNear(e); return; }
+    if (a === 'showwish') { this.close(); this.app.askFor(id); this.refreshGoal(); this.goal.classList.add('open'); return; }
     if (a === 'house') { const plan = this.planBy(id); if (plan) { this.close(true); this.app.startHouse(plan, this.tab.wood || null); } }
     if (a === 'invite') {
       const box = this.sheet.querySelector('.save-box'), code = this.invitation;
@@ -938,7 +940,7 @@ export class UI {
     const s = this.game.state, now = this.game.currentWish();
     return `<div class="section-t">Whenever you like</div><p class="jnote">Things one might like to do. In any order, or not at all.</p><div class="goal-list">${WISHES.map((w) => {
       const done = !!s.goalsDone[wishKey(w)], [n, of] = w.of(s);
-      return `<div class="goal-row${done ? ' done' : ''}${w === now ? ' cur' : ''}"><span class="g-c">${done ? '✓' : w === now ? '›' : '·'}</span><div style="flex:1"><div>${esc(w.title)}</div>${done ? '' : `<div class="wish-h">${esc(w.hint)}</div>`}</div>${done || of < 2 ? '' : `<small>${Math.min(n, of)} of ${of}</small>`}</div>`;
+      return `<div class="goal-row${done ? ' done' : ''}${w === now ? ' cur' : ''}"><span class="g-c">${done ? '✓' : w === now ? '›' : '·'}</span><div style="flex:1"><div>${esc(w.title)}</div>${done ? '' : `<div class="wish-h">${esc(w.hint)}</div>${now && this.app.settings.showGoals ? `<button class="pill" data-a="showwish" data-id="${w.id}" aria-label="Show me: ${esc(w.title)}">Show me</button>` : ''}`}</div>${done || of < 2 ? '' : `<small>${Math.min(n, of)} of ${of}</small>`}</div>`;
     }).join('')}</div>`;
   }
   renderJournal() {
