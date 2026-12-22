@@ -16,6 +16,7 @@ Scores may only go up when there is new evidence.
 - **Why:** the dead copy button in 1.48's notes had been there for seven versions, with every test passing. Nobody had pressed it.
 - **How:** `tests/buttons.test.js` compares what buttons say they do with what the handlers listen for; run on 1.47 it finds that button and nothing else. `npm run restless` presses and taps at random with a full bag, and checks that the world left behind loads again.
 - **Found by it:** a reload that turned out to be Import, working as meant. Reading that code showed the real gap: Import was the only way to swap worlds that did not keep a copy first. Fixed, tested, and tried in a browser.
+- **Afterwards, tools only:** the restless player now also starts in a finished village, the High Valley and the Water Meadows, and says so if a scene was not set up as meant (the first attempt never left the harbour, and still said ok). Twelve longer runs, about 7,150 presses: no errors.
 - **Known limit:** there is one copy per forest and day, so importing twice on the same day keeps the world from just before the second.
 - **Tests:** 236/236 pass. **Playtests:** none. **GQI:** unchanged.
 

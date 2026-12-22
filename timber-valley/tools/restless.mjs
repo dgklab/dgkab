@@ -21,7 +21,8 @@ const server = createServer(async (req, res) => {
 }).listen(0);
 let pw;
 try { pw = await import('playwright'); } catch { pw = createRequire(join(execSync('npm root -g').toString().trim(), 'x.js'))('playwright'); }
-const seeds = process.argv.slice(2).map(Number).filter(Boolean); if (!seeds.length) seeds.push(1, 2, 3);
+const seeds = process.argv.slice(2).map(Number).filter(Boolean); if (!seeds.length) seeds.push(1, 2, 3, 4);
+const WHERE = ['vale', 'village', 'alpine', 'meadow'];
 const SIZES = [[375, 667], [667, 375], [820, 1180]], SECONDS = +(process.env.SECONDS ?? 40);
 
 const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -34,7 +35,7 @@ await Promise.all(seeds.map(async (seed, i) => {
   page.on('dialog', (d) => d.dismiss());
   await page.goto(`http://localhost:${server.address().port}/?autostart&fresh&seed=${seed}`);
   await page.waitForFunction(() => window.__timberValley?.world); await page.waitForTimeout(500);
-  const r = await page.evaluate(async ({ seed, SECONDS }) => {
+  const r = await page.evaluate(async ({ seed, SECONDS, where }) => {
     const { ITEMS } = await import('/src/data/items.js'), { RECIPES } = await import('/src/data/recipes.js'), { BUILDINGS } = await import('/src/data/buildings.js'), { GOALS } = await import('/src/data/goals.js'), { WILDLIFE } = await import('/src/data/world.js');
     const a = window.__timberValley, loop = Object.getPrototypeOf(a).loop; let s = seed * 7919 + 1; const r = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
     const st = a.game.state, count = {}; let presses = 0, played = 0;
@@ -42,6 +43,23 @@ await Promise.all(seeds.map(async (seed, i) => {
     for (const it of ITEMS) { st.inventory[it.id] = 60; st.seen[it.id] = 1; }
     for (const w of WILDLIFE) st.journal[`wildlife:${w.id}`] = 0;
     if (seed % 2) for (const g of GOALS) st.goalsDone[g.id] = 1;
+    const start = a.game.terrain.start, { place } = await import('/src/systems/construction.js'), { placeModule } = await import('/src/systems/modules.js'), { removeTree } = await import('/src/systems/forest.js');
+    if (where !== 'vale') {
+      await new Promise((ok) => setTimeout(ok, 300));
+      if (where !== 'village') { a.game.state.buildings.push({ id: 9999999, type: 'dock', x: 1, z: 1, rot: 0, day: 0 }); a.game.state.poi.alpine_landing = { day: 0 }; a.settings.reducedMotion = true; await a.sail(where); }
+      const g = a.game, S = g.terrain.start ?? start, c = { x: Math.round(S.x), z: Math.round(S.z) };
+      for (const t of [...g.state.trees]) if (Math.abs(t.x - c.x) < 8 && Math.abs(t.z - c.z) < 8) removeTree(g, t);
+      const hut = (x, z) => {
+        for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (!placeModule(g, 'm_floor', x + dx, z + dz, 0, 'pine').ok) return false;
+        for (const k of [0, 1]) { placeModule(g, 'm_wall', x + k, z, 0, 'pine'); placeModule(g, k ? 'm_door' : 'm_window', x + k, z + 1, 2, 'pine'); placeModule(g, 'm_wall', x, z + k, 3, 'pine'); placeModule(g, 'm_roof', x + k, z, 0, 'pine'); placeModule(g, 'm_roof', x + k, z + 1, 2, 'pine'); }
+        ['f_bed', 'f_stove', 'f_table', 'f_shelf'].forEach((f, k) => placeModule(g, f, x + k % 2, z + (k >> 1), 0, 'oak'));
+        return true;
+      };
+      for (let i = 0; i < 200; i++) if (hut(c.x + Math.floor(r() * 16 - 8), c.z + Math.floor(r() * 16 - 8))) break;
+      for (const b of BUILDINGS.filter((x) => !x.module)) for (let i = 0; i < 40; i++) if (place(g, b.id, c.x + Math.floor(r() * 16 - 8), c.z + Math.floor(r() * 16 - 8), 0).ok) break;
+      for (const m of ['m_floor', 'm_floor', 'm_floor', 'm_floor', ...BUILDINGS.filter((x) => x.module).map((x) => x.id)]) for (let i = 0; i < 60; i++) if (placeModule(g, m, c.x + Math.floor(r() * 18 - 9), c.z + Math.floor(r() * 18 - 9), 0, 'pine').ok) break;
+    }
+    const begins = a.game.terrain.place ?? 'vale', first = [a.game.state.buildings.length, a.game.state.modules.length];
     a.loop = () => {}; await new Promise((ok) => setTimeout(ok, 100));
     const still = () => { if (a.world.still) return; a.world.still = true; const draw = a.world.renderer.render.bind(a.world.renderer); let n = 0; a.world.renderer.render = (...x) => { if (n++ % 200 === 0) draw(...x); }; a.world.renderer.domElement.setPointerCapture = () => {}; };
     let now = a.last; const end = performance.now() + SECONDS * 1000;
@@ -58,10 +76,11 @@ await Promise.all(seeds.map(async (seed, i) => {
     // What is left behind must load again, just as it was.
     const { deserialize, serialize } = await import('/src/core/state.js'), G = a.home ? null : a.game.state; let same = true;
     if (G) { const back = deserialize(serialize(G)); same = back.buildings.length === G.buildings.length && back.modules.length === G.modules.length && back.trees.length === G.trees.length; }
-    return { presses, kinds: Object.keys(count).length, hours: played / 3600, place: a.game.state.place ?? 'vale', built: a.game.state.buildings.length, same };
-  }, { seed, SECONDS }).catch(async (e) => { note(`stopped: ${e.message.split('\n')[0]} After pressing ${await page.waitForTimeout(3000).then(() => page.evaluate(() => sessionStorage.last)).catch(() => "?")}`); return null; });
+    return { begins, first, presses, kinds: Object.keys(count).length, hours: played / 3600, place: a.game.terrain.place ?? 'vale', built: a.game.state.buildings.length, pieces: a.game.state.modules.length, same };
+  }, { seed, SECONDS, where: WHERE[i % 4] }).catch(async (e) => { note(`stopped: ${e.message.split('\n')[0]} After pressing ${await page.waitForTimeout(3000).then(() => page.evaluate(() => sessionStorage.last)).catch(() => "?")}`); return null; });
+  if (r && (r.begins !== WHERE[i % 4].replace('village', 'vale') || (i % 4 && !(r.first[0] > 9 && r.first[1] > 9)))) note('the scene was not set up as meant');
   const ok = r?.same && !wrong.size; if (!ok) bad++;
-  console.log(`${ok ? 'ok   ' : 'FAIL '} seed ${seed}, ${width} × ${height}: ${r ? `${r.presses} presses of ${r.kinds} kinds of button, ${(r.hours * 60).toFixed(0)} min of play, ends in ${r.place} with ${r.built} buildings${r.same ? '' : ', AND DOES NOT LOAD AGAIN'}` : ''}`);
+  console.log(`${ok ? 'ok   ' : 'FAIL '} seed ${seed}, ${width} × ${height}: ${r ? `${r.presses} presses of ${r.kinds} kinds of button, ${(r.hours * 60).toFixed(0)} min of play, begins in ${WHERE[i % 4] === 'village' ? 'a village in the ' : ''}${r.begins} (${r.first.join(' buildings, ')} pieces), ends in ${r.place} with ${r.built} buildings, ${r.pieces} pieces${r.same ? '' : ', AND DOES NOT LOAD AGAIN'}` : ''}`);
   for (const [k, n] of [...wrong].slice(0, 6)) console.log(`      ${n} × ${k}`);
   await page.close();
 }));
