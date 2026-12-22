@@ -226,6 +226,10 @@ export function toolGeometry(id, paint = '#d9583b') {
     for (const z of [-0.04, 0.38]) p.add('', tube(0.011, 0.011, 0.15, 6), paint, 0.06, 0, z, { r: [0, 0, Math.PI / 2] });
     p.add('', box(0.024, 0.005, 0.42), '#dfe5e6', -0.008, 0, 0.17);
     p.add('', tube(0.018, 0.018, 0.09, 6), '#a9713f', 0.03, 0, -0.045, { r: [Math.PI / 2, 0, 0] });
+  } else if (id === 'fishing_rod') {
+    p.add('', tube(0.005, 0.014, 1.12, 5), '#a9713f', 0, 0, 0.44, { r: [Math.PI / 2, 0, 0] });
+    p.add('', tube(0.018, 0.018, 0.16, 6), '#6b4a33', 0, 0, -0.04, { r: [Math.PI / 2, 0, 0] });
+    p.add('', tube(0.03, 0.03, 0.03, 8), paint, 0.028, -0.012, 0.09, { r: [0, 0, Math.PI / 2] });
   } else {
     const long = id === 'felling_axe', len = long ? 0.5 : 0.38;
     p.add('', tube(0.0135, 0.0165, len, 6), '#b98449', 0, 0, len / 2 - 0.08, { r: [Math.PI / 2, 0, 0] });

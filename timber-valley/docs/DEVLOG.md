@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.30.0 · A line in the water
+
+- **Why:** everything to do in the valley moves you forward. This is the first thing that is only for sitting still, and three places now have a lot of water.
+- **How:** `systems/fishing.js` is pure: cast, wait 5–13 s, bite 3.2 s, show, let go, and again. No tap is needed at any point. The fish is never an item, so there is nothing to hoard or sell. The view is one line, a float, three rings and a hanging fish.
+- **Held by tests:** every fish can be met somewhere you can sit; every water has fish in every season, day and night; the float always lands on water; a tap in time gives a longer fish on average; all eight letters come, in order.
+- **Checked in the browser:** cast, bite, tap, fish, letter, journal, and the axe back in hand afterwards.
+- **Tests:** 180/180 pass. **Playtests:** none; whether it is restful needs people. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.29.0 · More to write about
 
 - **Why:** six regulars shared seven kinds of notes, so the board repeated itself within an evening. Commissions are what there is to do after the goals.

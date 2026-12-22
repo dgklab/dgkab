@@ -27,6 +27,7 @@ import { planModule, placeModule, turnFurniture, wayToFace, removeModule, standH
 import { drawPlan, turnPlan, inWood, planHouse, planCost, buildHouse, keepPlan } from './systems/blueprints.js';
 import { shimmerSpots, walkMultiplier, moduleCost } from './systems/perks.js';
 import { foleyFor } from './data/foley.js';
+import { Fishing, canFish, fishingSpot, waterAt } from './systems/fishing.js';
 import { canFell, strike, bestTool, cleanWindow, clearStump, plant, canPlant, treeHp } from './systems/forest.js';
 import { canPlace, leadsAcross, place, demolish, rotateBuilding } from './systems/construction.js';
 import { hasAll, count, level, isKnown } from './systems/progress.js';
@@ -124,6 +125,7 @@ class App {
     this.computeWaterDistance();
     this.bindInput();
     this.bindGameFx();
+    this.fishing = null;
     this.world.character.setTool(bestTool(this.game.state).id);
   }
 
@@ -289,6 +291,11 @@ class App {
     });
     g.on('planted', ({ tree }) => { a.plant(); w.particles.dustPuff(new (w.character.group.position.constructor)(tree.x + 0.5, this.game.heightAt(tree.x + 0.5, tree.z + 0.5), tree.z + 0.5), '#8a6a48', 6, 0.12); });
     g.on('crafted', ({ recipe }) => { if (recipe.station !== 'hand') a.pickup(2); this.save(); });
+    g.on('floatDown', () => this.audio.plop(0.5));
+    g.on('nibble', () => { this.world.fishing.nibble(); this.audio.plop(0.25); });
+    g.on('bite', () => { this.audio.plop(0.8); this.audio.plop(0.6, 0.16); this.haptic('medium'); this.ui.showContext('fishing', this.fishing); });
+    g.on('caught', ({ catch: c }) => { const f = this.fishing.float; this.world.fishing.ring(f[0], f[1], 1.2); this.audio.plop(1); this.audio.pluck(440 * 2 ** ((c.letter ? 9 : c.first ? 7 : 2) / 12), 0.1, this.audio.sfx, 0.9, 0.25); this.haptic('light'); this.ui.showContext('fishing', this.fishing); });
+    g.on('letGo', ({ catch: c }) => { if (c?.fish) { this.audio.plop(0.7); this.world.fishing.ring(this.fishing.float[0], this.fishing.float[1], 1); } this.ui.showContext('fishing', this.fishing); this.save(); });
     g.on('item', ({ id }) => { if (/axe|saw/.test(id) && ['felling_axe', 'bow_saw'].includes(id)) { w.character.setTool(bestTool(g.state).id); w.character.cheer = 1.2; } });
     g.on('poi', () => { w.character.cheer = 1.2; this.save(); });
     g.on('weather', () => this.ui.refreshHud());
@@ -383,6 +390,7 @@ class App {
       const ring = this.ringPos;
       if ((hit.kind === 'tree' && hit.tree === this.chopping.tree) || (ring && Math.hypot(ring.x - x, ring.y - y) < 90)) { this.chopping.tap = this.chopping.t; return; }
     }
+    if (this.fishing?.lift()) return; // a bite: a tap anywhere will do
     if (hit.kind === 'person') return this.talk(hit.person);
     if (hit.kind === 'tree') return this.onTreeTap(hit.tree);
     if (hit.kind === 'stone') { this.select(null); this.ui.showContext('stone', hit.stone); this.walkNear(hit.stone.x, hit.stone.z, null); return; }
@@ -397,6 +405,11 @@ class App {
     }
     if (hit.kind === 'building') { this.select(null); this.ui.showContext('building', hit.building); this.walkNear(hit.building.x, hit.building.z, null); return; }
     if (hit.kind === 'poi') { this.select(null); const p = this.game.terrain.pois[hit.poi]; this.ui.showContext('poi', hit.poi); this.walkNear(p.x, p.z, null); return; }
+    if (canFish(this.game) && ['ground', 'tile', undefined, null].includes(hit.kind) && waterAt(this.game, ...hit.tile)) {
+      this.select(null);
+      if (this.fishing) this.goFishing(hit.tile); else { this.ui.showContext('water', hit.tile); this.walkTo(hit.tile[0], hit.tile[1]); }
+      return;
+    }
     this.select(null); this.ui.hideContext();
     const site = siteAt(this.game.state, hit.point.x, hit.point.z, 3);
     if (site && this.game.state.journal[`site:${site.id}`] !== undefined && !site.done) this.ui.showContext('site', site);
@@ -425,6 +438,7 @@ class App {
     if (this.home) { const at = kind === 'poi' ? this.game.terrain.pois[ref] : ref; this.walkNear(at.x, at.z, null); return; }
     if (kind === 'tree') return this.onTreeTap(ref);
     this.select(null);
+    if (kind === 'water') return this.goFishing(ref);
     if (kind === 'plant') return this.walkTo(ref.x, ref.z, { type: 'gather', patch: ref });
     if (kind === 'building' || kind === 'stone' || (kind === 'module' && !ref.lv)) this.walkNear(ref.x, ref.z, null);
     if (kind === 'poi') { const p = this.game.terrain.pois[ref]; this.walkNear(p.x, p.z, null); if (!this.game.state.poi[ref]) return; }
@@ -513,7 +527,7 @@ class App {
   // for the look of it: nothing here changes what the player has or can do.
   updateLife(dt) {
     const p = this.game.state.player, c = this.world.character, s = this.game.state;
-    const busy = !!(this.path || this.action || this.chopping || c.swing >= 0 || c.cheer > 0 || this.mode !== 'normal');
+    const busy = !!(this.path || this.action || this.chopping || this.fishing || c.swing >= 0 || c.cheer > 0 || this.mode !== 'normal');
     if (this.carry) {
       this.carry.t += dt;
       if (this.chopping || this.carry.t > CARRY_FOR || (!this.path && inYard(s, p.x, p.z)) || this.resting) this.setDownLog();
@@ -528,6 +542,38 @@ class App {
         c.seat = spot.kind === 'bench' ? { x: spot.x, z: spot.z, y: spot.y } : null;
       }
     }
+  }
+  // ---------- Fishing (systems/fishing.js)
+  // `at`: a water tile. Walk to the bank nearest to it and sit down.
+  goFishing([x, z]) {
+    if (!canFish(this.game)) return;
+    this.stopFishing(); this.stopChopping();
+    const spot = fishingSpot(this.game, x, z);
+    if (!spot) { this.ui.banner('', 'You can’t reach that water from here', 'Try nearer the bank.'); return; }
+    this.setPath(spot.path, { type: 'fish', float: spot.float }, null);
+    if (!this.path.length) this.path = null;
+  }
+  startFishing(float) {
+    const p = this.game.state.player, c = this.world.character;
+    if (this.carry) this.setDownLog();
+    this.fishing = new Fishing(this.game, float);
+    c.setTool('fishing_rod'); c.setRest('fish'); c.lift = 0;
+    c.targetHeading = Math.atan2(float[0] - p.x, float[1] - p.z);
+    this.ui.showContext('fishing', this.fishing);
+  }
+  stopFishing() {
+    if (!this.fishing) return;
+    const c = this.world.character;
+    this.fishing = null; c.setRest(null); c.setTool(bestTool(this.game.state).id);
+    if (this.ui.ctx?.dataset.kind === 'fishing') this.ui.hideContext();
+    this.save();
+  }
+  updateFishing(dt) {
+    if (!this.fishing) return;
+    if (this.path || this.action || this.chopping || this.mode !== 'normal') { this.stopFishing(); return; }
+    const c = this.world.character;
+    c.lift = (c.lift || 0) + ((this.fishing.phase === 'show' ? 1 : 0) - (c.lift || 0)) * Math.min(1, dt * 5);
+    this.fishing.update(dt);
   }
   setDownLog() {
     const p = this.game.state.player;
@@ -562,6 +608,7 @@ class App {
       if (a.type === 'chop') this.startChopping(a.tree);
       if (a.type === 'clear') { this.face(a.tree); if (clearStump(this.game, a.tree)) { this.audio.chop(3, 'stone'); this.select(null); } }
       if (a.type === 'gather' && gather(this.game, a.patch)) { this.audio.step('grass'); this.haptic('light'); this.save(); }
+      if (a.type === 'fish') this.startFishing(a.float);
       if (a.type === 'sleep') this.sleep(a.bed, true);
       if (a.type === 'plant') this.doPlant(a.sp, a.x, a.z);
     }
@@ -1006,6 +1053,7 @@ class App {
       this.game.update(dt);
       this.updateMovement(dt);
       this.updateLife(dt);
+      this.updateFishing(dt);
       this.updateChopping(dt);
       this.hintTimer = (this.hintTimer || 0) - dt;
       if (this.hintTimer <= 0) {
@@ -1025,7 +1073,7 @@ class App {
       // strike timing run on real time so rhythm and fairness are untouched.
       const wdt = this.hitStop > 0 ? dt * 0.12 : dt;
       this.hitStop = Math.max(0, (this.hitStop || 0) - dt);
-      this.world.update(wdt, { realDt: dt, photo: this.mode === 'photo', shimmer: this.shimmer, selected: this.selected && !this.selected.stump ? this.selected : this.selected, walkTarget: this.walkTarget, activeStations: active, onBridge, hintTree: this.hint?.tree });
+      this.world.update(wdt, { realDt: dt, photo: this.mode === 'photo', fishing: this.fishing, shimmer: this.shimmer, selected: this.selected && !this.selected.stump ? this.selected : this.selected, walkTarget: this.walkTarget, activeStations: active, onBridge, hintTree: this.hint?.tree });
       // Audio context
       const wd = this.waterDist[Math.floor(p.z) * t.W + Math.floor(p.x)] ?? 99;
       let fire = 0, chimes = 0;

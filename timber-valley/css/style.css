@@ -113,6 +113,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .ctx-bar { height: 5px; background: var(--paper-2); border-radius: 3px; margin-top: 7px; overflow: hidden; }
 .ctx-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--amber), #e0b060); border-radius: 3px; transition: width .2s; }
 .ctx-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.ctx.bite { box-shadow: 0 0 0 3px var(--amber), var(--shadow); }
 .ctx.tall .ctx-actions { margin-top: 10px; }
 .ctx.tall .spacer { flex: 1; }
 .pill { padding: 8px 12px; border-radius: 999px; background: var(--paper-2); color: var(--ink); font-size: calc(13px * var(--ts)); font-weight: 600; white-space: nowrap; }

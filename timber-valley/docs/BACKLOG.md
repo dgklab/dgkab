@@ -89,3 +89,4 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 31. **Company in the evening** – *done (1.18)*: friends sit by the campfire at dusk and tell stories, and at your table (1.23). A tune for it – *done (1.24)*. Two at a time, who talk to each other – *done (1.26)*.
 32. **Furniture for free-build houses** – *done (1.20)*: six pieces, on any storey, carried by plans and invitations. Things of your own on tables and shelves – *done (1.21)*. Guests who sit on your chairs – *done (1.23)*. A stove and a furnished plan – *done (1.24)*.
 33. **Sleep until morning** – *done (1.22)*: in a bed of your own or the cabin, from dusk to dawn. The forester lying in bed – *done (1.24)*.
+34. **Fishing** – *done (1.30)*: sit by any water and wait; sixteen fish by water, place, season and hour, all let go again; eight letters in bottles. Nothing can be lost, and a lift in time only gives a longer fish. Open: whether it is as restful as it is meant to be.

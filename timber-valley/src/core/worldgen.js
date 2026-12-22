@@ -224,7 +224,7 @@ function carve({ seed, place, noise, noise2, start, stream, outlet, lake, pois, 
     }
   }
 
-  return { W, H, seed, place, treeLine, snowLine, heights, tiles, region, moisture, elevTile, start, stream, lake, pois };
+  return { W, H, seed, place, treeLine, snowLine, heights, tiles, region, moisture, elevTile, start, stream, lake, pois, ponds, sea: (x, z) => islandMask(x, z) > 0.94 };
 }
 
 // Height at any world position (bilinear over vertex heights).

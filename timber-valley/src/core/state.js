@@ -5,6 +5,7 @@
 //   2. Add a migration from the previous version to MIGRATIONS.
 //   3. Add a test in tests/save.test.js with an old save fixture.
 // Never remove a migration; old saves must always load.
+import { readFishing, newFishing } from '../systems/fishing.js';
 import { stoneFrom, MAX_STONES } from '../systems/greetings.js';
 import { PLACE_BY_ID } from '../data/places.js';
 import { DEFAULT_LOOK } from '../data/look.js';
@@ -62,6 +63,7 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     bookmarks: [],
     graded: {},       // species -> [fine, exquisite] timber set aside
     modules: [],      // free-build pieces (systems/modules.js)
+    fishing: newFishing(),
     commissions: { open: [], done: 0, seq: 0, wait: 0 }, // notice board (systems/commissions.js)
     frame: null,      // a house marked out, to be filled in (systems/outline.js)
     plans: [],        // house plans kept: [{ code }] (systems/blueprints.js)
@@ -173,6 +175,7 @@ export function validate(s) {
   s.player.lv = Number.isInteger(s.player.lv) && s.player.lv >= 0 && s.player.lv <= 3 ? s.player.lv : 0;
   const c = s.commissions && typeof s.commissions === 'object' ? s.commissions : {};
   s.commissions = { done: 0, seq: 0, wait: 0, ...c, recent: Array.isArray(c.recent) ? c.recent.filter((n) => typeof n === 'string').slice(-9) : [], open: Array.isArray(c.open) ? c.open.filter((n) => n && n.wants) : [] };
+  s.fishing = readFishing(s.fishing);
   s.forage = s.forage && Number.isInteger(s.forage.n) ? { n: s.forage.n, picked: { ...s.forage.picked }, tree: s.forage.tree ?? null, met: !!s.forage.met } : null;
   s.plans = Array.isArray(s.plans) ? s.plans.filter((p) => p && typeof p.code === 'string').map((p) => ({ code: p.code })) : [];
   s.sites = Array.isArray(s.sites) ? s.sites.filter((c) => c && Number.isFinite(c.x) && Number.isFinite(c.z)).map((c) => ({ ...c, heal: Math.min(1, Math.max(0, +c.heal || 0)) })) : null;

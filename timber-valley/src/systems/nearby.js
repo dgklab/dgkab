@@ -15,6 +15,8 @@ import { piecesLeft, frameStatus } from './outline.js';
 import { stonesHere } from './greetings.js';
 import { holds } from './shelf.js';
 import { isBed, bedtime } from './sleep.js';
+import { canFish, waterAt } from './fishing.js';
+import { WATERS } from '../data/fish.js';
 import { seasonalNow } from './seasonal.js';
 
 const WINDS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
@@ -46,6 +48,12 @@ export function nearby(game, { reach = 14, limit = 24 } = {}) {
   for (const def of POIS) { const at = game.terrain.pois[def.id]; if (!at) continue; const known = !!s.poi[def.id]; add('poi', known ? def.name : 'Something you have not seen before', 'Go', at.x + 0.5, at.z + 0.5, def.id, '', known ? reach : 26); }
   for (const c of closest(stonesHere(s), 4)) add('stone', 'A painted stone', 'Read', c.x + 0.5, c.z + 0.5, c, `From ${c.name}`);
   for (const c of s.sites ?? []) if (!c.done && s.journal[`site:${c.id}`] !== undefined) add('site', SITE_BY_ID[c.id].name, 'Go', c.x + 0.5, c.z + 0.5, c, 'Worn ground, to plant');
+  // The nearest water, for whoever has a rod.
+  if (canFish(game)) {
+    const t = game.terrain, px = Math.floor(p.x), pz = Math.floor(p.z); let best = null, bd = 13;
+    for (let z = Math.max(0, pz - 12); z < Math.min(t.H, pz + 13); z++) for (let x = Math.max(0, px - 12); x < Math.min(t.W, px + 13); x++) { const d = Math.hypot(x - px, z - pz); if (d < bd && waterAt(game, x, z)) { bd = d; best = [x, z]; } }
+    if (best) add('water', WATERS[waterAt(game, ...best)], 'Fish', best[0] + 0.5, best[1] + 0.5, best);
+  }
   // Guests look, and leave everything as it is.
   if (game.guest) for (let i = out.length; i--;) { const e = out[i]; if (e.kind === 'person') continue; if (!['building', 'poi', 'tree'].includes(e.kind)) out.splice(i, 1); else { e.verb = 'Go'; if (e.kind !== 'poi') e.note = ''; } }
   return out.sort((a, b) => a.dist - b.dist).slice(0, limit);

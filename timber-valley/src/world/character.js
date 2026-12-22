@@ -186,6 +186,11 @@ export class Character {
         // Flat on the back, head on the pillow, hands on the blanket.
         Object.assign(p, { lie: 1, y: BED_Y - HIP + breath * 0.004, z: 0.27, legR: -0.95, legL: -0.8, shinR: 1.75, shinL: 1.5, armRx: -0.5, foreR: -1.0, armLx: -0.5, foreL: -1.0, armRz: 0.25, armLz: -0.25, headX: 0.12 });
         return { p, k: reduced ? 1 : 1 - Math.exp(-4 * dt) };
+      } else if (this.rest === 'fish') {
+        // On the bank, knees up, the rod resting over them.
+        Object.assign(p, { y: -0.225 + breath * 0.002, lean: 0.06 + breath * 0.01, legR: -1.75, legL: -1.6, shinR: 1.35, shinL: 1.1, legZ: 0.14, armRx: -0.75 - (this.lift || 0) * 0.3, foreR: -0.55, handR: 0.85 - (this.lift || 0) * 0.22, armLx: -0.8, foreL: -0.75, armRz: 0.02, armLz: -0.35, headX: 0.1 });
+        p.headY = reduced ? 0 : Math.sin(this.idleT * 0.21) * 0.22;
+        return { p, k: reduced ? 1 : 1 - Math.exp(-6 * dt) };
       } else {
         // By the fire: knees drawn up, palms towards the warmth.
         const warm = reduced ? 0 : Math.sin(this.idleT * 0.7) * 0.06;
@@ -226,7 +231,7 @@ export class Character {
     if (this.wave > 0) this.wave -= dt;
     const sitting = !!this.rest && !this.moving && this.swing < 0;
     this.takeOffPack(sitting, this.rest === 'bench');
-    this.holdTool(!sitting && !this.log.visible && !(this.swing >= 0 && this.kind === 'plant'));
+    this.holdTool((!sitting || this.rest === 'fish') && !this.log.visible && !(this.swing >= 0 && this.kind === 'plant'));
 
     const { p, k } = this.target(dt, reduced), q = this.pose, b = this.bones;
     for (const n in q) q[n] += (p[n] - q[n]) * k;

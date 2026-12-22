@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.30.0 – A line in the water
+
+- **Fishing.** Make a fishing rod at the workbench (you learn how at the abandoned cabin), tap any water, and sit down.
+- **Nothing can go wrong.** When the float dips you may lift the rod for a longer fish; if you just watch, it finds its own way up. Every one is let go again, and then the line goes out by itself.
+- **Sixteen kinds,** by river, lake, pond and sea, in all three places. A few come only at night or in one season. See Journal › Wildlife.
+- **Letters in bottles.** Somebody upstream has been writing.
+- Taps on water now mean the surface you see, not the bottom behind it.
+- “Around you” lists the nearest water, so there is a way to fish without aiming.
+
 ## 1.29.0 – More to write about
 
 - **Twenty-three new errands** on the notice board. Once you have done somebody a favour, they start to ask for other things too: a mast, a cherry seat for a rowing boat, a chair for a ferry passenger, seeds for the cold side of the ridge.

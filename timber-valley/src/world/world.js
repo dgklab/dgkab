@@ -2,6 +2,7 @@
 // seasons, weather) and the views that mirror the simulation.
 import { fitWithin, PICTURE_SIDE } from '../core/album.js';
 import * as THREE from 'three';
+import { FishingView } from './fishingView.js';
 import { buildTerrain, buildWater, buildDecor, waterSky } from './terrainView.js';
 import { ForestView } from './forestView.js';
 import { BuildingView } from './buildingView.js';
@@ -117,6 +118,7 @@ export class World {
     scene.add(this.character.group);
     this.greetings = new GreetingView(game, scene, heightAt);
     this.seasonal = new SeasonalView(game, scene, this.particles, heightAt);
+    this.fishing = new FishingView(scene);
     this.visitors = new VisitorView(game, scene, (x, z) => this.groundLift(x, z, 0));
     this.wildlife = new Wildlife(game, scene, heightAt, this.particles);
     // Small parts (ears, hooves, buttons, beaks) cast shadows nobody can see at
@@ -262,6 +264,8 @@ export class World {
     const ground = this.raycaster.intersectObject(this.terrainMesh, false)[0];
     let point = ground?.point;
     if (!point) { const p = new THREE.Vector3(); this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p); point = p; }
+    // Under water you mean the water you see, not the bottom behind it.
+    if (point.y < -0.1) { const p = this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.07), new THREE.Vector3()); if (p) point = p; }
     const tile = [Math.floor(point.x), Math.floor(point.z)];
     const person = this.visitors.hit(clientX - rect.left, clientY - rect.top, (v) => this.project(v));
     if (person) return { kind: 'person', person, point, tile };
@@ -432,6 +436,7 @@ export class World {
     c.setNight(night);
     c.outline.visible = !ctx.photo;
     c.update(dt, reduced);
+    this.fishing.update(ctx.realDt ?? dt, ctx.fishing ?? null, c.tool, reduced);
     const playerPos = c.group.position;
     this.sites.update(dt);
     this.seasonal.update(dt, playerPos, reduced);

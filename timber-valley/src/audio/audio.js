@@ -264,6 +264,14 @@ export class AudioEngine {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.045, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
     o.connect(g).connect(this.panTo(pan)); o.start(t); o.stop(t + 0.18);
   }
+  // Something small and round meets water, `at` seconds from now.
+  plop(size = 1, at = 0) {
+    if (!this.started) return;
+    const t = this.ctx.currentTime + at, o = this.ctx.createOscillator(), g = this.ctx.createGain(), f = 520 - size * 230;
+    o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 2.1, t + 0.05 + size * 0.05);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05 + size * 0.09, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14 + size * 0.12);
+    o.connect(g).connect(this.sfx); o.start(t); o.stop(t + 0.3 + size * 0.12);
+  }
   pad(freq, dur, vol, t = this.ctx.currentTime) {
     const ctx = this.ctx;
     const g = ctx.createGain(); g.gain.setValueAtTime(0, t);

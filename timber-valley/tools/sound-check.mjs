@@ -99,6 +99,7 @@ const checks = async ({ seed, part }) => {
   for (const surface of ['grass', 'wood', 'snow', 'sand']) out[`step ${surface}`] = await takes(0.5, (e) => { e.lastStep = -1; e.step(surface); });
   out['set down log'] = await takes(0.8, (e) => e.setDown());
   out['pick up'] = await takes(1, (e) => e.pickup(2));
+  out['a fish bites'] = await takes(0.8, (e) => { e.plop(0.8); e.plop(0.6, 0.16); });
   out['ui tap'] = await takes(0.6, (e) => e.ui());
   out['plant'] = await takes(1.2, (e) => e.plant());
   out['build'] = await takes(3.5, (e) => e.build());

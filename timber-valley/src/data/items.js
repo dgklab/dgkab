@@ -50,6 +50,7 @@ add({ id: 'old_axe_head', name: 'Old Axe Head', kind: 'axehead', color: '#7d8589
 add({ id: 'saw_blade', name: 'Saw Blade', kind: 'blade', color: '#9aa3a8', desc: 'A long toothed blade from the forgotten workshop.', tags: ['relic'] });
 add({ id: 'felling_axe', name: 'Felling Axe', kind: 'axe', color: '#9aa3a8', desc: 'Long-handled and keen. Fells oak and cedar.', tags: ['tool'] });
 add({ id: 'bow_saw', name: 'Bow Saw', kind: 'saw', color: '#b7bec2', desc: 'A tensioned birch frame and a sharp blade. Cuts anything, quickly.', tags: ['tool'] });
+add({ id: 'fishing_rod', name: 'Fishing Rod', kind: 'rod', color: '#a9713f', desc: 'A straight branch and good cord. Tap any water to sit down by it. Everything you catch is let go.', tags: ['tool'] });
 add({ id: 'hatchet', name: 'Stone Hatchet', kind: 'hatchet', color: '#8b8f8a', desc: 'Your first tool. Good for pine and birch.', tags: ['tool'] });
 
 // Masterworks – one per figured timber. Collected in the journal.
