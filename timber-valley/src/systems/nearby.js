@@ -58,7 +58,7 @@ export function nearby(game, { reach = 14, limit = 24 } = {}) {
     if (best) add('water', WATERS[waterAt(game, ...best)], 'Fish', best[0] + 0.5, best[1] + 0.5, best);
   }
   // Guests look, and leave everything as it is.
-  if (game.guest) for (let i = out.length; i--;) { const e = out[i]; if (e.kind === 'person') continue; if (!['building', 'poi', 'tree'].includes(e.kind)) out.splice(i, 1); else { e.verb = 'Go'; if (e.kind !== 'poi') e.note = ''; } }
+  if (game.guest) for (let i = out.length; i--;) { const e = out[i]; if (e.kind === 'person' || e.kind === 'cat') continue; if (!['building', 'poi', 'tree'].includes(e.kind)) out.splice(i, 1); else { e.verb = 'Go'; if (e.kind !== 'poi') e.note = ''; } }
   return out.sort((a, b) => a.dist - b.dist).slice(0, limit);
 }
 export const whereIs = (e) => (e.dist < 1.8 ? 'right beside you' : `${Math.round(e.dist)} steps ${e.dir}`);
@@ -80,7 +80,7 @@ export function growsElsewhere(state, needs) {
   const found = [];
   for (const [id, n] of Object.entries(needs)) {
     const sp = SPECIES_BY_ID[ITEM_BY_ID[id]?.species], home = sp && (sp.place ?? 'vale');
-    if (!sp || (state.inventory[id] || 0) >= n || (id !== `${sp.id}_log` && state.inventory[`${sp.id}_log`] > 0)) continue;
+    if (!sp || (state.inventory[id] || 0) >= n || (![`${sp.id}_log`, `${sp.id}_seed`].includes(id) && state.inventory[`${sp.id}_log`] > 0)) continue;
     if (home === (state.place ?? 'vale') || (home !== 'vale' && !state.elsewhere?.[home])) continue;
     if (state.trees.some((t) => t.sp === sp.id && !t.stump) || found.some((f) => f.species === sp)) continue;
     found.push({ species: sp, place: PLACE_BY_ID[home] });

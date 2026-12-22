@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.39.0 – Room for the words
+
+- With large text, the buttons on a card now go below the words instead of on top of them.
+- When a note asks for seeds that only grow in another valley, the game says which one, even if you already carry logs of that tree.
+- The cat is on the “Around you” list when you visit a friend.
+
 ## 1.38.0 – A basket by the door
 
 - **The cat’s own basket**, once it has a name. It sleeps there more often than anywhere else, and would like it known that this was its idea.

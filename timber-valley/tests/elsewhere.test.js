@@ -21,3 +21,9 @@ test('what grows only at home is pointed home from the mountains', () => {
   const s = newGame().state; travelTo(s, 'alpine'); const here = new Set(s.trees.map((t) => t.sp));
   for (const sp of ['oak', 'cedar', 'silverwood']) assert.deepEqual(names(s, { [`${sp}_log`]: 1 }), here.has(sp) ? [] : [`${sp}@vale`]);
 });
+
+test('logs in the bag do not hide where the seeds are', () => {
+  const s = newGame(12345).state; s.elsewhere = { alpine: {} }; s.inventory.spruce_log = 4;
+  assert.deepEqual(names(s, { spruce_seed: 6 }), ['spruce@alpine']); assert.deepEqual(names(s, { spruce_plank: 6 }), []);
+  s.inventory.spruce_seed = 6; assert.deepEqual(names(s, { spruce_seed: 6 }), []);
+});

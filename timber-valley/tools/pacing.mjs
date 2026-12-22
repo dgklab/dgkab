@@ -95,7 +95,7 @@ export function play(seed) {
   function get(id, n, depth = 0) {
     for (let guard = 0; inv(id) < n; guard++) {
       if (guard > 200 || depth > 8) throw new Error(`stuck on ${id}`);
-      if (id.endsWith('_log') && fetchLogs(id, n)) continue;
+      if (/_(log|seed)$/.test(id) && fetchLogs(id, n)) continue;
       const m = id.match(/^(\w+)_(log|seed)$/);
       if (m) { if (!chop(m[1])) pass(30, 'waiting'); continue; }
       if (id === 'bark' || id === 'branch') { if (!chop('birch')) pass(30, 'waiting'); continue; }

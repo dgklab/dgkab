@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.39.0 · Room for the words
+
+- **Why:** the cat, the fishing, the kitchen beds and the food came after the accessibility check was written, and nobody had told it about them.
+- **Found:** fourteen more cards are now measured at 130 % text on the smallest iPhone. All had contrast enough. On one, “Potatoes, ripe” lay under the Pick button. The check could not see that kind of fault; it can now, and was shown to fail on the old layout before the new one passed.
+- **Simulated players:** one in sixty got stuck, wanting spruce seeds in a valley without spruce. The game kept quiet about where they grow because there were spruce logs in the bag. With that mended, 210 more worlds were played through with nobody stuck, 20 to 23 minutes each, and never more than 3.6 minutes without news.
+- **Tests:** 213/213 pass. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.38.0 · A basket by the door
 
 - **Why:** the two things left open when the cat moved in (backlog 36).

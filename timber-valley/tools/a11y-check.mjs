@@ -106,6 +106,14 @@ const inspect = () => page.evaluate(() => {
     const named = el.getAttribute('aria-label') || el.labels?.[0]?.textContent.trim() || (el.innerText || '').trim() || el.title;
     if (!named) out.low.push(`no name for ${el.outerHTML.slice(0, 80)}`);
   }
+  // Words with a button on top of them.
+  for (const card of document.querySelectorAll('.ctx')) {
+    const over = [...card.querySelectorAll('button')].map((b) => [b, b.getBoundingClientRect()]);
+    for (const el of card.querySelectorAll('.ctx-t, .ctx-s, .ctx-say')) {
+      const range = document.createRange(); range.selectNodeContents(el);
+      for (const r of range.getClientRects()) for (const [b, q] of over) if (!el.contains(b) && Math.min(r.right, q.right) - Math.max(r.left, q.left) > 1 && Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 1) out.spills.push(`"${el.textContent.slice(0, 24)}" lies under the button "${b.textContent || b.getAttribute('aria-label')}"`);
+    }
+  }
   return out;
 });
 
@@ -124,6 +132,7 @@ const tabs = await page.evaluate(async () => {
 for (const p of ['near', 'bag', 'plant', 'journal', 'settings', 'board']) views.push([p, p, null]);
 for (const t of ['species', 'timber', 'places', 'people', 'wildlife', 'seasons', 'mastery', 'stats', 'album', 'friends']) views.push([`journal › ${t}`, 'journal', t]);
 views.push(['talk to a visitor', 'card', null], ['a painted stone', 'stone', null], ['setting something out', 'setout', null], ['set sail', 'dock', null], ['a marked-out house', 'frame', null]);
+for (const c of ['cat', 'naming the cat', 'water', 'waiting for a bite', 'a bite', 'a catch', 'a letter', 'an empty bed', 'what to sow', 'a ripe bed', 'a sawmill', 'something to offer', 'asking over', 'two by the fire']) views.push([c, 'newer', c]);
 for (const t of tabs.craft) views.push([`craft › ${t}`, 'craft', t]);
 for (const t of [...tabs.build, 'plans']) views.push([`build › ${t}`, 'build', t]);
 views.push(['a wish', 'wish', null], ['journal › wishes', 'journal', 'goals']); // last: the goals are done from here on
@@ -143,6 +152,30 @@ for (const [name, panel, tab] of views) {
       a.game.state.known.m_floor = a.game.state.known.m_wall = a.game.state.known.m_roof = a.game.state.known.m_door = a.game.state.known.m_window = a.game.state.known.m_rail = a.game.state.known.m_stairs = true;
       a.startHouse(ui.planBy('cottage'), 'silverwood'); a.markHouse(); return;
     }
+    if (panel === 'newer') {
+      const a = window.__timberValley, s = a.game.state; ui.close(true);
+      s.cat = { coat: 'calico', day: 2, name: null }; s.commissions.by = { isa: 3, tobben: 6, maren: 3 };
+      Object.assign(s.inventory, { pea_soup: 1, baked_potatoes: 1, rhubarb_crumble: 1, roast_squash: 1 });
+      const fish = { id: 'pike', name: 'Pike', desc: 'Long, patient and full of opinions. It looks at you for a while before it goes.' }, bed = { id: 1, type: 'garden_bed', x: 30, z: 30, rot: 0, mat: 'silverwood', grade: 2, day: 0 }, line = 'The last crossing of the day is mine, and nobody is ever in a hurry on it.';
+      s.fishing.kinds.pike = [3, 88];
+      ({
+        'cat': () => ui.showContext('cat', { line: 'It looks at you as if you were the one who had moved in.' }),
+        'naming the cat': () => ui.showContext('cat', { line: '' }, { naming: true }),
+        'water': () => { let at = null; const t = a.game.terrain; for (let i = 0; i < t.tiles.length && !at; i++) if (t.tiles[i] === 2) at = [i % t.W, Math.floor(i / t.W)]; ui.showContext('water', at); },
+        'waiting for a bite': () => ui.showContext('fishing', { phase: 'wait', water: 'lake' }),
+        'a bite': () => ui.showContext('fishing', { phase: 'bite', water: 'lake' }),
+        'a catch': () => ui.showContext('fishing', { phase: 'show', water: 'lake', catch: { fish, cm: 88, first: true } }),
+        'a letter': () => ui.showContext('fishing', { phase: 'show', water: 'lake', catch: { letter: 1 } }),
+        'an empty bed': () => ui.showContext('building', bed),
+        'what to sow': () => ui.showContext('building', bed, { sow: true }),
+        'a ripe bed': () => ui.showContext('building', { ...bed, crop: 'potatoes', grown: 600 }),
+        'a sawmill': () => ui.showContext('building', { ...bed, type: 'sawmill' }),
+        'something to offer': () => ui.showContext('person', { patron: 'maren', line, v: { patron: 'maren', state: 'sit', evening: true } }, { offer: true }),
+        'asking over': () => ui.showContext('person', { patron: 'maren', line, v: { patron: 'maren', state: 'look' } }),
+        'two by the fire': () => ui.showContext('person', { patron: 'maren', line, answer: { patron: 'tobben', line }, v: { patron: 'maren', state: 'sit', evening: true } }),
+      })[tab]();
+      return;
+    }
     if (panel === 'stone') { ui.close(true); ui.showContext('stone', { p: 'vale', x: 30, z: 30, line: 2, name: 'A Forest With Quite A Long Name', look: {} }); return; }
     if (panel === 'setout') { ui.close(true); Object.assign(ui.game.state.inventory, { carved_owl: 1, wreath_spring: 1, anemone: 3, mw_amber_fox: 1 }); ui.showContext('module', { m: 'f_table', x: 30, z: 30, lv: 0, mat: 'oak', y: 0, dir: 0, on: 'silver_chime' }, { choose: true }); return; }
     if (panel === 'dock') { ui.close(true); ui.showContext('building', { type: 'dock', day: 0 }); return; }
@@ -161,7 +194,7 @@ for (const [name, panel, tab] of views) {
     }
   });
   const r = await inspect();
-  if (panel && !['card', 'stone', 'setout', 'dock', 'frame', 'wish', 'tools'].includes(panel) && r.sheet < 2) r.spills.push(`the panel itself was not measured (${r.sheet} of its texts read)`);
+  if (panel && !['card', 'stone', 'setout', 'dock', 'frame', 'wish', 'tools', 'newer'].includes(panel) && r.sheet < 2) r.spills.push(`the panel itself was not measured (${r.sheet} of its texts read)`);
   const fresh = [...r.spills.map((x) => x.startsWith('the panel') ? x : `spills off screen: ${x}`), ...r.low.map((x) => `low contrast: ${x}`)].filter((x) => !seen.has(x));
   fresh.forEach((x) => seen.add(x));
   failed ||= r.spills.length > 0 || r.low.length > 0;
