@@ -11,6 +11,11 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.54.2 · Smaller lettering
+
+- **Why:** the player found the text in the name fields large beside the rest. The letters of the new typeface are wider, so the same size looked bigger. Fields went from 20 to 16.5 px, Begin from 20 to 17, labels from 16 to 14. Never under 16 px in a field, or an iPhone zooms in when one begins to write.
+- **Tests:** 278/278 pass. **Playtests:** none of this version. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.54.1 · A sign over the valley
 
 - **Why:** the player found that the title looked wrong for a game about wood. Three designs were drawn on the real title screen; the player chose the sign and asked for the same lettering in the name fields.

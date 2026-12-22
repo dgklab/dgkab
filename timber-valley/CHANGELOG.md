@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.54.2 – Smaller lettering
+
+- The names you write on the title screen, their labels and the Begin button are smaller, to go with the rest of the text.
+
 ## 1.54.1 – A sign over the valley
 
 - The name of the game on the title screen is carved in two boards that hang from ropes.

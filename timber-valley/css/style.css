@@ -53,18 +53,18 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .boot-head { flex: none; }
 .boot h1 { margin: 0; line-height: 0; }
 .sign { display: block; width: min(100%, 52vh); margin: 0 auto; overflow: visible; font-family: var(--sign); filter: drop-shadow(0 5px 6px rgba(16, 10, 24, .5)); }
-.boot-sub { font-family: var(--sign); margin: 8px 0 0; font-size: calc(18px * var(--ts)); text-shadow: 0 1px 10px rgba(16, 14, 40, .85); }
+.boot-sub { font-family: var(--sign); margin: 8px 0 0; font-size: calc(16px * var(--ts)); text-shadow: 0 1px 10px rgba(16, 14, 40, .85); }
 .boot-loading { font-size: calc(15px * var(--ts)); }
 .title-form { display: grid; gap: 10px; min-height: 0; }
 @media (prefers-reduced-motion: no-preference) { body:not(.reduced) .title-form > * { animation: arrive .5s ease-out backwards; } body:not(.reduced) .title-form > :nth-child(2) { animation-delay: .07s; } body:not(.reduced) .title-form > :nth-child(n+3) { animation-delay: .14s; } }
 @keyframes arrive { from { opacity: 0; transform: translateY(10px); } }
-.title-form label { font-family: var(--sign); font-size: calc(16px * var(--ts)); text-shadow: 0 1px 8px rgba(12, 14, 34, .9); }
+.title-form label { font-family: var(--sign); font-size: calc(14px * var(--ts)); text-shadow: 0 1px 8px rgba(12, 14, 34, .9); }
 .title-name { position: relative; }
-.title-form input, .title-form textarea { width: 100%; border-radius: 16px; border: 1px solid rgba(255, 246, 228, .5); background: rgba(16, 20, 42, .72); color: #fff8ea; font-family: var(--sign); font-size: min(calc(20px * var(--ts)), 21px); }
+.title-form input, .title-form textarea { width: 100%; border-radius: 16px; border: 1px solid rgba(255, 246, 228, .5); background: rgba(16, 20, 42, .72); color: #fff8ea; font-family: var(--sign); font-size: clamp(16px, calc(16.5px * var(--ts)), 21px); }
 #forester-name { padding: 0 14px; }
 .title-form input::placeholder { color: rgba(255, 246, 228, .72); }
 .title-card input::placeholder { color: var(--muted); }
-.title-form > .btn-primary, .title-card .btn-primary { font-family: var(--sign); font-weight: 400; font-size: calc(20px * var(--ts)); }
+.title-form > .btn-primary, .title-card .btn-primary { font-family: var(--sign); font-weight: 400; font-size: calc(17px * var(--ts)); }
 .title-form input { height: 54px; padding: 0 50px; text-align: center; }
 .title-form textarea { height: 92px; padding: 12px; font: 16px/1.4 ui-monospace, monospace; resize: none; }
 .title-name button { position: absolute; right: 5px; top: 5px; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; }
@@ -79,7 +79,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .title-go .world-pic { width: 100%; height: 100%; min-height: 92px; }
 .title-go span { display: grid; align-content: center; gap: 2px; padding: 12px 16px; min-width: 0; }
 .title-go small { font-size: calc(14px * var(--ts)); font-weight: 600; color: var(--amber-ink); }
-.title-go b { font-family: var(--sign); font-weight: 400; font-size: calc(22px * var(--ts)); line-height: 1.12; overflow-wrap: anywhere; }
+.title-go b { font-family: var(--sign); font-weight: 400; font-size: calc(18.5px * var(--ts)); line-height: 1.12; overflow-wrap: anywhere; }
 .title-go i, .world i { font-style: normal; font-size: calc(13px * var(--ts)); color: var(--ink-2); }
 .title-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .title-soft { min-height: 50px; padding: 8px 12px; border-radius: 16px; background: rgba(16, 20, 42, .66); border: 1px solid rgba(255, 246, 228, .32); font-weight: 600; }
@@ -89,7 +89,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .title-link { min-height: 44px; padding: 8px 10px; text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 1px 8px rgba(12, 14, 34, .9); }
 .title-note { font-size: calc(13px * var(--ts)); margin: 2px 0 0; line-height: 1.45; text-shadow: 0 1px 6px rgba(12, 14, 34, .9); }
 .title-card { display: grid; gap: 10px; min-height: 0; padding: 18px 16px 10px; border-radius: 24px; background: var(--paper-solid); color: var(--ink); box-shadow: 0 16px 44px rgba(8, 8, 26, .5); }
-.title-card h2 { margin: 0; font-family: var(--sign); font-weight: 400; font-size: calc(25px * var(--ts)); }
+.title-card h2 { margin: 0; font-family: var(--sign); font-weight: 400; font-size: calc(22px * var(--ts)); }
 .title-card p { margin: 0; font-size: calc(14px * var(--ts)); line-height: 1.45; color: var(--ink-2); }
 .title-card label, .title-card .title-link { text-shadow: none; }
 .title-card input, .title-card textarea { background: #fff; color: var(--ink); border-color: rgba(70, 56, 40, .3); }
@@ -102,7 +102,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .world { flex: none; display: grid; grid-template-columns: 92px minmax(0, 1fr); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; text-align: left; background: #fff; }
 .world .world-pic { width: 100%; height: 100%; min-height: 78px; }
 .world-t { display: grid; align-content: center; gap: 1px; padding: 9px 12px; }
-.world-t b { font-family: var(--sign); font-weight: 400; font-size: calc(18px * var(--ts)); line-height: 1.15; overflow-wrap: anywhere; }
+.world-t b { font-family: var(--sign); font-weight: 400; font-size: calc(16px * var(--ts)); line-height: 1.15; overflow-wrap: anywhere; }
 .world-t:first-child, .world-b { grid-column: 1 / -1; }
 .world-b { display: flex; border-top: 1px solid var(--line); }
 .world-b button { flex: 1; min-height: 44px; padding: 4px 6px; font-weight: 600; font-size: calc(14px * var(--ts)); }
