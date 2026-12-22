@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.47.0 · A bird answers
+
+- **Why:** an instrument nobody hears is only half an instrument, and most of the time the forester plays alone.
+- **How:** in a pause of about a second, and at most every eleven seconds, a bird sings the last three strings an octave or two up, in the key of the tune in the air. Not in the rain.
+- **CI:** the run for 1.44 failed once: the newcomer stood still on the way to the forgotten workshop. It could not be made to happen again in sixteen tries, so the cause is not proven. The likeliest is trees that had grown up around the workshop, where the light stayed on the goal although the game asked for a tree to be felled. That is fixed and has a test, and the check now prints its last steps if it ever stops again.
+- **Tests:** 229/229 pass. **Playtests:** none, and nobody has listened to it. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.46.0 · Room to read
 
 - **Why:** the newcomer was given the largest text on the smallest screens, and got stuck on two of three.

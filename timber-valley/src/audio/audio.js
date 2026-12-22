@@ -187,6 +187,20 @@ export class AudioEngine {
     }
     this.puff(700, 1.4, vol * 1.6, 0.03, t, out);
   }
+  // A bird somewhere in the woods sings the end of your phrase back, high and
+  // a little slurred. At night it is an owl, who has only the one tune.
+  answer(semis, night = false) {
+    if (night) return this.owl();
+    const ctx = this.ctx, key = this.conductor.tune ? TUNES[this.conductor.tune].key : 62, pan = Math.random() < 0.5 ? -0.6 : 0.6, out = this.panTo(pan, this.ambience), wet = this.panTo(pan, this.ambienceVerb);
+    let up = 24; while (up > 12 && midi(key + Math.max(...semis) + up) > 2900) up -= 12;
+    semis.forEach((n, i) => {
+      const t = ctx.currentTime + 0.05 + i * 0.27 + Math.random() * 0.02, f = midi(key + n + up), len = i === semis.length - 1 ? 0.42 : 0.2, o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.setValueAtTime(f * 0.93, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.045);
+      if (i === semis.length - 1) for (let k = 1; k <= 5; k++) o.frequency.linearRampToValueAtTime(f * (k % 2 ? 1.012 : 0.99), t + 0.1 + k * 0.05);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.1, t + 0.03); g.gain.linearRampToValueAtTime(0.065, t + len * 0.6); g.gain.linearRampToValueAtTime(0, t + len);
+      o.connect(g); g.connect(out); g.connect(wet); o.start(t); o.stop(t + len + 0.03);
+    });
+  }
   playNote(n, key, t, secs) {
     const len = (n.len || 1) * secs, late = Math.random() * 0.014; // nobody plays exactly on time
     switch (n.voice) {

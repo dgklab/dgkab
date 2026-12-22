@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.47.0 – A bird answers
+
+- Play a few notes on the kantele, and pause. **Somewhere in the woods a bird sings the last three back.** At night it is an owl, who only knows the one tune.
+- If trees have grown up around the place the light is showing, it shows the tree to fell first.
+
 ## 1.46.0 – Room to read
 
 - Cards to read (landmarks, neighbours, painted stones, worn places) have a **corner to put them away by**. The longer ones could hide what you were on your way to.

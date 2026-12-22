@@ -39,3 +39,12 @@ test('a friend by the fire says one thing, in a pause', () => {
   for (let i = 0; i < 100; i++) y.update(0.1); assert.deepEqual(said, [{ patron: 'maren', line: LISTENING.maren }]);
   for (const [k, q] of Object.entries(PATRONS)) assert.equal(!!LISTENING[k], !q.place, k);
 });
+
+test('a bird sings the last three notes back in a pause, and leaves room in between', () => {
+  const g = newGame(1), y = new Playing(g), back = []; g.on('answer', ({ notes }) => back.push(notes));
+  y.pluck(2); y.pluck(4); for (let i = 0; i < 30; i++) y.update(0.1); assert.equal(back.length, 0, 'two notes are not a phrase');
+  for (const i of [0, 3, 5, 7]) { y.pluck(i); y.update(0.3); } assert.equal(back.length, 0, 'never on top of the playing');
+  for (let i = 0; i < 30; i++) y.update(0.1); assert.deepEqual(back, [[3, 5, 7]]);
+  for (const i of [1, 2, 3]) y.pluck(i); for (let i = 0; i < 30; i++) y.update(0.1); assert.equal(back.length, 1, 'not every time');
+  for (let i = 0; i < 90; i++) y.update(0.1); for (const i of [1, 2, 3]) y.pluck(i); for (let i = 0; i < 30; i++) y.update(0.1); assert.equal(back.length, 2);
+});

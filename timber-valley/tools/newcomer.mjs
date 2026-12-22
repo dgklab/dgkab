@@ -72,7 +72,7 @@ async function play(browser, seed, i) {
       }
       while (at(p.x, p.y) !== canvas && drags++ < 40) { w.pan(Math.max(-90, Math.min(90, innerWidth / 2 - p.x)), Math.max(-90, Math.min(90, innerHeight * 0.42 - p.y))); step(0.3); settle(); p = w.project(new V(x, y + 0.3, z)); }
       if (at(p.x, p.y) !== canvas) { note(`${name} could not be brought into view`); return; }
-      last = `tapped ${name}`; hist.push(`${(t/60).toFixed(1)} ${name} light=${JSON.stringify(w.lightAt())} p=${Math.round(p.x)},${Math.round(p.y)}`); touch(p.x, p.y); hist.push(`  path ${!!a.path} chop ${!!a.chopping} ctx ${a.ui.ctx?.textContent?.trim().slice(0,30)}`);
+      last = `tapped ${name}`; hist.push(`${(t/60).toFixed(1)} ${name} light=${JSON.stringify(w.lightAt())} p=${Math.round(p.x)},${Math.round(p.y)}`); touch(p.x, p.y); hist.push(`  you ${g.state.player.x.toFixed(1)},${g.state.player.z.toFixed(1)} light ${x},${z} reachable ${g.canStandBy(Math.floor(x), Math.floor(z))} “${document.querySelector('.banner')?.textContent.trim().slice(0, 70) ?? ''}” path ${!!a.path} chop ${!!a.chopping} ctx ${a.ui.ctx?.textContent?.trim().slice(0,30)}`);
     };
     const swap = () => { if (w === a.world) return; g = a.game; w = a.world; w.renderer.render = () => {}; canvas = w.renderer.domElement; canvas.setPointerCapture = () => {}; }; // another valley
     while (t < LIMIT && !g.state.goalsDone[UNTIL] && performance.now() - start < (ALL ? 400000 : 150000)) {
@@ -116,6 +116,7 @@ await Promise.all(seeds.map(async (seed, i) => {
   console.log(`      ${r.log.map((l) => `${l.goal?.slice(2)} ${(l.t / 60).toFixed(1)}`).join(' · ')}`);
   if (process.env.HIST && !ok) console.log(r.hist.slice(-40).join('\n'));
   for (const [k, n] of Object.entries(r.trouble)) console.log(`      ${n} × ${k}`);
+  if (!ok && !process.env.HIST) console.log(r.hist.slice(-8).map((l) => `      ${l.replace(/\s+/g, ' ').slice(0, 200)}`).join('\n'));
   if (!ok) console.log(`      last: ${r.last}; mode ${r.mode}, panel ${r.panel}, lit ${JSON.stringify(r.hint)}${r.errors.length ? `, errors ${r.errors.slice(0, 3).join(' | ')}` : ''}`);
 }));
 await browser.close(); server.close();

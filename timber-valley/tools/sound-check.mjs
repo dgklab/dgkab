@@ -102,6 +102,7 @@ const checks = async ({ seed, part }) => {
   out['a fish bites'] = await takes(0.8, (e) => { e.plop(0.8); e.plop(0.6, 0.16); });
   out['a kantele string'] = await takes(3, (e) => e.string(4));
   out['the highest string, quickly'] = await takes(3, (e) => { for (let i = 0; i < 6; i++) e.string(16 - i % 2 * 2, 0.16); });
+  out['a bird answers'] = await takes(2, (e) => e.answer([12, 14, 16]));
   out['the cat purrs'] = await takes(4.4, (e) => e.purr());
   out['ui tap'] = await takes(0.6, (e) => e.ui());
   out['plant'] = await takes(1.2, (e) => e.plant());

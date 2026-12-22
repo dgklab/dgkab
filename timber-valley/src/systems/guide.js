@@ -141,6 +141,12 @@ export function guideFor(game, ctx = {}) {
   if (!target) return none;
   const out = { ...none };
   const busy = ctx.choppingId || ctx.panel || ctx.mode === 'place' || ctx.mode === 'plant';
+  // A place shut in by trees: first the tree that is in the way.
+  const at = (q) => {
+    if (busy || !q) return;
+    const x = Math.floor(q.x), z = Math.floor(q.z);
+    out.tree = game.canStandBy(x, z) ? q : game.treeInTheWay(s.player.x, s.player.z, [[0, 1], [1, 0], [0, -1], [-1, 0]].map(([dx, dz]) => [x + dx, z + dz])) ?? q;
+  };
   const light = (sp) => {
     if (busy) return;
     const prev = ctx.prevTree;
@@ -157,7 +163,7 @@ export function guideFor(game, ctx = {}) {
     if (!step) return;
     if (step.build) return raise(step.build, depth);
     if (step.fell) light(step.fell);
-    else if (step.poi) { if (!busy) out.tree = game.terrain.pois[step.poi] ?? null; }
+    else if (step.poi) at(game.terrain.pois[step.poi]);
     else if (step.recipe) { if (ctx.panel === 'craft') out.recipe = step.recipe; else if (!ctx.mode || ctx.mode === 'normal') out.dock = 'craft'; }
   };
 
@@ -179,14 +185,14 @@ export function guideFor(game, ctx = {}) {
   } else if (target.sail) {
     const dock = s.buildings.find((b) => b.type === 'dock');
     if (game.terrain.pois.alpine_landing) apply({ poi: 'alpine_landing' }); // there already, a few steps from it
-    else if (dock) { if (!busy) out.tree = dock; } else raise('dock');
+    else if (dock) at(dock); else raise('dock');
   } else if (target.board) {
     // A note that can be answered, or the first one we know how to answer.
     const board = s.buildings.find((b) => b.type === 'notice_board'), notes = boardOf(s).open;
     const boat = placeOf(s).landing;
     if (!board && boat) apply({ poi: boat }); // the board is at home
     else if (!board) raise('notice_board');
-    else if (notes.some((c) => canFulfil(s, c))) { if (!busy) out.tree = board; }
+    else if (notes.some((c) => canFulfil(s, c))) at(board);
     else for (const c of notes) { apply(nextStep(game, c.wants)); if (Object.values(out).some(Boolean)) break; }
   } else if (target.heal) heal(game, ctx, out, light);
   return out;

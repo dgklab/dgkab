@@ -13,3 +13,7 @@ export const LISTENING = {
   tobben: 'If I fall asleep now, it is praise.',
   solve: 'I could carve one of those! Well. I could carve something.',
 };
+
+// A bird answers: this many seconds into a pause, and not again for a while.
+export const ANSWER_AFTER = 1.1;
+export const ANSWER_REST = 11;

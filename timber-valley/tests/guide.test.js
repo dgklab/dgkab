@@ -97,3 +97,12 @@ test('a worn place: go there, then plant in it, a kind it lacks', () => {
   const spot = guideFor(g, { ask: 'g_restore', mode: 'plant', seed: 'birch' }).tree; assert.ok(plant(g, 'birch', spot.x, spot.z).ok); assert.ok(siteAt(s, spot.x + 0.5, spot.z + 0.5));
   delete s.inventory.birch_seed; const next = guideFor(g, { ask: 'g_restore' }).tree; assert.ok(next.sp && next.sp !== 'birch', 'another kind than the one that stands there');
 });
+
+test('a landmark shut in by trees: the light shows the one to fell, then the landmark', () => {
+  const g = newGame(); for (const x of GOALS) { if (x.id === 'g_cabin_ruin') break; g.state.goalsDone[x.id] = 1; }
+  const c = g.terrain.pois.old_cabin, cx = Math.floor(c.x), cz = Math.floor(c.z), ring = (dx, dz) => Math.max(Math.abs(dx), Math.abs(dz)) === 4;
+  assert.equal(guideFor(g).tree, c);
+  for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) if (ring(dx, dz)) { const old = g.treeAt(cx + dx, cz + dz); if (old) Object.assign(old, { sp: 'pine', stage: 3, stump: false }); else if (g.walkable(cx + dx, cz + dz)) addTree(g, { id: 91000 + (dz + 4) * 9 + dx, sp: 'pine', x: cx + dx, z: cz + dz, stage: 3, g: 0, stump: false }); }
+  assert.ok(!g.canStandBy(cx, cz)); const t = guideFor(g).tree; assert.equal(t.sp, 'pine'); assert.ok(g.canStandBy(t.x, t.z));
+  t.stump = true; assert.equal(guideFor(g, { prevTree: t }).tree, c);
+});
