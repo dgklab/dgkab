@@ -552,10 +552,11 @@ class App {
     this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">${this.escape(def.name)}</span><span class="modebar-h${ok ? '' : ' bad'}">${this.escape(msg)}</span></div>
       <div class="modebar-row scrollrow">${pieces}</div>
       <div class="modebar-row scrollrow">${mats}</div>
-      <div class="modebar-row"><button class="pill" data-m="cancel">${glyph('close', 15)} Done</button>${turn ? `<button class="pill" data-m="rot">${glyph('rotate', 15)} ${turn}</button>` : ''}<span class="spacer"></span><button class="pill go" data-m="place" ${ok ? '' : 'disabled'}>${glyph('check', 15)} Build</button></div>`,
+      <div class="modebar-row"><button class="pill" data-m="cancel">${glyph('close', 15)} Done</button>${turn ? `<button class="pill" data-m="rot">${glyph('rotate', 15)} ${turn}</button>` : ''}${plan.better ? '<button class="pill" data-m="better">Better spot</button>' : ''}<span class="spacer"></span><button class="pill go" data-m="place" ${ok ? '' : 'disabled'}>${glyph('check', 15)} Build</button></div>`,
     (m) => {
       if (m === 'cancel') this.exitMode();
       else if (m === 'rot') this.placeRotate();
+      else if (m === 'better') { pl.x = plan.better.x; pl.z = plan.better.z; pl.side = plan.better.dir; this.updateGhost(); }
       else if (m.startsWith('mat:')) { pl.mat = m.slice(4); this.lastModuleMat = pl.mat; this.updateGhost(); }
       else if (m.startsWith('piece:')) { pl.type = m.slice(6); this.updateGhost(); }
       else if (m === 'place') this.confirmPlace();

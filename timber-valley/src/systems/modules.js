@@ -148,8 +148,10 @@ export function supported(ix, m) {
 }
 
 // Work out where a piece would go for a pointer on tile (x, z), side or dir.
-// Returns { ok, reason, piece } – piece has its level and base height filled in.
-export function planModule(game, id, x, z, sideOrDir, mat) {
+// Returns { ok, reason, piece, note, better } – piece has its level and base
+// height filled in; `note` is advice, and `better` { x, z, dir } a spot for
+// stairs that would otherwise be in the way of a door.
+export function planModule(game, id, x, z, sideOrDir, mat, quiet = false) {
   const def = BUILDING_BY_ID[id];
   if (!def?.module) return { ok: false, reason: 'Not a building piece' };
   const ix = game.modules;
@@ -206,14 +208,79 @@ export function planModule(game, id, x, z, sideOrDir, mat) {
   if (piece.y === null) return { ok: false, reason: 'The ground is too uneven here', piece };
   if (!isKnown(game.state, def)) return { ok: false, reason: 'Not yet discovered', piece };
   // Stairs may go in before the floor they reach, but say what they still need.
-  let note = '';
+  let note = '', better = null;
   if (def.role === 'stairs') {
     const { back, landing } = stairsEnds(piece);
     const top = ix.tile(landing[0], landing[1], landing[2]);
+    const door = doorTrouble(ix, piece);
     if (ix.wallOn(back[0], back[1], piece.x, piece.z, piece.lv)) note = 'A wall blocks the foot · turn them';
+    else if (door) note = door === 'foot' ? 'The door would open straight onto the stairs' : 'The stairs would block a door';
     else if (top?.m !== 'm_floor') note = 'Needs a floor where they arrive';
+    if (door && !quiet) better = betterStairs(game, piece);
+  } else if (def.role === 'door') {
+    for (const [tx, tz] of tiles) {
+      const st = ix.stairsAt(tx, tz, piece.lv);
+      const trouble = st && doorTrouble(ix, st, piece);
+      if (trouble) note = trouble === 'foot' ? 'Opens straight onto the stairs' : 'The stairs block this side';
+    }
   }
-  return { ok: true, piece, note };
+  return { ok: true, piece, note, better };
+}
+
+// The tiles of the room around (x, z): everything reachable on that storey
+// without passing a wall, window, rail or door. Null when it is not closed in.
+const ROOM_MAX = 80;
+function roomAround(ix, x, z, lv, skip = null) {
+  const seen = new Map([[`${x},${z}`, [x, z]]]), queue = [[x, z]];
+  while (queue.length) {
+    const [ax, az] = queue.pop();
+    for (const [dx, dz] of DIRS) {
+      const bx = ax + dx, bz = az + dz, k = `${bx},${bz}`;
+      if (seen.has(k) || (skip && skip[0] === bx && skip[1] === bz)) continue;
+      const e = edgeBetween(ax, az, bx, bz), m = ix.edge(e.x, e.z, e.side, lv);
+      if (m) continue;
+      seen.set(k, [bx, bz]); queue.push([bx, bz]);
+      if (seen.size > ROOM_MAX) return null;
+    }
+  }
+  return seen;
+}
+
+// Do these stairs get in the way of a door? 'foot': the door opens onto the
+// first step, so the rest of the room is cut off. 'side': the door is blocked.
+function doorTrouble(ix, stairs, extraDoor = null) {
+  const { back } = stairsEnds(stairs);
+  const isDoor = (e) => {
+    if (extraDoor && extraDoor.lv === stairs.lv && e.x === extraDoor.x && e.z === extraDoor.z && e.side === extraDoor.side) return true;
+    const m = ix.edge(e.x, e.z, e.side, stairs.lv); return !!m && roleOf(m) === 'door';
+  };
+  const foot = edgeBetween(back[0], back[1], stairs.x, stairs.z);
+  for (const e of tileEdges(stairs.x, stairs.z)) {
+    if (e.x === foot.x && e.z === foot.z && e.side === foot.side) continue;
+    if (isDoor(e)) return 'side';
+  }
+  // Outside, stairs that start at a door are simply a way up.
+  return isDoor(foot) && roomAround(ix, stairs.x, stairs.z, stairs.lv) ? 'foot' : null;
+}
+
+// A place for the stairs in the same room that keeps every door clear and as
+// much of the floor in reach as possible; the nearest of the best.
+function betterStairs(game, piece) {
+  const ix = game.modules, room = roomAround(ix, piece.x, piece.z, piece.lv);
+  if (!room) return null;
+  let best = null;
+  for (const [x, z] of room.values()) for (let dir = 0; dir < 4; dir++) {
+    const plan = planModule(game, 'm_stairs', x, z, dir, piece.mat, true);
+    if (!plan.ok || plan.piece.lv !== piece.lv || doorTrouble(ix, plan.piece)) continue;
+    const { back, landing } = stairsEnds(plan.piece);
+    if (!room.has(`${back[0]},${back[1]}`) || !room.has(`${landing[0]},${landing[1]}`) || ix.wallOn(x, z, landing[0], landing[1], piece.lv)) continue;
+    const floor = ix.tile(...landing);
+    if (floor ? floor.m !== 'm_floor' : !supported(ix, { m: 'm_floor', x: landing[0], z: landing[1], lv: landing[2] })) continue;
+    const reach = roomAround(ix, back[0], back[1], piece.lv, [x, z])?.size ?? 0;
+    const score = reach * 10 - Math.hypot(x - piece.x, z - piece.z);
+    if (!best || score > best.score) best = { x, z, dir, score };
+  }
+  return best && { x: best.x, z: best.z, dir: best.dir };
 }
 
 function baseHeight(game, piece, tiles) {

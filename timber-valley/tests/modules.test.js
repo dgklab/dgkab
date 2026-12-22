@@ -172,8 +172,39 @@ test('placing stairs says when a wall blocks their foot or no floor awaits them'
   room(g, x + 1, z + 1);
   // Inside the room, climbing north from the south-east tile: the south wall is behind.
   assert.match(planModule(g, 'm_stairs', x + 2, z + 2, 0).note, /wall blocks/);
-  // Climbing north from the door tile: the way in is clear, but nothing upstairs yet.
-  assert.match(planModule(g, 'm_stairs', x + 1, z + 2, 0).note, /floor/);
+  // Climbing north from the door tile: the door opens onto the first step.
+  // Two tiles by two leave no better place, so it is only a word of advice.
+  const p = planModule(g, 'm_stairs', x + 1, z + 2, 0);
+  assert.match(p.note, /straight onto/); assert.ok(p.ok); assert.equal(p.better, null);
+});
+
+test('stairs in the way of a door are pointed out before building, with a better spot', () => {
+  const [g, x, z] = site();
+  // A room three by three, its door in the middle of the south wall.
+  for (const d of [0, 1, 2]) {
+    must(placeModule(g, 'm_wall', x + 1 + d, z + 1, 0));
+    must(placeModule(g, d === 1 ? 'm_door' : 'm_wall', x + 1 + d, z + 3, 2));
+    must(placeModule(g, 'm_wall', x + 1, z + 1 + d, 3));
+    must(placeModule(g, 'm_wall', x + 3, z + 1 + d, 1));
+  }
+  const pieces = g.state.modules.length;
+  const foot = planModule(g, 'm_stairs', x + 2, z + 3, 0);
+  assert.match(foot.note, /straight onto/);
+  assert.match(planModule(g, 'm_stairs', x + 2, z + 3, 1).note, /block a door/);
+  assert.equal(g.state.modules.length, pieces, 'said before anything is built');
+  const b = foot.better;
+  assert.ok(b, 'a better spot is offered');
+  const plan = planModule(g, 'm_stairs', b.x, b.z, b.dir);
+  assert.ok(plan.ok && !/door|wall/.test(plan.note), plan.note);
+  // Built there, the rest of the ground floor stays in reach from outside.
+  must(placeModule(g, 'm_stairs', b.x, b.z, b.dir));
+  let reached = 0;
+  for (let dx = 1; dx <= 3; dx++) for (let dz = 1; dz <= 3; dz++) if (g.path(x + 2.5, z + 5.5, [[x + dx, z + dz]])) reached++;
+  assert.equal(reached, 9);
+  // The other way round: a door put in where stairs already stand.
+  const [g2, x2, z2] = site();
+  must(placeModule(g2, 'm_stairs', x2 + 2, z2 + 2, 0));
+  assert.match(planModule(g2, 'm_door', x2 + 2, z2 + 2, 1).note, /block/);
 });
 
 test('a piece built with Architecture 4 refunds what was paid, no more', async () => {
