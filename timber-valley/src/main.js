@@ -122,32 +122,54 @@ class App {
 
   // Take the boat to another valley. The picture fades, the other place is
   // set up behind it, and everything here waits as it is.
-  async sail(id) {
-    if (this.sailing || !canSail(this.game.state)) return;
+  sail(id) {
+    const state = this.game.state, to = PLACE_BY_ID[id];
+    if (this.sailing || this.home || !canSail(state)) return;
+    return this.cross(to.name, () => {
+      const trip = travelTo(state, id);
+      return { state, since: trip.since, words: [trip.first ? 'A new valley' : 'Ashore again', to.name, to.line] };
+    });
+  }
+  // Go and see somebody else's valley (systems/visits.js), and come home. The
+  // world at home waits in memory and in the save, and neither is touched.
+  visit(there) {
+    if (this.sailing || this.home) return;
+    return this.cross(there.forestName, () => {
+      this.home = { state: this.game.state, left: performance.now() };
+      return { state: there, guest: true, words: ['A visit', there.forestName, 'Walk about as you like. Nothing you do here changes anything.'] };
+    });
+  }
+  goHome() {
+    if (this.sailing || !this.home) return;
+    const { state, left } = this.home;
+    return this.cross(state.forestName, () => { this.home = null; return { state, since: (performance.now() - left) / 1000, words: ['Home again', state.forestName, ''] }; });
+  }
+  async cross(name, go) {
     this.sailing = true;
-    const state = this.game.state, to = PLACE_BY_ID[id], quick = this.settings.reducedMotion;
+    const quick = this.settings.reducedMotion;
     this.exitMode(); this.stopChopping(); this.select(null); this.ui.hideContext(); this.ui.close();
     this.path = null; this.action = null; this.walkTarget = null; this.carry = null; this.hint = null; this.shimmer = null;
     const veil = document.createElement('div');
     veil.className = 'veil'; veil.setAttribute('role', 'status');
-    veil.innerHTML = `<p>${to.name}</p>`;
+    veil.innerHTML = `<p>${this.escape(name)}</p>`;
     document.body.appendChild(veil);
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await wait(30); veil.classList.add('on'); await wait(quick ? 60 : 900);
     try {
       this.paused = true;
       this.save(); // as it was on leaving, should anything go wrong on the way
-      const trip = travelTo(state, id);
+      const trip = go();
       this.wires.abort(); this.world.dispose();
       const old = $('#ui'); old.replaceWith(old.cloneNode(false));
-      this.game = new Game(state, this.settings);
-      this.game.growFor(trip.since);
+      this.game = new Game(trip.state, this.settings, { guest: !!trip.guest });
+      if (trip.since) this.game.growFor(trip.since);
       this.settleIn();
       this.save();
       this.last = performance.now();
-      setTimeout(() => this.ui.banner(trip.first ? 'A new valley' : 'Ashore again', to.name, to.line), 1200);
+      setTimeout(() => this.ui.banner(...trip.words, { group: 'arrival' }), 1200);
     } catch (e) {
       // The save from before the crossing is untouched: start from it.
+      this.leaving = true;
       console.error(e); logError(e, 'sail'); this.leave(); return;
     } finally { this.paused = false; this.sailing = false; }
     await wait(quick ? 60 : 500); veil.classList.remove('on'); await wait(900); veil.remove();
@@ -301,9 +323,19 @@ class App {
     }, { signal: this.wires.signal });
   }
 
+  // A guest's tap: a word with the host, or a walk to what was tapped.
+  stroll(hit) {
+    if (hit.kind === 'person') return this.talk();
+    this.ui.hideContext();
+    const m = hit.module, role = m && BUILDING_BY_ID[m.m].role;
+    if (role === 'floor' || role === 'stairs') return this.walkTo(m.x, m.z, null, m.lv);
+    const at = hit.building ?? hit.tree;
+    if (at) this.walkNear(at.x, at.z, null); else this.walkTo(hit.tile[0], hit.tile[1]);
+  }
   tap(x, y) {
     if (this.mode === 'photo') return;
     const hit = this.world.pick(x, y);
+    if (this.home) return this.stroll(hit);
     if (this.mode === 'place') { this.moveGhostTo(x, y, hit); return; }
     if (this.mode === 'plant') { this.plantAt(hit.tile[0], hit.tile[1]); return; }
     // Timing tap during chopping: anywhere near the tree or the ring counts.
@@ -343,6 +375,7 @@ class App {
   // An entry from the "Around you" list (systems/nearby.js), as if tapped.
   goNear({ kind, ref }) {
     if (kind === 'person') return this.talk();
+    if (this.home) { const at = kind === 'poi' ? this.game.terrain.pois[ref] : ref; this.walkNear(at.x, at.z, null); return; }
     if (kind === 'tree') return this.onTreeTap(ref);
     this.select(null);
     if (kind === 'plant') return this.walkTo(ref.x, ref.z, { type: 'gather', patch: ref });
@@ -824,7 +857,7 @@ class App {
     applyComfort(this.settings);
     this.ui.refreshGoal();
   }
-  save() { if (this.game && !this.leaving) saveGame(this.game.state); }
+  save() { if (this.game && !this.leaving && !this.home) saveGame(this.game.state); }
   // Reload into whatever is now stored. The page saves on its way out, which
   // would write the old world over the new one, so saving stops first.
   leave() { this.leaving = true; location.href = location.pathname; }
@@ -878,8 +911,8 @@ class App {
       if (this.hintTimer <= 0) {
         this.hintTimer = 0.4;
         this.updateStorey();
-        this.shimmer = shimmerSpots(this.game);
-        this.hint = this.settings.showGoals ? guideFor(this.game, { panel: this.ui.panel, mode: this.mode, choppingId: this.chopping?.tree.id, prevTree: this.hint?.tree }) : null;
+        this.shimmer = this.home ? null : shimmerSpots(this.game);
+        this.hint = this.settings.showGoals && !this.home ? guideFor(this.game, { panel: this.ui.panel, mode: this.mode, choppingId: this.chopping?.tree.id, prevTree: this.hint?.tree }) : null;
         this.ui.applyHint(this.hint);
       }
       const p = this.game.state.player;
@@ -914,7 +947,7 @@ class App {
       this.ui.tick();
       // Panel pictures, one at a time, while the forester stands still.
       this.aheadTimer = (this.aheadTimer ?? 3) - dt;
-      if (this.aheadTimer <= 0 && this.mode === 'normal' && !this.ui.panel && !this.path && !this.chopping) this.aheadTimer = this.ui.drawAhead() ? 0.3 : 6;
+      if (this.aheadTimer <= 0 && this.mode === 'normal' && !this.home && !this.ui.panel && !this.path && !this.chopping) this.aheadTimer = this.ui.drawAhead() ? 0.3 : 6;
       this.saveTimer += dt;
       if (this.saveTimer > 15) { this.saveTimer = 0; this.save(); }
     } catch (e) {

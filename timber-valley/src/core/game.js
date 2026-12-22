@@ -18,8 +18,11 @@ import { updateSeasonal } from '../systems/seasonal.js';
 import { updateCommissions } from '../systems/commissions.js';
 
 export class Game extends Emitter {
-  constructor(state, settings = {}) {
+  // `guest`: in somebody else's valley, where time passes but nothing grows,
+  // is found or is made (systems/visits.js).
+  constructor(state, settings = {}, { guest = false } = {}) {
     super();
+    this.guest = guest;
     this.state = state;
     this.settings = settings;
     this.terrain = generateTerrain(state.seed, placeOf(state).id);
@@ -32,7 +35,7 @@ export class Game extends Emitter {
     for (const t of state.trees) this.index.trees.set(t.z * this.terrain.W + t.x, t);
     for (const b of state.buildings) this.indexBuilding(b);
     this.modules = ModuleIndex.build(this.terrain.W, state.modules);
-    if (!state.sites?.length) state.sites = chooseSites(this);
+    if (!state.sites?.length) state.sites = guest ? [] : chooseSites(this);
     updateSeasonal(this, 0);
     this.goalTimer = 0;
     checkUnlocks(this);
@@ -129,7 +132,7 @@ export class Game extends Emitter {
     return true;
   }
   seeWildlife(id) {
-    if (!WILDLIFE_BY_ID[id]) return;
+    if (!WILDLIFE_BY_ID[id] || this.guest) return;
     discover(this, `wildlife:${id}`, { title: WILDLIFE_BY_ID[id].name, kind: 'wildlife', xp: 8 });
   }
 
@@ -150,6 +153,7 @@ export class Game extends Emitter {
   update(dt) {
     this.state.playTime += dt;
     this.updateTime(dt);
+    if (this.guest) { this.visitors?.update(dt); return; }
     updateForest(this, dt);
     updateCrafting(this, dt);
     updateCommissions(this, dt);

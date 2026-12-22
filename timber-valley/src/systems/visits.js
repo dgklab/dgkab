@@ -1,0 +1,128 @@
+// Visiting: a valley as text, to walk about in but not to change. Pure.
+//
+// An invitation holds what can be seen of the valley you are in: the lie of
+// the land (its seed), the trees, everything built, healed places, the hour
+// and the forester's looks. Nothing about what is in the bag, and nothing that
+// tells who or where the player is, other than the name they gave the forest.
+// Text from elsewhere is never trusted: every value is checked on the way in.
+import { createNewState } from '../core/state.js';
+import { makeTree, W, H } from '../core/worldgen.js';
+import { mulberry32 } from '../core/rng.js';
+import { SPECIES } from '../data/species.js';
+import { BUILDING_BY_ID } from '../data/buildings.js';
+import { SITE_BY_ID } from '../data/restoration.js';
+import { PLACE_BY_ID } from '../data/places.js';
+import { ITEM_BY_ID } from '../data/items.js';
+import { lookOf, LOOK_KEYS } from '../data/look.js';
+import { tilesOf } from './construction.js';
+import { keyOf } from './modules.js';
+import { OF_THE_PLACE, placeOf } from './travel.js';
+
+const MAX_TEXT = 200_000, MAX_JSON = 1_500_000, MAX = { trees: W * H, buildings: 2000, modules: 8000 };
+
+// --- Out
+export function pictureOf(state, settings) {
+  const r2 = (n) => Math.round(n * 100) / 100, look = lookOf(settings);
+  return {
+    n: state.forestName, s: state.seed, p: placeOf(state).id, d: state.time.day, t: r2(state.time.t), w: state.weather.type,
+    at: [r2(state.player.x), r2(state.player.z)], look: LOOK_KEYS.map((k) => look[k]),
+    // Two numbers a tree: where it stands, and what it is.
+    sp: SPECIES.map((sp) => sp.id),
+    tr: state.trees.flatMap((t) => [t.z * W + t.x, SPECIES.findIndex((sp) => sp.id === t.sp) * 32 + t.stage * 4 + (t.stump ? 2 : 0) + (t.golden ? 1 : 0)]),
+    b: state.buildings.map((b) => [b.type, b.x, b.z, b.rot, b.mat ?? 0, b.grade ?? 0]),
+    m: state.modules.map((m) => [m.m, m.x, m.z, m.lv, m.side ?? m.dir ?? 0, m.mat, m.y]),
+    si: (state.sites ?? []).map((c) => [c.id, c.x, c.z, r2(c.heal), c.done ? 1 : 0]),
+    mw: Object.keys(state.inventory).filter((k) => state.inventory[k] > 0 && ITEM_BY_ID[k]?.tags.includes('masterwork')),
+  };
+}
+
+const toText = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 4096) s += String.fromCharCode(...bytes.subarray(i, i + 4096)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const toBytes = (text) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+// Runs bytes through a (de)compressor, giving up if they swell beyond `max`.
+async function pipe(bytes, stream, max = Infinity) {
+  const parts = [], reader = new Blob([bytes]).stream().pipeThrough(stream).getReader(); let n = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if ((n += value.length) > max) { reader.cancel().catch(() => {}); throw new Error('too big'); }
+    parts.push(value);
+  }
+  const out = new Uint8Array(n); n = 0;
+  for (const p of parts) { out.set(p, n); n += p.length; }
+  return out;
+}
+
+export async function writeInvitation(state, settings) {
+  const bytes = new TextEncoder().encode(JSON.stringify(pictureOf(state, settings)));
+  if (typeof CompressionStream !== 'function') return `TVV1p.${toText(bytes)}`;
+  return `TVV1z.${toText(await pipe(bytes, new CompressionStream('deflate')))}`;
+}
+
+// --- In
+const int = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
+const list = (a, max) => (Array.isArray(a) && a.length <= max ? a : null);
+
+// A state to walk about in, from a picture; null if it is not one.
+export function stateFrom(pic) {
+  if (!pic || typeof pic !== 'object' || !int(pic.s, -(2 ** 32), 2 ** 32) || typeof pic.p !== 'string' || !Object.hasOwn(PLACE_BY_ID, pic.p)) return null;
+  const kinds = (list(pic.sp, 32) ?? []).map((id) => SPECIES.find((sp) => sp.id === id));
+  const tr = list(pic.tr, MAX.trees * 2), b = list(pic.b, MAX.buildings), m = list(pic.m, MAX.modules), si = list(pic.si, 12), mw = list(pic.mw, 60);
+  if (!tr || !b || !m || !si || !mw) return null;
+  const name = String(pic.n ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069]/g, '').trim().slice(0, 40) || 'Timber Valley';
+  const s = createNewState({ seed: pic.s, forestName: name }), rnd = mulberry32(pic.s ^ 0x7ee5);
+  for (const k of OF_THE_PLACE) s[k] = ['sites', 'forage', 'frame'].includes(k) ? null : [];
+  s.place = pic.p; s.playTime = 1; s.nextId = 1;
+  s.time = { day: int(pic.d, 0, 1e6) ? pic.d : 0, t: pic.t >= 0 && pic.t < 1 ? +pic.t : 0.4 };
+  s.weather = { type: ['clear', 'cloudy', 'rain', 'snow'].includes(pic.w) ? pic.w : 'clear', left: 240 };
+  const taken = new Set();
+  for (const [type, x, z, rot, mat, grade] of b.filter(Array.isArray)) {
+    const def = typeof type === 'string' && Object.hasOwn(BUILDING_BY_ID, type) ? BUILDING_BY_ID[type] : null;
+    if (!def || def.module || !int(x, 0, W - 1) || !int(z, 0, H - 1) || !int(rot, 0, 3)) continue;
+    const on = tilesOf(def, x, z, rot);
+    if (on.some(([a, c]) => a >= W || c >= H || taken.has(c * W + a))) continue;
+    for (const [a, c] of on) taken.add(c * W + a);
+    s.buildings.push({ id: s.nextId++, type, x, z, rot, mat: def.slot ? (def.slot.options.includes(mat) ? mat : def.slot.options[0]) : null, day: 0, ...(int(grade, 1, 2) ? { grade } : {}) });
+  }
+  for (let i = 0; i + 1 < tr.length; i += 2) {
+    const at = tr[i], v = tr[i + 1], sp = kinds[v >> 5], stage = (v >> 2) & 7;
+    if (!int(at, 0, W * H - 1) || !int(v, 0, 4095) || !sp || stage > 4 || taken.has(at)) continue;
+    taken.add(at);
+    const t = makeTree(s.nextId++, sp.id, at % W, Math.floor(at / W), stage, rnd);
+    if (v & 2) t.stump = 1;
+    if (v & 1) t.golden = true;
+    s.trees.push(t);
+  }
+  const slots = new Set();
+  for (const [id, x, z, lv, r, mat, y] of m.filter(Array.isArray)) {
+    const def = typeof id === 'string' && Object.hasOwn(BUILDING_BY_ID, id) ? BUILDING_BY_ID[id] : null;
+    if (!def?.module || !int(x, 0, W - 1) || !int(z, 0, H - 1) || !int(lv, 0, 5) || !int(r, 0, 3) || !def.slot.options.includes(mat) || !(y > -5 && y < 30)) continue;
+    const p = { id: s.nextId++, m: id, x, z, lv, mat, y: +y, day: 0 };
+    if (def.module === 'edge') { if (r !== 0 && r !== 3) continue; p.side = r; } else p.dir = r;
+    if (slots.has(keyOf(p))) continue;
+    slots.add(keyOf(p)); s.modules.push(p);
+  }
+  s.sites = si.filter((c) => Array.isArray(c) && typeof c[0] === 'string' && Object.hasOwn(SITE_BY_ID, c[0]) && int(c[1], 4, W - 5) && int(c[2], 4, H - 5))
+    .map(([id, x, z, heal, done]) => ({ id, x, z, heal: heal >= 0 && heal <= 1 ? +heal : 0, done: !!done }));
+  for (const k of mw) if (typeof k === 'string' && Object.hasOwn(ITEM_BY_ID, k) && ITEM_BY_ID[k].tags.includes('masterwork')) s.inventory[k] = 1;
+  const at = Array.isArray(pic.at) && pic.at.length === 2 && pic.at.every((n) => n >= 1 && n <= W - 2) ? pic.at.map(Number) : null;
+  const look = Array.isArray(pic.look) ? pic.look : [];
+  // Who lives here, and where they were standing.
+  s.host = { at, look: lookOf(Object.fromEntries(LOOK_KEYS.map((k, i) => [k, look[i]]))) };
+  return s;
+}
+
+// Returns { ok, state } or { ok: false, reason }.
+export async function readInvitation(code) {
+  const no = (reason) => ({ ok: false, reason });
+  const text = String(code ?? '').replace(/\s+/g, '');
+  const kind = text.match(/^TVV1([zp])\.([\w-]+)$/);
+  if (!kind) return no(/^TVV[2-9]/.test(text) ? 'This invitation is from a newer version' : 'That doesn’t look like an invitation');
+  if (text.length > MAX_TEXT) return no('That invitation is too long');
+  if (kind[1] === 'z' && typeof DecompressionStream !== 'function') return no('This device is too old to open invitations');
+  try {
+    let bytes = toBytes(kind[2]);
+    if (kind[1] === 'z') bytes = await pipe(bytes, new DecompressionStream('deflate'), MAX_JSON);
+    const state = stateFrom(JSON.parse(new TextDecoder().decode(bytes)));
+    return state ? { ok: true, state } : no('Part of the invitation is missing');
+  } catch { return no('Part of the invitation is missing'); }
+}

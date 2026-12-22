@@ -10,6 +10,7 @@ import { TILE } from '../core/worldgen.js';
 import { ITEM_BY_ID } from '../data/items.js';
 import { PEOPLE, TIERS } from '../data/people.js';
 import { SITE_BY_ID } from '../data/restoration.js';
+import { HOST_LINES } from '../data/people.js';
 import { PATRONS } from '../data/commissions.js';
 import { boardOf, pinNote } from './commissions.js';
 
@@ -56,6 +57,7 @@ export class Visitors {
 
   // Whoever lives here is out and about around the house, with no errand.
   settle() {
+    if (this.game.guest) return this.host();
     const g = this.game, id = Object.keys(PATRONS).find((k) => PATRONS[k].place === g.state.place), at = g.terrain.pois.mountain_hut;
     if (!id || !at) return;
     this.yard = [];
@@ -63,6 +65,21 @@ export class Visitors {
     if (!this.yard.length) return;
     const from = this.yard.find(([x, z]) => x === at.x && z === at.z + 2) ?? this.yard[0];
     this.now = { patron: id, home: true, note: null, x: from[0] + 0.5, z: from[1] + 0.5, from, heading: 0, state: 'home', path: [], t: 0, fade: 1, turn: 0, wave: 0, talk: 0, greeted: false, moving: false, stuck: 0 };
+  }
+
+  // In somebody else's valley: the forester whose home it is.
+  host() {
+    const g = this.game, h = g.state.host, t = g.terrain, c = h?.at ?? [t.start.x + 0.5, t.start.z + 0.5];
+    const free = [];
+    for (let z = 1; z < t.H - 1; z++) for (let x = 1; x < t.W - 1; x++) { const d = Math.hypot(x + 0.5 - c[0], z + 0.5 - c[1]); if (d < 9 && g.walkable(x, z) && !g.modules.touches(x, z)) free.push([x, z, d]); }
+    free.sort((a, b) => a[2] - b[2]);
+    if (!free.length) return;
+    const [hx, hz] = free[0];
+    this.yard = free.filter(([x, z, d]) => d < 5 && g.path(hx, hz, [[x, z]])).map(([x, z]) => [x, z]);
+    // The guest comes ashore, so to speak, a few steps away.
+    const at = this.yard.find(([x, z]) => Math.hypot(x - hx, z - hz) >= 2) ?? this.yard[0];
+    Object.assign(g.state.player, { x: at[0] + 0.5, z: at[1] + 0.5, lv: 0 });
+    this.now = { patron: 'host', look: h.look, home: true, note: null, x: hx + 0.5, z: hz + 0.5, from: [hx, hz], heading: 0, state: 'home', path: [], t: 4, fade: 1, turn: 0, wave: 0, talk: 0, greeted: false, moving: false, stuck: 0 };
   }
 
   board() { return this.game.state.buildings.find((b) => b.type === 'notice_board') ?? null; }
@@ -110,6 +127,7 @@ export class Visitors {
     const v = this.now;
     if (!v || v.state === 'gone') return null;
     v.greeted = true; v.talk = TALK_FOR; v.wave = 1.6;
+    if (v.patron === 'host') return HOST_LINES[v.turn++ % HOST_LINES.length];
     return lineFor(this.game.state, v.patron, v.turn++);
   }
   farewell() { if (this.now) this.now.talk = 0; }

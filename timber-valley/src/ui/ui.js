@@ -5,6 +5,7 @@ import { SPECIES, SPECIES_BY_ID, STAGES, RARITY_LABEL } from '../data/species.js
 import { RECIPES, STATIONS, RECIPE_BY_ID } from '../data/recipes.js';
 import { PLACES, PLACE_BY_ID } from '../data/places.js';
 import { frameStatus } from '../systems/outline.js';
+import { writeInvitation, readInvitation } from '../systems/visits.js';
 import { placeOf, otherPlaces } from '../systems/travel.js';
 import { BUILDINGS, BUILDING_BY_ID, CATEGORIES, buildingCost } from '../data/buildings.js';
 import { POIS, WILDLIFE, SKILLS } from '../data/world.js';
@@ -90,6 +91,11 @@ export class UI {
     this.layer = h(`<div class="layer"></div>`);
     this.live = h(`<div class="sr-only" role="status" aria-live="polite"></div>`); // read out, never seen
     for (const el of [this.strike, this.hudTL, this.hudTR, this.cam, this.goal, this.toasts, this.dock, this.layer, this.live]) r.appendChild(el);
+    if (this.game.guest) {
+      for (const act of ['journal', 'settings']) this.hudTR.querySelector(`[data-act=${act}]`).remove();
+      this.dock.setAttribute('aria-label', 'Visiting');
+      this.dock.innerHTML = `<button data-act="home">${glyph('house')}<span>Go home</span></button><button data-act="photo">${glyph('camera')}<span>Photo</span></button>`;
+    }
     this.ctx = null; this.modebar = null; this.bannerQ = []; this.bannerBusy = false;
     this.refreshHud(); this.refreshGoal();
   }
@@ -102,6 +108,7 @@ export class UI {
       else if (b.dataset.act === 'near') { this.app.audio.ui(); this.toggle('near'); }
       else if (b.dataset.act === 'journal') { this.app.audio.ui(); this.toggle('journal'); }
       else if (b.dataset.act === 'settings') { this.app.audio.ui(); this.toggle('settings'); }
+      else if (b.dataset.act === 'home') { this.app.audio.ui(); this.app.goHome(); }
       else if (b.dataset.act === 'photo') { this.app.audio.ui(); this.app.enterPhoto(); }
       else if (b.dataset.cam) { const w = this.app.world; ({ in: () => w.zoomBy(1.25), out: () => w.zoomBy(0.8), rot: () => w.rotate(1), home: () => w.recenter() })[b.dataset.cam](); }
     });
@@ -165,7 +172,7 @@ export class UI {
     this.hudTL.querySelector('.place-meta').innerHTML = `${glyph(wg, 15)}<span>${g.season.name} · Day ${s.time.day + 1} · ${fmtTime(s.time.t)}</span>`;
   }
   refreshGoal() {
-    const goal = this.game.currentGoal();
+    const goal = this.game.guest ? null : this.game.currentGoal();
     const show = goal && this.app.settings.showGoals && !this.modebar;
     this.goal.classList.toggle('hidden', !show);
     if (!goal) return;
@@ -173,6 +180,7 @@ export class UI {
     this.goal.querySelector('.goal-h').textContent = goal.hint;
   }
   refreshDockBadges() {
+    if (this.game.guest) return;
     const n = this.game.state.jobs.length;
     const b = this.dock.querySelector('[data-panel=craft] .badge');
     b.textContent = n; b.classList.toggle('hidden', !n);
@@ -211,6 +219,7 @@ export class UI {
   // name for when several are folded into one.
   banner(k, t, s, fold = null) {
     const group = fold?.group;
+    if (this.game.guest && group !== 'arrival') return false; // a guest is told nothing about their own journal
     const waiting = group && this.bannerQ.find((b) => b.group === group);
     if (waiting) {
       waiting.names.push(fold.name ?? t);
@@ -291,9 +300,9 @@ export class UI {
         <button class="pill" data-ctx="keep" aria-label="Keep the plans of this house">Plans</button>
         <button class="pill warn" data-ctx="unbuild" aria-label="Take down">${glyph('trash', 16)}</button></div></div>`;
     } else if (kind === 'person') {
-      const p = PATRONS[obj.patron];
-      html = `<div class="ctx person"><div class="ctx-ico"><img alt="" src="${portraitOf(PEOPLE[obj.patron].look)}"></div><div class="ctx-body">
-        <div class="ctx-t">${esc(p.name)}</div><div class="ctx-s">${esc(p.role)} · ${esc(TIER_NAMES[tierOf(g.state, obj.patron)].toLowerCase())}</div>
+      const p = PATRONS[obj.patron] ?? { name: 'Your host', role: `forester of ${g.state.forestName}` };
+      html = `<div class="ctx person"><div class="ctx-ico"><img alt="" src="${portraitOf(PEOPLE[obj.patron]?.look ?? g.state.host.look)}"></div><div class="ctx-body">
+        <div class="ctx-t">${esc(p.name)}</div><div class="ctx-s">${esc(p.role)}${PATRONS[obj.patron] ? ` · ${esc(TIER_NAMES[tierOf(g.state, obj.patron)].toLowerCase())}` : ''}</div>
         <p class="ctx-say">“${esc(obj.line)}”</p></div></div>`;
     } else if (kind === 'frame') {
       const f = frameStatus(g);
@@ -383,6 +392,7 @@ export class UI {
 
   toggle(name) { if (this.panel === name) this.close(); else this.open(name); }
   open(name) {
+    if (this.game.guest && name !== 'near') return;
     this.close(true);
     this.opener = document.activeElement;
     this.panel = name;
@@ -429,7 +439,9 @@ export class UI {
     // same button again afterwards.
     const d = active && body.contains(active) ? active.dataset : null;
     const keepSearch = active?.classList?.contains('search');
-    body.innerHTML = html;
+    const pasted = body.dataset.for === title && this.sheet.querySelector('.save-box')?.value; // half-written codes stay
+    body.innerHTML = html; body.dataset.for = title;
+    if (pasted) { const box = body.querySelector('.save-box'); if (box) box.value = pasted; }
     body.scrollTop = scroll;
     if (keepSearch) { const s = body.querySelector('.search'); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }
     else if (d?.a) [...body.querySelectorAll(`[data-a="${d.a}"]`)].find((b) => b.dataset.id === d.id && b.dataset.mat === d.mat && b.dataset.n === d.n && b.dataset.c === d.c)?.focus({ preventScroll: true });
@@ -484,12 +496,18 @@ export class UI {
     if (a === 'goto') { this.close(); this.app.bookmarkGo(+id); }
     if (a === 'near') { const e = this.around[+id]; this.close(); if (e) this.app.goNear(e); return; }
     if (a === 'house') { const plan = this.planBy(id); if (plan) { this.close(true); this.app.startHouse(plan, this.tab.wood || null); } }
+    if (a === 'invite') {
+      const box = this.sheet.querySelector('.save-box'), code = this.invitation;
+      if (!code) { this.toastNote('One moment, please try again'); return; }
+      box.value = code; box.focus(); box.select(); navigator.clipboard?.writeText(code).catch(() => {}); this.toastNote('Invitation copied · send it to a friend');
+    }
+    if (a === 'visit') readInvitation(this.sheet.querySelector('.save-box').value).then((r) => { if (r.ok) this.app.visit(r.state); else this.toastNote(r.reason); });
     if (a === 'wood') { this.tab.wood = id; this.rerender(); }
     if (a === 'plancopy') { const box = this.sheet.querySelector('.save-box'); box.value = g.state.plans[+id].code; box.focus(); box.select(); navigator.clipboard?.writeText(box.value).catch(() => {}); this.toastNote('Code copied · send it to a friend'); }
     if (a === 'plandrop') { if (b.dataset.sure) { g.state.plans.splice(+id, 1); this.app.save(); this.rerender(); } else { b.dataset.sure = 1; b.textContent = 'Sure?'; } }
     if (a === 'planadd') {
       const box = this.sheet.querySelector('.save-box'), r = decodePlan(box.value), kept = r.ok ? keepPlan(g, r.plan) : r;
-      if (kept.ok) { this.app.save(); this.rerender(); }
+      if (kept.ok) { this.app.save(); box.value = ''; this.rerender(); }
       this.toastNote(kept.ok ? `${r.plan.name} is among your plans` : kept.reason);
     }
     if (a === 'site') { const c = this.game.state.sites[+id]; this.close(); this.app.walkTo(c.x, c.z); }
@@ -703,6 +721,10 @@ export class UI {
         return known ? `<div class="jentry"><div style="flex:1"><h4>${esc(def.name)}${c.done ? ' ✓' : ''}</h4><p>${esc(def.desc)}</p><p class="q">${esc(this.siteLine(c))}</p><div class="ctx-bar"><i style="width:${Math.round(c.heal * 100)}%"></i></div></div><button class="pill" data-a="site" data-id="${i}">Go</button></div>`
           : `<div class="jentry unknown"><div><h4>Unexplored</h4><p>${def.region ? 'Somewhere across the stream…' : 'Somewhere in the vale…'}</p></div></div>`; }).join('')}`;
       html += `<div class="section-t">Favourite places</div>${s.bookmarks.map((b, i) => `<div class="goal-row"><span class="g-c">${glyph('pin', 16)}</span><div style="flex:1">${esc(b.name)}</div><button class="pill" data-a="goto" data-id="${i}">Go</button></div>`).join('')}<div class="row-btns"><button class="pill" data-a="bookmark">${glyph('pin', 14)} Save this spot</button></div>`;
+      html += `<div class="section-t">Come and see</div><p class="jnote">Send a friend an invitation to ${esc(placeOf(s).id === 'vale' ? s.forestName : placeOf(s).name)} as it is now, or open one of theirs. Guests can walk about and take pictures, and leave everything as it is.</p>
+        <textarea class="save-box" aria-label="Invitation" placeholder="Paste a friend’s invitation here"></textarea><div class="row-btns"><button class="pill" data-a="invite">Copy invitation</button><span style="flex:1"></span><button class="pill go" data-a="visit">Visit</button></div>`;
+      // Made ready now, since some browsers only copy in the moment of the tap.
+      this.invitation = null; writeInvitation(s, this.app.settings).then((c) => { this.invitation = c; }, () => {});
     } else if (tab === 'people') {
       const by = boardOf(s).by || {};
       html = Object.entries(PEOPLE).map(([id, who]) => {

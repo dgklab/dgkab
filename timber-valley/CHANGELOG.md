@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.0 – Come and see
+
+- **Visits.** Under Journal › Places you can copy an invitation: your valley as it is right now, as a text of a couple of thousand characters. A friend pastes it in and walks about in your forest, meets your forester and takes pictures. Nobody can change anything, and nothing passes through a server.
+- An invitation holds the land, the trees, what you have built and how your forester looks. It holds nothing about your bag, your habits or you.
+- A code you have pasted is no longer wiped when the panel refreshes.
+
 ## 1.8.0 – A good spot
 
 - **Find a place.** When a building or a house plan cannot stand where you put it, one tap moves it to the nearest place where it can, on steep ground, by the water or between the trees, and turns it if that is what it takes.

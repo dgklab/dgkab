@@ -25,7 +25,7 @@ export function nearby(game, { reach = 14, limit = 24 } = {}) {
   const closest = (list, n, x = (o) => o.x + 0.5, z = (o) => o.z + 0.5) => list.map((o) => [Math.hypot(x(o) - p.x, z(o) - p.z), o]).sort((a, b) => a[0] - b[0]).slice(0, n).map((e) => e[1]);
 
   const v = game.visitors?.now;
-  if (v && v.state !== 'gone') add('person', PATRONS[v.patron].name, 'Talk', v.x, v.z, null, PATRONS[v.patron].role, 40);
+  if (v && v.state !== 'gone') add('person', PATRONS[v.patron]?.name ?? 'Your host', 'Talk', v.x, v.z, null, PATRONS[v.patron]?.role ?? '', 40);
   // Trees: the two nearest of every kind that are ready.
   for (const sp of SPECIES) {
     const grown = s.trees.filter((t) => t.sp === sp.id && !t.stump && t.stage >= 3 && t !== game.glory?.tree && game.regionAt(t.x, t.z) === game.regionAt(p.x, p.z));
@@ -39,6 +39,8 @@ export function nearby(game, { reach = 14, limit = 24 } = {}) {
   if (left.length) { const f = frameStatus(game), q = closest(left, 1)[0]; add('frame', f.name, 'Look', q.x + 0.5, q.z + 0.5, s.frame, `A house marked out, ${f.left} of ${f.total} pieces to go`); }
   for (const def of POIS) { const at = game.terrain.pois[def.id]; if (!at) continue; const known = !!s.poi[def.id]; add('poi', known ? def.name : 'Something you have not seen before', 'Go', at.x + 0.5, at.z + 0.5, def.id, '', known ? reach : 26); }
   for (const c of s.sites ?? []) if (!c.done && s.journal[`site:${c.id}`] !== undefined) add('site', SITE_BY_ID[c.id].name, 'Go', c.x + 0.5, c.z + 0.5, c, 'Worn ground, to plant');
+  // Guests look, and leave everything as it is.
+  if (game.guest) for (let i = out.length; i--;) { const e = out[i]; if (e.kind === 'person') continue; if (!['building', 'poi', 'tree'].includes(e.kind)) out.splice(i, 1); else { e.verb = 'Go'; if (e.kind !== 'poi') e.note = ''; } }
   return out.sort((a, b) => a.dist - b.dist).slice(0, limit);
 }
 export const whereIs = (e) => (e.dist < 1.8 ? 'right beside you' : `${Math.round(e.dist)} steps ${e.dir}`);

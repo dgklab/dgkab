@@ -91,3 +91,11 @@ export const PEOPLE = {
 
 export const TIERS = [0, 1, 3, 6];
 export const TIER_NAMES = ['A new face', 'Acquainted', 'A friend of the vale', 'An old friend'];
+
+// What the host says to whoever comes by (systems/visits.js).
+export const HOST_LINES = [
+  'You came! Look around for as long as you like.',
+  'Mind the stumps. I always say I will clear them tomorrow.',
+  'Sit down somewhere. That is what I do when nobody is looking.',
+  'I would show you my favourite tree, but I keep changing my mind.',
+];

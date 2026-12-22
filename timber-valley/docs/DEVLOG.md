@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.9.0 · Come and see
+
+- **Change:** the first thing in the game to do together, without accounts, servers or anybody waiting for an answer.
+- **Measured:** a valley with a cottage is 2,300 characters. Codes that are cut off, foreign, damaged value by value, or that unpack to 30 MB are refused or cleaned; none of them stops the game. In the browser, 120 random taps during a visit changed neither the valley visited nor the save at home.
+- **Not measured:** whether a text this long survives every messaging app. Line breaks and spaces are tolerated.
+- **Tests:** 118/118 pass. **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.8.0 · A good spot
 
 - **Change:** the High Valley has far more slopes than the vale, and “too steep” was a dead end there. Now it comes with a way out.
