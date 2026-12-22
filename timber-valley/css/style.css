@@ -409,3 +409,10 @@ body:not(.near-on) .near-btn:not(:focus-visible) { position: absolute; width: 1p
 body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 @keyframes string-still { 0% { background: #ffd98a; } 100% { background: #fbf4e2; } }
 .ctx.playing .ctx-actions { align-items: center; }
+
+/* The story so far. */
+.story { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 18px 20px; font-family: var(--serif); }
+.story h4 { margin: 18px 0 4px; font-weight: 500; font-size: calc(18px * var(--ts)); }
+.story h4:first-child { margin-top: 0; }
+.story p { margin: 0; font-size: calc(15px * var(--ts)); line-height: 1.6; color: var(--ink-2); }
+.story .q { margin-top: 18px; font-style: italic; color: var(--muted); }

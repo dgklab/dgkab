@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.41.0 – The story so far
+
+- **Journal › Your story** tells what has happened in your valley, season by season: the trees you got to know, the places you found, what you raised, who moved in.
+- It is written from what the journal already knew, so a valley you started long ago has its story too.
+- Copy it as text, to keep or to send. The numbers are still there, underneath.
+
 ## 1.40.0 – A tune by the fire
 
 - **A kantele.** Somebody left the drawing in the forgotten workshop. Make it at the workbench, sit down by a fire, on a bench or right where you are, and play: tap a string, or draw a finger across all eight.

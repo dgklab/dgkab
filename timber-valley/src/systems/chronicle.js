@@ -1,0 +1,90 @@
+// The story so far: what the journal remembers, told season by season. Pure.
+// Nothing is stored for it. Every "first" already has its day, so a game that
+// was started long before this page existed has its story too.
+import { DAYS_PER_SEASON, POI_BY_ID, SEASONS, WILDLIFE_BY_ID } from '../data/world.js';
+import { SPECIES_BY_ID } from '../data/species.js';
+import { SITE_BY_ID } from '../data/restoration.js';
+import { SEASONAL } from '../data/seasonal.js';
+import { FISH } from '../data/fish.js';
+import { DISH_BY_ID } from '../data/dishes.js';
+import { PATRONS } from '../data/commissions.js';
+
+const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
+const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const number = (n) => COUNT[n] ?? String(n);
+const and = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`);
+const the = (name) => (/^(the|grandmother|mossfall)\b/i.test(name) ? name.replace(/^The /, 'the ') : `the ${name}`);
+// A few by name, and the rest as a number.
+const some = (list, max, rest) => (list.length <= max ? and(list) : and([...list.slice(0, max - 1), `${number(list.length - max + 1)} ${rest}`]));
+
+// The things one remembers having built, in words of their own.
+const RAISED = {
+  cabin: 'You raised a cabin, and slept under your own roof.',
+  sawmill: 'The saw at the sawmill began to sing.',
+  bridge: 'You laid a bridge, and the far shore was not far any more.',
+  dock: 'You built a dock and looked out over the water.',
+  carpentry: 'There was a carpenter’s workshop now, and it smelled of shavings.',
+  carving: 'You opened a carving studio for the timber that deserved one.',
+  notice_board: 'You put up a notice board, and people beyond the water heard of you.',
+  pavilion: 'The Moon Pavilion was finished. You stood in it for a while without saying anything.',
+  watermill: 'The river turned a wheel for you.',
+  mountain_lodge: 'A lodge stood in the mountains, with a light in the window.',
+  stilt_house: 'You built a house on legs, down where the river slows.',
+  watchtower: 'From the watchtower you saw how much forest there was.',
+  bench_two: 'You built the bench from the last page of the notebook. One end was already taken.',
+  garden_bed: 'You turned the first earth beside the house and sowed.',
+  year_pole: 'You raised a year pole.',
+  arbour: 'You bent willow into an arbour and waited for the leaves.',
+  freebuild: 'You drew a house of your own, wall by wall.',
+};
+
+function events(state) {
+  const at = new Map(), put = (day, kind, what) => { if (!Number.isInteger(day) || day < 0) return; const n = Math.floor(day / DAYS_PER_SEASON); if (!at.has(n)) at.set(n, {}); (at.get(n)[kind] ??= []).push(what); };
+  for (const [key, day] of Object.entries(state.journal ?? {})) { const [kind, id = kind] = key.split(':'); put(day, kind, id); }
+  const every = [state, ...Object.values(state.elsewhere ?? {})];
+  for (const p of every) for (const c of p.sites ?? []) if (c.done) put(c.day, 'healed', c.id);
+  if (state.cat) put(state.cat.day, 'moggy', state.cat.name);
+  return at;
+}
+
+function tell(e) {
+  const out = [], has = (k) => e[k]?.length, names = (k, by, f = (x) => x) => (e[k] ?? []).map((id) => by[id] && f(by[id])).filter(Boolean);
+  const sp = names('species', SPECIES_BY_ID, (x) => x.short.toLowerCase());
+  if (sp.length) out.push(`You got to know the ${and(sp)}.`);
+  const poi = names('poi', POI_BY_ID, (x) => the(x.name));
+  if (poi.length) out.push(`${poi.length > 2 ? 'You walked far, and found' : 'You found'} ${and(poi)}.`);
+  const built = [...(e.building ?? []), ...(e.freebuild ?? [])];
+  for (const id of Object.keys(RAISED)) if (RAISED[id] && built.includes(id)) out.push(RAISED[id]);
+  if (has('moggy')) out.push(e.moggy[0] ? `A cat moved in. You called it ${e.moggy[0]}.` : 'A cat moved in.');
+  for (const s of names('healed', SITE_BY_ID)) out.push(`${s.name} turned green again, and a ${WILDLIFE_BY_ID[s.brings].name.toLowerCase()} moved in.`);
+  const glory = (e.glory ?? []).map((q) => SEASONAL.find((d) => d.season === q)).filter(Boolean);
+  for (const d of glory) out.push(`You met the ${d.tree.name}.`);
+  const old = names('ancient', SPECIES_BY_ID, (x) => `an ancient ${x.short.toLowerCase()}`);
+  if (old.length) out.push(`You stood before ${and(old)}.`);
+  const rare = names('figured', SPECIES_BY_ID, (x) => x.figured?.name.toLowerCase());
+  if (rare.length) out.push(`In the timber you found ${and(rare)}.`);
+  const seen = names('wildlife', WILDLIFE_BY_ID, (x) => (x.id === 'firefly' ? 'fireflies' : `a ${x.name.toLowerCase()}`).replace(/^a (?=[aeio])/, 'an '));
+  if (seen.length) out.push(`${some(seen, 4, 'others')[0].toUpperCase()}${some(seen, 4, 'others').slice(1)} let ${seen.length === 1 && seen[0] !== 'fireflies' ? 'itself' : 'themselves'} be seen.`);
+  const fish = (e.fish ?? []).map((id) => FISH.find((f) => f.id === id)?.name.toLowerCase()).filter(Boolean);
+  if (fish.length) out.push(`You sat by the water and met ${fish.length === 1 ? `your first ${fish[0]}` : `${number(fish.length)} kinds of fish`}, and let ${fish.length === 1 ? 'it' : 'them'} go.`);
+  if (has('letter')) out.push(e.letter.length === 1 ? 'There was a letter in a bottle.' : `There were ${number(e.letter.length)} letters in bottles.`);
+  for (const k of e.favourite ?? []) { const d = Object.values(DISH_BY_ID).find((q) => q.fan === k); if (d && PATRONS[k]) out.push(`${PATRONS[k].name} had some of your ${d.name.toLowerCase()}, and then some more.`); }
+  return out;
+}
+
+// [{ n, title, now, lines }], the first season first. Quiet ones are named
+// together: nobody has to have done anything.
+export function chronicle(state) {
+  const at = events(state), last = Math.floor(state.time.day / DAYS_PER_SEASON), out = [];
+  const title = (n) => { const y = Math.floor(n / 4), s = SEASONS[n % 4].name.toLowerCase(); return `The ${NTH[y] ?? `${y + 1}th`} ${s}`; };
+  let quiet = 0;
+  for (let n = 0; n <= last; n++) {
+    const lines = at.has(n) ? tell(at.get(n)) : [];
+    if (!lines.length && n < last) { quiet++; continue; }
+    if (quiet) { out.push({ n: n - 1, quiet, title: '', now: false, lines: [quiet === 1 ? 'Then came a quiet season, and the trees grew.' : quiet < 5 ? `Then came ${number(quiet)} quiet seasons, and the trees grew.` : 'Then came a long quiet time, and the trees grew.'] }); quiet = 0; }
+    out.push({ n, title: title(n), now: n === last, lines: lines.length ? lines : ['It has only just begun.'] });
+  }
+  return out;
+}
+
+export const asText = (state) => `The story of ${state.forestName}\n\n${chronicle(state).map((c) => (c.title ? `${c.title}\n${c.lines.join(' ')}` : c.lines[0])).join('\n\n')}\n`;

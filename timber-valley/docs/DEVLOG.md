@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.41.0 · The story so far
+
+- **Why:** the journal was a collection of lists. What one remembers of a place is the order things happened in.
+- **How:** every “first” in the journal has always been stored with its day. `systems/chronicle.js` sorts them by season and gives each kind a sentence. Nothing new is saved. Seasons in which nothing new happened are told as “and the trees grew”, never as something missed.
+- **Checked:** the saves from six earlier versions all have a story, and so does a save with every single thing in the game in it.
+- **Tests:** 221/221 pass. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.40.0 · A tune by the fire
 
 - **Why:** the player asked for cozy, close music rather than background noise (0.9). This lets them make it.

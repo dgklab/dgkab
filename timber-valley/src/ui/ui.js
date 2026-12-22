@@ -6,6 +6,7 @@ import { DISH_BY_ID } from '../data/dishes.js';
 import { PAGES, PAGE_AT, LAST_PAGE, pagesFound, wholeNotebook } from '../data/notebook.js';
 import { canPlay } from '../systems/playing.js';
 import { STRINGS } from '../data/strings.js';
+import { chronicle, asText } from '../systems/chronicle.js';
 import { CROPS, CROP_BY_ID, STAGE_WORDS } from '../data/garden.js';
 import { stageOf, sow, pickAround } from '../systems/garden.js';
 import { CAT_NAMES } from '../data/cat.js';
@@ -404,7 +405,8 @@ export class UI {
       if (a === 'askover') { if (askOver(this.game, obj.patron)) { this.app.audio.success(); this.app.save(); this.showContext('person', { ...obj, line: YES[obj.patron], answer: null }); } return; }
       if (a === 'offering') { this.showContext('person', obj, { offer: true }); return; }
       if (a === 'offer') { this.app.offer(obj.v, b.dataset.to); return; }
-      if (a === 'play') { this.hideContext(); this.app.goPlay(obj); return; }
+      if (a === 'storycopy') { navigator.clipboard?.writeText(asText(g.state)).then(() => this.toastNote('The story is copied'), () => this.toastNote('This browser would not copy it. Please try again')); return; }
+    if (a === 'play') { this.hideContext(); this.app.goPlay(obj); return; }
       if (a === 'byitself') { const on = obj.toggle(); b.setAttribute('aria-pressed', on); b.classList.toggle('go', on); return; }
       if (a === 'putaway2') { this.app.stopPlaying(); this.app.idle = -20; this.app.standUp(); return; }
       if (a === 'fish') { this.hideContext(); this.app.goFishing(obj); return; }
@@ -915,7 +917,7 @@ export class UI {
     const tab = this.tab.journal || 'goals';
     const friends = ['friends', 'Friends'], home = !!s.goalsDone.g_cabin; // beside Goals once there is a home to show
     const pics = this.app.album?.list.length ? [['album', 'Album']] : [];
-    const tabs = [['goals', 'Goals'], ...pics, ...(home ? [friends] : []), ['species', 'Trees'], ['timber', 'Timber'], ['places', 'Places'], ['people', 'People'], ['wildlife', 'Wildlife'], ['seasons', 'Seasons'], ['mastery', 'Mastery'], ['stats', 'Records'], ...(home ? [] : [friends])].map(([id, name]) => ({ id, name, on: id === tab }));
+    const tabs = [['goals', 'Goals'], ...pics, ...(home ? [friends] : []), ['species', 'Trees'], ['timber', 'Timber'], ['places', 'Places'], ['people', 'People'], ['wildlife', 'Wildlife'], ['seasons', 'Seasons'], ['mastery', 'Mastery'], ['stats', 'Your story'], ...(home ? [] : [friends])].map(([id, name]) => ({ id, name, on: id === tab }));
     let html = '';
     if (tab === 'goals') {
       const cur = g.currentGoal();
@@ -982,7 +984,7 @@ export class UI {
     } else if (tab === 'stats') {
       const felled = Object.values(s.stats.felled).reduce((a, b) => a + b, 0);
       const rows = [['Days in the vale', s.time.day + 1], ['Time spent', `${Math.floor(s.playTime / 3600)}h ${Math.floor(s.playTime / 60) % 60}m`], ['Trees felled', felled], ['Trees planted', s.stats.planted], ['Trees standing', s.trees.filter((t) => !t.stump).length], ['Clean strikes', s.stats.cleanStrikes], ['Figured timber found', s.stats.figured], ['Things crafted', s.stats.craftedTotal], ['Buildings standing', s.buildings.length], ['Journal entries', Object.keys(J).length]];
-      html = `<div class="stats">${rows.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div>`;
+      html = `<article class="story">${chronicle(s).map((c) => (c.title ? `<h4>${c.title}</h4><p>${esc(c.lines.join(' '))}</p>` : `<p class="q">${esc(c.lines[0])}</p>`)).join('')}</article><div class="row-btns"><button class="pill" data-a="storycopy">Copy the story</button></div><div class="section-t">In numbers</div><div class="stats">${rows.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div>`;
     }
     return { title: 'Journal', tabs, html };
   }

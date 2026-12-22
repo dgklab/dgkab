@@ -100,3 +100,4 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 42. **After the rain** – *done (1.37)*: puddles that dry slowly, a rainbow when the sun comes out, a snail. Fixed on the way: fireflies could never be written into the journal.
 43. **Accessibility of the newer cards** – *done (1.39)*: cat, fishing, kitchen beds, offering food and asking over are part of `npm run a11y`, which now also finds words hidden under buttons. Open: VoiceOver on a real iPhone.
 44. **Playing by the fire** – *done (1.40)*: a kantele with eight strings that fit whatever tune is in the air; the background music leaves the melody to the player. It can also play by itself. Open: how it sounds to people, and the feel of the strings on a real phone.
+45. **The story so far** – *done (1.41)*: a chronicle under Journal › Your story, written from the days already in the save, so old games have one too. Quiet seasons are told kindly. Can be copied as text.
