@@ -11,6 +11,9 @@ import { gradeFor, addGraded, GRADES } from './quality.js';
 export const STUMP_SECONDS = 360;      // stumps rot away after this long
 const REGEN_INTERVAL = 14;             // seconds between natural seeding attempts
 const MAX_TREES = 520;                 // keeps the vale lush but walkable
+export const WILD_ANCIENTS = 36;       // wild trees that may be ancient at once: a find, not the rule
+export const YOUNG_WANTED = 44;        // a full forest keeps about this many growing trees
+const OUT_OF_SIGHT = 26;               // tiles from the player where an old tree may give way
 
 export function bestTool(state) {
   let best = TOOLS[0];
@@ -186,7 +189,7 @@ export function updateForest(game, dt) {
     } else if (tree.stage === STAGE_MATURE) {
       tree.age += dt;
       // Very old, undisturbed trees occasionally become ancient.
-      if (tree.age > sp.growSec * 10 && rnd.chance(dt / 4000)) {
+      if (tree.age > sp.growSec * 10 && rnd.chance(dt / 4000) && (tree.planted || wildAncients(s).length < WILD_ANCIENTS)) {
         tree.stage = STAGE_ANCIENT;
         game.emit('grown', { tree });
         if (Math.hypot(s.player.x - tree.x, s.player.z - tree.z) < 12) game.emit('notice', { text: `A ${sp.short.toLowerCase()} nearby has become ancient.` });
@@ -209,9 +212,28 @@ export function updateForest(game, dt) {
   }
 }
 
+const wildAncients = (s) => s.trees.filter((t) => t.stage === STAGE_ANCIENT && !t.stump && !t.planted);
+
+// A forest that is full and grown would stand still. So now and then, out of
+// sight, a wild old tree gives way to a seedling of its own kind. Never one
+// the player planted, never a golden one, and an ancient one only when there
+// are more of those than there should be.
+function renew(game) {
+  const s = game.state;
+  if (s.trees.filter((t) => t.stump || t.stage < STAGE_MATURE).length >= YOUNG_WANTED) return;
+  const far = (t) => Math.hypot(t.x - s.player.x, t.z - s.player.z) > OUT_OF_SIGHT;
+  const ancients = wildAncients(s), old = ancients.length > WILD_ANCIENTS ? ancients : s.trees.filter((t) => t.stage === STAGE_MATURE && !t.planted && !t.stump);
+  const pool = old.filter((t) => !t.golden && far(t) && !game.chop.has(t.id));
+  if (!pool.length) return;
+  const tree = game.rnd.pick(pool);
+  removeTree(game, tree);
+  const t = makeTree(s.nextId++, tree.sp, tree.x, tree.z, STAGE_SPROUT, game.rnd);
+  t.g = 0; addTree(game, t);
+}
+
 function naturalSeeding(game) {
   const s = game.state, rnd = game.rnd;
-  if (s.trees.length >= MAX_TREES) return;
+  if (s.trees.length >= MAX_TREES) { renew(game); return; }
   const mature = s.trees.filter((t) => !t.stump && t.stage >= STAGE_MATURE);
   if (!mature.length) return;
   const parent = rnd.pick(mature);

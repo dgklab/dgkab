@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.15.0 – Old woods, young woods
+
+- **The forest keeps renewing itself.** After a few hours of play nearly every tree had grown ancient, which made ancient trees, and the rare timber in them, ordinary. Now some 36 wild trees at most are ancient at a time, and when the valley is full an old tree now and then gives way to a seedling of its own kind.
+- It happens out of sight, and never to a tree you planted or to a golden one. Trees you plant can all grow ancient in time.
+- Worlds that had already grown old find their way back little by little.
+
 ## 1.14.0 – Where it grows
 
 - **Short of timber from the other valley?** The notice board, the workshop and the building list now say where that tree grows: “Spruce grows in the High Valley. Sail there, or plant some here.” It is not mentioned until you have been there.

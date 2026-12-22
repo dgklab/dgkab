@@ -11,6 +11,12 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.15.0 · Old woods, young woods
+
+- **Found by:** simulating sixty hours in one valley. After five hours 507 of 520 trees were ancient and none were young, and nothing changed after that.
+- **Now:** at 5, 20 and 60 hours alike: 36 ancient, about 460 grown, 24 young. The save stays at 73 kB and the share of open ground that can be reached at 70 %.
+- **Tests:** 135/135 pass. All 200 worlds are still played to the end. **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.14.0 · Where it grows
 
 - **Change:** a commission could ask for spruce in a valley without spruce, and nothing said where to find it. The simulated player had given up at exactly that point.

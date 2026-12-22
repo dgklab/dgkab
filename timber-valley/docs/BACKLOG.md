@@ -63,7 +63,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 ## From the pacing simulation (1.11)
 
 27. **A bridge to nowhere** – *fixed (1.11)*: in one world out of five the suggested place for the bridge only crossed a pond.
-28. **Pacing** – *measured (1.11)* with `npm run pacing`: a player who follows every suggestion without a detour is through all 23 goals in about 22 minutes, and never goes more than about 3 minutes without something new. Open: how long real people take. Something to do after the last goal – *done (1.12)*: fourteen wishes, one at a time, with “Another idea”. Thick woods that closed the way – *done (1.13)*: the tree in the way is pointed out. Timber from the other valley – *done (1.14)*: the lists say where it grows.
+28. **Pacing** – *measured (1.11)* with `npm run pacing`: a player who follows every suggestion without a detour is through all 23 goals in about 22 minutes, and never goes more than about 3 minutes without something new. Open: how long real people take. Something to do after the last goal – *done (1.12)*: fourteen wishes, one at a time, with “Another idea”. Thick woods that closed the way – *done (1.13)*: the tree in the way is pointed out. Timber from the other valley – *done (1.14)*: the lists say where it grows. The forest after many hours – *done (1.15)*: it renews itself, and ancient trees stay rare. Whether 36 ancient trees and 24 young ones feel right is for playtests.
 
 ## Known issues
 
