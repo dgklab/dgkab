@@ -19,6 +19,7 @@ import { noteGoal } from '../systems/diary.js';
 import { placeOf, awayEverywhere } from '../systems/travel.js';
 import { updateGarden } from '../systems/garden.js';
 import { nextPart } from '../data/legend.js';
+import { noteNeighbours, morningSeed } from '../systems/neighbours.js';
 import { updateSeasonal } from '../systems/seasonal.js';
 import { updateCommissions } from '../systems/commissions.js';
 
@@ -46,6 +47,8 @@ export class Game extends Emitter {
     if (!guest) for (const e of ['built', 'moduleAdded', 'houseBuilt', 'planted', 'treeAdded']) this.on(e, () => clearStones(this));
     for (const e of ['moduleAdded', 'houseBuilt']) this.on(e, () => checkUnlocks(this)); // a first floor: furniture
     if (!guest) this.checkWishes(true);
+    // Good neighbours that stood there already.
+    if (!guest) for (const b of state.buildings) noteNeighbours(this, b);
     // A world from before the legend: what you have seen is in the journal at once.
     if (!guest && state.legend.letter === undefined) while (nextPart(state)) { /* quietly */ }
     this.legendTimer = 6;
@@ -152,6 +155,7 @@ export class Game extends Emitter {
       s.time.t -= 1; s.time.day++;
       const before = SEASONS[Math.floor((s.time.day - 1) / DAYS_PER_SEASON) % 4];
       this.emit('newDay', { day: s.time.day });
+      if (!this.guest) morningSeed(this);
       if (before.id !== this.season.id) { this.emit('season', { season: this.season }); discover(this, `season:${this.season.id}`, { title: this.season.name, kind: 'season', xp: 4 }); }
     }
     s.weather.left -= dt;

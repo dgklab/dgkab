@@ -589,3 +589,7 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
   .paneled .dock { left: calc((100vw - 452px - var(--safe-r)) / 2); }
 }
 @media (max-width: 640px) { #ui:has(.banner:not(.out)) .goal:not(.open):not(:focus-within) { opacity: 0; } } /* a message takes its place for a while */
+
+/* What a building does together with the one beside it, and whose wood it is. */
+.ctx-s.near, .ctx-s.own { color: #4c6133; }
+.ctx:has(.near, .own) > .ctx-actions { flex-basis: 100%; }

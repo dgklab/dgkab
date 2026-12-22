@@ -59,7 +59,7 @@ test('following only the guide leads from the first pine to the cabin', () => {
 });
 
 test('without a seed, the light shows a pine that may have one', () => {
-  const g = newGame(); for (const id of ['g_fell_pine', 'g_workbench', 'g_planks']) g.state.goalsDone[id] = 1;
+  const g = newGame(); for (const id of ['g_fell_pine', 'g_workbench', 'g_planks', 'g_near']) g.state.goalsDone[id] = 1;
   for (const k of Object.keys(g.state.inventory)) if (k.endsWith('_seed')) delete g.state.inventory[k];
   assert.equal(g.currentGoal().id, 'g_plant'); assert.equal(guideFor(g).tree?.sp, 'pine');
 });
@@ -77,9 +77,10 @@ test('the light never stands on a tree one cannot get to', () => {
 });
 
 test('after the cabin the light comes only when asked for, and then it knows every goal', () => {
-  const later = GOALS.filter((x) => !GUIDED_GOALS.includes(x.id)); assert.equal(later.length, 11);
+  const later = GOALS.filter((x) => !GUIDED_GOALS.includes(x.id)); assert.equal(later.length, 10);
   for (const goal of later) {
     const g = newGame(); for (const x of GOALS) { if (x === goal) break; g.state.goalsDone[x.id] = 1; }
+    if (goal.id === 'g_yard') { g.state.inventory.pine_log = 4; const at = findSpot(g, 'workbench', 0); assert.ok(place(g, 'workbench', ...at).ok); }
     Object.assign(g.state.inventory, { felling_axe: 1, bow_saw: goal.id === 'g_saw' ? 0 : 1 }); for (const sp of ['pine', 'birch', 'oak', 'cedar', 'silverwood']) g.state.seen[`${sp}_log`] = 1;
     assert.ok(canAsk(goal.id), goal.id);
     assert.ok(!Object.values(guideFor(g)).some(Boolean), `${goal.id}: quiet until asked`);

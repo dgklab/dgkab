@@ -29,6 +29,8 @@ export class BuildingView {
     const again = (b) => { this.remove(b, true); this.add(b, false); };
     game.on('built', ({ building }) => { this.add(building, true); this.fencesBy(building).forEach(again); });
     game.on('demolished', ({ building }) => { this.remove(building); this.fencesBy(building).forEach(again); });
+    game.on('lifted', ({ building }) => { this.remove(building, true); this.beside = this.fencesBy(building); });
+    game.on('moved', ({ building }) => { this.add(building, false); for (const b of new Set([...(this.beside ?? []), ...this.fencesBy(building)])) again(b); });
     game.on('rebuilt', ({ building }) => { again(building); this.fencesBy(building).forEach(again); });
     // Masterworks you own are set out in every Moon Pavilion.
     game.on('item', ({ id }) => { if (MASTERWORKS.some((m) => m.id === id)) this.refreshDisplays(); });
@@ -160,7 +162,24 @@ export class BuildingView {
   }
 
   // --- Ghost preview for placement
-  showGhost(type, mat, x, z, rot, ok) {
+  // A building taken up is out of sight until it is set down again.
+  lift(b, up) { const it = this.items.get(b.id); if (it) it.group.visible = !up; }
+  // A trail of light on the ground from the ghost to each of `others`.
+  trail(from, others) {
+    if (!this.dots) {
+      this.dots = new THREE.InstancedMesh(new THREE.CircleGeometry(0.085, 10).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffe9a8', transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false }), 40);
+      this.dots.frustumCulled = false; this.dots.renderOrder = 4; this.scene.add(this.dots);
+    }
+    const mid = (b) => { const [w, d] = footprint(BUILDING_BY_ID[b.type], b.rot || 0); return [b.x + w / 2, b.z + d / 2]; }, m = new THREE.Matrix4();
+    let n = 0;
+    for (const o of others) {
+      const [ax, az] = mid(from), [bx, bz] = mid(o), k = Math.max(3, Math.round(Math.hypot(bx - ax, bz - az) / 0.3));
+      for (let i = 0; i <= k && n < 40; i++) { const x = ax + (bx - ax) * i / k, z = az + (bz - az) * i / k; m.setPosition(x, this.heightAt(x, z) + 0.12, z); this.dots.setMatrixAt(n++, m); }
+    }
+    this.dots.count = n; this.dots.visible = n > 0; this.dots.instanceMatrix.needsUpdate = true;
+  }
+  showGhost(type, mat, x, z, rot, ok, near = []) {
+    this.trail({ type, x, z, rot }, near);
     const grade = mat ? bestStock(this.game.state, mat) : 0;
     const key = `${type}|${mat}|${rot}|${grade}`;
     if (!this.ghost || this.ghost.key !== key) {
@@ -189,6 +208,7 @@ export class BuildingView {
     this.ghost.group.traverse((o) => { if (o.isMesh && o.userData.baseColor) o.material.color.copy(o.userData.baseColor).lerp(new THREE.Color(ok ? '#ffffff' : '#ff8a70'), ok ? 0 : 0.45); });
   }
   hideGhost() {
+    if (this.dots) this.dots.visible = false;
     if (!this.ghost) return;
     this.ghost.group.removeFromParent();
     this.ghost.group.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); // the ghost has its own of both

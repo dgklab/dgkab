@@ -8,6 +8,32 @@
 4. **Creativity with purpose.** Timber choice changes how buildings look. Rare species unlock different things, not just bigger numbers.
 5. **Engagement without manipulation.** No daily missions, no streaks, no FOMO. Coming back after a month is rewarded with a grown forest.
 
+## Keep a question open
+
+What wears out is not the content but the questions. While the player wonders something, the same click is interesting; once the grammar (chop → craft → build → unlock) is known, a new recipe is only a new picture. So the simple clicking stays, and what a click *means* changes:
+
+| Step | The player asks | What carries it |
+|---|---|---|
+| 1 | How do I do this? | Felling, sawing, the first bench |
+| 2 | How do I make it work well? | Good neighbours: where things stand (`data/neighbours.js`), moving them freely |
+| 3 | What do I want this place to become? | Open: choices that change the valley for good (backlog 71) |
+| 4 | What has it become? | Timber remembers who planted it (`systems/grown.js`); worn places heal; friends come by. Open: things you made seen in use (backlog 72) |
+
+New *relations* between old things come before new things.
+
+### The game from the beginning, read this way (1.64)
+
+| Goals | Before | Now |
+|---|---|---|
+| Fell a pine, workbench, planks | Everything is new; the question is how | Unchanged, but told at once that things can be moved |
+| – | – | **Give the bench some company**: in the second minute, where things stand begins to matter |
+| Plant a seed | An errand without consequence | **A tree of your own**: what is built of it says so, days later |
+| Abandoned cabin, axe, oak | A place to find, and what it opens | Unchanged; works |
+| Sawmill, beams, workshop, furniture, cabin | Five steps of making in a row: here the pattern shows | The stream and the forgotten workshop come in between. Saw, woodpile, rack and workshop affect each other, so each asks *where* |
+| After the cabin | Four more things to make | **Look over the yard** first: now that you know the pieces, what would you do differently? |
+| Moon Pavilion, notice board, commissions | Making, then people | Unchanged. The weakest stretch that is left: notes ask for goods and nothing in the valley changes (backlog 71) |
+| Journal › Goals | A list of everything to come | Only what is next. What you have half of is put as a question |
+
 ## The feeling we design for
 
 | Moment | Feeling | How |
@@ -36,9 +62,9 @@ Explore → discover → harvest → process → craft → build → improve →
 
 1. Fell pine → workbench → planks and cord.
 2. Find the **Abandoned Cabin** → old axe head → **felling axe** → oak and cedar.
-3. **Sawmill** (beams, veneer) → **Carpenter's Workshop** (doors, chairs, furniture set).
+3. **Sawmill** (beams, veneer) → **Footbridge** and the far bank → **Carpenter's Workshop** (doors, chairs, furniture set).
 4. **Forest Cabin**: pine/any planks, oak beams, cedar shingles, windows, door, birch furniture.
-5. **Footbridge** across the stream → the Misty Grove → **Forgotten Workshop** → saw blade → **bow saw** → silverwood.
+5. The saw blade from the **Forgotten Workshop** across the stream → **bow saw** → silverwood.
 6. **Carving Studio** → masterworks from figured timber → **Moon Pavilion** landmark.
 
 Exploration gates progress (the two relics), not grinding. The scripted playthrough test finishes all 18 goals felling about 40 trees.

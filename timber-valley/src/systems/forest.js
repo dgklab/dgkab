@@ -6,6 +6,7 @@ import { addItem, addXp, discover, level, count } from './progress.js';
 import { GOLDEN_CHANCE } from './perks.js';
 import { inFrame } from './outline.js';
 import { isWorn } from './restoration.js';
+import { noteFelled } from './grown.js';
 import { gradeFor, addGraded, GRADES } from './quality.js';
 
 export const STUMP_SECONDS = 360;      // stumps rot away after this long
@@ -66,7 +67,7 @@ export function fell(game, tree, chop = { hits: 1, clean: 0 }) {
   let logs = rnd.int(sp.logs[0], sp.logs[1]) * (ancient ? 2 : 1);
   const bonus = fl >= 6 ? 0.3 : fl >= 3 ? 0.15 : 0;
   if (rnd.chance(bonus)) logs++;
-  give(`${sp.id}_log`, logs);
+  give(`${sp.id}_log`, logs); noteFelled(s, tree, logs);
   give('branch', rnd.int(1, 2));
   give('bark', rnd.int(1, 2));
   if (sp.resin && rnd.chance(sp.resin)) give('resin', rnd.int(1, 2));
@@ -134,7 +135,7 @@ export function plant(game, spId, x, z) {
   game.state.inventory[seed]--;
   if (game.state.inventory[seed] <= 0) delete game.state.inventory[seed];
   const tree = makeTree(game.state.nextId++, spId, x, z, STAGE_SPROUT, game.rnd);
-  tree.g = 0; tree.planted = true;
+  tree.g = 0; tree.planted = true; tree.day = game.state.time.day;
   addTree(game, tree);
   game.state.stats.planted++;
   addXp(game, 'cultivation', 4);

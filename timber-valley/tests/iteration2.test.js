@@ -37,6 +37,7 @@ test('guide walks through workbench, planks and planting, then lets go', () => {
   Object.assign(g.state.stats, { craftedTotal: 1, crafted: { wb_pine_plank: 1 } }); // as real sawing does
   g.state.inventory.pine_seed = 2;
   g.checkGoals();
+  g.state.goalsDone.g_near = 1; // the log rack beside the bench: tests/neighbours.test.js
   assert.equal(guideFor(g).dock, 'plant');
   assert.equal(guideFor(g, { panel: 'plant' }).seed, 'pine');
   for (const id of GUIDED_GOALS) g.state.goalsDone[id] = 1;

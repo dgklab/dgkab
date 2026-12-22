@@ -42,7 +42,10 @@ import { SITES, SITE_BY_ID } from '../data/restoration.js';
 import { siteStatus } from '../systems/restoration.js';
 import { tierOf, mayAsk, askOver, ASK_MAX } from '../systems/visitors.js';
 import { count, hasAll, levelProgress, isKnown } from '../systems/progress.js';
-import { canCraft, maxCraftable, stationCount, enqueue, cancelJob, scaled, jobSeconds } from '../systems/crafting.js';
+import { NEIGHBOURS } from '../data/neighbours.js';
+import { neighboursOf, isFound } from '../systems/neighbours.js';
+import { canMove } from '../systems/construction.js';
+import { needs, canCraft, maxCraftable, stationCount, enqueue, cancelJob, scaled, jobSeconds } from '../systems/crafting.js';
 import { exportSave } from '../core/state.js';
 import { nearby, whereIs, growsElsewhere } from '../systems/nearby.js';
 import { SEASONAL } from '../data/seasonal.js';
@@ -180,11 +183,11 @@ export class UI {
     g.on('journal', (e) => {
       if (['building', 'season'].includes(e.kind)) return;
       if (['fish', 'letter', 'favourite', 'keeps', 'cat'].includes(e.kind)) { this.hudTR.querySelector('.dot').classList.remove('hidden'); return; } // the card by the water says it
-      const k = { species: 'New species', figured: 'Rare timber', grade: 'Exquisite timber', ancient: 'Ancient tree', poi: 'Landmark discovered', wildlife: 'Wildlife spotted', site: 'A worn place', plant: 'In season', fish: 'A fish you had not met', letter: 'In the reeds' }[e.kind] || 'Journal';
+      const k = { species: 'New species', figured: 'Rare timber', grade: 'Exquisite timber', ancient: 'Ancient tree', poi: 'Landmark discovered', wildlife: 'Wildlife spotted', site: 'A worn place', plant: 'In season', fish: 'A fish you had not met', letter: 'In the reeds', neighbour: 'Side by side' }[e.kind] || 'Journal';
       this.hudTR.querySelector('.dot').classList.remove('hidden');
       if (e.kind === 'glory' || (e.kind === 'figured' && this.game.state.forage?.met && this.game.state.journal[`glory:${this.game.season.id}`] === e.day)) return;
-      const sub = e.kind === 'figured' ? 'A rare grain. A masterwork awaits in a carving studio.' : e.kind === 'grade' ? 'Set aside for your next build in this wood.' : e.kind === 'poi' ? POIS.find((p) => `poi:${p.id}` === e.key)?.found : e.kind === 'species' ? SPECIES_BY_ID[e.key.split(':')[1]]?.epithet : e.kind === 'site' ? 'Nothing seeds itself here. What you plant will take.' : '';
-      const tab = { species: 'species', figured: 'timber', grade: 'timber', ancient: 'species', poi: 'places', wildlife: 'wildlife', site: 'places', plant: 'seasons', fish: 'wildlife', letter: 'wildlife' }[e.kind];
+      const sub = e.kind === 'figured' ? 'A rare grain. A masterwork awaits in a carving studio.' : e.kind === 'grade' ? 'Set aside for your next build in this wood.' : e.kind === 'poi' ? POIS.find((p) => `poi:${p.id}` === e.key)?.found : e.kind === 'species' ? SPECIES_BY_ID[e.key.split(':')[1]]?.epithet : e.kind === 'neighbour' ? e.text : e.kind === 'site' ? 'Nothing seeds itself here. What you plant will take.' : '';
+      const tab = { species: 'species', figured: 'timber', grade: 'timber', ancient: 'species', poi: 'places', wildlife: 'wildlife', site: 'places', plant: 'seasons', fish: 'wildlife', letter: 'wildlife', neighbour: 'goals' }[e.kind];
       this.tell(e.kind, k, e.kind === 'plant' ? itemName(e.title) : e.title, e.kind === 'plant' ? 'They grow back overnight, and return every year.' : sub, tab ? { go: ['journal', tab] } : {});
     });
     g.on('version', () => this.hudTR.querySelector('.dot').classList.remove('hidden'));
@@ -379,9 +382,9 @@ export class UI {
       const def = BUILDING_BY_ID[obj.type];
       const sp = obj.mat ? SPECIES_BY_ID[obj.mat] : null;
       html = `<div class="ctx"><div class="ctx-ico"><img alt="" src="${thumbnail('building', obj.type, obj.mat)}"></div><div class="ctx-body">
-        <div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${sp && stageOf(obj) < 0 ? `${obj.grade ? `${GRADES[obj.grade]} ` : ''}${esc(sp.short.toLowerCase())} · ` : ''}${stageOf(obj) >= 0 ? `${CROP_BY_ID[obj.crop].name}, ${STAGE_WORDS[stageOf(obj)]}` : `built on day ${obj.day + 1}`}</div></div>
+        <div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${sp && stageOf(obj) < 0 ? `${obj.grade ? `${GRADES[obj.grade]} ` : ''}${esc(sp.short.toLowerCase())} · ` : ''}${stageOf(obj) >= 0 ? `${CROP_BY_ID[obj.crop].name}, ${STAGE_WORDS[stageOf(obj)]}` : `built on day ${obj.day + 1}`}</div>${this.neighbourLine(obj)}</div>
         <div class="ctx-actions">${stageOf(obj) === 3 ? '<button class="pill go" data-ctx="pickbed">Pick</button>' : ''}${stageOf(obj) >= 0 ? '<button class="pill" data-ctx="sowing">Sow</button>' : ''}${def.bed && bedtime(g.state) ? '<button class="pill go" data-ctx="sleep">Sleep</button>' : ''}${def.station ? `<button class="pill go" data-ctx="craft">${def.station === 'cooking' ? 'Cook' : 'Craft'}</button>` : ''}${canPlay(g) && (obj.type === 'campfire' || obj.type === 'bench' || def.seat) ? '<button class="pill" data-ctx="play">Play</button>' : ''}${obj.type === 'dock' ? this.sailButtons() : ''}${obj.type === 'notice_board' ? `<button class="pill go" data-ctx="board">Read${boardOf(g.state).open.length ? ` · ${boardOf(g.state).open.length}` : ''}</button>` : ''}
-        <button class="pill" data-ctx="rotate" aria-label="Rotate">${glyph('rotate', 16)}</button>
+        ${canMove(def) ? '<button class="pill" data-ctx="move">Move</button>' : ''}<button class="pill" data-ctx="rotate" aria-label="Rotate">${glyph('rotate', 16)}</button>
         <button class="pill warn" data-ctx="demolish" aria-label="Take down">${glyph('trash', 16)}</button></div></div>`;
     } else if (kind === 'module') {
       const def = BUILDING_BY_ID[obj.m];
@@ -463,6 +466,7 @@ export class UI {
       if (a === 'craft') { this.tab.craft = BUILDING_BY_ID[obj.type ?? obj.m].station; this.open('craft'); }
       if (a === 'board') this.open('board');
       if (a === 'plant') { this.hideContext(); this.open('plant'); }
+      if (a === 'move') { this.app.startMoving(obj); return; }
       if (a === 'rotate') this.app.rotateBuilding(obj);
       if (a === 'choose' || a === 'chosen') { this.showContext('module', obj, { choose: a === 'choose' }); return; }
       if (a === 'puton' || a === 'putaway') { if (setOut(this.game, obj, a === 'puton' ? b.dataset.to : null)) { this.app.haptic('light'); this.app.save(); } this.showContext('module', obj); return; }
@@ -871,9 +875,10 @@ export class UI {
       const ok = canCraft(s, r).ok;
       const max = maxCraftable(s, r);
       const out = Object.entries(r.out)[0];
+      const sawn = Object.entries(needs(s, r).sawn).map(([id, n]) => `${n} ${itemName(id).toLowerCase()}`).join(', ');
       const reqs = Object.entries(r.in).map(([id, n]) => { const have = count(s, id); return `<span class="req${have < n ? ' short' : ''}"><span class="mini">${itemIcon(id)}</span><b>${have}</b>/${n} ${esc(itemName(id))}</span>`; }).join('');
       return `<div class="recipe${ok ? '' : ' locked'}"><div class="ico">${itemIcon(out[0])}</div><div><div class="recipe-t">${esc(r.name)} ${out[1] > 1 ? `<span class="x">→ ${out[1]}</span>` : ''}${this.fresh.has(r.id) ? '<span class="new-tag">NEW</span>' : ''}</div>
-        <div class="reqs">${reqs}</div>${this.growsNote(r.in)}<div class="recipe-m">${Math.max(1, Math.round(jobSeconds(s, r)))} s, and half that for each one more</div></div>
+        <div class="reqs">${reqs}</div>${sawn ? `<div class="wish-h">Straight from the saw: uses ${esc(sawn)}</div>` : ''}${this.growsNote(r.in)}<div class="recipe-m">${Math.max(1, Math.round(jobSeconds(s, r)))} s, and half that for each one more</div></div>
         <div class="recipe-a"><button class="pill go" data-a="craft" data-id="${r.id}" data-n="1" ${ok ? '' : 'disabled'}>Make</button>${max >= 3 ? `<button class="pill" data-a="craft" data-id="${r.id}" data-n="${max}">× ${max}</button>` : ''}</div></div>`;
     }).join('');
     if (hidden) html += `<div class="empty">${hidden} more ${hidden === 1 ? 'recipe waits' : 'recipes wait'} to be discovered here.</div>`;
@@ -1009,6 +1014,21 @@ export class UI {
     const open = !!this.tab[key];
     return `<button class="fold" data-a="fold" data-id="${key}" aria-expanded="${open}">${rows.length} done</button>${open ? `<div class="goal-list">${rows.join('')}</div>` : ''}`;
   }
+  // What a building does together with those beside it, on its card.
+  neighbourLine(b) {
+    const s = this.game.state, near = neighboursOf(s, b).filter(({ pair }) => isFound(s, pair.id));
+    const own = b.sown !== undefined ? `<div class="ctx-s own">Of ${esc(SPECIES_BY_ID[b.mat].short.toLowerCase())} you planted on day ${b.sown + 1}</div>` : '';
+    return own + (near.length ? `<div class="ctx-s near">${near.map(({ pair, other }) => `${esc(pair.name)} · ${esc(BUILDING_BY_ID[other.type].name.toLowerCase())}`).join('<br>')}</div>` : '');
+  }
+  // Pairs found, and questions about the others once you have one half of them.
+  renderNeighbours() {
+    const s = this.game.state, has = (kinds) => kinds.some((t) => s.buildings.some((b) => b.type === t));
+    const found = NEIGHBOURS.filter((n) => isFound(s, n.id)), open = NEIGHBOURS.filter((n) => !found.includes(n) && (has(n.a) || has(n.b)));
+    if (!found.length && !open.length) return '';
+    const row = (n, known) => `<div class="goal-row"><span class="g-c">${known ? '✓' : '?'}</span><div style="flex:1;min-width:0"><div>${esc(known ? n.name : n.ask)}</div>${known ? `<div class="wish-h">${esc(n.says)}</div>` : ''}</div></div>`;
+    const more = NEIGHBOURS.length - found.length - open.length;
+    return `<div class="section-t">Side by side · ${found.length} of ${NEIGHBOURS.length}</div><p class="jnote">Some things do more when they stand within two steps of each other. Tap a building to move it: it costs nothing.</p><div class="goal-list">${open.map((n) => row(n, false)).join('')}${found.map((n) => row(n, true)).join('')}</div>${more ? `<p class="jnote">${more === 1 ? 'One more question will' : `${more} more questions will`} come with what you build.</p>` : ''}`;
+  }
   renderWishes() {
     const s = this.game.state, now = this.game.currentWish(), row = (w) => {
       const done = !!s.goalsDone[wishKey(w)], [n, of] = w.of(s), count = done || of < 2 ? '' : `<small>${Math.min(n, of)} of ${of}</small>`;
@@ -1028,7 +1048,7 @@ export class UI {
     if (tab === 'goals') {
       const cur = g.currentGoal();
       const row = (x) => `<div class="goal-row${s.goalsDone[x.id] ? ' done' : ''}${cur === x ? ' cur' : ''}"><span class="g-c">${s.goalsDone[x.id] ? '✓' : cur === x ? '›' : '·'}</span><div><div>${esc(x.title)}</div>${cur === x ? `<div style="color:var(--ink-2);font-size:calc(12.5px * var(--ts));margin-top:3px">${esc(x.hint)}</div>` : ''}</div></div>`;
-      html = `${this.renderLately()}${cur ? `<div class="goal-list">${GOALS.filter((x) => !s.goalsDone[x.id]).map(row).join('')}</div>` : ''}${this.fold('doneGoals', GOALS.filter((x) => s.goalsDone[x.id]).map(row))}${cur ? '' : this.renderWishes()}
+      html = `${this.renderLately()}${cur ? `<div class="goal-list">${row(cur)}</div><p class="jnote">What comes after that shows itself when you get there.</p>` : ''}${this.fold('doneGoals', GOALS.filter((x) => s.goalsDone[x.id]).map(row))}${this.renderNeighbours()}${cur ? '' : this.renderWishes()}
         <p class="empty" style="padding:20px">Goals are only suggestions. The vale has no clock and no ending.</p>`;
     } else if (tab === 'species') {
       html = `<div class="jgrid">${SPECIES.map((sp) => {

@@ -39,7 +39,9 @@ import { Playing, canPlay } from './systems/playing.js';
 import { STRINGS } from './data/strings.js';
 import { Fishing, canFish, fishingSpot, waterAt } from './systems/fishing.js';
 import { canFell, strike, bestTool, cleanWindow, clearStump, plant, canPlant, treeHp } from './systems/forest.js';
-import { canPlace, leadsAcross, place, demolish, rotateBuilding } from './systems/construction.js';
+import { moveBuilding, canPlace, leadsAcross, place, demolish, rotateBuilding } from './systems/construction.js';
+import { NEIGHBOURS } from './data/neighbours.js';
+import { neighboursOf, isFound } from './systems/neighbours.js';
 import { hasAll, count, level, isKnown } from './systems/progress.js';
 import { RECIPE_BY_ID } from './data/recipes.js';
 import { TILE } from './core/worldgen.js';
@@ -308,6 +310,11 @@ class App {
       setTimeout(() => { if (!this.chopping && !inYard(this.game.state, this.game.state.player.x, this.game.state.player.z)) { this.carry = { t: 0 }; w.character.setCarry(SPECIES_BY_ID[tree.sp].bark); } }, 2300);
       this.save();
     });
+    g.on('neighbours', ({ a: one, b: two }) => {
+      for (const b of [one, two]) { const [bw, bd] = footprint(BUILDING_BY_ID[b.type], b.rot), x = b.x + bw / 2, z = b.z + bd / 2; w.particles.sparkle(new (w.character.group.position.constructor)(x, this.game.heightAt(x, z) + 1, z), '#ffe9a8', 16); }
+      a.sparkle(); this.save();
+    });
+    g.on('ownTimber', ({ building: b }) => setTimeout(() => this.ui.toastNote(`This ${SPECIES_BY_ID[b.mat].short.toLowerCase()} you planted yourself, on day ${b.sown + 1}`, true), 900));
     g.on('built', () => { a.build(); this.haptic('medium'); this.save(); });
     // The ground greens over a little each time: a few motes rise.
     g.on('restored', ({ site }) => { const V = w.character.group.position.constructor; for (let i = 0; i < 4; i++) { const x = site.x + 0.5 + Math.cos(i * 1.6) * 1.8, z = site.z + 0.5 + Math.sin(i * 1.6) * 1.8; w.particles.sparkle(new V(x, this.game.heightAt(x, z) + 0.6, z), '#e9f7c8', 14); } this.save(); });
@@ -621,7 +628,7 @@ class App {
   // for the look of it: nothing here changes what the player has or can do.
   updateLife(dt) {
     const p = this.game.state.player, c = this.world.character, s = this.game.state;
-    this.updateWork(c, s);
+    this.updateWork(c, s, dt);
     const busy = !!(this.working || this.path || this.action || this.chopping || this.fishing || c.swing >= 0 || c.cheer > 0 || this.mode !== 'normal');
     if (this.carry) {
       this.carry.t += dt;
@@ -652,10 +659,11 @@ class App {
       .filter((b) => b.def?.station === station).map((b) => ({ ...b, at: { x: b.x + b.w / 2, z: b.z + b.d / 2 } }))
       .sort((a, b) => Math.hypot(a.at.x - p.x, a.at.z - p.z) - Math.hypot(b.at.x - p.x, b.at.z - p.z));
   }
-  goWork(station) {
+  goWork(station, back = false) {
     const p = this.game.state.player;
     if (!this.atRest() || p.lv) return;
-    if (this.working?.station === station) return;
+    if (this.working?.station === station || (back && !this.jobAt(station))) return;
+    const follow = this.world.follow; // the picture stays where you are looking
     if (station === 'hand') { this.working = { station, at: null }; return; }
     for (const b of this.benches(station).slice(0, 3)) {
       const round = [];
@@ -664,24 +672,37 @@ class App {
       if (!path || path.length > 40) continue;
       this.working = null;
       const action = { type: 'work', station, at: b.at };
-      if (path.length < 2) { this.path = null; this.walkTarget = null; this.action = action; } else this.setPath(path, action, null);
+      if (path.length < 2) { this.path = null; this.walkTarget = null; this.action = action; } else { this.setPath(path, action, null); this.world.follow = follow; }
       return;
     }
   }
-  updateWork(c, s) {
-    const going = (st) => s.jobs.some((j) => RECIPE_BY_ID[j.recipe]?.station === st);
-    if (this.working && (!this.atRest() || !going(this.working.station))) this.working = null;
+  jobAt(station) { return this.game.state.jobs.some((j) => RECIPE_BY_ID[j.recipe]?.station === station); }
+  // A log rack beside the bench (data/neighbours.js: at_hand): now and then the
+  // next log is fetched from it.
+  fetchLog(w) {
+    const s = this.game.state, p = s.player, bench = s.buildings.find((b) => BUILDING_BY_ID[b.type].station === w.station && Math.hypot(b.x + footprint(BUILDING_BY_ID[b.type], b.rot)[0] / 2 - w.at.x, b.z + footprint(BUILDING_BY_ID[b.type], b.rot)[1] / 2 - w.at.z) < 0.1);
+    const rack = bench && neighboursOf(s, bench).find((n) => n.pair.id === 'at_hand')?.other;
+    if (!rack || rack.type !== 'log_rack') return;
+    const beside = [[0, 1], [1, 0], [0, -1], [-1, 0]].map(([dx, dz]) => [rack.x + dx, rack.z + dz]).filter(([x, z]) => this.game.walkable(x, z) && !(x === Math.floor(p.x) && z === Math.floor(p.z)));
+    const path = beside.length ? this.game.path(p.x, p.z, beside, 0) : null, follow = this.world.follow;
+    if (!path || path.length < 2 || path.length > 12) return;
+    this.setPath(path, { type: 'fetch', station: w.station, rack }, null); this.world.follow = follow;
+  }
+  updateWork(c, s, dt) {
+    if (this.working && (!this.atRest() || !this.jobAt(this.working.station))) this.working = null;
     // Back at a bench where something is being made: take it up again.
     if (!this.working && s.jobs.length && !s.player.lv && this.idle > 0.8 && this.atRest()) {
       for (const st of new Set(s.jobs.map((j) => RECIPE_BY_ID[j.recipe]?.station))) {
         const b = this.benches(st)[0];
-        if (b && Math.abs(b.at.x - s.player.x) <= b.w / 2 + 0.8 && Math.abs(b.at.z - s.player.z) <= b.d / 2 + 0.8) { this.working = { station: st, at: b.at }; break; }
+        if (b && Math.abs(b.at.x - s.player.x) <= b.w / 2 + 0.8 && Math.abs(b.at.z - s.player.z) <= b.d / 2 + 0.8) { this.working = { station: st, at: b.at, t: 0 }; break; }
       }
     }
     const w = this.working;
     c.work = w ? (w.station === 'cooking' ? 'stir' : w.station === 'hand' ? 'hands' : 'bench') : null;
     if (!w) return;
     if (this.carry) this.setDownLog();
+    w.t = (w.t || 0) + dt;
+    if (w.t > 7 && w.at) { w.t = 0; this.fetchLog(w); if (this.path) { this.working = null; c.work = null; return; } }
     if (w.at) c.targetHeading = Math.atan2(w.at.x - s.player.x, w.at.z - s.player.z);
     if (c.tapped) {
       c.tapped = false;
@@ -792,7 +813,8 @@ class App {
       if (a.type === 'gather' && gather(this.game, a.patch)) { this.audio.step('grass'); this.haptic('light'); this.save(); }
       if (a.type === 'fish') this.startFishing(a.float);
       if (a.type === 'play') this.startPlaying();
-      if (a.type === 'work') this.working = { station: a.station, at: a.at };
+      if (a.type === 'work') this.working = { station: a.station, at: a.at, t: 0 };
+      if (a.type === 'fetch') { this.face(a.rack); this.carry = { t: 0 }; c.setCarry(SPECIES_BY_ID[a.rack.mat]?.bark ?? '#7c5238'); this.audio.pickup(1); this.goWork(a.station, true); }
       if (a.type === 'sleep') this.sleep(a.bed, true);
       if (a.type === 'plant') this.doPlant(a.sp, a.x, a.z);
     }
@@ -900,7 +922,32 @@ class App {
     // Bridges & docks: start the ghost near the closest water. Anything else
     // starts on the nearest free spot, so "Build here" is ready to tap.
     if (def.place) this.placing = { ...this.placing, ...this.findWaterSpot(type) };
-    else this.placing = { ...this.placing, ...this.findFreeSpot(type, this.placing.x, this.placing.z) };
+    else this.placing = { ...this.placing, ...(this.besideNeighbour(type) ?? this.findFreeSpot(type, this.placing.x, this.placing.z)) };
+    this.updateGhost();
+  }
+  // Pairs you know of (data/neighbours.js) are offered straight away: beside the
+  // nearest partner. Those you have not found are yours to find, but for the
+  // first one, which a goal asks for.
+  besideNeighbour(type) {
+    const s = this.game.state, p = s.player, asked = this.game.currentGoal()?.id === 'g_near' && type === 'log_rack';
+    for (const pair of NEIGHBOURS) {
+      const kinds = pair.a.includes(type) ? pair.b : pair.b.includes(type) ? pair.a : null;
+      if (!kinds || !(isFound(s, pair.id) || (asked && pair.id === 'at_hand'))) continue;
+      const free = s.buildings.filter((b) => kinds.includes(b.type) && !neighboursOf(s, b).some((n) => n.pair === pair)).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
+      for (const b of free.slice(0, 3)) {
+        if (Math.hypot(b.x - p.x, b.z - p.z) > 14) break;
+        const at = nearestSpot((x, z, rot) => canPlace(this.game, type, x, z, rot).ok && neighboursOf(s, { type, x, z, rot }).some((n) => n.pair === pair), b.x, b.z, [0], 5);
+        if (at) return at;
+      }
+    }
+    return null;
+  }
+  // Take a building up and look for a better place for it.
+  startMoving(b) {
+    this.exitMode(); this.select(null);
+    this.mode = 'place'; this.placing = { type: b.type, mat: b.mat, rot: b.rot, x: b.x, z: b.z, moving: b };
+    this.world.buildings.lift(b, true);
+    this.world.follow = false; this.world.targetGoal.set(b.x + 0.5, 0, b.z + 0.5);
     this.updateGhost();
   }
   // ---------- Whole houses, from a plan
@@ -1036,16 +1083,19 @@ class App {
     if (this.placing.house) return this.updateHouseGhost();
     if (this.placing.module) return this.updateModuleGhost();
     const pl = this.placing, def = BUILDING_BY_ID[pl.type];
-    const c = canPlace(this.game, pl.type, pl.x, pl.z, pl.rot);
-    const cost = buildingCost(def, pl.mat);
+    const c = canPlace(this.game, pl.type, pl.x, pl.z, pl.rot, pl.moving?.id);
+    const cost = pl.moving ? {} : buildingCost(def, pl.mat);
     const afford = hasAll(this.game.state, cost);
-    this.world.buildings.showGhost(pl.type, pl.mat, pl.x, pl.z, pl.rot, c.ok && afford);
+    // Whoever it would stand beside: a trail of dots, and a word about it.
+    const near = c.ok ? neighboursOf(this.game.state, { id: pl.moving?.id, type: pl.type, x: pl.x, z: pl.z, rot: pl.rot }) : [];
+    const meets = near.map(({ pair }) => (isFound(this.game.state, pair.id) ? pair.name : 'Something may come of this'))[0];
+    this.world.buildings.showGhost(pl.type, pl.mat, pl.x, pl.z, pl.rot, c.ok && afford, near.map((n) => n.other));
     const s = this.game.state;
-    const mats = def.slot ? def.slot.options.filter((sp) => s.seen[`${sp}_log`]).map((sp) => `<button class="mat-chip${sp === pl.mat ? ' on' : ''}${hasAll(s, buildingCost(def, sp)) ? '' : ' short'}" data-m="mat:${sp}"><i style="background:${SPECIES_BY_ID[sp].wood}"></i>${SPECIES_BY_ID[sp].short} <small>${count(s, `${sp}_${def.slot.tag}`)}/${def.slot.count}</small></button>`).join('') : '';
-    const msg = !c.ok ? `${c.reason} · tap the ground to move it` : !afford ? 'Not enough materials' : def.place === 'bridge' ? (leadsAcross(this.game, pl.x, pl.z, pl.rot) ? 'Leads to the other side' : 'Both ends are on the same side') : 'Tap to move · tap twice to build';
+    const mats = def.slot && !pl.moving ? def.slot.options.filter((sp) => s.seen[`${sp}_log`]).map((sp) => `<button class="mat-chip${sp === pl.mat ? ' on' : ''}${hasAll(s, buildingCost(def, sp)) ? '' : ' short'}" data-m="mat:${sp}"><i style="background:${SPECIES_BY_ID[sp].wood}"></i>${SPECIES_BY_ID[sp].short} <small>${count(s, `${sp}_${def.slot.tag}`)}/${def.slot.count}</small></button>`).join('') : '';
+    const msg = !c.ok ? `${c.reason} · tap the ground to move it` : !afford ? 'Not enough materials' : meets ? meets : def.place === 'bridge' ? (leadsAcross(this.game, pl.x, pl.z, pl.rot) ? 'Leads to the other side' : 'Both ends are on the same side') : 'Tap to move · tap twice to build';
     this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">${this.escape(def.name)}</span><span class="modebar-h${c.ok && afford ? '' : ' bad'}">${this.escape(msg)}</span></div>
       ${mats ? `<div class="modebar-row">${mats}</div>` : ''}
-      <div class="modebar-row"><button class="pill" data-m="cancel">${glyph('close', 15)} Cancel</button><button class="pill" data-m="rot">${glyph('rotate', 15)} Rotate</button><span class="spacer"></span>${c.ok ? `<button class="pill go" data-m="place" ${afford ? '' : 'disabled'}>${glyph('check', 15)} Build here</button>` : `<button class="pill go" data-m="spot">${glyph('pin', 15)} Find a place</button>`}</div>`,
+      <div class="modebar-row"><button class="pill" data-m="cancel">${glyph('close', 15)} Cancel</button><button class="pill" data-m="rot">${glyph('rotate', 15)} Rotate</button><span class="spacer"></span>${c.ok ? `<button class="pill go" data-m="place" ${afford ? '' : 'disabled'}>${glyph('check', 15)} ${pl.moving ? 'Put it here' : 'Build here'}</button>` : `<button class="pill go" data-m="spot">${glyph('pin', 15)} Find a place</button>`}</div>`,
     (m) => {
       if (m === 'cancel') this.exitMode();
       else if (m === 'spot') this.findSpot();
@@ -1084,6 +1134,12 @@ class App {
       this.updateGhost();
       return;
     }
+    if (pl.moving) {
+      const b = pl.moving;
+      if (!moveBuilding(this.game, b.id, pl.x, pl.z, pl.rot).ok) { this.updateGhost(); return; }
+      this.exitMode(); this.audio.setDown(); this.haptic('light'); this.save(); this.ui.showContext('building', b);
+      return;
+    }
     const r = place(this.game, pl.type, pl.x, pl.z, pl.rot, pl.mat);
     if (!r.ok) { this.updateGhost(); return; }
     // Paths and fences are often laid in runs; stay in placement for small decor.
@@ -1104,6 +1160,7 @@ class App {
   demolish(b) { demolish(this.game, b.id); this.ui.hideContext(); this.audio.thud(); this.save(); }
 
   exitMode() {
+    if (this.placing?.moving) this.world.buildings.lift(this.placing.moving, false);
     if (this.mode === 'place') { this.world.buildings.hideGhost(); this.world.modules.hideGhost(); }
     if (this.mode === 'photo') this.exitPhoto();
     this.mode = 'normal'; this.placing = null; this.ui.modeWords = null;

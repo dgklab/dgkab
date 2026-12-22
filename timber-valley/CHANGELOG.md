@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.64.0 – Good neighbours
+- Where things stand now matters. Six pairs of buildings do more side by side: a log rack by the bench, a workshop beside the saw, a seat by the fire … Some you are shown, the others are yours to find. The journal asks a question once you have one half of a pair.
+- With a log rack beside the bench, the forester fetches the next log from it and carries it back.
+- Everything but bridges and docks can be moved, as often as you like, for nothing: tap it and choose Move.
+- Plant a tree of your own, and what you build of its wood remembers the day you planted it.
+- The journey has a new order. Something new to do with the yard comes in the first minutes, the far bank of the stream comes before the cabin, and there are never more than three things to make in a row.
+- The journal no longer lists every goal to come, only the next.
+- Worlds from before keep everything. Good neighbours that already stand together are found at once.
+
 ## 1.63.0 – At the bench
 - The forester walks to the bench when something is to be made, and works there: taps, long strokes and a look at the piece. At the fire they stir the pot; cord is twisted by hand. Walk away and the work is finished all the same.
 - Felling is calmer: a softer swing, much less shaking, no freeze as the blade bites, and trees take their time to fall. The rhythm and the clean strike are the same.

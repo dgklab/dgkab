@@ -2,6 +2,7 @@
 // long it has grown; ripe is as far as it goes, for as long as you like.
 import { CROP_BY_ID, GROW, PICK } from '../data/garden.js';
 import { addItem, addXp } from './progress.js';
+import { neighboursOf } from './neighbours.js';
 
 export const isBedOfEarth = (b) => b?.type === 'garden_bed';
 export const stageOf = (b) => (!isBedOfEarth(b) || !Object.hasOwn(CROP_BY_ID, b.crop ?? '') ? -1 : b.grown >= GROW ? 3 : Math.floor((b.grown || 0) / GROW * 3));
@@ -15,9 +16,10 @@ export function sow(game, b, crop) {
 export function pickBed(game, b) {
   if (stageOf(b) !== 3 || game.guest) return 0;
   b.grown = 0;
-  addItem(game, b.crop, PICK, 'gather'); addXp(game, 'cultivation', 4);
-  game.emit('rebuilt', { building: b }); game.emit('gardenPicked', { crop: b.crop, n: PICK });
-  return PICK;
+  const n = PICK + (neighboursOf(game.state, b).some((q) => q.pair.id === 'bees') ? 1 : 0);
+  addItem(game, b.crop, n, 'gather'); addXp(game, 'cultivation', 4);
+  game.emit('rebuilt', { building: b }); game.emit('gardenPicked', { crop: b.crop, n });
+  return n;
 }
 // One basket for the whole garden: every ripe bed within a few steps of `b`.
 export function pickAround(game, b, reach = 5) {

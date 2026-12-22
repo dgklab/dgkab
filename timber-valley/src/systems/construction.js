@@ -4,6 +4,8 @@ import { TILE } from '../core/worldgen.js';
 import { hasAll, removeItems, addItem, addXp, isKnown, discover, checkUnlocks } from './progress.js';
 import { offcuts } from './perks.js';
 import { takeBest, addGraded } from './quality.js';
+import { takeGrown } from './grown.js';
+import { noteNeighbours } from './neighbours.js';
 
 export function visibleBuildings(state) { return BUILDINGS.filter((b) => isKnown(state, b)); }
 
@@ -91,7 +93,7 @@ export function place(game, defId, x, z, rot = 0, slotSpecies = null) {
   const s = game.state;
   const b = { id: s.nextId++, type: defId, x, z, rot, mat: sp, day: s.time.day };
   // The finest timber set aside for this species goes into the build.
-  if (sp) { const g = takeBest(s, sp); if (g) b.grade = g; }
+  if (sp) { const g = takeBest(s, sp); if (g) b.grade = g; const day = takeGrown(s, sp, def.slot.count); if (day !== null) b.sown = day; }
   s.buildings.push(b);
   game.indexBuilding(b);
   const n = (s.stats.built[defId] || 0);
@@ -103,6 +105,8 @@ export function place(game, defId, x, z, rot = 0, slotSpecies = null) {
   const kindling = offcuts(s, def);
   if (kindling) addItem(game, 'kindling', kindling, 'offcuts');
   game.emit('built', { building: b, def });
+  if (b.sown !== undefined && !s.stats.ownTimber) { s.stats.ownTimber = 1; game.emit('ownTimber', { building: b, def }); }
+  noteNeighbours(game, b);
   checkUnlocks(game); // e.g. free building opens up with the first workshop
   return { ok: true, building: b };
 }
@@ -130,4 +134,21 @@ export function rotateBuilding(game, buildingId) {
   game.unindexBuilding(b); b.rot = rot; game.indexBuilding(b);
   game.emit('rebuilt', { building: b, def });
   return true;
+}
+
+// Take it up and set it down somewhere else, as it is. It costs nothing: trying
+// things out is the point. What reaches into the water stays where it is.
+export const canMove = (def) => !!def && !def.module && !['bridge', 'dock'].includes(def.place);
+export function moveBuilding(game, buildingId, x, z, rot = 0) {
+  const b = game.state.buildings.find((q) => q.id === buildingId), def = BUILDING_BY_ID[b?.type];
+  if (!b || !canMove(def)) return { ok: false, reason: 'It stays where it is' };
+  const c = canPlace(game, b.type, x, z, rot, b.id);
+  if (!c.ok) return c;
+  const from = { x: b.x, z: b.z, rot: b.rot };
+  game.unindexBuilding(b); game.emit('lifted', { building: b, def });
+  Object.assign(b, { x, z, rot }); game.indexBuilding(b);
+  if (from.x !== x || from.z !== z || from.rot !== rot) game.state.stats.moved = (game.state.stats.moved || 0) + 1;
+  game.emit('moved', { building: b, def, from });
+  noteNeighbours(game, b);
+  return { ok: true, building: b };
 }

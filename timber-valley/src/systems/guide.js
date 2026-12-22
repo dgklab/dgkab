@@ -11,6 +11,7 @@ import { DAYS_PER_SEASON } from '../data/world.js';
 import { SPECIES_BY_ID } from '../data/species.js';
 import { RECIPES } from '../data/recipes.js';
 import { BUILDINGS, BUILDING_BY_ID, buildingCost } from '../data/buildings.js';
+import { canMove } from './construction.js';
 import { canFell, canPlant } from './forest.js';
 import { boardOf, canFulfil, gradedOk } from './commissions.js';
 import { placeOf } from './travel.js';
@@ -30,12 +31,15 @@ const TARGETS = {
   g_fell_pine: { fell: 'pine' },
   g_workbench: { build: 'workbench' },
   g_planks: { planks: true },
+  g_near: { near: ['log_rack', 'workbench'] },
   g_plant: { plant: true },
   g_cabin_ruin: { poi: 'old_cabin' },
   g_axe: { make: 'felling_axe' },
   g_oak: { fell: 'oak' },
   g_sawmill: { build: 'sawmill' },
   g_beams: { make: 'oak_beam' },
+  g_bridge: { build: 'bridge' },
+  g_workshop_ruin: { poi: 'workshop_ruin' },
   g_carpentry: { build: 'carpentry' },
   g_furniture: { make: 'furniture_set' },
   g_cabin: { build: 'cabin' },
@@ -43,8 +47,7 @@ const TARGETS = {
 export const GUIDED_GOALS = Object.keys(TARGETS);
 // After the cabin the light only comes when it is asked for (“Show me”).
 const ASKED = {
-  g_bridge: { build: 'bridge' },
-  g_workshop_ruin: { poi: 'workshop_ruin' },
+  g_yard: { yard: true },
   g_saw: { make: 'bow_saw' },
   g_silverwood: { fell: 'silverwood' },
   g_carving: { build: 'carving' },
@@ -237,6 +240,12 @@ export function guideFor(game, ctx = {}) {
       const r = recipeFor(s, target.make);
       if (r && hasAll(s, r.in)) apply({ recipe: r.id });
       else apply(r ? nextStep(game, r.in) : nextStep(game, { [target.make]: 1 }));
+    } else if (target.near) {
+      // One of them is missing, or it stands too far away: its card can move it.
+      const missing = target.near.find((t) => !s.buildings.some((b) => b.type === t));
+      if (missing) raise(missing); else at(s.buildings.find((b) => b.type === target.near[0]));
+    } else if (target.yard) {
+      at(s.buildings.filter((b) => canMove(BUILDING_BY_ID[b.type])).sort((a, b) => Math.hypot(a.x - s.player.x, a.z - s.player.z) - Math.hypot(b.x - s.player.x, b.z - s.player.z))[0]);
     } else if (target.build) {
       raise(target.build);
     } else if (target.sail) {

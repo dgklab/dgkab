@@ -3,6 +3,7 @@
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { RECIPES, RECIPE_BY_ID } from '../data/recipes.js';
 import { ITEM_BY_ID } from '../data/items.js';
+import { stationPaired } from './neighbours.js';
 import { hasAll, removeItems, addItem, addXp, level, isKnown } from './progress.js';
 
 export const MAX_BATCH = 10;
@@ -24,14 +25,33 @@ export function visibleRecipes(state) {
 export function canCraft(state, recipe, times = 1) {
   if (!isKnown(state, recipe)) return { ok: false, reason: 'Not yet discovered' };
   if (stationCount(state, recipe.station) === 0) return { ok: false, reason: 'needs-station' };
-  const cost = scaled(recipe.in, times);
-  if (!hasAll(state, cost)) return { ok: false, reason: 'materials' };
-  return { ok: true };
+  const need = needs(state, recipe, times);
+  if (!hasAll(state, need.cost)) return { ok: false, reason: 'materials' };
+  return { ok: true, ...need };
+}
+
+// What it takes to make this. A workshop beside a saw (data/neighbours.js:
+// from_the_saw) can do with logs where boards are missing; the boards left over
+// from the last log are kept.
+const BOARDS = 4; // from a log, as at the sawmill
+export function needs(state, recipe, times = 1) {
+  const cost = scaled(recipe.in, times), left = {}, sawn = {};
+  if (!['carpentry', 'carving'].includes(recipe.station) || !stationPaired(state, 'from_the_saw', recipe.station)) return { cost, left, sawn };
+  for (const id of Object.keys(cost)) {
+    const sp = id.match(/^(\w+)_plank$/)?.[1], short = cost[id] - (state.inventory[id] || 0);
+    if (!sp || short <= 0) continue;
+    const logs = Math.ceil(short / BOARDS), log = `${sp}_log`;
+    if ((state.inventory[log] || 0) < logs + (cost[log] || 0)) continue;
+    if (cost[id] === short) delete cost[id]; else cost[id] -= short;
+    cost[log] = (cost[log] || 0) + logs; sawn[log] = logs;
+    if (logs * BOARDS > short) left[id] = logs * BOARDS - short;
+  }
+  return { cost, left, sawn };
 }
 
 export function maxCraftable(state, recipe) {
   let n = 0;
-  while (n < MAX_BATCH && hasAll(state, scaled(recipe.in, n + 1))) n++;
+  while (n < MAX_BATCH && hasAll(state, needs(state, recipe, n + 1).cost)) n++;
   return n;
 }
 
@@ -41,7 +61,8 @@ export const scaled = (cost, times) => Object.fromEntries(Object.entries(cost).m
 // others takes half as long.
 export function jobSeconds(state, r, times = 1) {
   const mill = r.station === 'sawmill' && state.buildings.some((b) => b.type === 'watermill') ? 0.5 : 1; // the river helps
-  return r.time * (1 + (times - 1) * 0.5) * speedMultiplier(state) * mill;
+  const hand = ['workbench', 'sawmill'].includes(r.station) && stationPaired(state, 'at_hand', r.station) ? 0.75 : 1; // the logs are at hand
+  return r.time * (1 + (times - 1) * 0.5) * speedMultiplier(state) * mill * hand;
 }
 
 export function enqueue(game, recipeId, times = 1) {
@@ -49,7 +70,8 @@ export function enqueue(game, recipeId, times = 1) {
   if (!r) throw new Error(`Unknown recipe ${recipeId}`);
   const c = canCraft(game.state, r, times);
   if (!c.ok) return c;
-  removeItems(game, scaled(r.in, times));
+  removeItems(game, c.cost);
+  for (const [id, n] of Object.entries(c.left)) addItem(game, id, n, 'saw');
   const total = jobSeconds(game.state, r, times);
   const job = { id: game.state.nextId++, recipe: r.id, times, left: total, total };
   game.state.jobs.push(job);
@@ -89,6 +111,7 @@ function complete(game, r, times) {
     if (bonusChance && !ITEM_BY_ID[id]?.tags.includes('food') && !/^mw_|felling_axe|bow_saw/.test(id)) for (let i = 0; i < times; i++) if (game.rnd.chance(bonusChance)) amount++;
     addItem(game, id, amount, 'craft');
   }
+  if (r.station === 'sawmill' && stationPaired(s, 'nothing_wasted', 'sawmill')) addItem(game, 'branch', times, 'offcuts');
   s.stats.crafted[r.id] = (s.stats.crafted[r.id] || 0) + times;
   s.stats.craftedTotal += times;
   if (r.xp) addXp(game, 'carpentry', r.xp * times);

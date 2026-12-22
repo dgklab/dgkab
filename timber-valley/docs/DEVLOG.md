@@ -11,6 +11,15 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.64.0 · Good neighbours
+- **Why:** the player asked that the thought about the first twenty minutes be a rule from now on, and that everything already built be gone through from the beginning with it in mind. The rule is in CLAUDE.md, the walk-through in docs/DESIGN.md, “Keep a question open”.
+- **Question:** “What happens if I put this next to that?” It gives the bench, rack, woodpile, saw, workshops, campfire, benches, beds, planters and birdhouse a second meaning, and adds one new thing to make: none. Step 2, how do I make it work well. Whoever does not care loses nothing: every building works as before.
+- **How:** `data/neighbours.js` (six pairs), `systems/neighbours.js` (worked out from positions, only the day of discovery is saved), effects where they belong (`crafting.js` `needs`, `garden.js`, `visitors.js`, a seed each morning), `moveBuilding`, `systems/grown.js` for own timber, `fetchLog` in main.js, goals `g_near` and `g_yard` and a new order.
+- **Found on the way:** the first version of the new order had four steps of making after the workshop; the test for the rule caught it, and `g_yard` came of it.
+- **Tests:** 294/294 pass (8 new in tests/neighbours.test.js). `npm run a11y` also checks fetching and moving.
+- **Playtests:** simulated only. The simulated player needs about as long as before (17–18 min for every goal): this is not more to do but more to wonder about, and only people can say whether it works.
+- **GQI:** unchanged.
+
 ## 2026-12-22 · 1.63.0 · At the bench
 - **Why:** testers found the tree card too large, the felling animation too aggressive and the goal box too dominant, wanted to build with Enter or a double click, and saw the forester hop once and then stand still while something was being made.
 - **How:** `.ctx.mini`; `.goal` hangs under the valley's name (`--tl`, measured); hit-stop removed, camera nudge only on clean strikes at a quarter, tree shake slower and smaller, fall 1.5 → 2.1 s, no jump after every tree; `goWork`/`updateWork` in main.js with the poses `bench`, `stir` and `hands` in character.js. A job is never held up by the forester being elsewhere: standing at the bench is for the look of it. Strike timing is untouched.

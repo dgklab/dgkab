@@ -282,6 +282,19 @@ const reach = await page.evaluate(async () => {
   const c = a.world.character, bench = () => s.buildings.filter((b) => b.type === 'workbench').some((b) => Math.max(Math.abs(b.x + 0.5 - s.player.x), Math.abs(b.z + 0.5 - s.player.z)) < 1.6);
   for (let i = 0; i < 400 && !c.work; i++) { a.updateMovement(0.05); a.updateLife(0.05); }
   out['the forester works at the bench'] = c.work === 'bench' && bench();
+  // With a log rack beside the bench, the next log is fetched from it.
+  const { place, canPlace } = await import('/src/systems/construction.js'), { nearestSpot } = await import('/src/systems/spots.js'), { neighboursOf } = await import('/src/systems/neighbours.js');
+  const mine = s.buildings.filter((b) => b.type === 'workbench').sort((x, y) => Math.hypot(x.x - s.player.x, x.z - s.player.z) - Math.hypot(y.x - s.player.x, y.z - s.player.z))[0];
+  const spot = nearestSpot((x, z) => canPlace(g, 'log_rack', x, z, 0).ok && !(Math.floor(s.player.x) === x && Math.floor(s.player.z) === z) && neighboursOf(s, { type: 'log_rack', x, z, rot: 0 }).some((q) => q.other === mine), mine.x, mine.z, [0], 4);
+  const rack = place(g, 'log_rack', spot.x, spot.z, 0, 'pine').building; s.jobs[0].left = s.jobs[0].total = 500;
+  let fetched = false; for (let i = 0; i < 600 && !(fetched && c.work); i++) { a.updateMovement(0.05); a.updateLife(0.05); fetched ||= !!a.carry; }
+  out['they fetch the next log from the rack, and go back to work'] = fetched && c.work === 'bench' && !a.carry;
+  s.jobs[0].left = 20;
+  // Moving: taken up, turned, and set down, or put back as it was.
+  a.startMoving(rack); a.exitMode(); const same = a.world.buildings.items.get(rack.id).group.visible;
+  a.startMoving(rack); a.placeRotate(); a.confirmPlace();
+  out['a building can be moved, and a move called off'] = same && rack.rot === 1 && s.stats.moved === 1 && a.mode === 'normal' && a.world.buildings.items.get(rack.id).group.visible;
+  a.ui.hideContext();
   // Leaving does not hold the work up.
   a.walkTo(Math.floor(s.player.x) + 4, Math.floor(s.player.z)); a.updateLife(0.05);
   for (let i = 0; i < 2000 && s.jobs.length; i++) g.update(0.05);

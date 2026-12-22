@@ -18,6 +18,7 @@ import { HOST_LINES } from '../data/people.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { PATRONS } from '../data/commissions.js';
 import { boardOf, pinNote } from './commissions.js';
+import { paired } from './neighbours.js';
 
 export const PACE = 1.75;          // tiles a second: an unhurried walk
 const PIN_TIME = 2.6, LOOK_TIME = 6, GREET_TIME = 2.4;
@@ -28,6 +29,7 @@ const TALK_FOR = 14;               // seconds a visitor waits while you talk
 const FAMILY = [0.28, 0.6], STAYS = 0.74; // when Aunt Hedvig comes, and until when she stays
 const DUSK = [0.7, 0.8], HOME_BY = 0.93; // when friends come for the evening, and when they row home
 export const EVENINGS = 0.6;       // how often somebody does
+export const WITH_A_SEAT = 0.85;   // … when there is a seat by the fire
 export const TWO = 0.45;           // and how often two of them do
 
 // How well you know a patron: 0–3.
@@ -180,7 +182,7 @@ export class Visitors {
     if (this.now || g.guest || (s.place ?? 'vale') !== 'vale' || t < DUSK[0] || t > DUSK[1] || this.asked === s.time.day) return;
     this.asked = s.time.day; // once an evening, whether anybody comes or not
     const friends = this.friends(), p = s.player, asked = s.asked.filter((k) => friends.includes(k));
-    if (!friends.length || (!asked.length && g.rnd() > EVENINGS)) return;
+    if (!friends.length || (!asked.length && g.rnd() > (paired(s, 'warm_seat') ? WITH_A_SEAT : EVENINGS))) return;
     const patron = asked[0] ?? friends[s.time.day % friends.length];
     const near = (l) => l.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, 2), fires = near(this.fires()), chairs = near(this.chairs());
     // By the fire one evening, at your table the next.

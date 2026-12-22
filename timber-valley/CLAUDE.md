@@ -16,6 +16,29 @@ iteration:
 The user says "Börja med nästa iteration" to start it. Reply in the user's
 language (usually Swedish); the game's own texts stay in English.
 
+## Keep a question open (decided by the player, 2026-12-22)
+
+Cosy games lose people after some twenty minutes, when they recognise the
+pattern (chop, craft, build, unlock the next) and know how the rest will feel.
+This rule comes before adding content, in every iteration, and applies to what
+is already built as much as to what is new. Details and the walk through the
+whole game: docs/DESIGN.md, “Keep a question open”.
+
+Before building anything, answer in the DEVLOG entry (**Question:**):
+
+1. What does the player wonder now that they did not wonder before?
+2. Does it change what an *older* thing means, or is it one more of the same?
+   One more recipe, building or goal of a known kind is not enough by itself.
+3. Which step does it belong to: how do I do this → how do I make it work well
+   → what do I want this place to become → what has it become?
+4. Is it an invitation? Whoever only wants to chop wood in peace must be able
+   to ignore it, with nothing lost.
+
+Never more than three steps of making in a row among the goals
+(`tests/neighbours.test.js` checks it). Do not show what is to come as a list.
+Whether it works can only be told by people: ask testers “When did you know
+what the rest of the game would be like?”
+
 ## Conventions
 
 - Plain ES modules, no build step. `npm test` must pass; `npm run budget`

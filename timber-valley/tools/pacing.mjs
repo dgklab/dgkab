@@ -9,7 +9,7 @@ import { createNewState } from '../src/core/state.js';
 import { Game } from '../src/core/game.js';
 import { mulberry32 } from '../src/core/rng.js';
 import { strike, bestTool, canFell, plant, canPlant } from '../src/systems/forest.js';
-import { canPlace, leadsAcross, place } from '../src/systems/construction.js';
+import { canPlace, leadsAcross, place, moveBuilding } from '../src/systems/construction.js';
 import { enqueue, stationCount } from '../src/systems/crafting.js';
 import { boardOf, fulfil, gradedOk, setAside } from '../src/systems/commissions.js';
 import { travelTo } from '../src/systems/travel.js';
@@ -109,13 +109,13 @@ export function play(seed) {
       pass(res.job.total + 0.5, 'waiting');
     }
   }
-  function build(type, mat, again = false) {
+  function build(type, mat, again = false, by = null) {
     const cost = buildingCost(BUILDING_BY_ID[type], mat), short = () => Object.entries(cost).find(([k, v]) => inv(k) < v);
     for (let i = 0; i < 12 && short(); i++) get(...short());
-    const p = g.state.player, s = nearestSpot((x, z, r) => canPlace(g, type, x, z, r).ok && (type !== 'bridge' || leadsAcross(g, x, z, r)), Math.floor(p.x) + 2, Math.floor(p.z) + 1, [0, 1, 2, 3], 60);
+    const p = g.state.player, s = nearestSpot((x, z, r) => canPlace(g, type, x, z, r).ok && (type !== 'bridge' || leadsAcross(g, x, z, r)), by ? by.x : Math.floor(p.x) + 2, by ? by.z : Math.floor(p.z) + 1, [0, 1, 2, 3], 60);
     pass(PANEL * 1.5, 'deciding');
     let r = place(g, type, s.x, s.z, s.rot, mat);
-    if (!r.ok && !again) return build(type, mat, true); // a seedling was quicker
+    if (!r.ok && !again) return build(type, mat, true, by); // a seedling was quicker
     if (!r.ok) throw new Error(`${type}: ${r.reason}`);
     pass(1, 'deciding');
   }
@@ -135,11 +135,12 @@ export function play(seed) {
   }
   }
 
-  chop('pine'); build('workbench'); get('pine_plank', 2);
+  chop('pine'); build('workbench'); get('pine_plank', 2); build('log_rack', 'pine', false, g.state.buildings[0]);
   const seed1 = Object.keys(g.state.inventory).find((k) => k.endsWith('_seed'))?.replace('_seed', '') ?? 'pine';
   for (let i = 1; i < 20; i++) if (sow(seed1, Math.floor(g.state.player.x) + (i % 5) - 2, Math.floor(g.state.player.z) + 1 + Math.floor(i / 5))) break;
-  poi('old_cabin'); get('felling_axe', 1); chop('oak'); build('sawmill'); get('pine_beam', 1); build('carpentry', 'birch'); get('furniture_set', 1); build('cabin', 'oak'); build('bridge', 'pine');
-  poi('workshop_ruin'); get('bow_saw', 1); chop('silverwood'); build('carving', 'pine'); build('pavilion'); build('notice_board', 'pine'); pass(2, 'waiting');
+  poi('old_cabin'); get('felling_axe', 1); chop('oak'); build('sawmill'); get('pine_beam', 1); build('bridge', 'pine'); poi('workshop_ruin'); build('carpentry', 'birch'); get('furniture_set', 1); build('cabin', 'oak');
+  { const b = g.state.buildings[0], at = nearestSpot((x, z) => canPlace(g, b.type, x, z, 0, b.id).ok && (x !== b.x || z !== b.z), b.x, b.z, [0], 8); pass(PANEL, 'deciding'); moveBuilding(g, b.id, at.x, at.z, 0); pass(1, 'deciding'); }
+  get('bow_saw', 1); chop('silverwood'); build('carving', 'pine'); build('pavilion'); build('notice_board', 'pine'); pass(2, 'waiting');
   deliver(1);
   // Then the other valley, while new notes find their way to the board.
   build('dock'); pass(PANEL, 'deciding'); travelTo(g.state, 'alpine'); g = new Game(g.state, g.settings); g.rnd = rnd; listen(); pass(3, 'walking'); poi('alpine_landing'); pass(1, 'waiting');
