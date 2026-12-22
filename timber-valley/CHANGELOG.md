@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.0 – A forester with character
+
+Both the new forester and the music were asked for by a player.
+- **A new forester:** a rounder, warmer figure with a real face that blinks and raises its eyebrows, layered clothes, and elbows and knees. Every movement is new: walking, chopping, sawing, kneeling to plant, carrying, cheering and sitting. The backpack comes off when they sit down.
+- **Easy to find:** lighter clothes, a little light of their own at night, and a dotted shape where a tree or roof is in the way (not in photos).
+- **Make them yours:** skin, hair, beard, hat and coat under Settings › Your forester, with a portrait. All free. Colours chosen before carry over; the old dark green coat becomes the new yellow one.
+- **Music instead of background noise:** a slow, minute-long loop of felt piano and thumb piano with fingertip taps, soft brushing and water drops moving from ear to ear. Nights are sparser. Wind, water, rain, fire and birds are off unless you turn up Nature in Settings. This replaces your earlier music and nature levels once.
+- Fixed: birds and the owl still echoed with Nature turned down.
+
 ## 0.8.0 – Calm and safe
 
 - **Fixed: Import and New world did nothing.** The page saves as it closes, and that wrote the old world back over the new one. Saving now stops first.

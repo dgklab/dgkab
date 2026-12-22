@@ -30,6 +30,9 @@ src/
   systems/modules.js  free-build pieces: snapping, storeys, support, walls for walking (pure)
   systems/commissions.js  notice board notes, delivery and gifts (pure; templates in data/commissions.js)
   systems/perks.js    what each mastery level does; every perk in data/world.js is read from here (pure)
+  data/look.js        the forester's free appearance choices; turns settings of any age into a valid look (pure)
+  data/music.js       the music loop as data: chords, melody and close sounds (pure)
+  world/foresterModel.js  the forester's parts, bones and tools; world/character.js holds the poses
   systems/rest.js     where the forester sits down to rest and sets down a carried log (looks only)
   data/foley.js       the synthesised voice of each timber when struck or sawn
   world/moduleView.js draws all free-build pieces as merged meshes

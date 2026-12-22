@@ -1,0 +1,182 @@
+// The forester's body: one mesh, vertex coloured, with every part tied to a
+// bone. A single skinned mesh gives real elbows and knees for one draw call.
+//
+// Parts are placed in the standing pose, in metres before the figure's scale;
+// the feet are at y = 0 and the face looks towards +z, so the right side is -x.
+import * as THREE from 'three';
+import { mergeGeometries } from '../../vendor/addons/BufferGeometryUtils.js';
+
+// name: [parent, x, y, z] in the standing pose.
+export const THIGH = 0.14, SHIN = 0.145, HIP = THIGH + SHIN;
+export const BONES = {
+  hips: [null, 0, HIP, 0],
+  chest: ['hips', 0, 0.33, 0],
+  head: ['chest', 0, 0.6, 0],
+  eyes: ['head', 0, 0.722, 0.12],
+  brows: ['head', 0, 0.765, 0.12],
+  pack: ['chest', 0, 0.45, -0.13],
+  armR: ['chest', -0.128, 0.535, 0], foreR: ['armR', -0.14, 0.425, 0], handR: ['foreR', -0.14, 0.315, 0],
+  armL: ['chest', 0.128, 0.535, 0], foreL: ['armL', 0.14, 0.425, 0], handL: ['foreL', 0.14, 0.315, 0],
+  legR: ['hips', -0.06, HIP, 0], shinR: ['legR', -0.06, HIP - THIGH, 0],
+  legL: ['hips', 0.06, HIP, 0], shinL: ['legL', 0.06, HIP - THIGH, 0],
+};
+export const BONE_NAMES = Object.keys(BONES);
+
+export const shade = (hex, k) => { const c = new THREE.Color(hex); return (k < 0 ? c.lerp(new THREE.Color('#2a1a14'), -k) : c.lerp(new THREE.Color('#ffffff'), k)); };
+
+// Collects coloured parts and bakes them into one geometry.
+export class Parts {
+  constructor() { this.list = []; }
+  // `t`: { s: scale or [x,y,z], r: [x,y,z] rotation }
+  add(bone, geo, color, x, y, z, { s = 1, r = [0, 0, 0] } = {}) {
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    g.deleteAttribute('uv');
+    const sc = Array.isArray(s) ? new THREE.Vector3(...s) : new THREE.Vector3(s, s, s);
+    g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), sc));
+    const n = g.attributes.position.count, c = new THREE.Color(color);
+    const col = new Float32Array(n * 3), idx = new Uint16Array(n * 4), wt = new Float32Array(n * 4), b = Math.max(0, BONE_NAMES.indexOf(bone));
+    for (let i = 0; i < n; i++) { col.set([c.r, c.g, c.b], i * 3); idx[i * 4] = b; wt[i * 4] = 1; }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(idx, 4));
+    g.setAttribute('skinWeight', new THREE.BufferAttribute(wt, 4));
+    this.list.push(g);
+    return this;
+  }
+  build() { return mergeGeometries(this.list, false); }
+}
+
+const ball = (r, w = 10, h = 7) => new THREE.SphereGeometry(r, w, h);
+const dome = (r, from = 0, len = 0.5, w = 12, h = 6) => new THREE.SphereGeometry(r, w, h, 0, Math.PI * 2, from * Math.PI, len * Math.PI);
+const tube = (a, b, h, n = 8) => new THREE.CylinderGeometry(a, b, h, n);
+const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
+const lathe = (pts, n = 12) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), n);
+
+export function foresterGeometry(look) {
+  const p = new Parts();
+  const { skin, hairColor, jacket, hat } = look;
+  const cream = '#f3e8d0', trousers = '#6b5a48', boot = '#5a3c28', sole = '#3a281c', leather = '#9a6a3e';
+  const coatDark = shade(jacket, -0.22), hatDark = shade(hat, -0.18);
+
+  // Legs: rolled-up trousers over sturdy boots.
+  for (const [s, leg, shin] of [[-1, 'legR', 'shinR'], [1, 'legL', 'shinL']]) {
+    const x = s * 0.06;
+    p.add(leg, tube(0.056, 0.05, 0.15), trousers, x, HIP - 0.065, 0);
+    p.add(leg, ball(0.05, 8, 6), trousers, x, HIP - THIGH, 0);
+    p.add(shin, tube(0.05, 0.046, 0.05), trousers, x, 0.115, 0);
+    p.add(shin, tube(0.054, 0.054, 0.024), shade(trousers, 0.22), x, 0.088, 0);
+    p.add(shin, tube(0.042, 0.046, 0.06), boot, x, 0.056, -0.002);
+    p.add(shin, ball(0.05, 8, 6), boot, x, 0.035, 0.03, { s: [0.95, 0.68, 1.35] });
+    p.add(shin, box(0.092, 0.016, 0.14), sole, x, 0.008, 0.024);
+  }
+
+  // Coat: a soft bell shape with a lighter shirt at the neck.
+  p.add('chest', lathe([[0.0, 0.255], [0.142, 0.255], [0.152, 0.3], [0.146, 0.38], [0.138, 0.46], [0.118, 0.53], [0.075, 0.57], [0, 0.585]]), jacket, 0, 0, 0, { s: [1, 1, 0.86] });
+  p.add('chest', lathe([[0.146, 0.25], [0.158, 0.262], [0.156, 0.284], [0.148, 0.29]]), coatDark, 0, 0, 0, { s: [1, 1, 0.86] });
+  p.add('chest', tube(0.15, 0.153, 0.03, 12), leather, 0, 0.352, 0, { s: [1, 1, 0.87] });
+  p.add('chest', box(0.04, 0.036, 0.012), '#e9cf7c', 0, 0.352, 0.131);
+  p.add('chest', box(0.012, 0.15, 0.01), coatDark, 0, 0.45, 0.114, { r: [-0.13, 0, 0] });
+  for (const y of [0.415, 0.465]) p.add('chest', ball(0.011, 6, 4), cream, 0.024, y, 0.119 - (y - 0.415) * 0.13);
+  for (const s of [-1, 1]) p.add('chest', box(0.056, 0.044, 0.012), coatDark, s * 0.084, 0.302, 0.108, { r: [0, s * 0.62, 0] });
+  p.add('chest', new THREE.TorusGeometry(0.078, 0.03, 6, 12), cream, 0, 0.572, 0.004, { r: [Math.PI / 2, 0, 0], s: [1.05, 0.95, 0.9] });
+
+  // Arms: sleeves with cream cuffs and mittens of skin.
+  for (const [s, arm, fore, hand] of [[-1, 'armR', 'foreR', 'handR'], [1, 'armL', 'foreL', 'handL']]) {
+    p.add(arm, ball(0.05, 8, 6), jacket, s * 0.126, 0.53, 0);
+    p.add(arm, tube(0.046, 0.041, 0.11), jacket, s * 0.134, 0.48, 0, { r: [0, 0, s * 0.1] });
+    p.add(arm, ball(0.041, 8, 6), jacket, s * 0.14, 0.425, 0);
+    p.add(fore, tube(0.041, 0.04, 0.07), jacket, s * 0.14, 0.39, 0);
+    p.add(fore, tube(0.044, 0.044, 0.024), cream, s * 0.14, 0.352, 0);
+    p.add(hand, ball(0.037, 8, 6), skin, s * 0.14, 0.318, 0);
+    p.add(hand, ball(0.017, 6, 4), skin, s * 0.118, 0.33, 0.018);
+  }
+
+  // Backpack with a bedroll.
+  p.add('pack', box(0.17, 0.18, 0.085), leather, 0, 0.44, -0.162);
+  p.add('pack', box(0.18, 0.05, 0.095), shade(leather, -0.2), 0, 0.52, -0.162);
+  p.add('pack', box(0.07, 0.06, 0.02), shade(leather, 0.15), 0, 0.42, -0.212);
+  p.add('pack', tube(0.042, 0.042, 0.22), '#d9c49a', 0, 0.575, -0.165, { r: [0, 0, Math.PI / 2] });
+  for (const s of [-1, 1]) p.add('pack', tube(0.045, 0.045, 0.016), '#b5523b', s * 0.06, 0.575, -0.165, { r: [0, 0, Math.PI / 2] });
+  for (const s of [-1, 1]) p.add('chest', box(0.022, 0.19, 0.014), leather, s * 0.072, 0.47, 0.098, { r: [-0.2, s * 0.35, 0] });
+
+  // Head and face.
+  const Y = 0.722;
+  p.add('head', ball(0.135, 14, 10), skin, 0, Y, 0, { s: [1, 0.95, 0.96] });
+  for (const s of [-1, 1]) {
+    p.add('head', ball(0.026, 7, 5), skin, s * 0.133, Y - 0.012, -0.004, { s: [0.6, 1.1, 0.9] });
+    p.add('eyes', ball(0.0165, 8, 6), '#2b1d18', s * 0.047, Y, 0.1215, { s: [0.85, 1.25, 0.55] });
+    p.add('eyes', ball(0.0052, 5, 4), '#ffffff', s * 0.047 + 0.005, Y + 0.008, 0.1295);
+    p.add('brows', box(0.04, 0.0105, 0.012), look.hair === 'none' && look.beard === 'none' ? shade(hairColor, -0.1) : hairColor, s * 0.048, 0.762, 0.115, { r: [-0.25, s * 0.32, s * 0.03] });
+    p.add('head', ball(0.024, 7, 5), new THREE.Color(skin).lerp(new THREE.Color('#e0604a'), 0.32), s * 0.08, Y - 0.036, 0.0985, { s: [1, 0.72, 0.4], r: [0, s * 0.7, 0] });
+  }
+  p.add('head', ball(0.0225, 8, 6), new THREE.Color(skin).lerp(new THREE.Color('#d8604a'), 0.18), 0, Y - 0.024, 0.133, { s: [1, 0.9, 0.9] });
+  p.add('head', new THREE.TorusGeometry(0.024, 0.0048, 5, 8, Math.PI * 0.72), shade(skin, -0.55), 0, Y - 0.052, 0.1185, { r: [0.35, 0, Math.PI * 1.14] });
+
+  // Beard
+  if (look.beard !== 'none') {
+    p.add('head', new THREE.SphereGeometry(0.139, 14, 5, -Math.PI * 0.02, Math.PI * 1.04, Math.PI * 0.645, Math.PI * 0.3), hairColor, 0, Y, 0.0, { s: [1.01, 0.96, 0.97], r: [0, 0, 0] });
+    for (const s of [-1, 1]) p.add('head', ball(0.02, 7, 5), shade(hairColor, 0.08), s * 0.021, Y - 0.046, 0.124, { s: [1.35, 0.55, 0.6], r: [0, 0, s * -0.35] });
+    if (look.beard === 'full') {
+      p.add('head', ball(0.08, 10, 7), hairColor, 0, Y - 0.105, 0.072, { s: [1.15, 1, 0.72] });
+      p.add('head', ball(0.05, 8, 6), hairColor, 0, Y - 0.17, 0.082, { s: [1, 1, 0.62] });
+    }
+  }
+
+  // Hair: a cap set back from the face, and the shape below it.
+  const covered = look.hatStyle !== 'none';
+  if (look.hair !== 'none') {
+    p.add('head', ball(0.14, 14, 9), hairColor, 0, Y + 0.018, -0.024, { s: [1.015, 0.97, 0.94] });
+    if (!covered) for (const [x, r] of [[-0.06, 0.5], [0.005, 0.1], [0.066, -0.4]]) p.add('head', ball(0.05, 8, 6), hairColor, x, Y + 0.093, 0.073, { s: [1.1, 0.6, 0.75], r: [0.5, 0, r] });
+    if (look.hair === 'curly') {
+      for (let i = 0; i < 9; i++) { const a = Math.PI * (0.02 + i / 8 * 0.96); p.add('head', ball(0.043, 7, 5), hairColor, Math.cos(a) * 0.138, Y - 0.012 + (i % 2) * 0.022, -Math.sin(a) * 0.13 - 0.004); }
+      if (!covered) for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; p.add('head', ball(0.048, 7, 5), hairColor, Math.cos(a) * 0.088, Y + 0.1 + (i % 2) * 0.018, Math.sin(a) * 0.082 - 0.016); }
+    }
+    if (look.hair === 'long') {
+      p.add('head', ball(0.13, 10, 7), hairColor, 0, Y - 0.07, -0.062, { s: [1.02, 1.1, 0.6] });
+      for (const s of [-1, 1]) p.add('head', ball(0.04, 8, 6), hairColor, s * 0.124, Y - 0.075, 0.016, { s: [0.72, 2, 0.9] });
+    }
+    if (look.hair === 'bun') {
+      p.add('head', ball(0.056, 9, 7), hairColor, 0, covered ? Y - 0.03 : Y + 0.13, covered ? -0.165 : -0.075);
+      p.add('head', tube(0.034, 0.04, 0.02), '#d9583b', 0, covered ? Y - 0.022 : Y + 0.098, covered ? -0.132 : -0.055, { r: [covered ? Math.PI / 2 : -0.4, 0, 0] });
+    }
+  }
+
+  // Hats sit high enough to leave the brows free.
+  if (look.hatStyle === 'beanie') {
+    p.add('head', dome(0.142, 0, 0.5), hat, 0, Y + 0.058, -0.012, { s: [1.03, 0.98, 1.0], r: [-0.12, 0, 0] });
+    p.add('head', new THREE.TorusGeometry(0.139, 0.0235, 6, 14), hatDark, 0, Y + 0.066, -0.012, { r: [Math.PI / 2 - 0.12, 0, 0], s: [1.03, 1, 1.15] });
+    p.add('head', ball(0.036, 8, 6), cream, 0, Y + 0.212, -0.03);
+  } else if (look.hatStyle === 'brim') {
+    p.add('head', tube(0.2, 0.208, 0.016, 16), hat, 0, Y + 0.076, -0.018, { r: [-0.1, 0, 0] });
+    p.add('head', lathe([[0.143, 0.07], [0.137, 0.13], [0.115, 0.185], [0.07, 0.2], [0, 0.19]]), hat, 0, Y, -0.022);
+    p.add('head', tube(0.143, 0.147, 0.026, 12), hatDark, 0, Y + 0.098, -0.021);
+    p.add('head', box(0.012, 0.09, 0.03), cream, 0.14, Y + 0.13, -0.05, { r: [-0.5, 0, -0.15] });
+  } else if (look.hatStyle === 'cap') {
+    p.add('head', dome(0.143, 0, 0.5), hat, 0, Y + 0.056, -0.014, { s: [1.02, 0.86, 1], r: [-0.08, 0, 0] });
+    p.add('head', tube(0.112, 0.112, 0.014, 14), hatDark, 0, Y + 0.068, 0.098, { s: [1, 1, 0.8], r: [0.1, 0, 0] });
+    p.add('head', ball(0.014, 6, 4), hatDark, 0, Y + 0.178, -0.024);
+  }
+  return p.build();
+}
+
+// Tools lie along +z from the grip.
+export function toolGeometry(id) {
+  const p = new Parts();
+  if (id === 'bow_saw') {
+    p.add('', tube(0.012, 0.012, 0.44, 6), '#d9583b', 0.13, 0, 0.17, { r: [Math.PI / 2, 0, 0] });
+    for (const z of [-0.04, 0.38]) p.add('', tube(0.011, 0.011, 0.15, 6), '#d9583b', 0.06, 0, z, { r: [0, 0, Math.PI / 2] });
+    p.add('', box(0.024, 0.005, 0.42), '#dfe5e6', -0.008, 0, 0.17);
+    p.add('', tube(0.018, 0.018, 0.09, 6), '#a9713f', 0.03, 0, -0.045, { r: [Math.PI / 2, 0, 0] });
+  } else {
+    const long = id === 'felling_axe', len = long ? 0.5 : 0.38;
+    p.add('', tube(0.0135, 0.0165, len, 6), '#b98449', 0, 0, len / 2 - 0.08, { r: [Math.PI / 2, 0, 0] });
+    const z = len - 0.115;
+    if (long) {
+      p.add('', box(0.032, 0.06, 0.06), '#d9583b', 0, 0, z);
+      p.add('', tube(0.075, 0.035, 0.07, 4), '#dfe5e6', 0, -0.062, z, { s: [0.28, 1, 1], r: [Math.PI, Math.PI / 4, 0] });
+    } else {
+      p.add('', ball(0.05, 7, 5), '#aeb4ae', 0, -0.03, z, { s: [0.5, 1.35, 0.85] });
+      p.add('', tube(0.026, 0.026, 0.05, 6), '#d9c49a', 0, 0, z, { r: [Math.PI / 2, 0, 0] });
+    }
+  }
+  return p.build();
+}

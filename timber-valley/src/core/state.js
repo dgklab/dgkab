@@ -5,16 +5,26 @@
 //   2. Add a migration from the previous version to MIGRATIONS.
 //   3. Add a test in tests/save.test.js with an old save fixture.
 // Never remove a migration; old saves must always load.
+import { DEFAULT_LOOK } from '../data/look.js';
 import { generateTerrain, generateTrees } from './worldgen.js';
 
 export const SAVE_VERSION = 5;
 
 export const DEFAULT_SETTINGS = {
-  master: 0.8, music: 0.55, ambience: 0.8, sfx: 0.85,
+  master: 0.8, music: 0.7, ambience: 0, sfx: 0.85, soundV: 2,
   asmr: false, haptics: true, reducedMotion: false, quality: 'high', textSize: 1,
   dayLength: 720, showGoals: true,
-  hat: '#b5523b', jacket: '#4f6b4a',
+  ...DEFAULT_LOOK,
 };
+
+// Settings saved by an older version, brought up to date.
+export function upgradeSettings(saved) {
+  const s = { ...DEFAULT_SETTINGS, ...saved };
+  // 0.9: music took the place of the wind and rustle. The old levels are
+  // replaced once; whatever is chosen after that is kept.
+  if (!saved.soundV) Object.assign(s, { music: DEFAULT_SETTINGS.music, ambience: DEFAULT_SETTINGS.ambience, soundV: DEFAULT_SETTINGS.soundV });
+  return s;
+}
 
 export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestName = 'Timber Valley' } = {}) {
   const terrain = generateTerrain(seed);

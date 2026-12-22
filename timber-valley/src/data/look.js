@@ -1,0 +1,39 @@
+// How the forester looks. All of it is free, from the first minute, and can
+// be changed at any time under Settings › Your forester.
+//
+// The clothes are lighter and warmer than the woods, so that the small figure
+// stands out against dark green (see tests/look.test.js).
+
+export const SKINS = ['#f6d7bd', '#e9b994', '#cf9468', '#a86f48', '#7c4c30', '#5b3623'];
+export const HAIR_COLORS = ['#3a2a22', '#6f4527', '#b06a34', '#dcb266', '#b9b2a6', '#c4553a'];
+export const HAIR = [['short', 'Short'], ['curly', 'Curly'], ['long', 'Long'], ['bun', 'Bun'], ['none', 'None']];
+export const BEARDS = [['none', 'None'], ['short', 'Short'], ['full', 'Full']];
+export const HATS = [['beanie', 'Beanie'], ['brim', 'Felt hat'], ['cap', 'Cap'], ['none', 'None']];
+export const HAT_COLORS = ['#d9583b', '#e8b23f', '#5d8fb8', '#9a77b8', '#efe6d2'];
+export const JACKET_COLORS = ['#e3a53c', '#d8694a', '#5f9cc0', '#8fb56a', '#e6d8bd'];
+
+export const DEFAULT_LOOK = {
+  skin: SKINS[1], hairColor: HAIR_COLORS[1], hair: 'short', beard: 'none', hatStyle: 'beanie',
+  hat: HAT_COLORS[0], jacket: JACKET_COLORS[0],
+};
+
+// Colours from before 0.9, and the lighter ones that took their place.
+const OLD = {
+  hat: { '#b5523b': '#d9583b', '#c89b3c': '#e8b23f', '#4f6b8a': '#5d8fb8', '#6b4f8a': '#9a77b8', '#e9e2d0': '#efe6d2' },
+  jacket: { '#4f6b4a': JACKET_COLORS[0], '#7a4a3a': '#d8694a', '#3f556b': '#5f9cc0', '#8a7a5a': '#e6d8bd', '#5a5a5a': '#e6d8bd' },
+};
+const CHOICES = {
+  skin: SKINS, hairColor: HAIR_COLORS, hat: HAT_COLORS, jacket: JACKET_COLORS,
+  hair: HAIR.map(([id]) => id), beard: BEARDS.map(([id]) => id), hatStyle: HATS.map(([id]) => id),
+};
+export const LOOK_KEYS = Object.keys(CHOICES);
+
+// A complete, valid look from saved settings of any age.
+export function lookOf(settings = {}) {
+  const out = {};
+  for (const k of LOOK_KEYS) {
+    const v = OLD[k]?.[settings[k]] ?? settings[k];
+    out[k] = CHOICES[k].includes(v) ? v : DEFAULT_LOOK[k];
+  }
+  return out;
+}

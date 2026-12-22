@@ -1,84 +1,111 @@
-// The forester: a small, characterful figure with procedural animation.
+// The forester: a skinned figure (foresterModel.js) with procedural poses.
+//
+// Every frame a target pose is worked out for what the forester is doing, and
+// the joints ease towards it, so any action blends into any other. Feet stay
+// on the ground by themselves: the hips are lowered to where the lower foot
+// just touches.
 import * as THREE from 'three';
-import { mat } from './materials.js';
+import { BONES, BONE_NAMES, THIGH, SHIN, HIP, foresterGeometry, toolGeometry } from './foresterModel.js';
+import { lookOf } from '../data/look.js';
+
+const uFill = { value: 0.1 };
+// A little light of its own keeps the small figure readable in shade and at night.
+function litMaterial() {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.88, metalness: 0 });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uFill = uFill;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFill;')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * uFill;');
+  };
+  m.customProgramCacheKey = () => 'forester';
+  return m;
+}
+// Seen only where something stands in front of the forester: a soft dotted
+// shape through trees and roofs. The view is orthographic, so moving the shape
+// towards the camera changes nothing but its depth; that ignores grass and
+// anything else within arm's reach.
+function outlineMaterial() {
+  const m = new THREE.MeshBasicMaterial({ color: '#fff1cf', depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false, toneMapped: false });
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.z += 0.9; gl_Position = projectionMatrix * mvPosition;');
+    s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nvec2 q = floor(gl_FragCoord.xy); if (mod(q.x + q.y, 2.0) > 0.5) discard;');
+  };
+  m.customProgramCacheKey = () => 'forester-outline';
+  return m;
+}
+
+const ZERO = () => ({ y: 0, z: 0, lean: 0, twist: 0, roll: 0, headX: 0, headY: 0, brow: 0,
+  armRx: 0, armRz: 0, foreR: 0, handR: 0, armLx: 0, armLz: 0, foreL: 0,
+  legR: 0, legL: 0, legZ: 0, shinR: 0, shinL: 0 });
 
 export class Character {
   constructor(settings) {
     this.group = new THREE.Group();
-    this.body = new THREE.Group();
-    this.group.add(this.body);
     this.group.scale.setScalar(1.3);
-    const skin = mat('#e8c4a2'), boots = mat('#3b3029'), trousers = mat('#4b4a44');
-    this.jacketMat = new THREE.MeshStandardMaterial({ color: settings.jacket, roughness: 0.9, flatShading: true });
-    this.hatMat = new THREE.MeshStandardMaterial({ color: settings.hat, roughness: 0.95, flatShading: true });
-    const add = (geo, m, x, y, z, parent = this.body) => { const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); mesh.castShadow = true; parent.add(mesh); return mesh; };
+    this.bones = {};
+    for (const n of BONE_NAMES) { this.bones[n] = new THREE.Bone(); this.bones[n].name = n; }
+    for (const n of BONE_NAMES) {
+      const [parent, x, y, z] = BONES[n], q = parent ? BONES[parent] : [0, 0, 0, 0];
+      this.bones[n].position.set(x - q[1], y - q[2], z - q[3]);
+      (parent ? this.bones[parent] : this.group).add(this.bones[n]);
+    }
+    // Bind while the figure stands at the origin, unscaled.
+    this.group.scale.setScalar(1); this.group.updateMatrixWorld(true);
+    this.look = lookOf(settings);
+    const geo = foresterGeometry(this.look);
+    const skeleton = new THREE.Skeleton(BONE_NAMES.map((n) => this.bones[n]));
+    this.mesh = new THREE.SkinnedMesh(geo, litMaterial());
+    this.outline = new THREE.SkinnedMesh(geo, outlineMaterial());
+    for (const m of [this.mesh, this.outline]) { m.frustumCulled = false; this.group.add(m); m.updateMatrixWorld(true); m.bind(skeleton); }
+    this.group.scale.setScalar(1.3);
+    this.mesh.castShadow = true; this.mesh.receiveShadow = true;
+    // The outline goes after the world and before the figure itself.
+    this.outline.renderOrder = 1; this.mesh.renderOrder = 2;
 
-    this.legs = [-1, 1].map((s) => {
-      const hip = new THREE.Group(); hip.position.set(s * 0.065, 0.3, 0); this.body.add(hip);
-      add(new THREE.BoxGeometry(0.085, 0.24, 0.09), trousers, 0, -0.12, 0, hip);
-      add(new THREE.BoxGeometry(0.095, 0.07, 0.14), boots, 0, -0.26, 0.02, hip);
-      return hip;
-    });
-    this.torso = add(new THREE.CylinderGeometry(0.12, 0.15, 0.32, 7), this.jacketMat, 0, 0.46, 0);
-    add(new THREE.BoxGeometry(0.2, 0.03, 0.2), mat('#5a4030'), 0, 0.33, 0); // belt
-    add(new THREE.CylinderGeometry(0.11, 0.12, 0.06, 7), mat('#d9cbb0'), 0, 0.63, 0); // scarf
-    this.head = add(new THREE.SphereGeometry(0.105, 10, 8), skin, 0, 0.74, 0);
-    add(new THREE.SphereGeometry(0.02, 5, 4), mat('#2a2420'), -0.04, 0.755, 0.095);
-    add(new THREE.SphereGeometry(0.02, 5, 4), mat('#2a2420'), 0.04, 0.755, 0.095);
-    add(new THREE.SphereGeometry(0.06, 7, 5), mat('#8a5a3a'), 0, 0.705, -0.05); // hair at back
-    const hat = add(new THREE.CylinderGeometry(0.075, 0.115, 0.12, 8), this.hatMat, 0, 0.83, 0);
-    add(new THREE.SphereGeometry(0.04, 6, 5), mat('#efe6d2'), 0, 0.92, 0);
-    add(new THREE.TorusGeometry(0.11, 0.02, 4, 10), this.hatMat, 0, 0.78, 0).rotation.x = Math.PI / 2;
-    this.hat = hat;
-    add(new THREE.BoxGeometry(0.18, 0.2, 0.08), mat('#7a5a3c'), 0, 0.48, -0.14); // backpack
-    add(new THREE.CylinderGeometry(0.04, 0.04, 0.2, 6), mat('#b98a5a'), 0, 0.6, -0.17).rotation.z = Math.PI / 2;
-
-    this.arms = [-1, 1].map((s) => {
-      const sh = new THREE.Group(); sh.position.set(s * 0.15, 0.58, 0); this.body.add(sh);
-      add(new THREE.BoxGeometry(0.07, 0.24, 0.08), this.jacketMat, 0, -0.11, 0, sh);
-      add(new THREE.SphereGeometry(0.038, 6, 5), skin, 0, -0.25, 0, sh);
-      return sh;
-    });
-    // Tool in the right hand
-    this.tool = new THREE.Group();
-    this.tool.position.set(0, -0.25, 0.02);
-    this.arms[1].add(this.tool);
+    this.tool = new THREE.Mesh(toolGeometry('hatchet'), this.mesh.material);
+    this.tool.castShadow = true; this.tool.renderOrder = 2;
     this.setTool('hatchet');
+    this.holdTool(true);
 
-    // A log on the left shoulder, shown while carrying one home. Its own
-    // group with a single mesh, so mergeRigid leaves it free to hide.
+    // A log on the left shoulder, shown while carrying one home.
     this.log = new THREE.Group();
     this.logMat = new THREE.MeshStandardMaterial({ color: '#7c5238', roughness: 0.95, flatShading: true });
-    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.72, 7), this.logMat);
-    log.rotation.x = Math.PI / 2; log.castShadow = true;
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.07, 0.72, 8), this.logMat);
+    log.rotation.x = Math.PI / 2; log.castShadow = true; log.renderOrder = 2;
     this.log.add(log);
-    this.log.position.set(-0.13, 0.69, 0.04);
+    this.log.position.set(0.185, 0.3, 0.02);
     this.log.visible = false;
-    this.body.add(this.log);
-    this.rest = null; this.restK = 0; // sitting: 'bench' | 'fire', eased in by restK
-    this.walkPhase = 0; this.swing = -1; this.swingDur = 0.5; this.motion = 'chop';
-    this.heading = 0; this.targetHeading = 0; this.moving = false; this.idleT = 0; this.cheer = 0;
+    this.bones.chest.add(this.log);
+
+    this.pose = ZERO();
+    this.rest = null; this.packOff = false;
+    this.walkPhase = 0; this.swing = -1; this.swingDur = 0.5; this.kind = 'chop';
+    this.heading = 0; this.targetHeading = 0; this.moving = false; this.idleT = 0; this.cheer = 0; this.blink = 2;
   }
 
   setTool(id) {
-    this.tool.clear();
-    const handle = mat('#8a6040'), metal = new THREE.MeshStandardMaterial({ color: '#a9b0b4', metalness: 0.6, roughness: 0.35, flatShading: true });
-    const stone = mat('#8b8f8a');
-    const add = (geo, m, x, y, z) => { const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); mesh.castShadow = true; this.tool.add(mesh); return mesh; };
-    if (id === 'bow_saw') {
-      add(new THREE.BoxGeometry(0.02, 0.02, 0.42), mat('#e9dcc0'), 0, 0.02, 0.18);
-      add(new THREE.BoxGeometry(0.02, 0.2, 0.02), mat('#e9dcc0'), 0, 0.12, 0.38);
-      add(new THREE.BoxGeometry(0.02, 0.2, 0.02), mat('#e9dcc0'), 0, 0.12, -0.02);
-      add(new THREE.BoxGeometry(0.005, 0.02, 0.4), metal, 0, 0.21, 0.18);
-      this.motion = 'saw';
-    } else {
-      const long = id === 'felling_axe';
-      const len = long ? 0.5 : 0.36;
-      add(new THREE.BoxGeometry(0.025, 0.025, len), handle, 0, 0, len / 2 - 0.05);
-      add(new THREE.BoxGeometry(0.02, long ? 0.13 : 0.1, long ? 0.09 : 0.07), long ? metal : stone, 0, 0.05, len - 0.07);
-      this.motion = 'chop';
-    }
+    this.tool.geometry.dispose();
+    this.tool.geometry = toolGeometry(id);
+    this.motion = id === 'bow_saw' ? 'saw' : 'chop';
     this.toolId = id;
+  }
+  // The tool is in the right hand, or strapped to the backpack.
+  holdTool(inHand) {
+    if (this.inHand === inHand) return;
+    this.inHand = inHand;
+    (inHand ? this.bones.handR : this.bones.pack).add(this.tool);
+    if (inHand) { this.tool.position.set(0, -0.003, 0.012); this.tool.rotation.set(0, 0, 0); }
+    else { this.tool.position.set(0.02, -0.09, -0.11); this.tool.rotation.set(-1.25, 0.12, 0.35); }
+  }
+  // The backpack comes off while sitting, and stands beside the forester.
+  takeOffPack(off, bench) {
+    if (this.packOff === off) return;
+    this.packOff = off;
+    const b = this.bones.pack;
+    if (off) { this.group.add(b); b.position.set(bench ? -0.24 : -0.32, bench ? 0.345 : 0.09, bench ? 0.08 : 0.04); b.rotation.set(-0.08, -0.35, 0); } else {
+      this.bones.chest.add(b); b.rotation.set(0, 0, 0);
+      b.position.set(0, BONES.pack[2] - BONES.chest[2], BONES.pack[3]);
+    }
   }
 
   // Show a log of this bark colour on the shoulder, or none.
@@ -89,9 +116,84 @@ export class Character {
   // Sit down ('bench' or 'fire') or get up (null).
   setRest(kind) { this.rest = kind; }
 
-  setColors(settings) { this.jacketMat.color.set(settings.jacket); this.hatMat.color.set(settings.hat); }
+  setLook(settings) {
+    const look = lookOf(settings);
+    if (JSON.stringify(look) === JSON.stringify(this.look)) return;
+    this.look = look;
+    this.mesh.geometry.dispose();
+    this.mesh.geometry = this.outline.geometry = foresterGeometry(look);
+  }
+  // 0 by day to 1 at night.
+  setNight(k) { uFill.value = 0.1 + k * 0.16; }
 
-  startSwing(duration) { this.swing = 0; this.swingDur = duration; }
+  // `kind`: 'work' (the tool in hand) or 'plant' (kneel and tend the ground).
+  startSwing(duration, kind = 'work') { this.swing = 0; this.swingDur = duration; this.kind = kind; }
+
+  // The pose to ease towards, and how fast.
+  target(dt, reduced) {
+    const p = ZERO(), carrying = this.log.visible;
+    let rate = 12, grounded = true;
+    if (this.swing >= 0) {
+      const t = Math.min(1, this.swing);
+      rate = 45;
+      if (this.kind === 'plant') {
+        const k = Math.sin(Math.min(1, t * 1.6) * Math.PI / 2) * (t > 0.8 ? (1 - t) / 0.2 : 1), pat = Math.sin(t * Math.PI * 6) * 0.12;
+        Object.assign(p, { lean: 0.55 * k, headX: 0.15 * k, legR: -0.35 * k, shinR: 1.75 * k, legL: -1.6 * k, shinL: 1.6 * k,
+          armRx: (-1.0 + pat) * k, foreR: -0.35 * k, armLx: (-1.0 - pat) * k, foreL: -0.35 * k });
+        rate = 20;
+      } else if (this.motion === 'saw') {
+        const v = Math.sin(t * Math.PI * 2);
+        Object.assign(p, { lean: 0.24, twist: v * 0.16, armRx: -1.0 + v * 0.35, foreR: -0.95 - v * 0.55, armLx: -1.05 + v * 0.3, foreL: -0.8 - v * 0.4,
+          armRz: 0.1, armLz: -0.5, legR: 0.3, legL: -0.38, shinR: 0.12, shinL: 0.42, headX: 0.12 });
+        p.handR = -(p.armRx + p.foreR + p.lean);
+      } else {
+        // Wind up over the right shoulder, strike at about 0.7, follow through.
+        const w = t < 0.55 ? Math.sin(t / 0.55 * Math.PI / 2) : 1 - Math.min(1, (t - 0.55) / 0.17) ** 2, hit = 1 - w;
+        Object.assign(p, { twist: -0.55 * w + 0.3 * hit, lean: -0.1 * w + 0.26 * hit, headX: -0.08 * w + 0.1 * hit, headY: 0.45 * w - 0.25 * hit,
+          armRx: -2.25 * w - 1.05 * hit, foreR: -1.25 * w - 0.2 * hit, handR: 1.15, armLx: -1.95 * w - 1.05 * hit, foreL: -1.3 * w - 0.25 * hit,
+          armRz: 0.12, armLz: -0.45, legR: 0.26, legL: -0.34, shinR: 0.1 + 0.12 * hit, shinL: 0.2 + 0.24 * hit, brow: -0.6 });
+      }
+    } else if (this.cheer > 0) {
+      const wave = Math.sin(this.cheer * 14) * 0.18;
+      Object.assign(p, { armRx: -2.75, foreR: -0.35, armLx: -2.75, foreL: -0.35, armRz: -0.3 + wave, armLz: 0.3 - wave, headX: -0.2, brow: 1, handR: 0.6 });
+      if (!reduced) { p.y = Math.abs(Math.sin(this.cheer * 9)) * 0.09; p.shinR = p.shinL = 0.25; p.legR = p.legL = -0.12; }
+      rate = 18;
+    } else if (this.moving) {
+      const s = Math.sin(this.walkPhase), c = Math.cos(this.walkPhase);
+      const load = carrying ? 0.8 : 1;
+      Object.assign(p, { legR: -0.58 * s * load, legL: 0.58 * s * load, shinR: 0.14 + 0.95 * Math.max(0, c), shinL: 0.14 + 0.95 * Math.max(0, -c),
+        twist: s * 0.12, roll: c * 0.035, lean: 0.07, headY: -s * 0.08,
+        armRx: 0.55 * s, foreR: -0.45 - 0.25 * Math.max(0, -s), armLx: -0.55 * s, foreL: -0.45 - 0.25 * Math.max(0, s), armRz: -0.08, armLz: 0.08, handR: 0.35 });
+      rate = 30;
+    } else if (this.rest) {
+      const breath = reduced ? 0 : Math.sin(this.idleT * 1.2);
+      grounded = false;
+      if (this.rest === 'bench') Object.assign(p, { y: 0.012 + breath * 0.002, z: 0.045, lean: -0.05 + breath * 0.012, legR: -1.42, legL: -1.42, shinR: 1.15, shinL: 1.28, legZ: 0.07,
+        armRx: -0.55, foreR: -0.75, armLx: -0.55, foreL: -0.75, armRz: 0.14, armLz: -0.14 });
+      else {
+        // By the fire: knees drawn up, palms towards the warmth.
+        const warm = reduced ? 0 : Math.sin(this.idleT * 0.7) * 0.06;
+        Object.assign(p, { y: -0.225 + breath * 0.002, lean: 0.14 + breath * 0.012, legR: -2.0, legL: -1.85, shinR: 1.75, shinL: 1.6, legZ: 0.12,
+          armRx: -1.2 + warm, foreR: -0.35, armLx: -1.25 - warm, foreL: -0.3, armRz: 0.05, armLz: -0.05, headX: 0.05 });
+      }
+      p.headY = reduced ? 0 : Math.sin(this.idleT * 0.31) * 0.35;
+      p.headX += reduced ? 0 : Math.sin(this.idleT * 0.23) * 0.08;
+      rate = 5;
+    } else {
+      const b = reduced ? 0 : Math.sin(this.idleT * 1.8);
+      Object.assign(p, { lean: 0.01 + b * 0.01, armRx: 0.03 + b * 0.015, armLx: 0.03 - b * 0.015, foreR: -0.28, foreL: -0.22, armRz: -0.07, armLz: 0.07, handR: 0.45, legZ: 0.05, shinR: 0.04, shinL: 0.04 });
+      // Look about now and then.
+      if (!reduced) { const g = Math.sin(this.idleT * 0.41) + Math.sin(this.idleT * 0.67 + 1); p.headY = Math.max(-1, Math.min(1, g * 1.4)) * 0.4; p.headX = Math.sin(this.idleT * 0.53) * 0.07; }
+      rate = 9;
+    }
+    // The left hand steadies a log on the shoulder.
+    if (carrying && this.swing < 0 && !this.rest) Object.assign(p, { armLx: -1.45, armLz: 0.28, foreL: -1.75, roll: p.roll - 0.04 });
+    if (grounded) {
+      const foot = (h, k) => THIGH * Math.cos(h) + SHIN * Math.cos(h + k);
+      p.y += Math.max(foot(p.legR, p.shinR), foot(p.legL, p.shinL)) - HIP;
+    }
+    return { p, k: reduced && this.rest ? 1 : 1 - Math.exp(-rate * dt) };
+  }
 
   update(dt, reduced) {
     // Turn smoothly towards the heading
@@ -100,67 +202,28 @@ export class Character {
     this.heading += d * Math.min(1, dt * 12);
     this.group.rotation.y = this.heading;
 
-    const [la, ra] = this.arms, [ll, rl] = this.legs;
-    const carrying = this.log.visible;
-    // Ease into and out of sitting (at once with reduced motion).
-    this.restK += ((this.rest ? 1 : 0) - this.restK) * (reduced ? 1 : Math.min(1, dt * 3));
-    if (this.restK > 0.01 && !this.moving && this.swing < 0) {
-      const k = this.restK, bench = this.rest !== 'fire';
-      this.idleT += dt;
-      // Hips down to the seat (or the ground), legs forward, hands on knees,
-      // or held out to the fire; a slow breath.
-      this.body.position.y = k * (bench ? -0.06 : -0.25) + Math.sin(this.idleT * 1.2) * 0.004 * (reduced ? 0 : 1);
-      ll.rotation.x = rl.rotation.x = -1.35 * k;
-      ll.rotation.z = -0.08 * k; rl.rotation.z = 0.08 * k;
-      const arm = bench ? -0.55 : -1.05;
-      la.rotation.x = ra.rotation.x = arm * k;
-      la.rotation.z = -0.12 * k; ra.rotation.z = 0.12 * k;
-      this.body.rotation.x = (bench ? -0.06 : 0.12) * k;
-      this.head.rotation.x = 0;
-      return;
-    }
-    if (this.restK <= 0.01 && (ll.rotation.z || la.rotation.z) && this.swing < 0) { ll.rotation.z = rl.rotation.z = 0; la.rotation.z = ra.rotation.z = 0; this.body.rotation.x = 0; }
-    if (this.moving) {
-      this.walkPhase += dt * 11;
-      const s = Math.sin(this.walkPhase);
-      ll.rotation.x = s * 0.6; rl.rotation.x = -s * 0.6;
-      la.rotation.x = -s * 0.5; ra.rotation.x = s * 0.5;
-      // With a log, the left hand steadies it on the shoulder.
-      if (carrying) { la.rotation.x = -2.75; la.rotation.z = -0.35; }
-      this.body.position.y = Math.abs(Math.cos(this.walkPhase)) * 0.03;
-      this.body.rotation.z = s * 0.03;
-    } else {
-      ll.rotation.x *= 0.8; rl.rotation.x *= 0.8;
-      this.idleT += dt;
-      this.body.position.y = Math.sin(this.idleT * 2) * 0.006;
-      this.body.rotation.z *= 0.9;
-      if (this.swing < 0) {
-        if (carrying) { la.rotation.x = -2.75; la.rotation.z = -0.35; } else { la.rotation.x *= 0.85; la.rotation.z *= 0.85; }
-        ra.rotation.x = ra.rotation.x * 0.85 + Math.sin(this.idleT * 1.5) * 0.01;
-      }
-    }
-    if (this.swing >= 0) {
-      this.swing += dt / this.swingDur;
-      const t = Math.min(1, this.swing);
-      if (this.motion === 'saw') {
-        const v = Math.sin(t * Math.PI * 2);
-        ra.rotation.x = -1.2 + v * 0.35; la.rotation.x = -1.1 + v * 0.35;
-        ra.rotation.z = 0.25; la.rotation.z = -0.35;
-        this.body.rotation.x = 0.12;
-      } else {
-        // Wind-up, strike, follow-through
-        const a = t < 0.55 ? -2.6 * (t / 0.55) : -2.6 + 3.5 * Math.min(1, (t - 0.55) / 0.2);
-        ra.rotation.x = a; la.rotation.x = a * 0.85;
-        ra.rotation.z = 0.15; la.rotation.z = -0.25;
-        this.body.rotation.x = t < 0.55 ? -0.1 * t / 0.55 : 0.18;
-      }
-      if (this.swing >= 1) { this.swing = -1; ra.rotation.z = 0; la.rotation.z = 0; this.body.rotation.x = 0; }
-    }
-    if (this.cheer > 0) {
-      this.cheer -= dt;
-      const t = this.cheer;
-      la.rotation.x = -2.8; la.rotation.z = -0.3;
-      this.body.position.y = Math.abs(Math.sin(t * 9)) * 0.08 * (reduced ? 0 : 1);
-    }
+    this.idleT += dt;
+    if (this.moving) this.walkPhase += dt * 11;
+    if (this.swing >= 0) { this.swing += dt / this.swingDur; if (this.swing >= 1) this.swing = -1; }
+    if (this.cheer > 0) this.cheer -= dt;
+    const sitting = !!this.rest && !this.moving && this.swing < 0;
+    this.takeOffPack(sitting, this.rest === 'bench');
+    this.holdTool(!sitting && !this.log.visible && !(this.swing >= 0 && this.kind === 'plant'));
+
+    const { p, k } = this.target(dt, reduced), q = this.pose, b = this.bones;
+    for (const n in q) q[n] += (p[n] - q[n]) * k;
+    b.hips.position.set(0, HIP + q.y, q.z);
+    b.hips.rotation.set(0, 0, q.roll);
+    b.chest.rotation.set(q.lean, q.twist, -q.roll * 0.5);
+    b.head.rotation.set(q.headX - q.lean * 0.6, q.headY - q.twist * 0.5, 0);
+    b.armR.rotation.set(q.armRx, 0, q.armRz); b.foreR.rotation.x = q.foreR; b.handR.rotation.x = q.handR;
+    b.armL.rotation.set(q.armLx, 0, q.armLz); b.foreL.rotation.x = q.foreL;
+    b.legR.rotation.set(q.legR, 0, -q.legZ); b.legL.rotation.set(q.legL, 0, q.legZ);
+    b.shinR.rotation.x = q.shinR; b.shinL.rotation.x = q.shinL;
+    b.brows.position.y = BONES.brows[2] - BONES.head[2] + q.brow * 0.01;
+    // Blinking
+    this.blink -= dt;
+    if (this.blink < -0.12) this.blink = 2.2 + Math.random() * 3.5;
+    b.eyes.scale.y = this.blink < 0 ? 0.12 : 1;
   }
 }

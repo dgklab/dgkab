@@ -4,7 +4,7 @@
 // Behind those sit three snapshots: the world as it was left on each of the
 // last days it was played, and before it was replaced by another world. They
 // are the last resort when loading, and can be restored from Settings.
-import { serialize, deserialize, DEFAULT_SETTINGS } from './state.js';
+import { serialize, deserialize, upgradeSettings, DEFAULT_SETTINGS } from './state.js';
 
 const KEY = 'timbervalley.save';
 const BACKUP = 'timbervalley.save.backup';
@@ -107,7 +107,7 @@ export function clearGame() {
 export function hasSave() { return [KEY, BACKUP, LEGACY.save, LEGACY.backup].some((k) => !!store.getItem(k)); }
 
 export function loadSettings() {
-  try { return { ...DEFAULT_SETTINGS, ...JSON.parse(store.getItem(SETTINGS) || store.getItem(LEGACY.settings) || '{}') }; }
+  try { return upgradeSettings(JSON.parse(store.getItem(SETTINGS) || store.getItem(LEGACY.settings) || '{}')); }
   catch { return { ...DEFAULT_SETTINGS }; }
 }
 export function saveSettings(s) { try { store.setItem(SETTINGS, JSON.stringify(s)); } catch { /* ignore */ } }

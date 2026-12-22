@@ -34,6 +34,15 @@ Scores may only go up when there is new evidence.
   - Prototype of the commissions board (B05/B06).
   - First playtest on an iPhone (B01/B02).
 
+## 2026-12-22 · 0.9.0 · A forester with character
+
+- **Player feedback:** the felling sound from 0.7.1 is "completely fine now". Asked for: a better forester, and music with a cozy ASMR loop in place of the background sound.
+- **One skinned mesh.** Parts are tied rigidly to 17 bones and drawn in one call, plus one for the outline. The old figure was a dozen meshes, so the start view fell from 136 to 117 draw calls and the village from 233 to 210.
+- **Feet plant themselves:** the hips are lowered to where the lower foot touches the ground, so new poses only need joint angles.
+- **The outline** is the same mesh drawn where something is in front. The view is orthographic, so it is moved 0.9 towards the camera, which changes only its depth and keeps grass from triggering it.
+- **Music** is data (data/music.js) and scheduled 1.5 s ahead on the audio clock. Measured: nothing above 4 kHz, peak −17 dBFS by day and −18 by night, about level with an axe strike. Whether it is cozy has to be judged by ear.
+- **Checked** in studio renders of 12 poses and 8 looks, and in the game by day, at night and behind a tree.
+
 ## 2026-12-22 · 0.8.0 · Calm and safe
 
 - **Bug found while building snapshots:** `pagehide` autosaves, so Import and New world had their result overwritten by the old world during the reload. `App.leave()` stops saving first. Checked in a browser through New world and Restore; Import uses the same path.

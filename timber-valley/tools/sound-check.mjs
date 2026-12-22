@@ -106,7 +106,14 @@ const result = await page.evaluate(async (seed) => {
   out['owl'] = await takes(1.6, (e) => e.owl());
   out['fire crackle'] = await takes(0.4, (e) => { for (let i = 0; i < 4; i++) e.crackle(1); });
   out['chimes'] = await takes(3.5, (e) => e.chime(1));
-  out['music'] = await takes(14, (e) => { e.settings.music = 0.8; e.applyVolumes(); e.nextNote = 0; e.nextChord = 0; for (let t = 0; t < 14; t += 0.25) e.ctx.suspend(t).then(() => { e.updateMusic({ night: 0 }); e.ctx.resume(); }); }, 3);
+  // Half a loop of the music at the volume it ships with, by day and by night.
+  const { DEFAULT_SETTINGS } = await import('/src/core/state.js');
+  const music = (night) => render(30, async (e) => {
+    Object.assign(e.settings, { music: DEFAULT_SETTINGS.music }); e.applyVolumes(); e.settings.music = 0;
+    for (let t = 0; t < 29.5; t += 0.5) e.ctx.suspend(t).then(() => { e.updateMusic({ night }); e.ctx.resume(); });
+  });
+  out['music by day'] = measure(await music(0));
+  out['music by night'] = measure(await music(1));
   const amb = { night: 0, weather: 'clear', season: 'summer', waterNear: 0, fireNear: 0, chimesNear: 0, birds: 0 };
   const ambience = async (ctx) => measure(await render(12, async (e) => {
     e.settings.music = 0; e.birdTimer = 1e9; e.chimeTimer = 1e9;

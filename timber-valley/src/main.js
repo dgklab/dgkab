@@ -462,7 +462,7 @@ class App {
     const r = plant(this.game, sp, x, z);
     if (!r.ok) { if (this.mode === 'plant') this.renderPlantBar(r.reason, true); return; }
     this.world.character.targetHeading = Math.atan2(x + 0.5 - this.game.state.player.x, z + 0.5 - this.game.state.player.z);
-    this.world.character.startSwing(0.5);
+    this.world.character.startSwing(0.9, 'plant');
     if (this.mode === 'plant') { if (count(this.game.state, `${sp}_seed`) <= 0) this.exitMode(); else this.renderPlantBar(); }
   }
 
@@ -665,7 +665,7 @@ class App {
     this.game.settings = this.settings;
     this.audio.applyVolumes();
     if (this.world.quality !== this.settings.quality) this.world.applyQuality(this.settings.quality);
-    this.world.character.setColors(this.settings);
+    this.world.character.setLook(this.settings);
     applyComfort(this.settings);
     this.ui.refreshGoal();
   }
@@ -739,7 +739,7 @@ class App {
       // strike timing run on real time so rhythm and fairness are untouched.
       const wdt = this.hitStop > 0 ? dt * 0.12 : dt;
       this.hitStop = Math.max(0, (this.hitStop || 0) - dt);
-      this.world.update(wdt, { realDt: dt, shimmer: this.shimmer, selected: this.selected && !this.selected.stump ? this.selected : this.selected, walkTarget: this.walkTarget, activeStations: active, onBridge, hintTree: this.hint?.tree });
+      this.world.update(wdt, { realDt: dt, photo: this.mode === 'photo', shimmer: this.shimmer, selected: this.selected && !this.selected.stump ? this.selected : this.selected, walkTarget: this.walkTarget, activeStations: active, onBridge, hintTree: this.hint?.tree });
       // Audio context
       const wd = this.waterDist[Math.floor(p.z) * t.W + Math.floor(p.x)] ?? 99;
       let fire = 0, chimes = 0;

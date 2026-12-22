@@ -9,13 +9,14 @@ import { GOALS } from '../data/goals.js';
 import { GRADES, bestStock } from '../systems/quality.js';
 import { TOOLS } from '../data/tools.js';
 import { itemIcon, glyph } from './icons.js';
-import { thumbnail } from '../world/world.js';
+import { thumbnail, foresterPortrait } from '../world/world.js';
 import { count, hasAll, levelProgress, isKnown } from '../systems/progress.js';
 import { canCraft, maxCraftable, stationCount, enqueue, cancelJob, scaled } from '../systems/crafting.js';
 import { exportSave } from '../core/state.js';
 import { boardOf, canFulfil, gradedOk, fulfil, setAside, PATRONS } from '../systems/commissions.js';
 import { errorLog, errorReport, clearErrors } from '../core/errlog.js';
 import { guideFor } from '../systems/guide.js';
+import { SKINS, HAIR_COLORS, HAIR, BEARDS, HATS, HAT_COLORS, JACKET_COLORS, lookOf } from '../data/look.js';
 import { FOLEY } from '../data/foley.js';
 import { listSnapshots } from '../core/storage.js';
 import { VERSION } from '../data/version.js';
@@ -390,7 +391,7 @@ export class UI {
     if (a === 'toggle') { this.app.settings[id] = !this.app.settings[id]; this.app.applySettings(); this.rerender(); }
     if (a === 'quality') { this.app.settings.quality = id; this.app.applySettings(); this.rerender(); }
     if (a === 'textsize') { this.app.settings.textSize = Number(id); this.app.applySettings(); this.rerender(); }
-    if (a === 'color') { this.app.settings[id] = b.dataset.c; this.app.applySettings(); this.rerender(); }
+    if (a === 'look') { this.app.settings[id] = b.dataset.c; this.app.applySettings(); this.rerender(); }
     if (a === 'rename') { const v = prompt('Name your forest', g.state.forestName); if (v && v.trim()) { g.state.forestName = v.trim().slice(0, 40); this.refreshHud(); this.app.save(); this.rerender(); } }
     if (a === 'export') { const box = this.sheet.querySelector('.save-box'); box.value = exportSave(g.state); box.select(); navigator.clipboard?.writeText(box.value).catch(() => {}); /* the text is selected in the box either way */ }
     if (a === 'voice') { this.app.audio.chop(FOLEY[id], 'steel', true); this.toastNote(FOLEY[id].note); }
@@ -580,19 +581,23 @@ export class UI {
   // --- Settings
   renderSettings() {
     const st = this.app.settings, s = this.game.state;
-    const slider = (key, label) => `<div class="setting"><label for="v-${key}">${label}</label><input id="v-${key}" type="range" min="0" max="1" step="0.05" value="${st[key]}" data-vol="${key}"></div>`;
+    const slider = (key, label, hint) => `<div class="setting"><label for="v-${key}">${label}${hint ? `<small>${hint}</small>` : ''}</label><input id="v-${key}" type="range" min="0" max="1" step="0.05" value="${st[key]}" data-vol="${key}"></div>`;
     const toggle = (key, label, hint) => `<div class="setting"><label>${label}${hint ? `<small>${hint}</small>` : ''}</label><button class="toggle${st[key] ? ' on' : ''}" role="switch" aria-checked="${!!st[key]}" data-a="toggle" data-id="${key}" aria-label="${label}"></button></div>`;
-    const hats = ['#b5523b', '#c89b3c', '#4f6b8a', '#6b4f8a', '#e9e2d0'], jackets = ['#4f6b4a', '#7a4a3a', '#3f556b', '#8a7a5a', '#5a5a5a'];
+    const look = lookOf(st);
+    const colors = (key, label, list) => `<div class="setting"><label>${label}</label><div class="swatches">${list.map((c, i) => `<button class="swatch${look[key] === c ? ' on' : ''}" style="background:${c}" data-a="look" data-id="${key}" data-c="${c}" aria-label="${label} ${i + 1}" aria-pressed="${look[key] === c}"></button>`).join('')}</div></div>`;
+    const styles = (key, label, list) => `<div class="setting stack"><label>${label}</label><div class="seg">${list.map(([v, n]) => `<button class="${look[key] === v ? 'on' : ''}" data-a="look" data-id="${key}" data-c="${v}" aria-pressed="${look[key] === v}">${n}</button>`).join('')}</div></div>`;
     const copies = listSnapshots();
     const when = (ms) => new Date(ms).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
     const html = `
       <div class="section-t">Your forest</div>
       <div class="setting"><label>${esc(s.forestName)}<small>Seed ${s.seed}</small></label><button class="pill" data-a="rename">Rename</button></div>
-      <div class="setting"><label>Hat</label><div class="swatches">${hats.map((c) => `<button class="swatch${st.hat === c ? ' on' : ''}" style="background:${c}" data-a="color" data-id="hat" data-c="${c}" aria-label="Hat colour"></button>`).join('')}</div></div>
-      <div class="setting"><label>Jacket</label><div class="swatches">${jackets.map((c) => `<button class="swatch${st.jacket === c ? ' on' : ''}" style="background:${c}" data-a="color" data-id="jacket" data-c="${c}" aria-label="Jacket colour"></button>`).join('')}</div></div>
+      <div class="section-t">Your forester</div>
+      <div class="portrait"><img alt="Your forester as they look now" src="${foresterPortrait(st)}"></div>
+      ${colors('skin', 'Skin', SKINS)}${styles('hair', 'Hair', HAIR)}${colors('hairColor', 'Hair colour', HAIR_COLORS)}${styles('beard', 'Beard', BEARDS)}
+      ${styles('hatStyle', 'Hat', HATS)}${look.hatStyle === 'none' ? '' : colors('hat', 'Hat colour', HAT_COLORS)}${colors('jacket', 'Coat', JACKET_COLORS)}
       <div class="section-t">Sound</div>
-      ${slider('master', 'Master')}${slider('music', 'Music')}${slider('ambience', 'Nature')}${slider('sfx', 'Effects')}
-      ${toggle('asmr', 'Close listening', 'ASMR mode: richer chopping, footsteps and fire; quieter music')}
+      ${slider('master', 'Master')}${slider('music', 'Music')}${slider('ambience', 'Nature', 'Wind, water, rain, fire and birds. Off unless you turn it up.')}${slider('sfx', 'Effects')}
+      ${toggle('asmr', 'Close listening', 'ASMR mode: the taps, brushing and footsteps come closer')}
       <div class="setting"><label>Voices of the woods<small>How each timber answers the axe</small></label></div>
       <div class="row-btns voices">${Object.keys(FOLEY).map((sp) => `<button class="pill" data-a="voice" data-id="${sp}" title="${esc(FOLEY[sp].note)}">${esc(SPECIES_BY_ID[sp].short)}</button>`).join('')}</div>
       <div class="section-t">Comfort</div>

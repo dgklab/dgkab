@@ -7,6 +7,7 @@ import { BuildingView } from './buildingView.js';
 import { ModuleView } from './moduleView.js';
 import { mergeRigid } from './merge.js';
 import { Character } from './character.js';
+import { lookOf } from '../data/look.js';
 import { Particles } from './particles.js';
 import { lightBoost } from '../systems/perks.js';
 import { Wildlife } from './wildlife.js';
@@ -106,10 +107,8 @@ export class World {
     this.wildlife = new Wildlife(game, scene, heightAt, this.particles);
     // Small parts (ears, hooves, buttons, beaks) cast shadows nobody can see at
     // this camera distance; skipping them saves a draw call each in the shadow pass.
-    // Merge rigid parts of the forester and the animals (keeps moving parts separate).
-    mergeRigid(this.character.group);
+    // Merge rigid parts of the animals (keeps moving parts separate).
     for (const an of this.wildlife.animals) mergeRigid(an.model, [...(an.model.userData.wings || []), an.model.userData.tail].filter(Boolean));
-    trimShadows(this.character.group, 0.09);
     // Animals keep the shadow of the body; legs and ears are too thin to read.
     for (const an of this.wildlife.animals) trimShadows(an.model, 0.25);
 
@@ -360,6 +359,8 @@ export class World {
     c.group.position.set(p.x, this.heightAt(p.x, p.z) + (ctx.onBridge || 0), p.z);
     // Sitting on a bench: the forester sits on its seat, not beside it.
     if (c.seat && c.rest === 'bench') c.group.position.set(c.seat.x, this.heightAt(c.seat.x, c.seat.z), c.seat.z);
+    c.setNight(night);
+    c.outline.visible = !ctx.photo;
     c.update(dt, reduced);
     const playerPos = c.group.position;
     this.forest.update(dt, playerPos, reduced);
@@ -415,6 +416,24 @@ function thumbSetup() {
   thumbScene.add(new THREE.HemisphereLight('#e8f0f4', '#6a604c', 1.6));
   const d = new THREE.DirectionalLight('#fff4e0', 2.6); d.position.set(4, 8, 6); thumbScene.add(d);
   thumbCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
+}
+// A portrait of the forester for Settings. Only the last one is kept.
+let portrait = { key: '', url: '', who: null };
+export function foresterPortrait(settings) {
+  const key = JSON.stringify(lookOf(settings));
+  if (portrait.key === key) return portrait.url;
+  thumbSetup();
+  const who = portrait.who ?? new Character(settings);
+  who.setLook(settings);
+  who.outline.visible = false; who.blink = 1; who.heading = who.targetHeading = 0.35;
+  who.update(1, true); who.blink = 1; who.update(0.01, true);
+  thumbScene.add(who.group);
+  Object.assign(thumbCam, { left: -0.68, right: 0.68, top: 0.5, bottom: -0.52 });
+  thumbCam.position.set(0, 1.25, 5); thumbCam.lookAt(0, 0.86, 0); thumbCam.updateProjectionMatrix();
+  thumbRenderer.render(thumbScene, thumbCam);
+  portrait = { key, url: thumbRenderer.domElement.toDataURL(), who };
+  thumbScene.remove(who.group);
+  return portrait.url;
 }
 export function thumbnail(kind, id, material) {
   const key = `${kind}|${id}|${material || ''}`;
