@@ -14,6 +14,7 @@ import { enqueue, stationCount } from '../src/systems/crafting.js';
 import { boardOf, fulfil, gradedOk, setAside } from '../src/systems/commissions.js';
 import { travelTo } from '../src/systems/travel.js';
 import { growsElsewhere } from '../src/systems/nearby.js';
+import { News, toolsReady } from '../src/systems/news.js';
 import { nearestSpot } from '../src/systems/spots.js';
 import { isKnown } from '../src/systems/progress.js';
 import { walkMultiplier } from '../src/systems/perks.js';
@@ -27,9 +28,16 @@ const WALK = 2.7, TAP = 1.5, PANEL = 6;
 export function play(seed) {
   let g = new Game(createNewState({ seed }), { dayLength: 720 }); g.rnd = mulberry32(seed + 1);
   const rnd = mulberry32(seed + 2), news = [], goals = [], spent = { walking: 0, chopping: 0, waiting: 0, deciding: 0 };
-  let felled = 0;
+  let felled = 0, desk = null, free = 0; const told = [], tools = {};
   const listen = () => {
     const at = () => g.state.playTime;
+    // What the screen would say, and when (systems/news.js, as ui.js uses it).
+    const tell = (kind, t, group) => desk.offer({ kind, k: kind, t, s: '', fold: group && { group, k: kind } }, at());
+    let whole = false; desk = new News(g.state);
+    g.on('goal', ({ goal }) => { tell('goal', goal.title, 'goal'); if (goal.id === 'g_cabin') tell('friends', 'Invite a friend'); });
+    g.on('unlock', (e) => { if (!BUILDING_BY_ID[e.id]?.module) tell(e.kind === 'recipe' ? 'recipe' : 'plans', e.name, 'unlock'); else if (!whole) { whole = true; tell('build', 'Free building'); } });
+    g.on('journal', (e) => { if (e.kind !== 'building' && e.kind !== 'season' && e.kind !== 'glory') tell(e.kind, e.title); });
+    g.on('levelup', (e) => tell('level', `${e.skill} ${e.level}`, 'level'));
     g.on('goal', ({ goal }) => { goals.push({ id: goal.id, t: at(), felled }); news.push([at(), `goal ${goal.title}`]); });
     g.on('unlock', (e) => news.push([at(), `new ${e.kind}: ${e.name}`]));
     g.on('journal', (e) => { if (e.kind !== 'building') news.push([at(), `${e.kind}: ${e.title}`]); });
@@ -37,7 +45,11 @@ export function play(seed) {
   };
   listen();
   const inv = (id) => g.state.inventory[id] || 0;
-  const pass = (s, what) => { spent[what] += s; for (let t = 0; t < s; t += 0.5) g.update(Math.min(0.5, s - t)); };
+  const pass = (s, what) => { spent[what] += s; for (let t = 0; t < s; t += 0.5) {
+    g.update(Math.min(0.5, s - t)); const now = g.state.playTime;
+    if (now >= free) { const b = desk.take(now); if (b) { told.push({ t: now, kind: b.kind, title: b.t ?? b.names[0], names: b.names }); free = now + 4.2; } }
+    for (const [id, on] of Object.entries(toolsReady(g.state))) if (on) tools[id] ??= now;
+  } };
   // Walk beside a tile (or the first of several that can be reached).
   function walk(x, z, near = true) {
     const p = g.state.player, goals = near ? [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, b]) => [x + a, z + b]).filter(([a, b]) => g.walkable(a, b)) : [[x, z]];
@@ -140,7 +152,7 @@ export function play(seed) {
   pass(1, 'waiting');
   const all = [0, ...news.map((e) => e[0]).sort((a, b) => a - b)];
   const gaps = all.slice(1).map((t, i) => ({ from: all[i], min: (t - all[i]) / 60 })).sort((a, b) => b.min - a.min);
-  return { seed, goals, news, gaps, spent, felled, minutes: g.state.playTime / 60, missing: GOALS.filter((q) => !g.state.goalsDone[q.id]).map((q) => q.id) };
+  return { seed, goals, news, told, tools, gaps, spent, felled, minutes: g.state.playTime / 60, missing: GOALS.filter((q) => !g.state.goalsDone[q.id]).map((q) => q.id) };
 }
 
 if (process.argv[1]?.endsWith('pacing.mjs')) {

@@ -169,7 +169,7 @@ class App {
       this.settleIn();
       this.save();
       this.last = performance.now();
-      setTimeout(() => this.ui.banner(...trip.words, { group: 'arrival' }), 1200);
+      setTimeout(() => this.ui.tell('arrival', ...trip.words), 1200);
     } catch (e) {
       // The save from before the crossing is untouched: start from it.
       this.leaving = true;
@@ -667,7 +667,7 @@ class App {
     if (name === null) return;
     const r = keepPlan(this.game, drawPlan(this.game.state, piece, name));
     this.ui.hideContext();
-    this.ui.toastNote(r.ok ? 'Plans kept · Build › Free build' : r.reason);
+    this.ui.toastNote(r.ok ? 'Plans kept · Build › House plans' : r.reason);
     if (r.ok) this.save();
   }
   findFreeSpot(type, x, z, rots = [0], reach = 8) { return nearestSpot((a, b, rot) => canPlace(this.game, type, a, b, rot).ok, x, z, rots, reach) ?? {}; }

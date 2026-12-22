@@ -8,6 +8,11 @@ test('something new every few minutes, all the way', () => {
   for (const seed of [12345, 7, 31337]) {
     const r = play(seed);
     assert.deepEqual(r.missing, [], `seed ${seed}`);
+    // The first evening: one thing at a time, and never everything at once.
+    const early = r.told.filter((b) => b.t < 600), apart = early.slice(1).map((b, i) => b.t - early[i].t);
+    assert.ok(early.length <= 20 && r.news.filter(([t]) => t < 600).length > 40, `seed ${seed}: ${early.length} told`);
+    assert.ok(Math.min(...apart) >= 6, `seed ${seed}: ${Math.min(...apart)} s apart`);
+    const { bag, craft, plant, photo } = r.tools; assert.ok(bag < craft && craft < plant && plant <= photo && photo < 600);
     assert.ok(r.gaps[0].min < 4, `seed ${seed}: ${r.gaps[0].min.toFixed(1)} minutes without news from minute ${(r.gaps[0].from / 60).toFixed(0)}`);
   }
 });

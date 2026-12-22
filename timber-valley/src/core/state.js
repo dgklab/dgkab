@@ -56,6 +56,7 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     stats: { felled: {}, crafted: {}, built: {}, planted: 0, craftedTotal: 0, cleanStrikes: 0, figured: 0, ancientFelled: 0 },
     goalsDone: {},
     wish: null,       // the idea shown when the goals are done (data/wishes.js)
+    lately: [],       // the latest news, newest first: { k, t, go? } (systems/news.js)
     bookmarks: [],
     graded: {},       // species -> [fine, exquisite] timber set aside
     modules: [],      // free-build pieces (systems/modules.js)
@@ -157,6 +158,8 @@ export function validate(s) {
   s.graded = s.graded ?? {};
   s.modules = Array.isArray(s.modules) ? s.modules : [];
   if (typeof s.wish !== 'string') s.wish = null;
+  s.lately = (Array.isArray(s.lately) ? s.lately : []).filter((n) => n && typeof n.t === 'string' && typeof n.k === 'string').slice(0, 12)
+    .map((n) => ({ k: n.k.slice(0, 60), t: n.t.slice(0, 120), ...(Array.isArray(n.go) ? { go: n.go.slice(0, 2).map(String) } : {}) }));
   const frame = (f) => (f && typeof f.code === 'string' && [f.x, f.z].every(Number.isInteger) && Number.isFinite(f.y) ? { code: f.code, x: f.x, z: f.z, y: f.y } : null);
   s.frame = frame(s.frame);
   if (!PLACE_BY_ID[s.place]) s.place = 'vale';

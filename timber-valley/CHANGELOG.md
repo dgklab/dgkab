@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.16.0 – First evening
+
+- **One thing at a time.** Until your first cabin stands, news comes one piece at a time with room to breathe. Finished goals and landmarks are always told; recipes and mastery wait quietly in the journal.
+- **Lately.** Journal › Goals begins with what has happened lately, and “Show” takes you to it. New plans are marked NEW in Build, as recipes already were in Craft.
+- **The buttons along the bottom arrive as you need them:** Bag and Build with the first log, Craft with the workbench, then Plant and Photo. After eight minutes all of them are there, whatever you choose to do.
+- **House plans** and **Friends** (invitations) have tabs of their own, two taps away. When your cabin is done you are told that you can invite a friend.
+
 ## 1.15.0 – Old woods, young woods
 
 - **The forest keeps renewing itself.** After a few hours of play nearly every tree had grown ancient, which made ancient trees, and the rare timber in them, ordinary. Now some 36 wild trees at most are ancient at a time, and when the valley is full an old tree now and then gives way to a seedling of its own kind.

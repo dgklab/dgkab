@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.16.0 · First evening
+
+- **Measured before:** the simulated player was given 44–54 pieces of news in the first ten minutes, up to six within half a minute, each with its own banner or folded together.
+- **Now:** 16–19 are told in the same time, never less than 6 seconds apart. The rest is in the list.
+- **Checked in CI:** at most 20 told in ten minutes and at least 6 seconds apart, over three worlds (tests/pacing.test.js).
+- **Not done:** the planned item “fix what the playtests show”. There have been none yet.
+- **Tests:** 139/139 pass. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.15.0 · Old woods, young woods
 
 - **Found by:** simulating sixty hours in one valley. After five hours 507 of 520 trees were ancient and none were young, and nothing changed after that.

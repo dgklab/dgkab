@@ -9,6 +9,7 @@ import { writeInvitation, readInvitation } from '../systems/visits.js';
 import { placeOf, otherPlaces } from '../systems/travel.js';
 import { BUILDINGS, BUILDING_BY_ID, CATEGORIES, buildingCost } from '../data/buildings.js';
 import { POIS, WILDLIFE, SKILLS } from '../data/world.js';
+import { News, toolsReady } from '../systems/news.js';
 import { WISHES, wishKey } from '../data/wishes.js';
 import { GOALS } from '../data/goals.js';
 import { GRADES, bestStock } from '../systems/quality.js';
@@ -61,8 +62,8 @@ export class UI {
   constructor(root, app) {
     this.root = root; this.app = app; this.game = app.game;
     this.panel = null; this.tab = {}; this.selItem = null; this.search = '';
-    this.seenRecipes = new Set(Object.keys(this.game.state.known));
-    this.newRecipes = new Set();
+    this.fresh = new Set(); // recipes and plans not yet tried, marked NEW
+    this.news = new News(this.game.state); this.tools = {};
     this.build();
     this.bind();
   }
@@ -100,7 +101,7 @@ export class UI {
       this.dock.setAttribute('aria-label', 'Visiting');
       this.dock.innerHTML = `<button data-act="home">${glyph('house')}<span>Go home</span></button><button data-act="photo">${glyph('camera')}<span>Photo</span></button>`;
     }
-    this.ctx = null; this.modebar = null; this.bannerQ = []; this.bannerBusy = false;
+    this.ctx = null; this.modebar = null; this.bannerBusy = false;
     this.refreshHud(); this.refreshGoal();
   }
 
@@ -122,53 +123,71 @@ export class UI {
     const g = this.game;
     g.on('item', (e) => { if (e.source !== 'refund' || true) this.toastItem(e.id, e.n, e.source); if (this.panel) this.rerender(); this.refreshDockBadges(); });
     g.on('inventory', () => { if (this.panel) this.rerender(); });
+    const discoverSound = () => this.app.audio.discover(), successSound = () => this.app.audio.success();
     g.on('unlock', (e) => {
-      if (e.kind === 'recipe') this.newRecipes.add(e.id);
+      this.fresh.add(e.id);
+      const def = BUILDING_BY_ID[e.id], go = e.kind === 'recipe' ? ['craft', RECIPE_BY_ID[e.id].station] : ['build', def.category];
       // Free-build pieces unlock together: one banner for the lot.
-      if (e.kind === 'building' && BUILDING_BY_ID[e.id]?.module) {
+      if (def?.module) {
         if (this.freeBuildAnnounced) return;
         this.freeBuildAnnounced = true;
-        this.banner('Free building', 'Walls, floors, roofs and more', 'Build a home piece by piece. Find it in Build › Free build.');
-        this.app.audio.discover();
+        this.tell('build', 'Free building', 'Raise a house of your own', 'Whole from a plan, or piece by piece. Open Build › House plans.', { go: ['build', 'plans'], sound: discoverSound });
         return;
       }
-      if (e.from) { this.banner('A keepsake', e.name, `${PATRONS[e.from].name} leaves you the plans. Find them in Build › Garden.`); this.app.audio.discover(); return; }
-      if (this.banner(e.kind === 'recipe' ? 'New recipe' : 'New plans', e.name, e.kind === 'recipe' ? `Find it under ${STATIONS[RECIPE_BY_ID[e.id].station].name}.` : 'Find them in Build.', UNLOCK_FOLD)) this.app.audio.discover();
+      if (e.from) { this.tell('keepsake', 'A keepsake', e.name, `${PATRONS[e.from].name} leaves you the plans. Find them in Build › Garden.`, { go, sound: discoverSound }); return; }
+      if (e.kind === 'recipe') this.tell('recipe', 'New recipe', e.name, `Find it under ${STATIONS[RECIPE_BY_ID[e.id].station].name}.`, { go, sound: discoverSound, fold: UNLOCK_FOLD });
+      else this.tell('plans', 'New plans', e.name, 'Find them in Build.', { go, sound: discoverSound, fold: UNLOCK_FOLD });
     });
     g.on('journal', (e) => {
-      if (['species', 'building', 'season'].includes(e.kind) && e.kind !== 'species') return;
+      if (['building', 'season'].includes(e.kind)) return;
       const k = { species: 'New species', figured: 'Rare timber', grade: 'Exquisite timber', ancient: 'Ancient tree', poi: 'Landmark discovered', wildlife: 'Wildlife spotted', site: 'A worn place', plant: 'In season' }[e.kind] || 'Journal';
-      if (e.kind === 'glory' || (e.kind === 'figured' && this.game.state.forage?.met && this.game.state.journal[`glory:${this.game.season.id}`] === e.day)) { this.hudTR.querySelector('.dot').classList.remove('hidden'); if (e.kind === 'glory') return; }
-      const sub = e.kind === 'figured' ? 'A rare grain. A masterwork awaits in a carving studio.' : e.kind === 'grade' ? 'Set aside for your next build in this wood.' : e.kind === 'poi' ? POIS.find((p) => `poi:${p.id}` === e.key)?.found : e.kind === 'species' ? SPECIES_BY_ID[e.key.split(':')[1]]?.epithet : e.kind === 'site' ? 'Nothing seeds itself here. What you plant will take.' : '';
-      this.banner(k, e.kind === 'plant' ? itemName(e.title) : e.title, e.kind === 'plant' ? 'They grow back overnight, and return every year.' : sub);
       this.hudTR.querySelector('.dot').classList.remove('hidden');
+      if (e.kind === 'glory' || (e.kind === 'figured' && this.game.state.forage?.met && this.game.state.journal[`glory:${this.game.season.id}`] === e.day)) return;
+      const sub = e.kind === 'figured' ? 'A rare grain. A masterwork awaits in a carving studio.' : e.kind === 'grade' ? 'Set aside for your next build in this wood.' : e.kind === 'poi' ? POIS.find((p) => `poi:${p.id}` === e.key)?.found : e.kind === 'species' ? SPECIES_BY_ID[e.key.split(':')[1]]?.epithet : e.kind === 'site' ? 'Nothing seeds itself here. What you plant will take.' : '';
+      const tab = { species: 'species', figured: 'timber', grade: 'timber', ancient: 'species', poi: 'places', wildlife: 'wildlife', site: 'places', plant: 'seasons' }[e.kind];
+      this.tell(e.kind, k, e.kind === 'plant' ? itemName(e.title) : e.title, e.kind === 'plant' ? 'They grow back overnight, and return every year.' : sub, tab ? { go: ['journal', tab] } : {});
     });
-    g.on('levelup', (e) => { const name = SKILLS.find((s) => s.id === e.skill).name; if (this.banner(`${name} · level ${e.level}`, e.perk || 'Your hands grow surer.', '', { group: 'level', k: 'Mastery grows', s: '', name: `${name} ${e.level}` })) this.app.audio.success(); });
+    g.on('levelup', (e) => { const name = SKILLS.find((s) => s.id === e.skill).name; this.tell('level', `${name} · level ${e.level}`, e.perk || 'Your hands grow surer.', '', { go: ['journal', 'mastery'], sound: successSound, fold: { group: 'level', k: 'Mastery grows', s: '', name: `${name} ${e.level}` } }); });
     g.on('goal', (e) => {
       this.refreshGoal();
       const next = e.next ? `Next, perhaps: ${e.next.title.toLowerCase()}.` : 'The vale is yours. Build whatever you dream of.';
       // Folded goals keep the newest "next" hint.
-      if (this.banner('Done', e.goal.title, next, { group: 'goal', k: 'Done', s: next })) this.app.audio.success();
+      if (this.tell('goal', 'Done', e.goal.title, next, { fold: { group: 'goal', k: 'Done', s: next } })) this.app.audio.success();
+      // A home to show: from now on this is the first tab after Goals.
+      if (e.goal.id === 'g_cabin') this.tell('friends', 'A home to show', 'Invite a friend', 'They can walk about here and leave everything as it is. Open Journal › Friends.', { go: ['journal', 'friends'] });
     });
-    g.on('houseDone', ({ name }) => { this.banner('The last piece', name, 'It stands. Go in and have a look around.'); this.app.audio.success(); });
-    g.on('gloryMet', ({ def, gift }) => { this.banner('A rare sight', def.tree.name, `It has shed one branch: ${itemName(gift)}.`); this.app.audio.discover(); });
-    g.on('restored', ({ def }) => { this.banner('A place restored', def.name, `The ground is alive again, and a ${WILDLIFE.find((w) => w.id === def.brings).name.toLowerCase()} has moved in.`); this.app.audio.success(); });
+    g.on('houseDone', ({ name }) => { this.tell('built', 'The last piece', name, 'It stands. Go in and have a look around.'); this.app.audio.success(); });
+    g.on('gloryMet', ({ def, gift }) => { this.tell('gloryMet', 'A rare sight', def.tree.name, `It has shed one branch: ${itemName(gift)}.`); this.app.audio.discover(); });
+    g.on('restored', ({ def }) => { this.tell('restored', 'A place restored', def.name, `The ground is alive again, and a ${WILDLIFE.find((w) => w.id === def.brings).name.toLowerCase()} has moved in.`); this.app.audio.success(); });
     g.on('crafted', () => { this.refreshDockBadges(); });
     g.on('jobStarted', () => this.refreshDockBadges());
     g.on('notice', (e) => this.banner('', e.text, ''));
     g.on('visitor', ({ patron }) => this.toastNote(`${PATRONS[patron].name} has come ashore`));
     g.on('note', ({ note }) => { this.toastNote(`${PATRONS[note.patron].name} pinned a note`); if (this.panel === 'board') this.rerender(); });
     g.on('commission', (e) => {
-      this.banner('Commission fulfilled', `${e.patron.name} sends thanks`, e.rare ? `…and a gift: ${ITEM_BY_ID[e.rare].name}.` : '');
+      this.tell('commission', 'Commission fulfilled', `${e.patron.name} sends thanks`, e.rare ? `…and a gift: ${ITEM_BY_ID[e.rare].name}.` : '');
       this.app.audio.success();
       if (this.panel === 'board') this.rerender();
     });
-    g.on('season', (e) => this.banner('A new season', e.season.name, { spring: 'Buds and birdsong return.', summer: 'Long golden evenings. Fireflies over the water.', autumn: 'The birches and oaks turn to fire.', winter: 'Snow settles on the branches. The forest rests.' }[e.season.id]));
+    g.on('season', (e) => this.tell('season', 'A new season', e.season.name, { spring: 'Buds and birdsong return.', summer: 'Long golden evenings. Fireflies over the water.', autumn: 'The birches and oaks turn to fire.', winter: 'Snow settles on the branches. The forest rests.' }[e.season.id]));
   }
 
   // ---------- HUD
+  // Buttons come to the dock as there is a use for them.
+  refreshDock() {
+    const s = this.game.state, ready = toolsReady(s), first = !Object.keys(this.tools).length;
+    for (const [id, on] of Object.entries(ready)) {
+      if (this.tools[id] === on) continue;
+      const b = this.dock.querySelector(id === 'photo' ? '[data-act=photo]' : `[data-panel=${id}]`);
+      b.classList.toggle('hidden', !on);
+      if (on && !first) b.classList.add('arrives');
+    }
+    this.tools = ready;
+    this.dock.classList.toggle('hidden', !Object.values(ready).some(Boolean));
+  }
   refreshHud() {
     const g = this.game, s = g.state;
+    if (!g.guest) this.refreshDock();
     this.hudTL.querySelector('.place-name').textContent = placeOf(s).id === 'vale' ? s.forestName : placeOf(s).name.replace('The ', '');
     const w = s.weather.type;
     const night = g.isNight;
@@ -188,6 +207,7 @@ export class UI {
   }
   refreshDockBadges() {
     if (this.game.guest) return;
+    this.refreshDock();
     const n = this.game.state.jobs.length;
     const b = this.dock.querySelector('[data-panel=craft] .badge');
     b.textContent = n; b.classList.toggle('hidden', !n);
@@ -219,33 +239,22 @@ export class UI {
   }
   dropToast(el) { el.classList.add('out'); setTimeout(() => el.remove(), 500); }
 
-  // Banners show one at a time. Unlocks that arrive together (a new building
-  // often reveals several recipes) fold into one banner rather than a queue.
-  // Returns false when the banner was folded into one already waiting.
-  // `fold` = { group, k, s, name }: heading, subtitle and this banner's short
-  // name for when several are folded into one.
-  banner(k, t, s, fold = null) {
-    const group = fold?.group;
-    if (this.game.guest && group !== 'arrival') return false; // a guest is told nothing about their own journal
-    const waiting = group && this.bannerQ.find((b) => b.group === group);
-    if (waiting) {
-      waiting.names.push(fold.name ?? t);
-      const n = waiting.names.length;
-      waiting.k = fold.k;
-      waiting.t = n <= 3 ? waiting.names.join(' · ') : `${waiting.names.slice(0, 2).join(' · ')} and ${n - 2} more`;
-      waiting.s = fold.s ?? s;
-      return false;
-    }
-    this.bannerQ.push({ k, t, s, group, names: [fold?.name ?? t] });
+  // Banners show one at a time; systems/news.js decides which and when.
+  // A plain banner() is a reply to something the player just did.
+  banner(k, t, s) { return this.tell('answer', k, t, s); }
+  tell(kind, k, t, s, extra = {}) {
+    if (this.game.guest && kind !== 'arrival') return false; // a guest is told nothing about their own journal
+    const alone = this.news.offer({ kind, k, t, s, ...extra }, performance.now() / 1000);
     if (!this.bannerBusy) this.nextBanner();
-    return true;
+    return alone;
   }
   nextBanner() {
+    clearTimeout(this.bannerWait); this.bannerBusy = false;
     // News waits while a panel is open, rather than covering its heading.
-    if (this.panel && this.bannerQ.length) { this.bannerBusy = true; setTimeout(() => this.nextBanner(), 300); return; }
-    const b = this.bannerQ.shift();
-    if (!b) { this.bannerBusy = false; return; }
+    const b = this.panel ? null : this.news.take(performance.now() / 1000);
+    if (!b) { if (this.news.queue.length) this.bannerWait = setTimeout(() => this.nextBanner(), 300); return; }
     this.bannerBusy = true;
+    b.sound?.();
     const el = h(`<div class="banner"><div class="banner-k">${esc(b.k)}</div><div class="banner-t">${esc(b.t)}</div>${b.s ? `<div class="banner-s">${esc(b.s)}</div>` : ''}</div>`);
     // On wide screens the open suggestion card hangs from the top: stay below it.
     const card = this.goal.getBoundingClientRect();
@@ -253,7 +262,7 @@ export class UI {
     this.root.appendChild(el);
     this.say([b.k, b.t, b.s].filter(Boolean).join('. '));
     // A longer queue moves along a little faster.
-    const hold = (b.s ? 3600 : 2600) * (this.bannerQ.length > 1 ? 0.65 : 1);
+    const hold = (b.s ? 3600 : 2600) * (this.news.queue.length > 1 ? 0.65 : 1);
     setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); this.nextBanner(); }, 600); }, hold);
   }
 
@@ -484,11 +493,11 @@ export class UI {
     if (a === 'item') { this.selItem = this.selItem === id ? null : id; this.rerender(); }
     if (a === 'craft') {
       const r = enqueue(g, id, +b.dataset.n || 1);
-      if (r.ok) { this.newRecipes.delete(id); this.app.audio.chop(4, 'stone'); this.app.save(); }
+      if (r.ok) { this.fresh.delete(id); this.app.audio.chop(4, 'stone'); this.app.save(); }
       this.rerender();
     }
     if (a === 'cancel') { cancelJob(g, +id); this.rerender(); }
-    if (a === 'place') { this.close(true); this.app.startPlacement(id, b.dataset.mat); }
+    if (a === 'place') { this.fresh.delete(id); this.close(true); this.app.startPlacement(id, b.dataset.mat); }
     if (a === 'mat') { this.tab.mat = { ...(this.tab.mat || {}), [id]: b.dataset.mat }; this.rerender(); }
     if (a === 'plant') { this.close(true); this.app.startPlanting(id); }
     if (a === 'toggle') { this.app.settings[id] = !this.app.settings[id]; this.app.applySettings(); this.rerender(); }
@@ -525,6 +534,8 @@ export class UI {
       if (kept.ok) { this.app.save(); box.value = ''; this.rerender(); }
       this.toastNote(kept.ok ? `${r.plan.name} is among your plans` : kept.reason);
     }
+    if (a === 'alllately') { this.allLately = !this.allLately; this.rerender(); }
+    if (a === 'lately') { const [panel, tab] = g.state.lately[+id]?.go ?? []; if (['craft', 'build', 'journal'].includes(panel)) { this.tab[panel] = tab; this.open(panel); } return; }
     if (a === 'site') { const c = this.game.state.sites[+id]; this.close(); this.app.walkTo(c.x, c.z); }
     if (a === 'bookmark') { this.app.addBookmark(); this.rerender(); }
     if (a === 'deliver') { const r = fulfil(g, +id); if (r.ok) this.app.save(); this.rerender(); }
@@ -611,7 +622,7 @@ export class UI {
       const max = maxCraftable(s, r);
       const out = Object.entries(r.out)[0];
       const reqs = Object.entries(r.in).map(([id, n]) => { const have = count(s, id); return `<span class="req${have < n ? ' short' : ''}"><span class="mini">${itemIcon(id)}</span><b>${have}</b>/${n} ${esc(itemName(id))}</span>`; }).join('');
-      return `<div class="recipe${ok ? '' : ' locked'}"><div class="ico">${itemIcon(out[0])}</div><div><div class="recipe-t">${esc(r.name)} ${out[1] > 1 ? `<span class="x">→ ${out[1]}</span>` : ''}${this.newRecipes.has(r.id) ? '<span class="new-tag">NEW</span>' : ''}</div>
+      return `<div class="recipe${ok ? '' : ' locked'}"><div class="ico">${itemIcon(out[0])}</div><div><div class="recipe-t">${esc(r.name)} ${out[1] > 1 ? `<span class="x">→ ${out[1]}</span>` : ''}${this.fresh.has(r.id) ? '<span class="new-tag">NEW</span>' : ''}</div>
         <div class="reqs">${reqs}</div>${this.growsNote(r.in)}<div class="recipe-m">${r.time}s per batch</div></div>
         <div class="recipe-a"><button class="pill go" data-a="craft" data-id="${r.id}" data-n="1" ${ok ? '' : 'disabled'}>Make</button>${max >= 3 ? `<button class="pill" data-a="craft" data-id="${r.id}" data-n="${max}">× ${max}</button>` : ''}</div></div>`;
     }).join('');
@@ -638,8 +649,11 @@ export class UI {
   }
   renderBuild() {
     const s = this.game.state;
-    const tab = this.tab.build || 'craft';
-    const tabs = CATEGORIES.map((c) => ({ id: c.id, name: c.name, on: c.id === tab }));
+    const free = BUILDINGS.some((b) => b.module && isKnown(s, b));
+    const cats = CATEGORIES.filter((c) => free || c.id !== 'modular').flatMap((c) => (c.id === 'modular' ? [{ id: 'plans', name: 'House plans' }, c] : [c]));
+    const tab = cats.some((c) => c.id === this.tab.build) ? this.tab.build : 'craft';
+    const tabs = cats.map((c) => ({ id: c.id, name: c.name, on: c.id === tab }));
+    if (tab === 'plans') return { title: 'Build', tabs, html: this.renderPlans() };
     const list = BUILDINGS.filter((b) => b.category === tab);
     const known = list.filter((b) => isKnown(s, b));
     let html = `<div class="bcards">${known.map((b) => {
@@ -655,11 +669,10 @@ export class UI {
       const gr = mat && !b.module ? bestStock(s, mat) : 0;
       const gnote = gr ? `<div class="grade-note g${gr}">${GRADES[gr]} ${esc(SPECIES_BY_ID[mat].short.toLowerCase())} will be used</div>` : '';
       return `<div class="bcard${ok ? '' : ' cant'}"><div class="thumb"><img alt="" loading="lazy" src="${thumbnail('building', b.id, mat)}"></div><div class="bc">
-        <h4>${esc(b.name)}</h4><p>${esc(b.desc)}</p>${mats}<div class="reqs">${reqs}</div>${this.growsNote(cost)}${gnote}
+        <h4>${esc(b.name)}${this.fresh.has(b.id) && !b.module ? '<span class="new-tag">NEW</span>' : ''}</h4><p>${esc(b.desc)}</p>${mats}<div class="reqs">${reqs}</div>${this.growsNote(cost)}${gnote}
         ${n ? `<div class="owned">${n} built</div>` : ''}<button class="pill go" data-a="place" data-id="${b.id}" data-mat="${mat || ''}" ${ok ? '' : 'disabled'}>${esc(label)}</button></div></div>`;
     }).join('')}</div>`;
-    if (tab === 'modular' && known.length) html = `<p class="jnote">Build a home piece by piece. Point at a tile edge for walls, at a tile for floors and roofs; walls stack into storeys as you add them. Doors let you in, walls don't. Or raise a whole house from a plan, further down.</p>` + html;
-    if (tab === 'modular' && known.length) html += this.renderPlans();
+    if (tab === 'modular' && known.length) html = `<p class="jnote">Build a home piece by piece. Point at a tile edge for walls, at a tile for floors and roofs; walls stack into storeys as you add them. Doors let you in, walls don't.</p>` + html;
     const hidden = list.length - known.length;
     if (hidden) html += `<div class="empty">${hidden} more ${hidden === 1 ? 'design is' : 'designs are'} still out there, waiting to be discovered.</div>`;
     return { title: 'Build', tabs, html };
@@ -679,7 +692,7 @@ export class UI {
         ${own ? `<div class="modebar-row"><button class="pill" data-a="plancopy" data-id="${id}">Copy code</button><button class="pill" data-a="plandrop" data-id="${id}">Let go</button></div>` : ''}</div></div>`;
     };
     const own = s.plans.map((p, i) => [i, this.planBy(String(i))]).filter(([, p]) => p);
-    return `<div class="section-t">House plans</div><p class="jnote">A whole house at once, in the wood you like. Find it a place, and raise it at once or mark it out and fill it in as the timber comes.</p>
+    return `<p class="jnote">A whole house at once, in the wood you like. Find it a place, and raise it at once or mark it out and fill it in as the timber comes.</p>
       <div class="modebar-row plan-woods"><button class="mat-chip${wood ? '' : ' on'}" data-a="wood" data-id="">As drawn</button>${woods.map((sp) => `<button class="mat-chip${wood === sp.id ? ' on' : ''}" data-a="wood" data-id="${sp.id}"><i style="background:${sp.wood}"></i>${esc(sp.short)}</button>`).join('')}</div>
       <div class="bcards">${READY_PLANS.map((r) => card(r.id, r.plan, r.desc)).join('')}</div>
       <div class="section-t">Your plans ${own.length ? `· ${own.length} of ${MAX_PLANS}` : ''}</div>
@@ -698,6 +711,12 @@ export class UI {
   }
 
   // --- Journal
+  // What has happened lately, with a way to it.
+  renderLately() {
+    const list = this.game.state.lately.slice(0, this.allLately ? undefined : 3);
+    if (!list.length) return '';
+    return `<div class="section-t">Lately</div><div class="goal-list lately">${list.map((n, i) => `<div class="goal-row"><div style="flex:1"><small>${esc(n.k)}</small><div>${esc(n.t)}</div></div>${n.go ? `<button class="pill" data-a="lately" data-id="${i}" aria-label="${esc(`Show: ${n.t}`)}">Show</button>` : ''}</div>`).join('')}</div>${this.game.state.lately.length > 3 ? `<button class="pill" data-a="alllately">${this.allLately ? 'Fewer' : 'More'}</button>` : ''}<div class="section-t">Goals</div>`;
+  }
   renderWishes() {
     const s = this.game.state, now = this.game.currentWish();
     return `<div class="section-t">Whenever you like</div><p class="jnote">Things one might like to do. In any order, or not at all.</p><div class="goal-list">${WISHES.map((w) => {
@@ -708,11 +727,12 @@ export class UI {
   renderJournal() {
     const g = this.game, s = g.state, J = s.journal;
     const tab = this.tab.journal || 'goals';
-    const tabs = [['goals', 'Goals'], ['species', 'Trees'], ['timber', 'Timber'], ['places', 'Places'], ['people', 'People'], ['wildlife', 'Wildlife'], ['seasons', 'Seasons'], ['mastery', 'Mastery'], ['stats', 'Records']].map(([id, name]) => ({ id, name, on: id === tab }));
+    const friends = ['friends', 'Friends'], home = !!s.goalsDone.g_cabin; // beside Goals once there is a home to show
+    const tabs = [['goals', 'Goals'], ...(home ? [friends] : []), ['species', 'Trees'], ['timber', 'Timber'], ['places', 'Places'], ['people', 'People'], ['wildlife', 'Wildlife'], ['seasons', 'Seasons'], ['mastery', 'Mastery'], ['stats', 'Records'], ...(home ? [] : [friends])].map(([id, name]) => ({ id, name, on: id === tab }));
     let html = '';
     if (tab === 'goals') {
       const cur = g.currentGoal();
-      html = `<div class="goal-list">${GOALS.map((x) => `<div class="goal-row${s.goalsDone[x.id] ? ' done' : ''}${cur === x ? ' cur' : ''}"><span class="g-c">${s.goalsDone[x.id] ? '✓' : cur === x ? '›' : '·'}</span><div><div>${esc(x.title)}</div>${cur === x ? `<div style="color:var(--ink-2);font-size:calc(12.5px * var(--ts));margin-top:3px">${esc(x.hint)}</div>` : ''}</div></div>`).join('')}</div>${cur ? '' : this.renderWishes()}
+      html = `${this.renderLately()}<div class="goal-list">${GOALS.map((x) => `<div class="goal-row${s.goalsDone[x.id] ? ' done' : ''}${cur === x ? ' cur' : ''}"><span class="g-c">${s.goalsDone[x.id] ? '✓' : cur === x ? '›' : '·'}</span><div><div>${esc(x.title)}</div>${cur === x ? `<div style="color:var(--ink-2);font-size:calc(12.5px * var(--ts));margin-top:3px">${esc(x.hint)}</div>` : ''}</div></div>`).join('')}</div>${cur ? '' : this.renderWishes()}
         <p class="empty" style="padding:20px">Goals are only suggestions. The vale has no clock and no ending.</p>`;
     } else if (tab === 'species') {
       html = `<div class="jgrid">${SPECIES.map((sp) => {
@@ -744,7 +764,8 @@ export class UI {
         return known ? `<div class="jentry"><div style="flex:1"><h4>${esc(def.name)}${c.done ? ' ✓' : ''}</h4><p>${esc(def.desc)}</p><p class="q">${esc(this.siteLine(c))}</p><div class="ctx-bar"><i style="width:${Math.round(c.heal * 100)}%"></i></div></div><button class="pill" data-a="site" data-id="${i}">Go</button></div>`
           : `<div class="jentry unknown"><div><h4>Unexplored</h4><p>${def.region ? 'Somewhere across the stream…' : 'Somewhere in the vale…'}</p></div></div>`; }).join('')}`;
       html += `<div class="section-t">Favourite places</div>${s.bookmarks.map((b, i) => `<div class="goal-row"><span class="g-c">${glyph('pin', 16)}</span><div style="flex:1">${esc(b.name)}</div><button class="pill" data-a="goto" data-id="${i}">Go</button></div>`).join('')}<div class="row-btns"><button class="pill" data-a="bookmark">${glyph('pin', 14)} Save this spot</button></div>`;
-      html += `<div class="section-t">Come and see</div><p class="jnote">Send a friend an invitation to ${esc(placeOf(s).id === 'vale' ? s.forestName : placeOf(s).name)} as it is now, or open one of theirs. Guests can walk about and take pictures, and leave everything as it is.</p>
+    } else if (tab === 'friends') {
+      html = `<div class="section-t">Come and see</div><p class="jnote">Send a friend an invitation to ${esc(placeOf(s).id === 'vale' ? s.forestName : placeOf(s).name)} as it is now, or open one of theirs. Guests can walk about and take pictures, and leave everything as it is.</p>
         <textarea class="save-box" aria-label="Invitation" placeholder="Paste a friend’s invitation here"></textarea><div class="row-btns"><button class="pill" data-a="invite">Copy invitation</button><span style="flex:1"></span><button class="pill go" data-a="visit">Visit</button></div>`;
       // Made ready now, since some browsers only copy in the moment of the tap.
       this.invitation = null; writeInvitation(s, this.app.settings).then((c) => { this.invitation = c; }, () => {});

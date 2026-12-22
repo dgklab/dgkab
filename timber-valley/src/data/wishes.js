@@ -13,7 +13,7 @@ const friends = (s, n) => Object.values(s.commissions?.by ?? {}).filter((c) => c
 const MASTERWORKS = ITEMS.filter((it) => it.tags.includes('masterwork')).map((it) => it.id);
 
 export const WISHES = [
-  { id: 'upstairs', title: 'Sleep upstairs', hint: 'Build a house of your own with a second storey. House plans are under Build › Free build.',
+  { id: 'upstairs', title: 'Sleep upstairs', hint: 'Build a house of your own with a second storey. House plans are under Build › House plans.',
     of: (s) => [everywhere(s, 'modules').some((m) => m.m === 'm_floor' && m.lv > 0) ? 1 : 0, 1] },
   { id: 'lights', title: 'Light the way home', hint: 'Set out torches, lanterns and fires, until you can find your way in the dark.',
     of: (s) => [everywhere(s, 'buildings').filter((b) => BUILDING_BY_ID[b.type]?.light).length, 10] },
