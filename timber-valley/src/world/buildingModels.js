@@ -204,6 +204,33 @@ export const MODELS = {
     for (let i = 0; i < 3; i++) k.box(0.8, 0.04, 0.1, shade(c, i % 2 ? -0.03 : 0), 0, 0.28, -0.1 + i * 0.11);
     for (let i = 0; i < 2; i++) k.box(0.8, 0.08, 0.035, c, 0, 0.45 + i * 0.14, -0.16, { rx: -0.15 });
   },
+  garden_bed(k, m, { crop = 'squash', stage = 3 } = {}) {
+    const c = plankOf(m), leaf = '#6f9a4a', dark = '#557c3c';
+    for (const s of [-1, 1]) { k.box(0.94, 0.2, 0.06, c, 0, 0, s * 0.44); k.box(0.06, 0.2, 0.86, shade(c, -0.06), s * 0.44, 0, 0); }
+    k.box(0.84, 0.16, 0.84, '#4a3728', 0, 0, 0); for (const z of [-0.24, 0, 0.24]) k.box(0.76, 0.03, 0.12, '#5a4534', 0, 0.16, z, { shadow: false });
+    if (stage < 0 || !crop) return;
+    const y = 0.18, f = [0.12, 0.45, 0.85, 1][stage], blob = (r, col, x, h, z, o) => k.add(new THREE.IcosahedronGeometry(r, 0), mat(col), x, h, z, o);
+    if (!stage) { for (let i = 0; i < 9; i++) k.cone(0.02, 0.06, leaf, (i % 3 - 1) * 0.26, y, (Math.floor(i / 3) - 1) * 0.24, { seg: 4 }); return; }
+    if (crop === 'peas') for (const z of [-0.2, 0.2]) for (let i = 0; i < 4; i++) {
+      const x = -0.3 + i * 0.2; k.cyl(0.012, 0.014, 0.62, '#a98a62', x, y, z, { rx: z > 0 ? -0.16 : 0.16, seg: 4 });
+      for (let j = 0; j < Math.round(4 * f); j++) blob(0.065, j % 2 ? leaf : dark, x + (j % 2 ? 0.03 : -0.03), y + 0.08 + j * 0.13, z * (1 - j * 0.12));
+      if (stage === 2) blob(0.028, '#f6eef4', x + 0.05, y + 0.4, z * 0.8 + 0.06);
+      if (stage === 3) for (const h of [0.2, 0.36]) k.box(0.028, 0.1, 0.02, '#a8cf5e', x + 0.06, y + h, z * 0.9 + 0.07, { rz: 0.3 });
+    } else if (crop === 'potatoes') for (let i = 0; i < 6; i++) {
+      const x = (i % 3 - 1) * 0.27, z = i < 3 ? -0.2 : 0.2;
+      blob(0.17 * f, i % 2 ? dark : '#5f8742', x, y + 0.08 * f, z, { sy: 0.8 }); blob(0.1 * f, leaf, x + 0.05, y + 0.19 * f, z + 0.03);
+      if (stage > 1) for (const a of [0, 2]) blob(0.028, '#f4eefa', x + Math.cos(a + i) * 0.07, y + 0.27, z + Math.sin(a + i) * 0.07);
+      if (stage === 3) blob(0.05, '#b98a55', x + 0.13, y + 0.02, z + 0.11, { sx: 1.3 });
+    } else if (crop === 'rhubarb') for (const [px, pz] of [[-0.2, -0.17], [0.2, -0.13], [0, 0.2]]) for (let i = 0; i < 5; i++) {
+      const a = i * 1.26 + px * 5, h = (0.2 + (i % 2) * 0.07) * f, r = 0.12 * f;
+      k.cyl(0.016, 0.02, h, '#c64a5a', px + Math.cos(a) * r * 0.5, y, pz + Math.sin(a) * r * 0.5, { rz: -Math.cos(a) * 0.35, rx: Math.sin(a) * 0.35, seg: 5 });
+      blob(0.1 * f, i % 2 ? leaf : dark, px + Math.cos(a) * r, y + h, pz + Math.sin(a) * r, { sy: 0.35 });
+    } else {
+      for (let i = 0; i < 11; i++) { const a = i * 2.4, r = Math.sqrt(i / 11) * 0.34; blob(0.1 * f, i % 2 ? leaf : dark, Math.cos(a) * r, y + 0.1 * f + (i % 3) * 0.03, Math.sin(a) * r, { sy: 0.4 }); }
+      if (stage === 2) for (const [x, z] of [[-0.18, 0.1], [0.2, -0.1], [0.05, 0.27]]) blob(0.05, '#f2c53d', x, y + 0.17, z, { sy: 0.6 });
+      if (stage === 3) for (const [x, z, r] of [[-0.18, 0.16, 0.15], [0.22, -0.06, 0.12], [0.12, 0.29, 0.09]]) { k.add(new THREE.SphereGeometry(r, 8, 6), mat('#e08b34'), x, y + r * 0.75, z, { sy: 0.78 }); k.cyl(0.014, 0.022, 0.06, '#7a8a4a', x, y + r * 1.45, z, { seg: 5 }); }
+    }
+  },
   bench_two(k, m) {
     const c = plankOf(m), dark = shade(woodOf(m), -0.17), cut = shade(woodOf(m), -0.42);
     for (const x of [-0.82, 0, 0.82]) { k.box(0.09, 0.28, 0.36, dark, x, 0, 0); k.box(0.09, 0.5, 0.07, dark, x, 0.28, -0.15); }

@@ -16,6 +16,7 @@ import { findPath, firstObstacle, findPathLevels, straighten, clearWay } from '.
 import { ModuleIndex, makeLevels } from '../systems/modules.js';
 import { chooseSites, updateRestoration } from '../systems/restoration.js';
 import { placeOf, awayEverywhere } from '../systems/travel.js';
+import { updateGarden } from '../systems/garden.js';
 import { updateSeasonal } from '../systems/seasonal.js';
 import { updateCommissions } from '../systems/commissions.js';
 
@@ -196,6 +197,7 @@ export class Game extends Emitter {
     updateCommissions(this, dt);
     updateRestoration(this, dt);
     updateSeasonal(this, dt);
+    updateGarden(this, dt);
     this.visitors?.update(dt);
     this.cat?.update(dt);
     this.goalTimer += dt;
@@ -206,7 +208,7 @@ export class Game extends Emitter {
   // were in another valley. The clock itself went on running.
   growFor(seconds) {
     const step = 5;
-    for (let t = 0; t < Math.min(seconds, 6 * 3600); t += step) { updateForest(this, step); updateCrafting(this, step); updateRestoration(this, step); }
+    for (let t = 0; t < Math.min(seconds, 6 * 3600); t += step) { updateForest(this, step); updateCrafting(this, step); updateRestoration(this, step); updateGarden(this, step); }
   }
 
   // Simulate time that passed while the game was closed. Nothing is ever lost
@@ -223,7 +225,7 @@ export class Game extends Emitter {
       updateForest(this, step);
       updateCrafting(this, step);
       updateCommissions(this, step, true);
-      updateRestoration(this, step);
+      updateRestoration(this, step); updateGarden(this, step);
     }
     off();
     // Time of day moves on, but only a little: you come back to roughly the

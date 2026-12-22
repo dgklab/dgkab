@@ -7,6 +7,7 @@ import { boardOf, pinNote, canFulfil, fulfil, setAside, updateCommissions } from
 import { BOARD_SIZE, NOTE_EVERY, GIFT_EVERY, TEMPLATES } from '../src/data/commissions.js';
 import { createNewState, deserialize, serialize, SAVE_VERSION } from '../src/core/state.js';
 import { isKnown } from '../src/systems/progress.js';
+import { BUILDING_BY_ID } from '../src/data/buildings.js';
 import { RECIPE_BY_ID } from '../src/data/recipes.js';
 
 // A game with a notice board standing (placed directly; cost is not the point here).
@@ -40,11 +41,11 @@ test('notes are deterministic per seed and every template can be made', () => {
   for (const g of [a, b]) { g.state.seen.oak_log = g.state.seen.pine_log = true; pinNote(g); pinNote(g); }
   assert.deepEqual(boardOf(a.state).open, boardOf(b.state).open);
   const g = withBoard();
-  Object.assign(g.state.seen, { pine_log: true, birch_log: true, oak_log: true, cedar_log: true, spruce_log: true, willow_log: true, anemone: true });
+  Object.assign(g.state.seen, { pine_log: true, birch_log: true, oak_log: true, cedar_log: true, spruce_log: true, willow_log: true, anemone: true, pine_nuts: true });
   boardOf(g.state).by = { tobben: 1, isa: 1, raskin: 1, maren: 1, halvard: 1, solve: 1 };
   g.state.poi.mountain_hut = { day: 0 }; // where Ylva lives
   g.state.poi.weaver_hut = { day: 0 }; // where Linnea lives
-  for (const type of ['workbench', 'sawmill', 'carving', 'carpentry']) g.state.buildings.push({ id: 900 + type.length, type, x: 0, z: 0, rot: 0, day: 0 });
+  for (const type of ['workbench', 'campfire', 'sawmill', 'carving', 'carpentry']) g.state.buildings.push({ id: 900 + type.length, type, x: 0, z: 0, rot: 0, day: 0 });
   for (const t of TEMPLATES) {
     assert.ok(t.needs(g.state), `${t.id} available`);
     const req = t.make(g.rnd, g.state);
@@ -145,7 +146,7 @@ test('notes vary, and only ever ask for what can be had', () => {
         const wood = /^(pine|birch|oak|cedar|silverwood|spruce|willow|cherry)_/.exec(id)?.[1];
         if (wood && !['birch_chair', 'oak_table'].includes(id)) assert.ok(s.seen[`${wood}_log`], `${id} before the tree`);
         const makers = Object.values(RECIPE_BY_ID).filter((q) => q.out[id]);
-        if (makers.length) assert.ok(makers.some((q) => q.station === 'hand' || s.buildings.some((b) => b.type === q.station)), `${id} before its workshop, from ${c.t}`);
+        if (makers.length) assert.ok(makers.some((q) => q.station === 'hand' || s.buildings.some((b) => BUILDING_BY_ID[b.type]?.station === q.station)), `${id} before its workshop, from ${c.t}`);
       }
       give(g, c.wants); if (c.graded) s.graded[c.graded[0]] = [1, 0];
       assert.ok(fulfil(g, c.id).ok);

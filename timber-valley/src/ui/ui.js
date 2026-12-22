@@ -4,6 +4,8 @@ import { ITEM_BY_ID, ITEMS, itemName } from '../data/items.js';
 import { SPECIES, SPECIES_BY_ID, STAGES, RARITY_LABEL } from '../data/species.js';
 import { DISH_BY_ID } from '../data/dishes.js';
 import { PAGES, PAGE_AT, LAST_PAGE, pagesFound, wholeNotebook } from '../data/notebook.js';
+import { CROPS, CROP_BY_ID, STAGE_WORDS } from '../data/garden.js';
+import { stageOf, sow, pickAround } from '../systems/garden.js';
 import { CAT_NAMES } from '../data/cat.js';
 import { dishesIn, canOffer, eat } from '../systems/table.js';
 import { RECIPES, STATIONS, RECIPE_BY_ID } from '../data/recipes.js';
@@ -323,12 +325,16 @@ export class UI {
       html = `<div class="ctx"><div class="ctx-ico"><img alt="" src="${thumbnail('tree', obj.sp)}"></div><div class="ctx-body">
         <div class="ctx-t">${g.glory?.tree === obj ? esc(g.glory.def.tree.name) : `${obj.stage === 4 && !obj.stump ? 'Ancient ' : ''}${esc(sp.name)}`}</div><div class="ctx-s">${esc(status)}</div>
         ${chop ? `<div class="ctx-bar"><i style="width:0%"></i></div>` : ''}</div><div class="ctx-actions">${actions}</div></div>`;
+    } else if (kind === 'building' && obj.type === 'garden_bed' && (opts.sow || !obj.crop)) {
+      html = `<div class="ctx tall"><div class="ctx-body"><div class="ctx-t">Kitchen Bed</div><div class="ctx-s">What shall grow here? It comes back by itself.</div>
+        <div class="modebar-row offers">${CROPS.map((c) => `<button class="mat-chip${obj.crop === c.id ? ' on' : ''}" data-ctx="sow" data-to="${c.id}"><span class="mini">${itemIcon(c.id)}</span>${c.name}</button>`).join('')}</div>
+        ${obj.crop ? '' : `<div class="ctx-actions"><button class="pill" data-ctx="rotate" aria-label="Rotate">${glyph('rotate', 16)}</button><button class="pill warn" data-ctx="demolish" aria-label="Take down">${glyph('trash', 16)}</button></div>`}</div></div>`;
     } else if (kind === 'building') {
       const def = BUILDING_BY_ID[obj.type];
       const sp = obj.mat ? SPECIES_BY_ID[obj.mat] : null;
       html = `<div class="ctx"><div class="ctx-ico"><img alt="" src="${thumbnail('building', obj.type, obj.mat)}"></div><div class="ctx-body">
-        <div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${sp ? `${obj.grade ? `${GRADES[obj.grade]} ` : ''}${esc(sp.short.toLowerCase())} · ` : ''}built on day ${obj.day + 1}</div></div>
-        <div class="ctx-actions">${def.bed && bedtime(g.state) ? '<button class="pill go" data-ctx="sleep">Sleep</button>' : ''}${def.station ? `<button class="pill go" data-ctx="craft">${def.station === 'cooking' ? 'Cook' : 'Craft'}</button>` : ''}${obj.type === 'dock' ? this.sailButtons() : ''}${obj.type === 'notice_board' ? `<button class="pill go" data-ctx="board">Read${boardOf(g.state).open.length ? ` · ${boardOf(g.state).open.length}` : ''}</button>` : ''}
+        <div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${sp && stageOf(obj) < 0 ? `${obj.grade ? `${GRADES[obj.grade]} ` : ''}${esc(sp.short.toLowerCase())} · ` : ''}${stageOf(obj) >= 0 ? `${CROP_BY_ID[obj.crop].name}, ${STAGE_WORDS[stageOf(obj)]}` : `built on day ${obj.day + 1}`}</div></div>
+        <div class="ctx-actions">${stageOf(obj) === 3 ? '<button class="pill go" data-ctx="pickbed">Pick</button>' : ''}${stageOf(obj) >= 0 ? '<button class="pill" data-ctx="sowing">Sow</button>' : ''}${def.bed && bedtime(g.state) ? '<button class="pill go" data-ctx="sleep">Sleep</button>' : ''}${def.station ? `<button class="pill go" data-ctx="craft">${def.station === 'cooking' ? 'Cook' : 'Craft'}</button>` : ''}${obj.type === 'dock' ? this.sailButtons() : ''}${obj.type === 'notice_board' ? `<button class="pill go" data-ctx="board">Read${boardOf(g.state).open.length ? ` · ${boardOf(g.state).open.length}` : ''}</button>` : ''}
         <button class="pill" data-ctx="rotate" aria-label="Rotate">${glyph('rotate', 16)}</button>
         <button class="pill warn" data-ctx="demolish" aria-label="Take down">${glyph('trash', 16)}</button></div></div>`;
     } else if (kind === 'module') {
@@ -385,6 +391,9 @@ export class UI {
       const b = e.target.closest('[data-ctx]'); if (!b) return;
       this.app.audio.ui();
       const a = b.dataset.ctx;
+      if (a === 'sowing') { this.showContext('building', obj, { sow: true }); return; }
+      if (a === 'sow') { sow(this.game, obj, b.dataset.to); this.app.save(); this.showContext('building', obj); return; }
+      if (a === 'pickbed') { if (pickAround(this.game, obj)) { this.app.audio.pickup(3); this.app.haptic('light'); this.app.save(); } this.showContext('building', obj); return; }
       if (a === 'naming') { this.showContext('cat', obj, { naming: true }); return; }
       if (a === 'catname') { const n = b.dataset.to ?? prompt('What is it called?', ''); if (n && this.game.cat.call(n)) { this.app.audio.purr(2.8); this.app.save(); this.showContext('cat', { line: `${this.game.state.cat.name}. It turns one ear. That will do.` }); } return; }
       if (a === 'offering') { this.showContext('person', obj, { offer: true }); return; }

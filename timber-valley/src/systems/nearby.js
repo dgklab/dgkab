@@ -3,6 +3,8 @@
 // the 3D world. Pure; App.goNear() acts on an entry just as a tap would.
 //
 // Entries: { kind, name, note, verb, dist, dir, ref }, nearest first.
+import { CROP_BY_ID, STAGE_WORDS } from '../data/garden.js';
+import { stageOf } from './garden.js';
 import { SPECIES, SPECIES_BY_ID } from '../data/species.js';
 import { PLACE_BY_ID } from '../data/places.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
@@ -40,7 +42,7 @@ export function nearby(game, { reach = 14, limit = 24 } = {}) {
   const y = game.glory;
   if (y) add('tree', s.forage.met ? y.def.tree.name : 'A tree unlike the others', 'Look', y.tree.x + 0.5, y.tree.z + 0.5, y.tree, '', 20);
   for (const q of closest(game.openPatches ?? [], 3)) add('plant', ITEM_BY_ID[seasonalNow(s).plant].name, 'Pick', q.x + 0.5, q.z + 0.5, q, `${q.n} to pick`);
-  for (const b of closest(s.buildings, 8)) { const def = BUILDING_BY_ID[b.type]; add('building', def.name, def.station || b.type === 'notice_board' ? 'Use' : 'Go', b.x + 0.5, b.z + 0.5, b); }
+  for (const b of closest(s.buildings, 8)) { const def = BUILDING_BY_ID[b.type]; const st = stageOf(b); add('building', def.name, def.station || ['notice_board', 'garden_bed'].includes(b.type) ? 'Use' : 'Go', b.x + 0.5, b.z + 0.5, b, st >= 0 ? `${CROP_BY_ID[b.crop].name}, ${STAGE_WORDS[st]}` : ''); }
   // Furniture that does something, on the storey you are on.
   const useful = (s.modules ?? []).filter((m) => m.lv === (p.lv || 0) && (holds(m) || isBed(m.m)));
   for (const m of closest(useful, 4)) add('module', BUILDING_BY_ID[m.m].name, isBed(m.m) && bedtime(s) ? 'Sleep' : 'Use', m.x + 0.5, m.z + 0.5, m, m.on ? ITEM_BY_ID[m.on]?.name ?? '' : '');

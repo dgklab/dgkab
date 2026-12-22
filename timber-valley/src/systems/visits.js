@@ -9,6 +9,8 @@ import { createNewState } from '../core/state.js';
 import { makeTree, W, H } from '../core/worldgen.js';
 import { mulberry32 } from '../core/rng.js';
 import { SPECIES } from '../data/species.js';
+import { CROPS, GROW } from '../data/garden.js';
+import { stageOf } from './garden.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { SITE_BY_ID } from '../data/restoration.js';
 import { PLACE_BY_ID } from '../data/places.js';
@@ -30,7 +32,7 @@ export function pictureOf(state, settings) {
     // Two numbers a tree: where it stands, and what it is.
     sp: SPECIES.map((sp) => sp.id),
     tr: state.trees.flatMap((t) => [t.z * W + t.x, SPECIES.findIndex((sp) => sp.id === t.sp) * 32 + t.stage * 4 + (t.stump ? 2 : 0) + (t.golden ? 1 : 0)]),
-    b: state.buildings.map((b) => [b.type, b.x, b.z, b.rot, b.mat ?? 0, b.grade ?? 0]),
+    b: state.buildings.map((b) => [b.type, b.x, b.z, b.rot, b.mat ?? 0, b.grade ?? 0, ...(stageOf(b) >= 0 ? [CROPS.findIndex((c) => c.id === b.crop) * 4 + stageOf(b)] : [])]),
     m: state.modules.map((m) => [m.m, m.x, m.z, m.lv, m.side ?? m.dir ?? 0, m.mat, m.y, ...(m.on ? [m.on] : [])]),
     si: (state.sites ?? []).map((c) => [c.id, c.x, c.z, r2(c.heal), c.done ? 1 : 0]),
     mw: Object.keys(state.inventory).filter((k) => state.inventory[k] > 0 && ITEM_BY_ID[k]?.tags.includes('masterwork')),
@@ -76,13 +78,13 @@ export function stateFrom(pic) {
   s.time = { day: int(pic.d, 0, 1e6) ? pic.d : 0, t: pic.t >= 0 && pic.t < 1 ? +pic.t : 0.4 };
   s.weather = { type: ['clear', 'cloudy', 'rain', 'snow'].includes(pic.w) ? pic.w : 'clear', left: 240 };
   const taken = new Set();
-  for (const [type, x, z, rot, mat, grade] of b.filter(Array.isArray)) {
+  for (const [type, x, z, rot, mat, grade, bed] of b.filter(Array.isArray)) {
     const def = typeof type === 'string' && Object.hasOwn(BUILDING_BY_ID, type) ? BUILDING_BY_ID[type] : null;
     if (!def || def.module || !int(x, 0, W - 1) || !int(z, 0, H - 1) || !int(rot, 0, 3)) continue;
     const on = tilesOf(def, x, z, rot);
     if (on.some(([a, c]) => a >= W || c >= H || taken.has(c * W + a))) continue;
     for (const [a, c] of on) taken.add(c * W + a);
-    s.buildings.push({ id: s.nextId++, type, x, z, rot, mat: def.slot ? (def.slot.options.includes(mat) ? mat : def.slot.options[0]) : null, day: 0, ...(int(grade, 1, 2) ? { grade } : {}) });
+    s.buildings.push({ id: s.nextId++, type, x, z, rot, mat: def.slot ? (def.slot.options.includes(mat) ? mat : def.slot.options[0]) : null, day: 0, ...(int(grade, 1, 2) ? { grade } : {}), ...(type === 'garden_bed' && int(bed, 0, CROPS.length * 4 - 1) ? { crop: CROPS[bed >> 2].id, grown: (bed % 4) * GROW / 3 } : {}) });
   }
   for (let i = 0; i + 1 < tr.length; i += 2) {
     const at = tr[i], v = tr[i + 1], sp = kinds[v >> 5], stage = (v >> 2) & 7;

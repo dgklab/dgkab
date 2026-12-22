@@ -6,6 +6,7 @@
 // A template: { id, patron, needs(state) -> bool, make(rnd, state) -> request }
 // where request = { wants: {item: n}, graded?: [species, minGrade], text, skill, xp, gift: {item: n} }
 
+import { DISHES } from './dishes.js';
 import { SEASONAL } from './seasonal.js';
 import { seasonCount } from './world.js';
 const seasonal = (s) => SEASONAL[seasonCount(s.time.day) % 4];
@@ -32,9 +33,14 @@ const pickOf = (r, s, skill, xp, gift, list) => {
   return { wants, text, ...(graded ? { graded } : {}), skill, xp, gift };
 };
 
+const suppers = (s) => DISHES.filter((d) => seen(s, d.id) && Object.keys(d.in).every((i) => !SEASONAL.some((q) => q.plant === i)));
+
 export const TEMPLATES = [
   { id: 'kindling', patron: 'tobben', needs: () => true,
     make: (r) => { const n = r.int(3, 6); return { wants: { kindling: n }, text: `My kilns are hungry. ${n} bundles of dry kindling would see me through the week.`, skill: 'forestry', xp: 18, gift: { resin: 2 } }; } },
+  // Supper: something you have cooked before, from what can be had all year.
+  { id: 'supper', patron: 'maren', needs: (s) => built(s, 'campfire') && suppers(s).length > 0,
+    make: (r, s) => { const d = r.pick(suppers(s)), n = r.int(1, 2); return { wants: { [d.id]: n }, text: `${n === 1 ? 'A long day of ferrying, and nothing warm on board' : 'Two of us on the late ferry, and nothing warm on board'}. ${d.name}, if there is a pot on the fire?`, skill: 'cultivation', xp: 20, gift: { cord: 2, resin: 1 } }; } },
   { id: 'baskets', patron: 'isa', needs: (s) => built(s, 'workbench'),
     make: (r) => { const n = r.int(1, 2); return { wants: { bark_basket: n }, text: `The swarms are restless. ${n === 1 ? 'A bark basket' : 'Two bark baskets'} to carry the new skeps, if you can spare the bark.`, skill: 'cultivation', xp: 20, gift: { varnish: 1 } }; } },
   // Whatever is in season, once the player has picked some.

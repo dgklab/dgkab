@@ -4,6 +4,7 @@ import { bestStock } from '../systems/quality.js';
 import { sharedGlowMaterials } from './materials.js';
 import { BUILDING_BY_ID, footprint } from '../data/buildings.js';
 import { buildModel, masterworkDisplay } from './buildingModels.js';
+import { isBedOfEarth, stageOf } from '../systems/garden.js';
 import { Yard } from './yard.js';
 import { ITEMS } from '../data/items.js';
 
@@ -50,7 +51,7 @@ export class BuildingView {
 
   add(b, animate) {
     const def = BUILDING_BY_ID[b.type];
-    const kit = buildModel(b.type, b.mat, b.grade || 0);
+    const kit = buildModel(b.type, b.mat, b.grade || 0, isBedOfEarth(b) ? { crop: b.crop ?? null, stage: stageOf(b) } : {});
     const group = new THREE.Group();
     group.add(kit.group);
     this.placeGroup(group, def, b.x, b.z, b.rot);

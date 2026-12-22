@@ -8,6 +8,7 @@ import { updateForest } from './forest.js';
 import { updateCrafting } from './crafting.js';
 import { updateCommissions } from './commissions.js';
 import { updateRestoration } from './restoration.js';
+import { updateGarden } from './garden.js';
 import { updateSeasonal } from './seasonal.js';
 
 export const BEDTIME = 0.76, MORNING = 0.26;
@@ -25,7 +26,7 @@ export function sleep(game) {
     const dt = Math.min(5, left); left -= dt;
     s.playTime += dt; game.updateTime(dt);
     if (['rain', 'snow'].includes(s.weather.type)) rain = s.weather.type;
-    updateForest(game, dt); updateCrafting(game, dt); updateCommissions(game, dt, true); updateRestoration(game, dt); updateSeasonal(game, dt);
+    updateForest(game, dt); updateCrafting(game, dt); updateCommissions(game, dt, true); updateRestoration(game, dt); updateSeasonal(game, dt); updateGarden(game, dt);
   }
   s.stats.nights = (s.stats.nights || 0) + 1;
   return { day: s.time.day, rain, grown: Math.max(0, tall() - before) };

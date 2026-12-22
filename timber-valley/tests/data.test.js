@@ -1,3 +1,4 @@
+import { CROPS } from '../src/data/garden.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SPECIES, SLICE_SPECIES } from '../src/data/species.js';
@@ -37,6 +38,7 @@ test('every required item is obtainable (closure over yields, loot and recipes)'
   for (const s of SLICE_SPECIES) { have.add(`${s.id}_log`); have.add(`${s.id}_seed`); have.add(`${s.id}_figured`); }
   for (const p of POIS) for (const id of Object.keys(p.loot ?? {})) have.add(id);
   for (const d of SEASONAL) have.add(d.plant); // gathered in the vale
+  for (const c of CROPS) have.add(c.id); // grown in a kitchen bed
   let changed = true;
   while (changed) {
     changed = false;

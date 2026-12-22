@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.34.0 · Something growing by the door
+
+- **Why:** the pot needed something to put in it all year round, and a home looks lived in when something grows beside it.
+- **How:** `systems/garden.js` counts seconds up to ripe and stops there, also while the game is closed or you are in another valley. A bed is an ordinary building with a crop, redrawn only when its stage changes, so a garden costs no extra draw calls to speak of.
+- **Old saves:** sixteen earlier versions of the game each played half an hour and wrote a save; today’s version opened them all with the same trees, buildings, bag and journal. Six are kept, cut down, in `tests/fixtures`, together with a checksum of the land for three seeds.
+- **Random play:** three browser sessions of clicking everywhere, with fishing, the cat, sailing and visits mixed in, gave no errors.
+- **Tests:** 202/202 pass. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.33.0 · Whoever lived here before
 
 - **Why:** the ruined cabin, the oiled saw blade, the tiny door in the willow and the bottles were loose ends that all pointed at one person. Now they are one quiet story, found in any order and never required.

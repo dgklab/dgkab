@@ -15,9 +15,9 @@ import { serialize, deserialize } from '../src/core/state.js';
 const lit = () => { const g = newGame(3); g.state.buildings.push({ id: 900, type: 'campfire', x: 1, z: 1, rot: 0, day: 0 }); return g; };
 
 test('every patron has one favourite, and every dish one fan', () => {
-  assert.deepEqual(DISHES.map((d) => d.fan).sort(), Object.keys(PATRONS).sort());
+  assert.deepEqual(DISHES.map((d) => d.fan).filter(Boolean).sort(), Object.keys(PATRONS).sort());
   for (const d of DISHES) {
-    assert.ok(FAVOURITE[d.fan], d.id); assert.ok(ITEM_BY_ID[d.id].tags.includes('food')); assert.ok(canStandOut(d.id));
+    if (d.fan) assert.ok(FAVOURITE[d.fan], d.id); assert.ok(ITEM_BY_ID[d.id].tags.includes('food')); assert.ok(canStandOut(d.id));
     assert.equal(RECIPE_BY_ID[d.id].station, 'cooking');
     for (const i of Object.keys(d.in)) assert.ok(ITEM_BY_ID[i], i);
   }

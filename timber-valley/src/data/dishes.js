@@ -18,6 +18,15 @@ export const DISHES = [
     desc: 'Boiled down slowly until the whole valley smells of it.', taste: 'Sweet, and then suddenly forest.' },
   { id: 'cherry_jam', name: 'Cherry Jam', kind: 'jar', in: { cherry_seed: 3 }, fan: 'linnea', color: '#9c2438',
     desc: 'One stone is always left in. Whoever finds it makes a wish.', taste: 'You find the stone. You make a wish, and do not tell anybody.' },
+  // From the kitchen beds (data/garden.js). Nobody's favourite, everybody's supper.
+  { id: 'pea_soup', name: 'Pea Soup', kind: 'soup', in: { peas: 3 }, color: '#8fae4c',
+    desc: 'Thick enough for the spoon to stand up in.', taste: 'You have a second bowl, because the first was so good.' },
+  { id: 'baked_potatoes', name: 'Baked Potatoes', kind: 'nuts', in: { potatoes: 3 }, color: '#b98a55',
+    desc: 'Straight in the embers. The skin is the point.', taste: 'You pass it from hand to hand until it is cool enough. It never is.' },
+  { id: 'rhubarb_crumble', name: 'Rhubarb Crumble', kind: 'pie', in: { rhubarb: 3 }, color: '#d87a86',
+    desc: 'Sour underneath, sweet on top.', taste: 'One eye closes by itself.' },
+  { id: 'roast_squash', name: 'Roast Squash', kind: 'soup', in: { squash: 2 }, color: '#e08b34',
+    desc: 'Half of it feeds four. There are two halves.', taste: 'It tastes of a long summer, all at once.' },
 ];
 export const DISH_BY_ID = Object.fromEntries(DISHES.map((d) => [d.id, d]));
 

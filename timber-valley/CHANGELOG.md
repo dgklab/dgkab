@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.34.0 – Something growing by the door
+
+- **Kitchen beds.** Peas, potatoes, rhubarb and squash, in a wooden frame. Sow a bed once and it keeps coming back. No watering, no weeds; what is ripe waits for you, and one “Pick” takes the whole garden.
+- **Four more dishes** to make of it: pea soup, baked potatoes, rhubarb crumble and roast squash.
+- Maren may ask for a warm supper, once you have cooked something.
+- Friends you invite see your garden as it stands.
+- Saves from sixteen earlier versions, back to 0.2, have been opened and checked: nothing is missing.
+
 ## 1.33.0 – Whoever lived here before
 
 - **A notebook in sixteen pages.** Somebody had your cabin before you. They have left a page at every landmark, in all three places. Tap a landmark to read it there; Journal › Places puts the pages in order.
