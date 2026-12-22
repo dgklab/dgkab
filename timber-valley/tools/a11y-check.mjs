@@ -126,10 +126,11 @@ const tabs = await page.evaluate(async () => {
   const s = window.__timberValley.game.state;
   for (const d of [...RECIPES, ...BUILDINGS]) if (d.unlock) s.known[d.id] = true;
   window.__timberValley.enterPhoto(); window.__timberValley.snap(); window.__timberValley.exitMode();
+  s.forester = 'Alma'; for (const id of ['letter', 'pines', 'axe', 'oak', 'workshop', 'moon', 'home', 'boat', 'child', 'door', 'you']) s.legend[id] = 1;
   s.plans = [{ code: encodePlan(READY_PLANS[1].plan) }];
   return { craft: [...new Set(RECIPES.map((r) => r.station))], build: [...new Set(BUILDINGS.filter((b) => b.category).map((b) => b.category))] };
 });
-for (const p of ['near', 'bag', 'plant', 'journal', 'settings', 'board']) views.push([p, p, null]);
+for (const p of ['near', 'bag', 'plant', 'journal', 'settings', 'menu', 'board']) views.push([p, p, null]);
 for (const t of ['species', 'timber', 'places', 'people', 'wildlife', 'seasons', 'mastery', 'stats', 'album', 'friends']) views.push([`journal › ${t}`, 'journal', t]);
 views.push(['talk to a visitor', 'card', null], ['a painted stone', 'stone', null], ['setting something out', 'setout', null], ['set sail', 'dock', null], ['a marked-out house', 'frame', null]);
 for (const c of ['cat', 'naming the cat', 'water', 'waiting for a bite', 'a bite', 'a catch', 'a letter', 'an empty bed', 'what to sow', 'a ripe bed', 'a sawmill', 'something to offer', 'asking over', 'playing', 'two by the fire']) views.push([c, 'newer', c]);

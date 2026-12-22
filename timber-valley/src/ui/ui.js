@@ -3,6 +3,7 @@
 import { ITEM_BY_ID, ITEMS, itemName } from '../data/items.js';
 import { SPECIES, SPECIES_BY_ID, STAGES, RARITY_LABEL } from '../data/species.js';
 import { DISH_BY_ID } from '../data/dishes.js';
+import { LEGEND, LETTER_END, partsKnown } from '../data/legend.js';
 import { PAGES, PAGE_AT, LAST_PAGE, pagesFound, wholeNotebook } from '../data/notebook.js';
 import { canPlay } from '../systems/playing.js';
 import { STRINGS } from '../data/strings.js';
@@ -99,7 +100,8 @@ export class UI {
     this.hudTR = h(`<div class="hud-tr">
       <button class="icon-btn near-btn" data-act="near" aria-label="Around you: a list of what is near">${glyph('target')}</button>
       <button class="icon-btn" data-act="journal" aria-label="Journal">${glyph('book')}<span class="dot hidden"></span></button>
-      <button class="icon-btn" data-act="settings" aria-label="Settings">${glyph('gear')}</button></div>`);
+      <button class="icon-btn" data-act="settings" aria-label="Settings">${glyph('gear')}</button>
+      <button class="icon-btn" data-act="menu" aria-label="Menu: main menu, your worlds">${glyph('menu')}</button></div>`);
     this.cam = h(`<div class="cam-ctrl">
       <button class="icon-btn" data-cam="in" aria-label="Zoom in">${glyph('zoomIn', 18)}</button>
       <button class="icon-btn" data-cam="out" aria-label="Zoom out">${glyph('zoomOut', 18)}</button>
@@ -123,7 +125,7 @@ export class UI {
     this.live = h(`<div class="sr-only" role="status" aria-live="polite"></div>`); // read out, never seen
     for (const el of [this.strike, this.hudTL, this.hudTR, this.cam, this.goal, this.toasts, this.dock, this.layer, this.live]) r.appendChild(el);
     if (this.game.guest) {
-      for (const act of ['journal', 'settings']) this.hudTR.querySelector(`[data-act=${act}]`).remove();
+      for (const act of ['journal', 'settings', 'menu']) this.hudTR.querySelector(`[data-act=${act}]`).remove();
       this.dock.setAttribute('aria-label', 'Visiting');
       this.dock.innerHTML = `<button data-act="home">${glyph('house')}<span>Go home</span></button><button data-panel="greet">${glyph('leaf')}<span>Greeting</span></button><button data-act="photo">${glyph('camera')}<span>Photo</span></button>`;
     }
@@ -138,6 +140,7 @@ export class UI {
       if (b.dataset.panel) { this.app.audio.ui(); this.toggle(b.dataset.panel); }
       else if (b.dataset.act === 'near') { this.app.audio.ui(); this.toggle('near'); }
       else if (b.dataset.act === 'journal') { this.app.audio.ui(); this.toggle('journal'); }
+      else if (b.dataset.act === 'menu') { this.app.audio.ui(); this.toggle('menu'); }
       else if (b.dataset.act === 'settings') { this.app.audio.ui(); this.toggle('settings'); }
       else if (b.dataset.act === 'home') { this.app.audio.ui(); this.app.goHome(); }
       else if (b.dataset.act === 'photo') { this.app.audio.ui(); this.app.enterPhoto(); }
@@ -177,6 +180,11 @@ export class UI {
       const sub = e.kind === 'figured' ? 'A rare grain. A masterwork awaits in a carving studio.' : e.kind === 'grade' ? 'Set aside for your next build in this wood.' : e.kind === 'poi' ? POIS.find((p) => `poi:${p.id}` === e.key)?.found : e.kind === 'species' ? SPECIES_BY_ID[e.key.split(':')[1]]?.epithet : e.kind === 'site' ? 'Nothing seeds itself here. What you plant will take.' : '';
       const tab = { species: 'species', figured: 'timber', grade: 'timber', ancient: 'species', poi: 'places', wildlife: 'wildlife', site: 'places', plant: 'seasons', fish: 'wildlife', letter: 'wildlife' }[e.kind];
       this.tell(e.kind, k, e.kind === 'plant' ? itemName(e.title) : e.title, e.kind === 'plant' ? 'They grow back overnight, and return every year.' : sub, tab ? { go: ['journal', tab] } : {});
+    });
+    g.on('legend', ({ part }) => {
+      this.hudTR.querySelector('.dot').classList.remove('hidden'); this.app.save();
+      if (part.letter) { const wait = () => (this.panel || this.root.querySelector('.modal') ? setTimeout(wait, 1500) : this.root.isConnected && this.showLetter(part)); wait(); return; }
+      this.tell('legend', 'The legend of Ember Stillwood', part.title, 'Read it in Journal › Story.', { go: ['journal', 'stats'], sound: () => this.app.audio.discover?.() });
     });
     g.on('levelup', (e) => { const name = SKILLS.find((s) => s.id === e.skill).name; this.tell('level', `${name} · level ${e.level}`, e.perk || 'Your hands grow surer.', '', { go: ['journal', 'mastery'], sound: successSound, fold: { group: 'level', k: 'Mastery grows', s: '', name: `${name} ${e.level}` } }); });
     g.on('goal', (e) => {
@@ -462,12 +470,37 @@ export class UI {
     this.root.appendChild(this.ctx);
     this.say([...this.ctx.querySelectorAll('.ctx-t, .ctx-s, .ctx-say')].map((e) => e.textContent).join('. '));
   }
+  // The family legend (data/legend.js): what you know so far, and where to look next.
+  legend() {
+    const s = this.game.state, known = partsKnown(s), next = LEGEND.find((c) => s.legend[c.id] === undefined);
+    if (!known.length) return '';
+    const part = (c) => `<details class="tale"${c === known.at(-1) && known.length < LEGEND.length || c.id === 'you' ? ' open' : ''}><summary>${esc(c.title)}</summary>${this.telling(c)}</details>`;
+    return `<div class="section-t">The legend of Ember Stillwood · ${known.length} of ${LEGEND.length}</div>${known.map(part).join('')}${next ? `<p class="jnote"><b>Next:</b> ${esc(next.hint ?? '')}</p>` : ''}`;
+  }
+  telling(c) {
+    const s = this.game.state;
+    if (c.letter) return `<div class="letter">${c.letter(s.forester, s).map((l) => `<p>${esc(l)}</p>`).join('')}<p class="sign">— ${esc(LETTER_END)}</p></div>`;
+    return `<p class="q">They say: ${esc(c.tale)}</p><p>${esc(c.truth)}</p>`;
+  }
+  // A letter comes by itself: at the very start, and at the very end.
+  showLetter(c, done) {
+    const el = h(`<div class="modal"><div class="modal-card post" role="dialog" aria-modal="true" aria-label="${esc(c.title)}">${this.telling(c)}<button class="btn-primary">${c.id === 'letter' ? 'Into the forest' : 'Put it in the journal'}</button></div></div>`);
+    const shut = () => { el.remove(); done?.(); };
+    el.addEventListener('click', (e) => { if (e.target.closest('button')) { this.app.audio?.ui(); shut(); } });
+    el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); shut(); } });
+    this.root.appendChild(el); el.querySelector('button').focus({ preventScroll: true });
+  }
+  renderMenu() {
+    const s = this.game.state;
+    return { title: 'Menu', tabs: [], html: `<div class="menu-list"><p class="jnote">${esc(s.forestName)} is saved as you go. You can leave at any time.</p>
+      <button class="btn-primary" data-a="keepon">Keep playing</button><button class="btn-quiet" data-a="totitle">Main menu</button><button class="btn-quiet" data-a="worlds">Your worlds</button><button class="btn-quiet" data-a="open" data-id="settings">Settings</button></div>` };
+  }
   // The notebook of whoever lived here before, in the right order.
   notebook() {
     const s = this.game.state, n = pagesFound(s);
     if (!n) return '';
     const page = (p) => `<div class="jentry"><div><p class="q">${p.when}</p><p><i>${esc(p.text)}</i></p></div></div>`;
-    return `<details class="book"${n > 3 ? '' : ' open'}><summary>Somebody’s notebook · ${n} of ${PAGES.length} pages</summary>${wholeNotebook(s) ? page(LAST_PAGE) : ''}${PAGES.filter((p) => s.poi[p.poi]).map(page).join('')}${n < PAGES.length ? '<p class="jnote">The other pages are out there, at places worth stopping at.</p>' : `<p class="jnote">The pages are signed with an E. There is a drawing of a bench on the back: see Build › Garden.</p>`}</details>`;
+    return `<details class="book"${n > 3 ? '' : ' open'}><summary>${s.legend.axe === undefined ? 'Somebody’s' : 'Ember’s'} notebook · ${n} of ${PAGES.length} pages</summary>${wholeNotebook(s) ? page(LAST_PAGE) : ''}${PAGES.filter((p) => s.poi[p.poi]).map(page).join('')}${n < PAGES.length ? '<p class="jnote">The other pages are out there, at places worth stopping at.</p>' : `<p class="jnote">The pages are signed with an E. There is a drawing of a bench on the back: see Build › Garden.</p>`}</details>`;
   }
   // What the forester has met in the water, and the letters that came with it.
   waterPages() {
@@ -593,7 +626,7 @@ export class UI {
     if (!this.panel) return;
     const body = this.sheet.querySelector('.sheet-b');
     const scroll = body.scrollTop;
-    const fn = { bag: this.renderBag, craft: this.renderCraft, build: this.renderBuild, plant: this.renderPlant, journal: this.renderJournal, settings: this.renderSettings, board: this.renderBoard, near: this.renderNear, greet: this.renderGreet }[this.panel];
+    const fn = { bag: this.renderBag, craft: this.renderCraft, build: this.renderBuild, plant: this.renderPlant, journal: this.renderJournal, settings: this.renderSettings, menu: this.renderMenu, board: this.renderBoard, near: this.renderNear, greet: this.renderGreet }[this.panel];
     const { title, tabs, html } = fn.call(this);
     this.sheet.querySelector('h2').textContent = title;
     const tabEl = this.sheet.querySelector('.tabs');
@@ -667,6 +700,9 @@ export class UI {
     if (a === 'errcopy') { const box = this.sheet.querySelector('.save-box'); box.value = errorReport({ version: VERSION, seed: g.state.seed, device: navigator.userAgent }); box.select(); navigator.clipboard?.writeText(box.value).catch(() => {}); /* the text is selected in the box either way */ this.toastNote('Error log copied'); }
     if (a === 'errclear') { clearErrors(); this.rerender(); }
     if (a === 'import') { const box = this.sheet.querySelector('.save-box'); this.app.importSave(box.value); }
+    if (a === 'keepon') { this.app.audio.ui(); this.close(); return; }
+    if (a === 'open') { this.open(id); return; }
+    if (a === 'callme') { const v = prompt('What is your forester called?', g.state.forester); if (v !== null) { this.app.nameForester(v); this.rerender(); } }
     if (a === 'newworld') this.app.newWorld();
     if (a === 'worlds') this.app.toTitle('list');
     if (a === 'totitle') this.app.toTitle();
@@ -952,7 +988,7 @@ export class UI {
     const tab = this.tab.journal || 'goals';
     const friends = ['friends', 'Friends'], home = !!s.goalsDone.g_cabin; // beside Goals once there is a home to show
     const pics = this.app.album?.list.length ? [['album', 'Album']] : [];
-    const tabs = [['goals', 'Goals'], ...pics, ...(home ? [friends] : []), ['species', 'Trees'], ['timber', 'Timber'], ['places', 'Places'], ['people', 'People'], ['wildlife', 'Wildlife'], ['seasons', 'Seasons'], ['mastery', 'Mastery'], ['stats', 'Your story'], ...(home ? [] : [friends])].map(([id, name]) => ({ id, name, on: id === tab }));
+    const tabs = [['goals', 'Goals'], ['stats', 'Story'], ...pics, ...(home ? [friends] : []), ['species', 'Trees'], ['timber', 'Timber'], ['places', 'Places'], ['people', 'People'], ['wildlife', 'Wildlife'], ['seasons', 'Seasons'], ['mastery', 'Mastery'], ...(home ? [] : [friends])].map(([id, name]) => ({ id, name, on: id === tab }));
     let html = '';
     if (tab === 'goals') {
       const cur = g.currentGoal();
@@ -984,7 +1020,6 @@ export class UI {
       const here = placeOf(s), been = PLACES.filter((p) => !p.landing || s.poi[p.landing]);
       html = [here, ...been.filter((p) => p !== here)].map((pl) => `<div class="section-t">${esc(pl.name)}${pl === here && been.length > 1 ? ' · you are here' : ''}</div>${POIS.filter((p) => (p.place ?? 'vale') === pl.id).map(card).join('')}`).join('');
       if (been.length < PLACES.length) html += `<div class="section-t">Beyond the water</div><div class="jentry unknown"><div><h4>${been.length > 1 ? 'Somewhere low and green' : 'Another valley'}</h4><p>${been.length > 1 ? 'From the High Valley you could see it to the south: water, and willows. A boat will take you from any dock.' : 'On clear mornings there are mountains to the north. Build a dock and a boat will take you.'}</p></div></div>`;
-      html = this.notebook() + html;
       html += `<div class="section-t">Worn places</div><p class="jnote">Bare patches where nothing seeds itself. Plant them, and they come back to life for good.</p>${(s.sites || []).map((c, i) => { const def = SITE_BY_ID[c.id], known = J[`site:${c.id}`] !== undefined;
         return known ? `<div class="jentry"><div style="flex:1"><h4>${esc(def.name)}${c.done ? ' ✓' : ''}</h4><p>${esc(def.desc)}</p><p class="q">${esc(this.siteLine(c))}</p><div class="ctx-bar"><i style="width:${Math.round(c.heal * 100)}%"></i></div></div><button class="pill" data-a="site" data-id="${i}">Go</button></div>`
           : `<div class="jentry unknown"><div><h4>Unexplored</h4><p>${def.region ? 'Somewhere across the stream…' : 'Somewhere in the vale…'}</p></div></div>`; }).join('')}`;
@@ -1019,7 +1054,7 @@ export class UI {
     } else if (tab === 'stats') {
       const felled = Object.values(s.stats.felled).reduce((a, b) => a + b, 0);
       const rows = [['Days in the vale', s.time.day + 1], ['Time spent', `${Math.floor(s.playTime / 3600)}h ${Math.floor(s.playTime / 60) % 60}m`], ['Trees felled', felled], ['Trees planted', s.stats.planted], ['Trees standing', s.trees.filter((t) => !t.stump).length], ['Clean strikes', s.stats.cleanStrikes], ['Figured timber found', s.stats.figured], ['Things crafted', s.stats.craftedTotal], ['Buildings standing', s.buildings.length], ['Journal entries', Object.keys(J).length]];
-      html = `<article class="story">${chronicle(s).map((c) => (c.title ? `<h4>${c.title}</h4><p>${esc(c.lines.join(' '))}</p>` : `<p class="q">${esc(c.lines[0])}</p>`)).join('')}</article><div class="row-btns"><button class="pill" data-a="storycopy">Copy the story</button></div><div class="section-t">In numbers</div><div class="stats">${rows.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div>`;
+      html = `${this.legend()}${this.notebook()}<div class="section-t">Your own story</div><article class="story">${chronicle(s).map((c) => (c.title ? `<h4>${c.title}</h4><p>${esc(c.lines.join(' '))}</p>` : `<p class="q">${esc(c.lines[0])}</p>`)).join('')}</article><div class="row-btns"><button class="pill" data-a="storycopy">Copy the story</button></div><div class="section-t">In numbers</div><div class="stats">${rows.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div>`;
     }
     return { title: 'Journal', tabs, html };
   }
@@ -1044,16 +1079,17 @@ export class UI {
       <div class="section-t">Your forest</div>
       <div class="setting"><label>${esc(s.forestName)}<small>Seed ${s.seed}</small></label><button class="pill" data-a="rename">Rename</button></div>
       <div class="setting"><label>Saved<small>It saves itself, every few seconds and when you leave</small></label><button class="pill" data-a="savenow">Save now</button></div>
-      <div class="row-btns"><button class="pill" data-a="totitle">Title screen</button><button class="pill" data-a="worlds">Your worlds</button><button class="pill" data-a="savecopy">Save a copy</button><button class="pill" data-a="newworld">New world</button></div>
+      <div class="row-btns"><button class="pill" data-a="totitle">Main menu</button><button class="pill" data-a="worlds">Your worlds</button><button class="pill" data-a="savecopy">Save a copy</button><button class="pill" data-a="newworld">New world</button></div>
       <div class="section-t">Your forester</div>
       <div class="portrait"><img alt="Your forester as they look now" src="${portraitOf(st)}"></div>
+      <div class="setting"><label>${s.forester ? esc(s.forester) : 'No name yet'}<small>What people call your forester</small></label><button class="pill" data-a="callme">${s.forester ? 'Rename' : 'Give a name'}</button></div>
       ${colors('skin', 'Skin', SKINS)}${styles('hair', 'Hair', HAIR)}${colors('hairColor', 'Hair colour', HAIR_COLORS)}${styles('beard', 'Beard', BEARDS)}${styles('face', 'Face', FACES)}
       ${styles('hatStyle', 'Hat', HATS)}${look.hatStyle === 'none' ? '' : colors('hat', 'Hat colour', HAT_COLORS)}${styles('coat', 'Coat', COATS)}${colors('jacket', 'Coat colour', JACKET_COLORS)}${colors('trousers', 'Trousers', TROUSER_COLORS)}
       ${styles('neck', 'Neck', NECKS)}${look.neck === 'scarf' || look.hair === 'braids' ? colors('scarf', look.neck === 'scarf' ? 'Scarf colour' : 'Ribbon colour', SCARF_COLORS) : ''}
       ${styles('pack', 'On your back', PACKS)}${colors('paint', 'Painted tools', PAINTS)}
       <div class="section-t">Sound</div>
       ${slider('master', 'Master')}${slider('music', 'Music')}${slider('ambience', 'Nature', 'Wind, water, rain, fire and birds. Off unless you turn it up.')}${slider('sfx', 'Effects')}
-      ${toggle('asmr', 'Close listening', 'ASMR mode: the taps, brushing and footsteps come closer')}
+      ${toggle('asmr', 'Close listening', 'ASMR mode: the taps and footsteps come closer')}
       <div class="setting"><label>Voices of the woods<small>How each timber answers the axe</small></label></div>
       <div class="row-btns voices">${Object.keys(FOLEY).map((sp) => `<button class="pill" data-a="voice" data-id="${sp}" title="${esc(FOLEY[sp].note)}">${esc(SPECIES_BY_ID[sp].short)}</button>`).join('')}</div>
       <div class="section-t">Comfort</div>

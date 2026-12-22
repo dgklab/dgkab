@@ -5,7 +5,7 @@ import { PLACE_BY_ID } from '../data/places.js';
 export function summaryOf(s) {
   const places = [s, ...Object.values(s.elsewhere)], here = PLACE_BY_ID[s.place] ?? PLACE_BY_ID.vale;
   return {
-    name: s.forestName, seed: s.seed, savedAt: s.savedAt || 0, day: s.time.day, t: s.time.t,
+    name: s.forestName, forester: s.forester, seed: s.seed, savedAt: s.savedAt || 0, day: s.time.day, t: s.time.t,
     season: SEASONS[Math.floor(s.time.day / DAYS_PER_SEASON) % 4].id, place: here.id, placeName: here.name,
     buildings: places.reduce((n, p) => n + p.buildings.length + p.modules.length, 0),
     trees: s.trees.filter((t) => !t.stump).length, cat: s.cat?.coat ?? null, playTime: s.playTime || 0,

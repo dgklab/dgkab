@@ -1,4 +1,4 @@
-// Somebody lived here before you. They wrote the letters in the bottles
+// Somebody lived here before you: Ember Stillwood (data/legend.js). They wrote the letters in the bottles
 // (data/fish.js), and left a page of a notebook at every landmark. The pages
 // may be found in any order; the journal puts them right. Pure.
 import { POIS } from './world.js';

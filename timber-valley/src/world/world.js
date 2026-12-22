@@ -66,13 +66,17 @@ function trimShadows(root, minRadius) {
 }
 
 export class World {
-  constructor(game, container, settings) {
+  // `lent`: a renderer from a world that was got ready and not used. It keeps
+  // the programs it has made, which is most of the work.
+  constructor(game, container, settings, lent = null) {
     this.game = game; this.settings = settings; this.container = container;
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
+    const renderer = lent ?? new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.toneMappingExposure = 0.95;
+    // Asking for errors makes the browser wait for each program. The automated checks still ask.
+    renderer.debug.checkShaderErrors = location.search.includes('autostart');
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     container.appendChild(renderer.domElement);
@@ -183,6 +187,19 @@ export class World {
     this.quality = q;
   }
 
+  // Have the browser make its programs beside the game rather than in the
+  // middle of it, and draw once unseen, so that the first picture is quick.
+  async warm() {
+    await this.renderer.compileAsync(this.scene, this.camera);
+    this.update(0, {});
+  }
+  // Got ready, but another world was chosen: hand back the renderer.
+  retire() {
+    window.removeEventListener('resize', this.onResize);
+    this.scene.traverse((o) => { if (o.isInstancedMesh) o.dispose(); o.geometry?.dispose(); });
+    this.sun.shadow.map?.dispose();
+    return this.renderer;
+  }
   // Let go of everything the browser holds for this world.
   dispose() {
     window.removeEventListener('resize', this.onResize);

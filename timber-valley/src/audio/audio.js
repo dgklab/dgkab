@@ -212,7 +212,6 @@ export class AudioEngine {
       case 'hum': this.hum(midi(key + n.n - 12), 0.06 + Math.random() * 0.008, len, t + late); break;
       case 'bell': this.bell(midi(key + n.n), 0.075 + Math.random() * 0.015, len, t + late); break;
       case 'tap': this.tap(n.pan, n.soft ? 0.1 : 0.2, t + late); break;
-      case 'brush': this.brush(n.pan, t + late, secs * 2.4); break;
       case 'drop': this.drop(n.pan, t + late); break;
     }
   }
@@ -279,15 +278,6 @@ export class AudioEngine {
       o.connect(g).connect(out); o.start(at); o.stop(at + 0.09);
       this.puff(900, 1.6, vol * v * k * 3.6, 0.035, at, out);
     }
-  }
-  // A palm drawn slowly across cloth. It swells and is gone, so it never
-  // turns into a bed of noise.
-  brush(pan, t, dur) {
-    const ctx = this.ctx, k = this.settings.asmr ? 1.6 : 1;
-    const src = ctx.createBufferSource(); src.buffer = this.brown;
-    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.setValueAtTime(520, t); f.frequency.linearRampToValueAtTime(980, t + dur * 0.5); f.frequency.linearRampToValueAtTime(600, t + dur);
-    const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.19 * k, t + dur * 0.4); g.gain.linearRampToValueAtTime(0, t + dur);
-    src.connect(f).connect(g).connect(this.panTo(pan)); src.start(t, Math.random() * 2, dur);
   }
   // One drop of water in a wooden bowl.
   drop(pan, t) {

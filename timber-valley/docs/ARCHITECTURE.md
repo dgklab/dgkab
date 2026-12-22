@@ -117,3 +117,7 @@ Stairs (0.7) make walking three-dimensional. The forester has a storey (`player.
 ## Hosting for playtests
 
 https://stillwood-valley.netlify.app (Netlify project `stillwood-valley`) holds the game's own files only: `index.html`, `sw.js`, `manifest.webmanifest`, `css`, `src`, `vendor`, `icons`, plus a small `netlify.toml` with headers (`sw.js` is never cached; search engines are asked to stay away). It is uploaded by hand, not from GitHub, so a release reaches it only when somebody uploads it.
+
+## Getting ready behind the title screen
+
+`App.prepare()` grows the likeliest world (the one to continue, or a new one) while the title screen is up: game, scene, shader programs (`World.warm()`) and one unseen picture. `start()` takes it over. If another world is chosen, it is built with the same renderer, which keeps its programs. `index.html` lists every module as `modulepreload` (written by `tools/offline.mjs`), and the offline copy is fetched twelve seconds later, out of the way.

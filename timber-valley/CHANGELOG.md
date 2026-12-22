@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.53.0 – The legend of Ember Stillwood
+
+Everything here comes from the first tester. Thank you!
+
+- A story: a letter from Aunt Hedvig, and the legend of Ember Stillwood, the greatest forester in your family. Eleven parts, each with the tale as the family tells it and what the valley remembers. Read them in Journal › Story, where the notebook now lives too.
+- Name your forester, when you begin or under Settings. Letters and friends use the name.
+- A menu button in the game, with Main menu, Your worlds and Settings.
+- The game starts much sooner: the forest grows while you read the title screen.
+- The sound like waves is gone. It was a soft brushing in the music.
+
 ## 1.52.0 – Stillwood Valley
 
 - The game has a new name: Stillwood Valley. Everything you have made is still there, and old invitations and house plans still work.

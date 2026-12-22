@@ -56,3 +56,7 @@ Exploration gates progress (the two relics), not grinding. The scripted playthro
 ## Monetisation principles (for the eventual iOS release)
 
 A single premium purchase. Later, optional paid **expansions** (new regions with their species, architecture and recipes) and purely cosmetic collections. Never sold: resources, boosts, progression, or relief from friction we created.
+
+## The legend
+
+The family tells tall tales about Ember Stillwood; the valley remembers something smaller and kinder. Every part is that contrast, and each points towards the last two: Ember was no blood relation, and the next legend is you. No part is ever missed, timed or needed for anything else.

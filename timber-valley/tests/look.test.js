@@ -47,7 +47,7 @@ test('music: minute-long tunes, in key, that do not repeat every minute', () => 
     const count = (list, v) => list.filter((n) => n.voice === v).length;
     assert.equal(count(tune(0), lead), melody.length);
     assert.ok(count(tune(2), lead) < melody.length, 'the melody rests every third round');
-    assert.ok(count(tune(0), 'tap') && count(tune(0), 'brush') && count(tune(0), 'drop'));
+    assert.ok(count(tune(0), 'tap') && count(tune(0), 'drop') && !count(tune(0), 'brush'));
   }
   const size = (n) => Array.from({ length: LOOP }, (_, i) => notesAt(i, n)).flat().length;
   assert.ok(size('night') < size('day'), 'nights are sparser');

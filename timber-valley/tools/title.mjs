@@ -22,7 +22,10 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 let failed = false;
 const check = (what, ok, more = '') => { failed ||= !ok; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${more && !ok ? `: ${more}` : ''}`); };
 const watch = (page) => { page.on('pageerror', (e) => check('no errors', false, e.message)); page.on('console', (m) => { if (m.type() === 'error') check('nothing in the error log', false, m.text().slice(0, 300)); }); };
-const playing = (page) => page.waitForFunction(() => window.__timberValley?.world && !document.querySelector('#boot'), null, { timeout: 60000 });
+const playing = async (page) => {
+  await page.waitForFunction(() => window.__timberValley?.world && !document.querySelector('#boot'), null, { timeout: 60000 });
+  const letter = page.locator('.modal.modal .post button'); if (await letter.count()) await letter.click(); // the first thing in a new world
+};
 const title = (page) => page.waitForSelector('#boot .title-form [data-go]', { timeout: 30000 });
 const name = (page) => page.evaluate(() => window.__timberValley.game.state.forestName);
 // Out through the button in Settings, as a player would.
@@ -37,8 +40,9 @@ async function story() {
   check('a first visit asks for a name', await page.isVisible('#forest-name'));
   await page.click('.boot-head');
   await page.click('[data-go=name]'); check('another name is suggested', (await page.inputValue('#forest-name')) !== 'Stillwood Valley');
-  await page.fill('#forest-name', 'First <b>wood'); await page.click('[data-go=begin]'); await playing(page);
+  await page.fill('#forester-name', 'Al<i>ma'); await page.waitForFunction(() => document.querySelector('#world canvas'), null, { timeout: 30000 }); check('the forest grows while the title screen is up', true); await page.fill('#forest-name', 'First <b>wood'); await page.click('[data-go=begin]'); await playing(page);
   check('the first world has begun', (await name(page)) === 'First <b>wood');
+  check('the forester has a name', await page.evaluate(() => window.__timberValley.game.state.forester === 'Al<i>ma'));
   await page.waitForTimeout(1800); check('the picture has been put away', await page.evaluate(() => document.querySelectorAll('canvas').length === 1));
   await page.evaluate(() => { const a = window.__timberValley; a.game.state.inventory.pine_log = 77; a.ui.open('settings'); });
   await page.click('.sheet [data-a=savenow]'); check('Save now has saved', await page.evaluate(() => JSON.parse(localStorage.getItem('timbervalley.save')).inventory.pine_log === 77));
@@ -57,7 +61,7 @@ async function story() {
   check('the other one saves', await two.evaluate(() => window.__timberValley.save() === true));
   await page.close();
 
-  await out(two, 'totitle'); await two.click('[data-id=list]'); await two.click('.title-card [data-id=bring]');
+  await two.evaluate(() => window.__timberValley.world.renderer.setPixelRatio(0.2)); await two.click('[data-act=menu]'); await two.click('.sheet [data-a=totitle]'); await two.waitForFunction(() => !window.__timberValley); await title(two); check('the menu button leads to the main menu', true); await two.click('[data-id=list]'); await two.click('.title-card [data-id=bring]');
   await two.fill('#bring-box', 'nonsense'); await two.click('[data-go=bringit]'); check('nonsense is turned away kindly', /not a save/.test(await two.textContent('.title-card')));
   await two.fill('#bring-box', text); await two.click('[data-go=bringit]'); check('a world from elsewhere joins the others', (await worlds(two)).includes('From elsewhere') && (await worlds(two)).length === 4);
   const gone = '.world:has(b:text-is("From elsewhere")) [data-go=remove]';
@@ -70,7 +74,7 @@ async function story() {
 async function sizes() {
   for (const [width, height, size] of [[320, 568, 1.3], [390, 760, 1], [568, 320, 1.3], [667, 375, 1], [1024, 768, 1]]) {
     const page = await browser.newPage({ viewport: { width, height } }); watch(page); await page.goto(`${url}css/style.css`);
-    await page.evaluate((size) => localStorage.setItem('timbervalley.settings', JSON.stringify({ textSize: size, reducedMotion: true })), size);
+    await page.evaluate((size) => localStorage.setItem('timbervalley.settings', JSON.stringify({ textSize: size, reducedMotion: true, quality: 'low' })), size);
     const bad = [];
     for (const view of ['first', 'home', 'list', 'new', 'bring']) {
       if (view === 'home') await page.evaluate(async () => {
@@ -100,5 +104,6 @@ async function sizes() {
     check(`${width} × ${height}, text ${size * 100} %`, !bad.length, bad.slice(0, 6).join('; ')); await page.close();
   }
 }
-await Promise.all([story().catch((e) => check('the story', false, e.message.slice(0, 500))), sizes().catch((e) => check('the sizes', false, e.message.slice(0, 500)))]);
+const only = process.env.ONLY; // ONLY=story or ONLY=sizes for one half
+await Promise.all([only === 'sizes' || story().catch((e) => check('the story', false, e.message.slice(0, 500))), only === 'story' || sizes().catch((e) => check('the sizes', false, e.message.slice(0, 500)))]);
 await browser.close(); server.close(); process.exit(failed ? 1 : 0);

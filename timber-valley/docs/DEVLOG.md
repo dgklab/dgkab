@@ -11,6 +11,15 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.53.0 · The legend of Ember Stillwood
+
+- **Why:** five remarks from the first tester.
+- **Loading:** profiling showed over two seconds frozen while the browser made its shader programs, after Begin. Now done unseen beforehand (`App.prepare`). In the test browser, which draws without a graphics card, 4.5 s became about 1.5 s.
+- **Waves:** nature sounds were off already. It was the “palm on cloth” in the music, brown noise that swelled and faded every bar. With only the noise left in, it was heard 14 % of the time before and 1 % now.
+- **Main menu:** it was there, as a small button in Settings, and was not found. It has a button of its own now.
+- **Story:** `data/legend.js`. Ember is the E. of the notebook and the bottles, so what was there already belongs to it.
+- **Tests:** 275/275 pass. **Playtests:** one person, remarks only. **GQI:** unchanged until somebody has played this version.
+
 ## 2026-12-22 · 1.52.0 · Stillwood Valley
 
 - **Why:** at least three other forest games are called Timber Valley, one of them in the App Store. The new name was chosen by the player.

@@ -223,7 +223,9 @@ export class Visitors {
       const tales = PEOPLE[v.patron].evenings;
       return tales[(Math.floor(this.game.state.time.day / Math.max(1, this.friends().length)) + v.turn++) % tales.length];
     }
-    return lineFor(this.game.state, v.patron, v.turn++);
+    const first = !v.turn, line = lineFor(this.game.state, v.patron, v.turn++), name = this.game.state.forester;
+    // Whoever knows you says your name first.
+    return first && name && tierOf(this.game.state, v.patron) > 0 ? `${name}! ${line}` : line;
   }
   farewell() { for (const v of this.people()) v.talk = 0; }
 

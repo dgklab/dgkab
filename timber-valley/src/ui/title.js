@@ -3,8 +3,9 @@
 import { TitleScene, lightFor } from '../world/titleScene.js';
 import { worldPicture } from './worldPicture.js';
 import { wordsOf, since } from '../core/summary.js';
-import { listWorlds, openWorld, makeWay, copyWorld, removeWorld, bringWorld, roomForWorld, loadGame, MAX_WORLDS } from '../core/storage.js';
+import { listWorlds, openWorld, makeWay, copyWorld, removeWorld, bringWorld, roomForWorld, loadGame, saveSettings, MAX_WORLDS } from '../core/storage.js';
 import { createNewState, importSave } from '../core/state.js';
+import { cleanName } from '../data/legend.js';
 import { VERSION } from '../data/version.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,7 +18,7 @@ export class Title {
     this.menu = document.createElement('div'); this.menu.className = 'title-form';
     this.boot.querySelector('#boot-msg').replaceWith(this.menu);
     this.menu.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b && !this.gone) this.go(b.dataset.go, b.dataset.id, b); });
-    this.menu.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'forest-name') this.go('begin'); if (e.key === 'Escape' && this.view !== 'home') this.show('home'); });
+    this.menu.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') this.go('begin'); if (e.key === 'Escape' && this.view !== 'home') this.show('home'); });
     this.boot.addEventListener('click', (e) => { if (!this.gone && !this.menu.contains(e.target)) this.scene?.hello(); });
     this.note = '';
     this.worlds = listWorlds();
@@ -32,15 +33,33 @@ export class Title {
       try {
         this.scene = new TitleScene(holder, { season: w?.season ?? 'summer', light: lightFor(w?.t), look: this.app.settings, cat: w ? w.cat : 'ginger', still: !!this.app.settings.reducedMotion, plain: this.app.settings.quality === 'low' });
         requestAnimationFrame(() => holder.classList.add('on'));
-      } catch (e) { console.warn('title picture', e); holder.remove(); }
+        setTimeout(() => this.expect(), 700);
+      } catch (e) { console.warn('title picture', e); holder.remove(); this.expect(); }
     }, 60);
   }
+
+  // Begin on the world that will most likely be asked for (App.prepare).
+  expect() {
+    if (this.gone || document.hidden) return;
+    const quietly = (p) => p.catch((e) => { console.warn('getting ready', e); this.app.stage = null; });
+    const w = this.worlds.find((x) => !x.broken);
+    if (this.view !== 'new' && w?.current) quietly(this.app.prepare(...this.present()));
+    else if (!w || this.view === 'new') quietly(this.app.prepare(...this.fresh()));
+  }
+  // The world as it was saved, just now: another window may have played it since,
+  // and one that has waited for long is made again, so that no growing is lost.
+  present() {
+    const w = listWorlds().find((x) => x.current);
+    return [`${w?.name} ${w?.seed} ${w?.savedAt} ${Math.floor(Date.now() / 6e5)}`, () => { const saved = loadGame(); return saved && { ...saved, fresh: false }; }];
+  }
+  fresh() { return ['new', () => ({ state: createNewState(), fromBackup: false, fresh: true })]; }
 
   show(view, focus = true) {
     this.view = view; this.worlds = listWorlds();
     this.boot.dataset.view = view;
     this.menu.innerHTML = this[view]();
     this.note = '';
+    if (view === 'new' && this.scene) setTimeout(() => this.expect(), 300);
     if (focus) (this.menu.querySelector('[data-first]') ?? this.menu.querySelector('button'))?.focus({ preventScroll: true });
   }
 
@@ -49,12 +68,13 @@ export class Title {
     if (!w) return `${this.fields()}<button class="btn-primary" data-go="begin">Begin</button>
       <div class="title-row">${this.worlds.length ? '<button class="title-link" data-go="show" data-id="list">Your worlds</button>' : ''}<button class="title-link" data-go="show" data-id="bring">Bring a world from elsewhere</button></div>
       <p class="title-note">Best with sound. Tap trees to fell them, the ground to walk; drag to look around.</p>`;
-    return `<button class="title-go" data-first data-go="continue" data-id="${w.key}">${worldPicture(w, lightFor(w.t))}<span><small>Continue</small><b>${esc(w.name)}</b><i>${esc(wordsOf(w))}</i></span></button>
+    return `<button class="title-go" data-first data-go="continue" data-id="${w.key}">${worldPicture(w, lightFor(w.t))}<span><small>Continue${w.forester ? ` as ${esc(w.forester)}` : ''}</small><b>${esc(w.name)}</b><i>${esc(wordsOf(w))}</i></span></button>
       <div class="title-two"><button class="title-soft" data-go="show" data-id="list">Your worlds${others > 0 ? ` <em>${this.worlds.length}</em>` : ''}</button><button class="title-soft" data-go="new">New world</button></div>
       <p class="title-note">${esc(w.name)} was saved ${esc(since(w.savedAt))} · ${VERSION}</p>`;
   }
   fields() {
-    return `<label for="forest-name">Name your forest</label><div class="title-name"><input id="forest-name" maxlength="40" value="${FIRST}" autocomplete="off"><button data-go="name" aria-label="Suggest another name" title="Suggest another name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14-4.6L20 8M20 3v5h-5M20 13a8 8 0 0 1-14 4.6L4 16M4 21v-5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`;
+    return `<label for="forest-name">Name your forest</label><div class="title-name"><input id="forest-name" maxlength="40" value="${FIRST}" autocomplete="off"><button data-go="name" aria-label="Suggest another name" title="Suggest another name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 0 1 14-4.6L20 8M20 3v5h-5M20 13a8 8 0 0 1-14 4.6L4 16M4 21v-5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <label for="forester-name">Name your forester</label><div class="title-name"><input id="forester-name" maxlength="24" value="${esc(this.app.settings.forester ?? '')}" placeholder="Anything you like" autocomplete="off"></div>`;
   }
   new() {
     const full = !roomForWorld();
@@ -92,15 +112,19 @@ export class Title {
       this.note = name ? `${name} is here now.` : s ? `There is room for ${MAX_WORLDS} worlds. Remove one first.` : 'That is not a save from this game. Copy the whole text and try again.';
       return this.show(name ? 'list' : 'bring');
     }
-    if (what === 'continue') return this.leave(() => {
-      const saved = openWorld(id) ? loadGame() : null;
-      if (!saved) { this.note = 'That world could not be opened.'; return this.show('list'); }
-      this.app.start(saved.state, saved.fromBackup); return true;
+    if (what === 'continue') return this.leave(async () => {
+const ready = openWorld(id) ? await this.app.prepare(...this.present()) : null;
+      if (!ready) { this.app.stage = null; this.note = 'That world could not be opened.'; return this.show('list'); }
+      this.app.start(ready.state, ready.fromBackup, false, ready); return true;
     }, b);
-    if (what === 'begin') return this.leave(() => {
+    if (what === 'begin') return this.leave(async () => {
       const name = (this.menu.querySelector('#forest-name')?.value || FIRST).trim().slice(0, 40) || FIRST;
+      const forester = cleanName(this.menu.querySelector('#forester-name')?.value);
       if (!makeWay()) return this.show('new');
-      this.app.start(createNewState({ forestName: name }), false, true); return true;
+      const ready = await this.app.prepare(...this.fresh()), s = ready.state;
+      s.forestName = name; s.forester = forester; s.createdAt = s.savedAt = Date.now();
+      this.app.settings.forester = forester; saveSettings(this.app.settings);
+      this.app.start(s, false, true, ready); return true;
     }, this.menu.querySelector('.btn-primary'));
   }
 
@@ -110,8 +134,13 @@ export class Title {
     // Sound may only begin inside the tap itself.
     this.app.wakeAudio();
     b?.classList.add('busy'); b?.setAttribute('aria-busy', 'true');
-    requestAnimationFrame(() => setTimeout(() => {
-      if (start() === true) setTimeout(() => this.scene?.dispose(), 1400);
+    // Only said when there is something to wait for.
+    const late = setTimeout(() => { if (b?.matches('.btn-primary')) b.textContent = 'Growing the forest…'; }, 250);
+    requestAnimationFrame(() => setTimeout(async () => {
+      let ok = false;
+      try { ok = await start(); } catch (e) { console.error(e); this.note = 'Something went wrong on the way in. Please try again.'; this.app.stage = null; this.show('list'); }
+      clearTimeout(late);
+      if (ok === true) setTimeout(() => this.scene?.dispose(), 1400);
       else this.gone = false;
     }, 30));
   }

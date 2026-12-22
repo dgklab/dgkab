@@ -12,6 +12,7 @@ import { nearestSpot } from './systems/spots.js';
 import { FrameMeter, Sharpness } from './core/pace.js';
 import { siteAt } from './systems/restoration.js';
 import { Visitors } from './systems/visitors.js';
+import { PART, cleanName } from './data/legend.js';
 import { PAGE_AT } from './data/notebook.js';
 import { Cat } from './systems/cat.js';
 import { restSpot, inYard, REST_AFTER, CARRY_FOR } from './systems/rest.js';
@@ -86,21 +87,51 @@ class App {
   webglOk() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }
   escape(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
-  start(state, fromBackup, fresh = false) {
+  // Growing a world takes a second or two, so it is done while the title screen
+  // is being read: the world you will most likely want is made there, unseen
+  // (`key` says which, and in what condition), and start() takes it over. If
+  // you choose another, that one is made instead, with the same renderer.
+  prepare(key, make) {
+    if (this.stage?.key === key) return this.stage.done;
+    const before = this.stage, stage = { key };
+    this.stage = stage;
+    stage.done = (async () => {
+      const lent = before ? (await before.done.catch(() => null))?.world.retire() ?? null : null;
+      const made = make();
+      if (!made) { this.lent = lent; return null; }
+      const { state, fresh = false } = made, away = (Date.now() - (state.savedAt || Date.now())) / 1000;
+      const game = new Game(state, this.settings), summary = fresh ? null : game.catchUp(away);
+      game.visitors = new Visitors(game); game.cat = new Cat(game);
+      await new Promise((r) => setTimeout(r, 0)); // let the title screen draw in between
+      const world = new World(game, $('#world'), this.settings, lent ?? this.lent); this.lent = null;
+      await world.warm().catch((e) => console.warn('warming', e)); // it still plays, only less smoothly at first
+      return { ...made, game, summary, world, at: Date.now() };
+    })();
+    return stage.done;
+  }
+
+  start(state, fromBackup, fresh = false, ready = null) {
     this.wakeAudio(); claim();
     const away = (Date.now() - (state.savedAt || Date.now())) / 1000;
-    this.game = new Game(state, this.settings);
+    this.game = ready?.game ?? new Game(state, this.settings);
     this.album = new Album(); this.album.load();
-    const summary = fresh ? null : this.game.catchUp(away);
-    this.settleIn();
+    const summary = ready ? ready.summary : fresh ? null : this.game.catchUp(away);
+    this.stage = null;
+    this.settleIn(ready?.world);
     const boot = $('#boot');
     boot.classList.add('fade');
     setTimeout(() => boot.remove(), 1300);
     this.last = performance.now();
     requestAnimationFrame((t) => this.loop(t));
-    if (summary && summary.seconds > 90) this.welcomeBack(summary);
+    // The first thing in a new world is a letter (data/legend.js). In one from
+    // before there were letters, it is waiting when you come back.
+    const post = ready && state.legend.letter === undefined;
+    state.legend.letter ??= state.time.day;
+    const hello = () => this.ui.banner(state.forestName, 'The forest is quiet, and entirely yours.', 'Tap a tree to begin.');
+    if (post) this.ui.showLetter(PART.letter, () => { if (fresh) setTimeout(hello, 500); else if (summary?.seconds > 90) this.welcomeBack(summary); });
+    else if (summary && summary.seconds > 90) this.welcomeBack(summary);
     if (fromBackup) this.ui.banner('Restored', 'Your world was recovered from a backup save.', '');
-    if (fresh) setTimeout(() => this.ui.banner(state.forestName, 'The forest is quiet, and entirely yours.', 'Tap a tree to begin.'), 1400);
+    if (fresh && !post) setTimeout(hello, 1400);
     window.addEventListener('visibilitychange', () => { if (document.hidden) this.save(); else { this.audio.start(); this.last = performance.now(); } });
     window.addEventListener('pagehide', () => this.save());
     this.save();
@@ -108,10 +139,10 @@ class App {
   }
 
   // Everything that is seen and touched, for the place the game is in now.
-  settleIn() {
-    this.game.visitors = new Visitors(this.game);
-    this.game.cat = new Cat(this.game); this.sat = null;
-    this.world = new World(this.game, $('#world'), this.settings);
+  settleIn(world = null) {
+    this.sat = null;
+    if (!world) { this.game.visitors = new Visitors(this.game); this.game.cat = new Cat(this.game); }
+    this.world = world ?? new World(this.game, $('#world'), this.settings);
     this.ui = new UI($('#ui'), this);
     this.sharp.reset(); // another place, another load
     this.computeWaterDistance();
@@ -173,7 +204,7 @@ class App {
       const night = sleep(this.game);
       if (night) this.save();
       await wait(quick ? 700 : 900);
-      if (night) veil.innerHTML = `<div><p>Good morning</p><small>${this.escape(morningWords(night))}</small></div>`;
+      if (night) veil.innerHTML = `<div><p>Good morning${this.game.state.forester ? `, ${this.escape(this.game.state.forester)}` : ''}</p><small>${this.escape(morningWords(night))}</small></div>`;
     } finally { this.paused = false; this.sailing = false; this.last = performance.now(); }
     await wait(1900); veil.classList.remove('on'); await wait(900); veil.remove();
     if (this.resting?.kind === 'bed') { await wait(quick ? 0 : 700); this.resting = null; c.setRest(null); c.seat = null; }
@@ -219,7 +250,7 @@ class App {
     if (!lines.length) lines.push('Everything is just as you left it.');
     const el = document.createElement('div');
     el.className = 'modal';
-    el.innerHTML = `<div class="modal-card"><h3>Welcome back</h3><p>You were away ${span}.</p>${lines.map((l) => `<p>${l}</p>`).join('')}<button class="btn-primary">Into the forest</button></div>`;
+    el.innerHTML = `<div class="modal-card"><h3>Welcome back${this.game.state.forester ? `, ${this.escape(this.game.state.forester)}` : ''}</h3><p>You were away ${span}.</p>${lines.map((l) => `<p>${l}</p>`).join('')}<button class="btn-primary">Into the forest</button></div>`;
     el.addEventListener('click', (e) => { if (e.target.closest('button') || e.target === el) el.remove(); });
     $('#ui').appendChild(el);
   }
@@ -1083,6 +1114,7 @@ class App {
   // would write the old world over the new one, so saving stops first.
   leave(view = null) { this.leaving = true; if (view) try { sessionStorage.setItem('timbervalley.title', view); } catch { /* the front page, then */ } location.href = location.pathname; }
   toTitle(view = null) { this.save(); this.leave(view); }
+  nameForester(name) { this.settings.forester = this.game.state.forester = cleanName(name); saveSettings(this.settings); this.save(); }
   copyHere() { this.save(); return copyWorld(listWorlds().find((w) => w.current)?.key); }
   importSave(str) {
     try { const s = parseImport(str); this.save(); if (!bringWorld(s)) throw new Error('There is no room for another world. Remove one first, under Your worlds.'); this.leave('list'); }

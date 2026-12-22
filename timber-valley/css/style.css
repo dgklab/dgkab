@@ -511,3 +511,20 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 /* “Show me” under a wish. */
 .goal-row [data-a=showwish] { margin-top: 8px; }
 .goal .goal-more + .goal-more { margin-left: 8px; }
+
+/* Letters, the family legend and the menu */
+.post { max-width: 420px; text-align: left; max-height: calc(100dvh - 40px); overflow-y: auto; }
+.letter p { font-family: var(--serif); font-size: calc(16.5px * var(--ts)); line-height: 1.5; color: var(--ink); margin: 0 0 10px; }
+.letter .sign { text-align: right; font-style: italic; margin: 0; }
+.modal-card.post .btn-primary { width: 100%; }
+.tale { background: var(--paper-2); border-radius: 14px; padding: 0 14px; margin-bottom: 8px; }
+.tale summary { min-height: 44px; display: flex; align-items: center; font-family: var(--serif); font-size: calc(16px * var(--ts)); cursor: pointer; }
+.tale summary::after { content: '+'; margin-left: auto; padding-left: 10px; color: var(--ink-2); }
+.tale[open] summary::after { content: '–'; }
+.tale > p { margin: 0 0 12px; line-height: 1.5; font-size: calc(14px * var(--ts)); }
+.tale .letter { padding-bottom: 12px; }
+.menu-list { display: grid; gap: 10px; max-width: 360px; margin: 0 auto; }
+.menu-list button { min-height: 52px; }
+.menu-list .btn-primary { background: var(--moss); color: #fbf6ea; }
+@media (max-width: 359px) { .hud-tr { gap: 5px; } .hud-tl { max-width: 45vw; } }
+@media (max-width: 359px) { .hud-tr [data-act=settings] { display: none; } }

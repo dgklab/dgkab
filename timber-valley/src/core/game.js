@@ -17,6 +17,7 @@ import { ModuleIndex, makeLevels } from '../systems/modules.js';
 import { chooseSites, updateRestoration } from '../systems/restoration.js';
 import { placeOf, awayEverywhere } from '../systems/travel.js';
 import { updateGarden } from '../systems/garden.js';
+import { nextPart } from '../data/legend.js';
 import { updateSeasonal } from '../systems/seasonal.js';
 import { updateCommissions } from '../systems/commissions.js';
 
@@ -44,6 +45,9 @@ export class Game extends Emitter {
     if (!guest) for (const e of ['built', 'moduleAdded', 'houseBuilt', 'planted', 'treeAdded']) this.on(e, () => clearStones(this));
     for (const e of ['moduleAdded', 'houseBuilt']) this.on(e, () => checkUnlocks(this)); // a first floor: furniture
     if (!guest) this.checkWishes(true);
+    // A world from before the legend: what you have seen is in the journal at once.
+    if (!guest && state.legend.letter === undefined) while (nextPart(state)) { /* quietly */ }
+    this.legendTimer = 6;
     checkUnlocks(this);
   }
 
@@ -228,6 +232,8 @@ export class Game extends Emitter {
     this.cat?.update(dt);
     this.goalTimer += dt;
     if (this.goalTimer > 0.5) { this.goalTimer = 0; this.checkGoals(); this.checkPois(); }
+    // A little after the thing itself, so that the news does not come all at once.
+    if (!this.guest && (this.legendTimer -= dt) <= 0) { this.legendTimer = 6; const part = nextPart(this.state); if (part) this.emit('legend', { part }); }
   }
 
   // Let the forest and the workshops here have the time that passed while you

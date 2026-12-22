@@ -11,7 +11,8 @@ export function canKeep(loc = location, framed = window.top !== window) {
 export function keepForOffline() {
   let can = false; try { can = canKeep(); } catch { /* a page around it from elsewhere */ }
   if (!can) return;
-  navigator.serviceWorker.register('sw.js').catch(() => { /* it still plays, with a network */ });
+  // Not at once: it fetches everything, and the game itself comes first.
+  setTimeout(() => navigator.serviceWorker.register('sw.js').catch(() => { /* it still plays, with a network */ }), 12000);
   // Ask the browser not to clear the saves when it is short of room.
   navigator.storage?.persist?.().catch(() => {});
 }

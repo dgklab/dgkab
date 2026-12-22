@@ -1,5 +1,6 @@
 // The music: slow, sixteen-bar loops (about a minute each) with close, soft
-// sounds in them: fingertips on wood, a palm brushing cloth, a water drop.
+// sounds in them: fingertips on wood, a water drop. Nothing that swells and
+// fades like wind: a player heard the palm on cloth, there until 1.52, as waves.
 // Written out as data; audio/audio.js plays it.
 //
 // There is a tune for the day, one for the night, one for winter days and one
@@ -160,17 +161,17 @@ const MEADOW_MELODY = [
 // `taps`: [eighth, which ear (1 same side, -1 other), soft, odd bars only].
 export const TUNES = {
   day: { key: 62, tempo: 64, chords: DAY_CHORDS, melody: bars(DAY_MELODY), lead: 'kalimba',
-    roll: { 0: 1, 2: 2, 4: 3, 6: 2 }, taps: [[2, -1], [6, 1], [7, 1, true, true]], brush: [0, 4] },
+    roll: { 0: 1, 2: 2, 4: 3, 6: 2 }, taps: [[2, -1], [6, 1], [7, 1, true, true]] },
   night: { key: 57, tempo: 56, chords: NIGHT_CHORDS, melody: bars(NIGHT_MELODY), lead: 'kalimba',
-    roll: { 0: 1, 3: 2, 6: 3 }, taps: [[3, -1, true]], brush: [0, 4] },
+    roll: { 0: 1, 3: 2, 6: 3 }, taps: [[3, -1, true]] },
   winter: { key: 67, tempo: 60, chords: WINTER_CHORDS, melody: bars(WINTER_MELODY), lead: 'bell',
-    roll: { 0: 1, 3: 2, 4: 3, 7: 2 }, taps: [[2, -1, true], [6, 1, true]], brush: [0] },
+    roll: { 0: 1, 3: 2, 4: 3, 7: 2 }, taps: [[2, -1, true], [6, 1, true]] },
   high: { key: 60, tempo: 58, chords: HIGH_CHORDS, melody: bars(HIGH_MELODY), lead: 'kalimba',
-    roll: { 0: 1, 2: 2, 5: 3 }, taps: [[4, -1, true], [7, 1, true, true]], brush: [0, 4] },
+    roll: { 0: 1, 2: 2, 5: 3 }, taps: [[4, -1, true], [7, 1, true, true]] },
   meadow: { key: 58, tempo: 58, chords: MEADOW_CHORDS, melody: bars(MEADOW_MELODY), lead: 'piano',
-    roll: { 1: 1, 3: 2, 5: 3 }, taps: [[7, 1, true, true]], brush: [0, 4] },
+    roll: { 1: 1, 3: 2, 5: 3 }, taps: [[7, 1, true, true]] },
   company: { key: 65, tempo: 60, chords: COMPANY_CHORDS, melody: bars(COMPANY_MELODY), lead: 'hum',
-    roll: { 0: 1, 2: 2, 4: 3, 6: 2 }, taps: [[4, -1, true]], brush: [0] },
+    roll: { 0: 1, 2: 2, 4: 3, 6: 2 }, taps: [[4, -1, true]] },
 };
 export const LOOP = 16 * BAR;                             // eighths in every tune
 export const stepOf = (tune) => 60 / TUNES[tune].tempo / 2; // seconds in an eighth
@@ -191,17 +192,16 @@ export function notesAt(i, name = 'day') {
   if (!resting) for (const [t, n, len] of tune.melody) if (t === at) out.push({ voice: tune.lead, n, len });
   // The close sounds, drifting from ear to ear.
   const side = bar % 2 ? 1 : -1;
-  if (tune.brush.includes(s)) out.push({ voice: 'brush', pan: side * (s ? 0.75 : -0.75) });
   for (const [t, ear, soft, odd] of tune.taps) if (t === s && !(odd && bar % 2 === 0)) out.push({ voice: 'tap', pan: ear * side * 0.6, soft: !!soft });
   if (s === 5 && bar % 4 === 3) out.push({ voice: 'drop', pan: side * 0.5 });
   return out;
 }
 
 // The bar between two tunes: the new key's open fifth and suspended chord,
-// held, with only the brush over it.
+// held.
 export function linkAt(s) {
-  if (s === 0) return [{ voice: 'bass', n: -17, len: 6 }, { voice: 'pad', chord: [2, 7, 12], len: BAR }, { voice: 'felt', n: 2, len: 5 }, { voice: 'brush', pan: -0.6 }];
-  if (s === 4) return [{ voice: 'bass', n: -5, len: 4 }, { voice: 'felt', n: 12, len: 4 }, { voice: 'brush', pan: 0.6 }];
+  if (s === 0) return [{ voice: 'bass', n: -17, len: 6 }, { voice: 'pad', chord: [2, 7, 12], len: BAR }, { voice: 'felt', n: 2, len: 5 }];
+  if (s === 4) return [{ voice: 'bass', n: -5, len: 4 }, { voice: 'felt', n: 12, len: 4 }];
   return s % 2 ? [] : [{ voice: 'felt', n: 7, len: 4 }];
 }
 
