@@ -113,3 +113,7 @@ Stairs (0.7) make walking three-dimensional. The forester has a storey (`player.
 ## Testing
 
 `npm test` (Node 20+). Visual and interaction checks are done with Playwright against `?autostart&fresh&seed=…` using `window.__timberValley` for setup.
+
+## Hosting for playtests
+
+https://stillwood-valley.netlify.app (Netlify project `stillwood-valley`) holds the game's own files only: `index.html`, `sw.js`, `manifest.webmanifest`, `css`, `src`, `vendor`, `icons`, plus a small `netlify.toml` with headers (`sw.js` is never cached; search engines are asked to stay away). It is uploaded by hand, not from GitHub, so a release reaches it only when somebody uploads it.
