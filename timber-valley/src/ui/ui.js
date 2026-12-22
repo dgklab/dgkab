@@ -357,9 +357,9 @@ export class UI {
           : canOffer(g, obj.v) || this.canAsk(obj) ? `<div class="ctx-actions">${canOffer(g, obj.v) ? '<button class="pill" data-ctx="offering">Offer something</button>' : ''}${this.canAsk(obj) ? '<button class="pill" data-ctx="askover">Ask over for an evening</button>' : ''}</div>` : ''}</div></div>`;
     } else if (kind === 'cat') {
       const c = g.state.cat;
-      html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(c.name ?? 'A cat')}</div><div class="ctx-s">${c.name ? `Moved in on day ${c.day + 1}` : 'Nobody knows where it came from. It seems to live here now.'}</div>
+      html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(c.name ?? 'A cat')}</div><div class="ctx-s">${g.guest ? 'Lives here, and has seen visitors before' : c.name ? `Moved in on day ${c.day + 1}` : 'Nobody knows where it came from. It seems to live here now.'}</div>
         ${opts.naming ? `<div class="modebar-row offers">${CAT_NAMES.map((n) => `<button class="mat-chip name" data-ctx="catname" data-to="${n}">${n}</button>`).join('')}<button class="mat-chip name" data-ctx="catname">Another name…</button></div>`
-          : `<p class="ctx-say cat">${esc(obj.line)}</p>${c.name ? '' : '<div class="ctx-actions"><button class="pill go" data-ctx="naming">Give it a name</button></div>'}`}</div></div>`;
+          : `<p class="ctx-say cat">${esc(obj.line)}</p>${c.name || g.guest ? '' : '<div class="ctx-actions"><button class="pill go" data-ctx="naming">Give it a name</button></div>'}`}</div></div>`;
     } else if (kind === 'water') {
       html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${WATERS[waterAt(g, ...obj)]}</div><div class="ctx-s">Sit down for a while, and let everything go again.</div></div><div class="ctx-actions"><button class="pill go" data-ctx="fish">Fish here</button></div></div>`;
     } else if (kind === 'fishing') {

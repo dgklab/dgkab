@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.38.0 · A basket by the door
+
+- **Why:** the two things left open when the cat moved in (backlog 36).
+- **How:** the basket is one more warm place in the cat’s own list, entered three times over, so habit does the rest. An invitation carries the coat and the name; the name is cleaned the same way as the name of the valley, and cut at twenty letters. A visit never makes a cat of its own.
+- **Older versions** open the new invitations as before, and simply do not see the cat.
+- **Tests:** 212/212 pass. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.37.0 · After the rain
 
 - **Why:** weather came and went without leaving anything behind. Rain ought to be something to look forward to.

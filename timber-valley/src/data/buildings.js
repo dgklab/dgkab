@@ -123,6 +123,8 @@ export const BUILDINGS = [
     desc: 'Linnea’s first commission, forty years ago, was a goose. Nobody ever came for it, so she made more. It is full of daisies.', cost: { withy: 6 } },
   { id: 'wattle', name: 'Wattle Fence', category: 'garden', size: [1, 1], xp: 2, unlock: { item: 'withy' },
     desc: 'Withies woven round five stakes. Keeps the wind out and the peas in.', cost: { withy: 3 } },
+  { id: 'cat_basket', name: 'Cat’s Basket', category: 'garden', size: [1, 1], xp: 6, unlock: { cat: true },
+    desc: 'Woven a little too big, with a blanket in it. The cat has been told that it is free to sleep anywhere else.', cost: { branch: 6, cord: 1 } },
   { id: 'bench_two', name: 'Bench for Two', category: 'garden', size: [2, 1], xp: 12, seat: true, unlock: { notebook: true }, light: { color: '#ffc46b', intensity: 4, height: 0.9 },
     desc: 'From a drawing on the last page. There is an E carved in one end. The other end is left for you.', cost: { cord: 2, resin: 1 },
     slot: { tag: 'plank', count: 6, label: 'Seat timber', options: TIMBER } },

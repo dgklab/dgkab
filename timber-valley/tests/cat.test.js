@@ -61,3 +61,23 @@ test('guests and other valleys: the cat is at home', () => {
   const [g, put] = home(); put('cabin', 2, -4); g.state.playTime = COMES_AFTER; run(g, 1);
   g.state.place = 'alpine'; run(g, 1); assert.ok(!g.cat.here); assert.equal(g.cat.stroke(), null);
 });
+
+test('a named cat gets a basket, and prefers it', () => {
+  const [g, put] = home(); put('cabin', 2, -4); put('bench', 0, 2); g.state.playTime = COMES_AFTER; run(g, 30);
+  assert.ok(!g.state.known.cat_basket); g.cat.call('Moss'); assert.ok(g.state.known.cat_basket);
+  const b = put('cat_basket', 3, 1); let own = 0, other = 0, was = null;
+  run(g, 3600, () => { const c = g.cat, now = c.pose === 'curl' ? c.up ?? c.face ?? 0 : null; if (now !== null && was === null) { if (c.up && c.own) { own++; assert.ok(Math.hypot(c.x - b.x - 0.5, c.z - b.z - 0.5) < 0.01); assert.ok(CAT_LINES.basket.includes(c.line())); } else other++; } was = now; });
+  assert.ok(own > other, `${own} in the basket, ${other} elsewhere`);
+});
+
+test('guests meet the cat too, and cannot rename it', async () => {
+  const { writeInvitation, readInvitation, stateFrom, pictureOf } = await import('../src/systems/visits.js'), { Game } = await import('../src/core/game.js');
+  const [g, put] = home(); put('cabin', 2, -4); g.state.cat = { coat: COATS[1].id, day: 3, name: 'Moss' };
+  const r = await readInvitation(await writeInvitation(g.state, {})); assert.ok(r.ok); assert.equal(r.state.cat.name, 'Moss');
+  const there = new Game(r.state, {}); there.guest = true; there.cat = new Cat(there); for (let i = 0; i < 300; i++) there.cat.update(0.1);
+  assert.ok(there.cat.here); assert.ok(there.cat.stroke());
+  // Nobody at home but the forester: no cat turns up for the visit.
+  g.state.cat = null; const none = new Game((await readInvitation(await writeInvitation(g.state, {}))).state, {}); none.guest = true; none.state.playTime = 1e5; none.cat = new Cat(none); for (let i = 0; i < 300; i++) none.cat.update(0.1);
+  assert.equal(none.state.cat, null); assert.ok(!none.cat.here);
+  for (const c of [7, [], ['nope', 'x'], [COATS[0].id, { a: 1 }], 'cat']) assert.doesNotThrow(() => stateFrom({ ...pictureOf(g.state, {}), c }));
+});

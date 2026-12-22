@@ -17,6 +17,7 @@ import { PLACE_BY_ID } from '../data/places.js';
 import { ITEM_BY_ID } from '../data/items.js';
 import { lookOf, LOOK_KEYS } from '../data/look.js';
 import { tilesOf } from './construction.js';
+import { readCat } from './cat.js';
 import { keyOf } from './modules.js';
 import { holds, canStandOut } from './shelf.js';
 import { OF_THE_PLACE, placeOf } from './travel.js';
@@ -35,6 +36,7 @@ export function pictureOf(state, settings) {
     b: state.buildings.map((b) => [b.type, b.x, b.z, b.rot, b.mat ?? 0, b.grade ?? 0, ...(stageOf(b) >= 0 ? [CROPS.findIndex((c) => c.id === b.crop) * 4 + stageOf(b)] : [])]),
     m: state.modules.map((m) => [m.m, m.x, m.z, m.lv, m.side ?? m.dir ?? 0, m.mat, m.y, ...(m.on ? [m.on] : [])]),
     si: (state.sites ?? []).map((c) => [c.id, c.x, c.z, r2(c.heal), c.done ? 1 : 0]),
+    ...(state.cat && placeOf(state).id === 'vale' ? { c: [state.cat.coat, state.cat.name] } : {}),
     mw: Object.keys(state.inventory).filter((k) => state.inventory[k] > 0 && ITEM_BY_ID[k]?.tags.includes('masterwork')),
   };
 }
@@ -65,13 +67,14 @@ export async function writeInvitation(state, settings) {
 const int = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
 const list = (a, max) => (Array.isArray(a) && a.length <= max ? a : null);
 
+const plain = (t) => t.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069]/g, '');
 // A state to walk about in, from a picture; null if it is not one.
 export function stateFrom(pic) {
   if (!pic || typeof pic !== 'object' || !int(pic.s, -(2 ** 32), 2 ** 32) || typeof pic.p !== 'string' || !Object.hasOwn(PLACE_BY_ID, pic.p)) return null;
   const kinds = (list(pic.sp, 32) ?? []).map((id) => SPECIES.find((sp) => sp.id === id));
   const tr = list(pic.tr, MAX.trees * 2), b = list(pic.b, MAX.buildings), m = list(pic.m, MAX.modules), si = list(pic.si, 12), mw = list(pic.mw, 60);
   if (!tr || !b || !m || !si || !mw) return null;
-  const name = String(pic.n ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069]/g, '').trim().slice(0, 40) || 'Timber Valley';
+  const name = plain(String(pic.n ?? '')).trim().slice(0, 40) || 'Timber Valley';
   const s = createNewState({ seed: pic.s, forestName: name }), rnd = mulberry32(pic.s ^ 0x7ee5);
   for (const k of OF_THE_PLACE) s[k] = ['sites', 'forage', 'frame'].includes(k) ? null : [];
   s.place = pic.p; s.playTime = 1; s.nextId = 1;
@@ -108,6 +111,8 @@ export function stateFrom(pic) {
   s.sites = si.filter((c) => Array.isArray(c) && typeof c[0] === 'string' && Object.hasOwn(SITE_BY_ID, c[0]) && int(c[1], 4, W - 5) && int(c[2], 4, H - 5))
     .map(([id, x, z, heal, done]) => ({ id, x, z, heal: heal >= 0 && heal <= 1 ? +heal : 0, done: !!done }));
   for (const k of mw) if (typeof k === 'string' && Object.hasOwn(ITEM_BY_ID, k) && ITEM_BY_ID[k].tags.includes('masterwork')) s.inventory[k] = 1;
+  // The cat stays when friends come. It would not dream of leaving.
+  if (Array.isArray(pic.c) && pic.p === 'vale') s.cat = readCat({ coat: pic.c[0], day: 0, name: typeof pic.c[1] === 'string' ? plain(pic.c[1]) : null });
   const at = Array.isArray(pic.at) && pic.at.length === 2 && pic.at.every((n) => n >= 1 && n <= W - 2) ? pic.at.map(Number) : null;
   const look = Array.isArray(pic.look) ? pic.look : [];
   // Who lives here, and where they were standing.

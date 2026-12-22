@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.38.0 – A basket by the door
+
+- **The cat’s own basket**, once it has a name. It sleeps there more often than anywhere else, and would like it known that this was its idea.
+- **The cat stays when friends come.** Whoever opens your invitation can meet it, and stroke it.
+
 ## 1.37.0 – After the rain
 
 - **Puddles** gather in the hollows when it rains, and dry slowly afterwards.

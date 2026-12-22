@@ -13,6 +13,7 @@ export const CAT_NAMES = ['Moss', 'Tinder', 'Thimble', 'Sorrel', 'Pip', 'Burl', 
 // What there is to say about it just now, by what it is doing.
 export const CAT_LINES = {
   sleep: ['Asleep. One ear is not.', 'It has found the warmest spot, and it is not moving.', 'It is dreaming. The paws are running somewhere.'],
+  basket: ['Asleep in its own basket. It wishes you to know that this was its idea.', 'All of it fits, except the tail.', 'It has turned round three times and got it right.'],
   sit: ['It looks at you as if you were the one who had moved in.', 'It is listening to something under the grass.', 'It washes one paw. Only the one.'],
   beside: ['It sits down next to you, facing the other way. That is a compliment.', 'It leans against you, just a little.', 'It came to see what you were doing, and it is nothing. Good.'],
   water: ['It watches the float with great interest.', 'It has seen the fish. It will not say where.'],

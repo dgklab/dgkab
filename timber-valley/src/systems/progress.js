@@ -75,6 +75,7 @@ export function conditionMet(state, u) {
   if (u.mastery) return level(state, u.mastery[0]) >= u.mastery[1];
   if (u.friend) return (state.commissions?.by?.[u.friend[0]] || 0) >= u.friend[1];
   if (u.floor) return state.modules.some((m) => m.m === 'm_floor');
+  if (u.cat) return !!state.cat?.name;
   if (u.notebook) return wholeNotebook(state);
   if (u.cook) return !!state.seen[u.cook] && (state.buildings.some((b) => b.type === 'campfire') || state.modules.some((m) => m.m === 'f_stove'));
   if (u.built) return state.buildings.some((b) => b.type === u.built);

@@ -4,7 +4,7 @@
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { COATS, CAT_LINES } from '../data/cat.js';
 import { FLOOR_T } from './modules.js';
-import { discover } from './progress.js';
+import { checkUnlocks, discover } from './progress.js';
 
 export const COMES_AFTER = 20 * 60;  // seconds of play before it finds you
 const STEP = 1.5, TROT = 2.7;        // tiles a second
@@ -25,7 +25,7 @@ export function homeOf(state) {
 
 export class Cat {
   constructor(game) { this.game = game; this.here = false; this.path = []; this.wait = 0; this.pet = 0; this.pose = 'sit'; this.heading = 0; this.moving = false; this.look = 0; this.said = 0; this.h = 0; }
-  get atHome() { return (this.game.state.place ?? 'vale') === 'vale' && !this.game.guest; }
+  get atHome() { const s = this.game.state; return (s.place ?? 'vale') === 'vale' && (!this.game.guest || !!s.cat); }
   // What the forester is up to: main.js keeps this current.
   company = null; // { kind: 'fish' | 'rest', x, z }
 
@@ -82,6 +82,7 @@ export class Cat {
     const close = (x, z) => Math.hypot(x - home.x, z - home.z) < HOME_RANGE;
     for (const b of s.buildings) if (close(b.x, b.z)) {
       if (b.type === 'campfire') out.push({ x: b.x + 0.5, z: b.z + 0.5, warm: true });
+      if (b.type === 'cat_basket') for (let i = 0; i < 3; i++) out.push({ x: b.x + 0.5, z: b.z + 0.5, up: 0.07, own: true }); // where it goes first
       if (b.type === 'bench') out.push({ x: b.x + 0.5, z: b.z + 0.5, up: 0.3 });
     }
     for (const m of s.modules) if (!m.lv && close(m.x, m.z)) {
@@ -108,6 +109,7 @@ export class Cat {
     const path = this.game.path(this.x, this.z, spots.map((q) => [q.x, q.z]));
     if (!path) return false;
     Object.assign(this, { path: path.slice(1).map(([x, z]) => [x + 0.5, z + 0.5]), mood, pace, wait, up: up?.up ? up : null, h: 0, pose: 'walk', said: 0 });
+    this.own = !!up?.own;
     if (up?.warm) this.face = up; else this.face = null;
     if (!this.path.length) this.arrive();
     return true;
@@ -143,6 +145,6 @@ export class Cat {
     this.game.emit('catPet', { name: s.cat.name });
     return this.line();
   }
-  line() { const l = CAT_LINES[this.mood in CAT_LINES ? this.mood : 'walk']; return l[(this.game.state.time.day + this.said++) % l.length]; }
-  call(name) { const n = readCat({ ...this.game.state.cat, name })?.name; if (n) this.game.state.cat.name = n; return !!n; }
+  line() { const l = CAT_LINES[this.mood === 'sleep' && this.own && this.up ? 'basket' : this.mood in CAT_LINES ? this.mood : 'walk']; return l[(this.game.state.time.day + this.said++) % l.length]; }
+  call(name) { const n = readCat({ ...this.game.state.cat, name })?.name; if (n) { this.game.state.cat.name = n; checkUnlocks(this.game); } return !!n; }
 }

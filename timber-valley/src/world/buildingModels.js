@@ -231,6 +231,18 @@ export const MODELS = {
       if (stage === 3) for (const [x, z, r] of [[-0.18, 0.16, 0.15], [0.22, -0.06, 0.12], [0.12, 0.29, 0.09]]) { k.add(new THREE.SphereGeometry(r, 8, 6), mat('#e08b34'), x, y + r * 0.75, z, { sy: 0.78 }); k.cyl(0.014, 0.022, 0.06, '#7a8a4a', x, y + r * 1.45, z, { seg: 5 }); }
     }
   },
+  cat_basket(k) {
+    const cane = '#b08a55', dark = '#8d6b3e', wool = '#c4574a';
+    k.cyl(0.33, 0.29, 0.05, dark, 0, 0, 0, { seg: 14 });
+    // A rim of bundles, lower in front.
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 14; i++) {
+      const a = i / 14 * Math.PI * 2, front = Math.cos(a) > 0.72;
+      if (front && r) continue;
+      k.add(new THREE.CylinderGeometry(0.032, 0.032, 0.165, 5), mat((i + r) % 2 ? cane : dark), Math.sin(a) * (0.335 + r * 0.012), 0.06 + r * 0.05, Math.cos(a) * (0.335 + r * 0.012), { ry: a, rz: Math.PI / 2 });
+    }
+    k.cyl(0.29, 0.29, 0.03, wool, 0, 0.045, 0, { seg: 12, shadow: false }); k.cyl(0.2, 0.2, 0.012, '#d9806f', 0, 0.072, 0, { seg: 10, shadow: false });
+    k.box(0.16, 0.02, 0.2, wool, 0.1, 0.07, 0.3, { rx: 0.5 });
+  },
   bench_two(k, m) {
     const c = plankOf(m), dark = shade(woodOf(m), -0.17), cut = shade(woodOf(m), -0.42);
     for (const x of [-0.82, 0, 0.82]) { k.box(0.09, 0.28, 0.36, dark, x, 0, 0); k.box(0.09, 0.5, 0.07, dark, x, 0.28, -0.15); }
