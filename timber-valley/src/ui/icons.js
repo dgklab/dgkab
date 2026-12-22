@@ -14,6 +14,26 @@ const OUT = '#3a2f26';
 const wreath = (leaf, dot) => () => `<circle cx="32" cy="33" r="16" fill="none" stroke="${OUT}" stroke-width="12"/><circle cx="32" cy="33" r="16" fill="none" stroke="${leaf}" stroke-width="9"/>
     <circle cx="32" cy="33" r="16" fill="none" stroke="${darken(leaf, 0.75)}" stroke-width="3" stroke-dasharray="4 5"/>${Array.from({ length: 8 }, (_, i) => `<circle cx="${(32 + Math.cos(i * 0.785) * 16).toFixed(1)}" cy="${(33 + Math.sin(i * 0.785) * 16).toFixed(1)}" r="3.4" fill="${dot}" stroke="${OUT}" stroke-width="1"/>`).join('')}`;
 
+// Trees that carry neither cones, acorns nor birch seed.
+const line = `stroke="${OUT}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"`;
+const pod = (a, b) => `<path d="M32 8c13 6 17 18 13 32-2 8-7 14-13 16-6-2-11-8-13-16-4-14 0-26 13-32z" fill="${a}" ${line}/><path d="M32 10v44M24 18c-3 10-2 22 3 33M40 18c3 10 2 22-3 33" stroke="${b}" stroke-width="1.4" fill="none"/>`;
+const SEEDS = {
+  spruce: (sp) => `<path d="M32 6c8 6 11 18 10 32-1 10-5 17-10 20-5-3-9-10-10-20C21 24 24 12 32 6z" fill="${darken(sp.bark, 1.25)}" ${line}/>
+    <path d="M25 18l7 5 7-5M23 27l9 6 9-6M22 36l10 7 10-7M24 46l8 6 8-6" stroke="${darken(sp.bark, 0.75)}" stroke-width="1.5" fill="none"/>`,
+  willow: (sp) => `<path d="M20 56C22 40 28 24 42 10" stroke="${darken(sp.bark, 0.9)}" stroke-width="3" fill="none" stroke-linecap="round"/>
+    ${[[35, 18, 40], [24, 27, -35], [35, 34, 45], [19, 42, -30]].map(([x, y, a]) => `<g transform="translate(${x} ${y}) rotate(${a})"><ellipse cx="0" cy="-5" rx="5.5" ry="8.5" fill="#eef0e4" ${line}/><path d="M-4.5 0c1 5 8 5 9 0z" fill="#8a6a3a" ${line}/></g>`).join('')}`,
+  cherry: (sp) => `<path d="M23 40C25 26 32 16 44 10M43 42C43 30 43 20 44 10" stroke="#6f7f3e" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path d="M44 11c-8-5-17-3-21 3 8 4 16 3 21-3z" fill="#7fa04a" ${line}/>
+    <circle cx="22" cy="45" r="9.5" fill="#b8323c" ${line}/><circle cx="43" cy="47" r="9.5" fill="#9f2733" ${line}/><path d="M17 42c1-2 3-3 5-3M38 44c1-2 3-3 5-3" stroke="#f0b6b4" stroke-width="2" fill="none" stroke-linecap="round"/>`,
+  maple: (sp) => `<path d="M31 24C22 22 12 30 8 44c10 2 20-6 25-17z" fill="#d79a5c" ${line}/><path d="M33 24c9-2 19 6 23 20-10 2-20-6-25-17z" fill="#c8874b" ${line}/>
+    <path d="M28 28c-6 3-11 8-15 13M36 28c6 3 11 8 15 13" stroke="#94602f" stroke-width="1.2" fill="none"/><circle cx="28" cy="25" r="5.5" fill="#a5522f" ${line}/><circle cx="36" cy="25" r="5.5" fill="#a5522f" ${line}/><path d="M32 21v-9" ${line}/>`,
+  walnut: (sp) => `<path d="M14 36c0-14 8-22 18-22s18 8 18 22-9 18-18 18-18-4-18-18z" fill="#b48a58" ${line}/><path d="M32 14c-3 12-3 28 0 40M22 21c5 5-4 9 1 14s-2 8 2 13M42 21c-5 5 4 9-1 14s2 8-2 13" stroke="#7d5a34" stroke-width="1.6" fill="none"/>`,
+  mahogany: (sp) => pod('#8a5a3a', '#5e3a24'),
+  teak: (sp) => `<circle cx="32" cy="35" r="17" fill="#c9ab79" ${line}/><path d="M32 18c-9 6-12 22-5 33M32 18c9 6 12 22 5 33M16 31c10 5 22 5 32 0" stroke="#967747" stroke-width="1.4" fill="none"/><path d="M27 18l5-7 5 7z" fill="#8a8a4a" ${line}/>`,
+  ebony: (sp) => `<circle cx="32" cy="36" r="16" fill="#d9a441" ${line}/><path d="M32 22c-9-6-15-3-17 1 6 5 12 4 17-1zM32 22c9-6 15-3 17 1-6 5-12 4-17-1z" fill="#6f8a45" ${line}/><path d="M23 34c1-3 3-5 6-6" stroke="#f6dfa4" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
+  heartwood: (sp) => `<path d="M32 54C16 42 12 32 15 24c3-7 13-8 17 1 4-9 14-8 17-1 3 8-1 18-17 30z" fill="${sp.glow ?? '#c8643c'}" ${line}/><path d="M32 25c-2 9-2 19 0 28M32 36c-4-2-7-5-9-9M32 40c4-2 7-5 9-9" stroke="#fff1cf" stroke-width="1.6" fill="none" stroke-linecap="round"/>`,
+};
+
 const draw = {
   anemone: () => [[22, 26], [42, 22], [34, 40]].map(([x, y]) => `<path d="M${x} ${y}q2 14 -2 ${56 - y}" stroke="#6f8f4a" stroke-width="2.5" fill="none"/>${[0, 1, 2, 3, 4, 5].map((i) => `<ellipse cx="${x}" cy="${y - 7}" rx="4" ry="7" fill="#fdfaf5" stroke="${OUT}" stroke-width="1.1" transform="rotate(${i * 60} ${x} ${y})"/>`).join('')}<circle cx="${x}" cy="${y}" r="3.4" fill="#f0c94a" stroke="${OUT}" stroke-width="1"/>`).join(''),
   blueberry: () => `<path d="M12 22c10-12 30-12 40-2-8 10-30 12-40 2z" fill="#6f9a52" stroke="${OUT}" stroke-width="1.5"/>${[[22, 38], [38, 36], [30, 48], [46, 46]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="#4a66ae" stroke="${OUT}" stroke-width="1.5"/><path d="M${x - 3} ${y - 3}l3 2 3-2-1 4h-4z" fill="#2f4279"/>`).join('')}`,
@@ -38,6 +58,7 @@ const draw = {
     <path d="M24 36 L56 24 L56 36 L24 48 Z" fill="${darken(sp.wood, 0.9)}" stroke="${OUT}" stroke-width="1.5" stroke-linejoin="round"/>
     <path d="M12 36l8 3M30 38l20-8" stroke="${darken(sp.wood, 0.7)}" stroke-width="1"/>`,
   seed: (sp) => {
+    if (SEEDS[sp.id]) return SEEDS[sp.id](sp);
     if (['pine', 'cedar', 'spruce'].includes(sp.shape)) return `
       <path d="M32 10c10 6 14 18 10 30-2 6-6 10-10 12-4-2-8-6-10-12-4-12 0-24 10-30z" fill="${darken(sp.bark, 1.1)}" stroke="${OUT}" stroke-width="1.6"/>
       <path d="M24 24c5 3 11 3 16 0M22 32c6 4 14 4 20 0M24 40c5 3 11 3 16 0" stroke="${darken(sp.bark, 0.7)}" stroke-width="1.5" fill="none"/>`;

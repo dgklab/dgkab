@@ -10,24 +10,28 @@ export const uniforms = {
   uBloom: { value: 0 }, // cherries in flower
   uGlow: { value: 0 },
   uWet: { value: 0 },
+  // Where something is about to be placed: the plants in front of it thin out.
+  uSpot: { value: new THREE.Vector4() }, // x and z in the world, and the way to the camera
+  uSpotPx: { value: new THREE.Vector3() }, // x, y and radius on the screen
 };
 
 // aLeaf attribute codes
 export const LEAF = { WOOD: 0, DECIDUOUS: 1, EVERGREEN: 2, GLOW: 3, GRASS: 4, BLOSSOM: 5 };
 
-export function patchMaterial(mat, { instanced = false, sway = true, snow = true, autumn = true } = {}) {
+export function patchMaterial(mat, { instanced = false, sway = true, snow = true, autumn = true, thin = false } = {}) {
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         uniform float uTime; uniform float uWind;
         attribute float aLeaf; attribute vec3 aAutumn;
-        varying float vLeaf; varying vec3 vAutumn; varying vec3 vWorldNormal; varying float vHeight;`)
+        varying float vLeaf; varying vec3 vAutumn; varying vec3 vWorldNormal; varying float vHeight;${thin ? 'uniform vec4 uSpot; varying float vFront;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vLeaf = aLeaf; vAutumn = aAutumn; vHeight = position.y;
         ${instanced ? 'mat4 baseM = modelMatrix * instanceMatrix;' : 'mat4 baseM = modelMatrix;'}
         vec3 rootW = (baseM * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
         vWorldNormal = normalize(mat3(baseM) * objectNormal);
+        ${thin ? 'vFront = step(0.3, dot(rootW.xz - uSpot.xy, uSpot.zw));' : ''}
         ${sway ? `
         float hgt = max(position.y, 0.0);
         float leafy = aLeaf > 0.5 ? 1.0 : 0.3;
@@ -39,8 +43,13 @@ export function patchMaterial(mat, { instanced = false, sway = true, snow = true
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform float uAutumn; uniform float uSnow; uniform float uBloom; uniform float uGlow; uniform float uWet;
-        varying float vLeaf; varying vec3 vAutumn; varying vec3 vWorldNormal; varying float vHeight;`)
+        varying float vLeaf; varying vec3 vAutumn; varying vec3 vWorldNormal; varying float vHeight;${thin ? 'uniform vec3 uSpotPx; varying float vFront;' : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+        ${thin ? `if (vFront > 0.5) {
+          vec2 cell = mod(floor(gl_FragCoord.xy / max(1.0, floor(uSpotPx.z / 90.0))), 4.0);
+          float grain = mod(cell.x + cell.y * 2.0, 4.0) / 4.0 + mod(cell.x * 2.0 + cell.y, 4.0) / 16.0;
+          if (grain < 0.8 * (1.0 - smoothstep(0.62, 1.0, distance(gl_FragCoord.xy, uSpotPx.xy) / uSpotPx.z))) discard;
+        }` : ''}
         ${autumn ? `if (vLeaf > 0.5 && vLeaf < 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, vAutumn, uAutumn);
         if (vLeaf > 4.5) { float lum = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(mix(diffuseColor.rgb, vAutumn, uAutumn), vec3(0.93, 0.53, 0.63) * (0.75 + lum * 1.6), uBloom); }` : ''}
         ${snow ? `float up = smoothstep(0.45, 0.85, vWorldNormal.y);
@@ -50,12 +59,15 @@ export function patchMaterial(mat, { instanced = false, sway = true, snow = true
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         if (vLeaf > 2.5 && vLeaf < 3.5) totalEmissiveRadiance += diffuseColor.rgb * (0.12 + uGlow * 0.9);`);
   };
-  mat.customProgramCacheKey = () => `ew-${instanced}-${sway}-${snow}-${autumn}`;
+  mat.customProgramCacheKey = () => `ew-${instanced}-${sway}-${snow}-${autumn}-${thin}`;
   return mat;
 }
 
 export const treeMaterial = patchMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92, metalness: 0 }));
 export const treeMaterialInstanced = patchMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92 }), { instanced: true });
+// The same, while something is being placed. Leaving pixels out costs a phone
+// something in every picture, so the woods wear it only then.
+export const treeMaterialThin = patchMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.92 }), { instanced: true, thin: true });
 export const staticMaterial = patchMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 }), { sway: false });
 export const staticMaterialInstanced = patchMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 }), { sway: false, instanced: true });
 

@@ -180,6 +180,58 @@ function dragonflyModel() {
   return g;
 }
 
+// ---- For the journal: the animals sitting still for their picture. The small
+// birds are drawn closer than in the forest, where they are specks in flight.
+function perched({ back, breast, cap = back, wing = back, beak = '#3a332c', long = 0.05, big = 1, owl = false, stout = 0.018 }) {
+  const g = new THREE.Group();
+  const add = (geo, c, x, y, z, sc = [1, 1, 1], r = [0, 0, 0]) => { const m = new THREE.Mesh(geo, typeof c === 'string' ? mat(c) : c); m.position.set(x, y, z); m.scale.set(...sc); m.rotation.set(...r); g.add(m); return m; };
+  const ball = (r) => new THREE.IcosahedronGeometry(r, 1);
+  add(new THREE.CylinderGeometry(0.03, 0.036, 0.62, 6), '#6b4f38', 0, -0.03, 0, [1, 1, 1], [0, 0, Math.PI / 2]);
+  add(ball(0.14), back, 0, 0.17, -0.01, [0.85, 1.05, 1.05], [-0.5, 0, 0]);
+  add(ball(0.12), breast, 0, 0.16, 0.045, [0.86, 1.05, 0.9], [-0.4, 0, 0]);
+  add(ball(owl ? 0.12 : 0.09), cap, 0, owl ? 0.35 : 0.33, 0.05, owl ? [1.1, 0.95, 0.95] : [1, 1, 1.05]);
+  add(new THREE.BoxGeometry(0.07, 0.02, 0.24), wing, 0, 0.04, -0.2, [1, 1, 1], [0.55, 0, 0]);
+  for (const s of [-1, 1]) {
+    add(ball(0.12), wing, s * 0.095, 0.17, -0.05, [0.3, 0.8, 1.15], [-0.55, 0, 0]);
+    add(new THREE.CylinderGeometry(0.008, 0.008, 0.1, 4), beak, s * 0.035, 0.03, 0.03);
+    if (owl) { add(ball(0.05), '#e8d9bb', s * 0.05, 0.36, 0.145, [1, 1, 0.4]); add(ball(0.022), '#231d18', s * 0.05, 0.36, 0.17, [1, 1, 0.5]); }
+    else add(ball(0.014), '#1f1b18', s * 0.058, 0.35, 0.12);
+  }
+  add(new THREE.ConeGeometry(stout, long, 5), beak, 0, owl ? 0.335 : 0.33, 0.14 + long / 2, [1, 1, 1], [Math.PI / 2, 0, 0]);
+  g.scale.setScalar(big);
+  return g;
+}
+function resting(color, spot, body = '#4a3b2a') {
+  const g = new THREE.Group();
+  for (const s of [-1, 1]) for (const [r, x, z] of [[0.13, 0.115, 0.07], [0.095, 0.09, -0.1]]) {
+    const w = new THREE.Mesh(new THREE.CircleGeometry(r, 7), mat(color, { side: 'double' })); w.position.set(s * x, 0.05, z); w.rotation.set(-Math.PI / 2, s * 0.35, 0); g.add(w);
+    const d = new THREE.Mesh(new THREE.CircleGeometry(r * 0.22, 6), mat(spot, { side: 'double' })); d.position.set(s * x, 0.062, z); d.rotation.copy(w.rotation); g.add(d);
+  }
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.01, 0.26, 5), mat(body)); b.rotation.x = Math.PI / 2; b.position.y = 0.05; g.add(b);
+  for (const s of [-1, 1]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.12, 3), mat(body)); f.position.set(s * 0.03, 0.09, 0.17); f.rotation.set(0.9, 0, s * -0.4); g.add(f); }
+  return g;
+}
+function fireflies() {
+  const g = new THREE.Group();
+  for (const [x, y, z, s] of [[0, 0, 0, 1], [0.22, 0.2, -0.06, 0.72], [-0.24, 0.16, 0.02, 0.6]]) {
+    const add = (geo, m, a, b, c, r = 0) => { const q = new THREE.Mesh(geo, m); q.position.set(x + a * s, y + b * s, z + c * s); q.scale.multiplyScalar(s); q.rotation.z = r; g.add(q); return q; };
+    add(new THREE.IcosahedronGeometry(0.05, 1), mat('#3a3128'), 0, 0, 0.06).scale.set(s, s * 0.8, s * 1.5);
+    add(new THREE.IcosahedronGeometry(0.055, 1), mat('#f3e36a', { emissive: '#f2d83c', emissiveIntensity: 0.9 }), 0, -0.01, -0.05).scale.set(s, s * 0.9, s * 1.3);
+    for (const k of [-1, 1]) add(new THREE.CircleGeometry(0.07, 6), mat('#cfd6c8', { side: 'double' }), k * 0.06, 0.05, 0, k * 0.5).rotation.x = -1.2;
+  }
+  return g;
+}
+const PORTRAITS = {
+  robin: () => perched({ back: '#7b6248', breast: '#d8662f', wing: '#6a543e' }), deer: () => deerModel(), fox: foxModel, butterfly: () => resting('#f2dd5a', '#e08a2c'), firefly: fireflies,
+  owl: () => perched({ back: '#7a5b3c', breast: '#c9a878', cap: '#83633f', wing: '#5f462e', beak: '#d9b25a', owl: true, big: 1.2 }), snail: snailModel, hare: hareModel,
+  woodpecker: () => perched({ back: '#26262c', breast: '#efe8da', cap: '#c8372f', wing: '#34343c', long: 0.12 }), hedgehog: hedgehogModel, chamois: chamoisModel,
+  eagle: () => perched({ back: '#4b3626', breast: '#5d4430', cap: '#a8803f', wing: '#3b2a1e', beak: '#d9a441', long: 0.08, stout: 0.03, big: 1.6 }), marmot: marmotModel,
+  crossbill: () => perched({ back: '#8d3a2c', breast: '#d0573c', wing: '#5a3128', long: 0.07, stout: 0.024 }), heron: heronModel, swan: swanModel,
+  dragonfly: () => { const g = dragonflyModel(); g.scale.setScalar(2); return g; }, otter: otterModel,
+  kingfisher: () => perched({ back: '#2277b8', breast: '#e08436', cap: '#1f6cab', wing: '#1c5f97', beak: '#26262c', long: 0.17 }), moth: () => resting('#cfeac0', '#b07fb0', '#efeee2'),
+};
+export const animalPortrait = (id) => PORTRAITS[id]();
+
 export class Wildlife {
   constructor(game, scene, heightAt, particles) {
     this.game = game; this.scene = scene; this.heightAt = heightAt; this.particles = particles;

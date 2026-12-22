@@ -11,6 +11,12 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.59.0 · Pictures for the journal
+
+- **Why:** The graphics review went on from the world to what lies over it: every panel, sideways and on a tablet, and placing things among trees.
+- **How:** `animalPortrait` in `wildlife.js` uses the animals of the forest, with birds and butterflies made anew for close up; `thumbnail('animal' | 'fish')`. `treeMaterialThin` leaves out pixels of plants rooted in front of the ghost and is worn only while something is being placed, since leaving pixels out costs a phone something in every picture. `npm run a11y` now fails if one part of the HUD covers another; it found the name of the valley under the buttons at 130 % text.
+- **Tests:** 285/285 pass. **Playtests:** none of this version. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.58.0 · Everything in its place
 
 - **Why:** The user asked for two hours spent on graphics alone: does everything fit, and is it where it should be? Every building was photographed alone from four sides and on a slope, every landmark, the light over a day, the seasons, the four ready houses and the title screen in six sizes.

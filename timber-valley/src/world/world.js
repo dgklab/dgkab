@@ -21,15 +21,17 @@ import { CatView } from './catView.js';
 import { VisitorView } from './visitorView.js';
 import { standHeight } from '../systems/modules.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
+import { FISH } from '../data/fish.js';
+import { fishModel } from './fishingView.js';
 import { DAYS_PER_SEASON } from '../data/world.js';
 import { lookOf } from '../data/look.js';
 import { Particles } from './particles.js';
 import { lightBoost } from '../systems/perks.js';
-import { Wildlife } from './wildlife.js';
+import { Wildlife, animalPortrait } from './wildlife.js';
 import { uniforms } from './materials.js';
 import { buildModel } from './buildingModels.js';
 import { treeGeometry } from './treeModels.js';
-import { treeMaterial } from './materials.js';
+import { treeMaterial, treeMaterialInstanced, treeMaterialThin } from './materials.js';
 
 // Sky keyframes over the day (t in 0..1).
 // Night is moonlit rather than black: dark enough for windows and lanterns
@@ -233,6 +235,22 @@ export class World {
     cam.updateProjectionMatrix();
     if (this.sight?.look({ x: tx, y: ty, z: tz, az: this.azimuth, elev: this.elev, w: cam.right, h: cam.top })) this.decor.show(this.sight);
     else this.decor?.show(this.sight, true);
+  }
+
+  // Trees and bushes in front of what is about to be placed thin out.
+  makeWay() {
+    const it = this.buildings.ghost ?? this.modules.ghost;
+    if (it) {
+      const g = it.group, box = it.box ??= new THREE.Box3().setFromObject(g), size = box.getSize(new THREE.Vector3());
+      const at = it.own ? g.position.clone().add(new THREE.Vector3(size.x / 2, 0, size.z / 2)) : g.position.clone(); at.y += size.y * 0.4;
+      const px = this.renderer.getDrawingBufferSize(new THREE.Vector2()), p = at.clone().project(this.camera), tile = px.y / (this.camera.top - this.camera.bottom);
+      uniforms.uSpot.value.set(at.x, at.z, Math.sin(this.azimuth), Math.cos(this.azimuth));
+      uniforms.uSpotPx.value.set((p.x + 1) / 2 * px.x, (p.y + 1) / 2 * px.y, tile * (Math.max(size.x, size.z) * 0.62 + size.y * 0.25 + 0.9));
+    }
+    if (!it && !this.thinned) return;
+    this.thinned = !!it;
+    const [from, to] = it ? [treeMaterialInstanced, treeMaterialThin] : [treeMaterialThin, treeMaterialInstanced];
+    this.scene.traverse((o) => { if (o.material === from) o.material = to; });
   }
 
   // Convert a screen drag (pixels) to a world-space pan of the camera target.
@@ -491,6 +509,7 @@ export class World {
       if (m && m.position.distanceTo(this.target) < 14) this.particles.fallingLeaf(m.position.clone().add(new THREE.Vector3(0, 2 * m.scale.y, 0)), '#d08a3a');
     }
     this.particles.update(dt, this.heightAt);
+    this.makeWay();
     // Selection ring & marker
     if (ctx.selected) {
       const tr = ctx.selected;
@@ -553,6 +572,7 @@ export function portraitOf(settings) {
   portraits.set(key, thumbRenderer.domElement.toDataURL());
   return portraits.get(key);
 }
+const FACING = { deer: -0.55, fox: -0.5, chamois: -0.55, swan: -0.4, heron: -0.5, otter: -0.6, snail: -0.6, hare: -0.4, hedgehog: -0.3, marmot: 0.1, firefly: 2.5, dragonfly: -0.2 }; // so that long ones are seen from the side
 export const hasThumbnail = (kind, id, material) => thumbCache.has(`${kind}|${id}|${material || ''}`);
 export function thumbnail(kind, id, material) {
   const key = `${kind}|${id}|${material || ''}`;
@@ -560,6 +580,8 @@ export function thumbnail(kind, id, material) {
   thumbSetup();
   let obj;
   if (kind === 'building') obj = buildModel(id, material, 0, { upper: true }).group;
+  else if (kind === 'animal') { obj = animalPortrait(id); obj.rotation.y = FACING[id] ?? 0.35; }
+  else if (kind === 'fish') { obj = new THREE.Group(); const f = fishModel(FISH.find((q) => q.id === id)); f.rotation.x = Math.PI / 2; obj.add(f); obj.rotation.y = -Math.PI / 4; }
   else obj = new THREE.Mesh(treeGeometry(id, 1, 3), treeMaterial);
   const holder = new THREE.Group(); holder.add(obj); thumbScene.add(holder);
   const box = new THREE.Box3().setFromObject(holder);

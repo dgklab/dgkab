@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.59.0 – Pictures for the journal
+
+- Every animal and every fish in Journal › Wildlife has its picture. The ones
+  you have not met yet are shadows.
+- The fish have their own shapes: a perch has stripes, a trout red spots, and an
+  eel is an eel. You see the same when you land one.
+- Trees and bushes thin out in front of what you are about to place, so you can
+  see where it will stand.
+- Seeds look like what they grow into: cherries, willow catkins, spruce cones.
+- On a phone held sideways the journal button was hidden behind the goal. It is
+  back. On a tablet the toolbar moves over when a panel opens.
+- Long names of valleys and large text fit beside the buttons.
+
 ## 1.58.0 – Everything in its place
 
 - The first morning is green. A new valley used to open under melting snow and

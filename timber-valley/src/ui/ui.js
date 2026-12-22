@@ -521,7 +521,7 @@ export class UI {
     const s = this.game.state, f = s.fishing ?? { kinds: {}, letters: 0 };
     if (!s.known.fishing_rod && !f.n) return '';
     const hint = (q) => [`In ${q.water.map((w) => ({ river: 'rivers', mere: 'the lake', pond: 'ponds', sea: 'the sea' })[w]).join(' and ')}`, q.places ? `only in ${PLACE_BY_ID[q.places[0]].name.replace('The', 'the')}` : '', q.when === 'night' ? 'at night' : '', q.seasons ? `in ${q.seasons.join(' and ')}` : ''].filter(Boolean).join(', ');
-    return `<div class="section-t">In the water</div><div class="jgrid">${FISH.map((q) => { const k = f.kinds[q.id]; return `<div class="jcard${k ? '' : ' unknown'}"><h5>${k ? esc(q.name) : '???'}</h5><small>${k ? `${esc(q.desc)} <i>Longest ${k[1]} cm.</i>` : esc(hint(q))}</small></div>`; }).join('')}</div>`
+    return `<div class="section-t">In the water</div><div class="jgrid">${FISH.map((q) => { const k = f.kinds[q.id]; return `<div class="jcard${k ? '' : ' unknown'}"><div class="thumb low"><img alt="" loading="lazy" src="${thumbnail('fish', q.id)}"></div><h5>${k ? esc(q.name) : '???'}</h5><small>${k ? `${esc(q.desc)} <i>Longest ${k[1]} cm.</i>` : esc(hint(q))}</small></div>`; }).join('')}</div>`
       + (f.letters ? `<div class="section-t">Letters from the water</div>${LETTERS.slice(0, f.letters).map((t) => `<div class="jentry"><div><p><i>“${esc(t)}”</i> ${LETTER_FROM}</p></div></div>`).join('')}` : '');
   }
   sailButtons() { return otherPlaces(this.game.state).map((p) => `<button class="pill go" data-ctx="sail" data-to="${p.id}" aria-label="Sail to ${esc(p.name)}">${p.id === 'vale' ? 'Sail home' : otherPlaces(this.game.state).filter((q) => q.landing).length > 1 || this.game.state.place !== 'vale' ? esc(p.name.replace('The ', '')) : 'Set sail'}</button>`).join(''); }
@@ -622,7 +622,7 @@ export class UI {
     this.sheet.querySelector('[data-close]').addEventListener('click', () => { this.app.audio.ui(); this.close(); });
     this.sheet.addEventListener('click', (e) => this.onSheetClick(e));
     this.sheet.addEventListener('input', (e) => this.onSheetInput(e));
-    this.layer.append(this.scrim, this.sheet);
+    this.layer.append(this.scrim, this.sheet); this.root.classList.add('paneled');
     this.root.querySelector('.banner')?.classList.add('out');
     this.hideContext();
     this.rerender();
@@ -631,7 +631,7 @@ export class UI {
   close(silent) {
     if (!this.panel) return;
     const inside = this.sheet?.contains(document.activeElement);
-    this.scrim?.remove(); this.sheet?.remove(); this.panel = null;
+    this.scrim?.remove(); this.sheet?.remove(); this.panel = null; this.root.classList.remove('paneled');
     if (inside && this.opener?.isConnected) this.opener.focus({ preventScroll: true });
     this.dock.querySelectorAll('button').forEach((b) => b.classList.remove('active'));
     if (!silent) this.app.onPanelClosed?.();
@@ -890,6 +890,7 @@ export class UI {
   drawAhead() {
     for (const b of BUILDINGS) if (isKnown(this.game.state, b)) { const { mat } = this.woodFor(b); if (!hasThumbnail('building', b.id, mat)) { thumbnail('building', b.id, mat); return true; } }
     for (const sp of SPECIES) if (sp.inSlice && !hasThumbnail('tree', sp.id)) { thumbnail('tree', sp.id); return true; }
+    for (const w of WILDLIFE) if (!hasThumbnail('animal', w.id)) { thumbnail('animal', w.id); return true; }
     return false;
   }
   renderBuild() {
@@ -1042,7 +1043,7 @@ export class UI {
         + `<div class="section-t">Figured timber</div>` + SPECIES.filter((sp) => sp.inSlice).map((sp) => {
         const k = J[`figured:${sp.id}`] !== undefined;
         const mw = ITEMS.find((it) => it.tags.includes('masterwork') && it.species === sp.id);
-        return `<div class="jentry${k ? '' : ' unknown'}"><div class="ico">${k ? itemIcon(`${sp.id}_figured`) : ''}</div><div><h4>${k ? esc(sp.figured.name) : '???'}</h4><p>${k ? esc(sp.figured.desc) : `A rare grain hides in some ${esc(sp.short.toLowerCase())} trees. Clean strikes help you find it.`}</p>
+        return `<div class="jentry${k ? '' : ' unknown'}"><div class="ico">${itemIcon(`${sp.id}_figured`)}</div><div><h4>${k ? esc(sp.figured.name) : '???'}</h4><p>${k ? esc(sp.figured.desc) : `A rare grain hides in some ${esc(sp.short.toLowerCase())} trees. Clean strikes help you find it.`}</p>
           ${mw ? `<p><b>Masterwork:</b> ${s.stats.crafted[mw.id] ? `✓ ${esc(mw.name)}` : k ? esc(mw.name) : '???'}</p>` : ''}</div></div>`;
       }).join('') + `<div class="section-t">Ancient trees</div>` + `<div class="jentry"><div><p>${SPECIES.filter((sp) => J[`ancient:${sp.id}`] !== undefined).map((sp) => `Ancient ${esc(sp.short)}`).join(', ') || 'None found yet. Very old trees sometimes become ancient; they are huge, and always hold figured timber.'}</p></div></div>`;
     } else if (tab === 'places') {
@@ -1073,9 +1074,9 @@ export class UI {
       html = `<p class="jnote">Each season has a plant of its own, and one tree in its glory. They come back every year.</p>${SEASONAL.map((d) => {
         const now = g.season.id === d.season, plant = J[`plant:${d.plant}`] !== undefined, tree = J[`glory:${d.season}`] !== undefined;
         return `<div class="section-t">${d.season}${now ? ' · now' : ''}</div><div class="jentry${plant ? '' : ' unknown'}">${plant ? `<div class="ico">${itemIcon(d.plant)}</div>` : ''}<div><h4>${plant ? esc(itemName(d.plant)) : 'Something in the grass'}</h4><p>${plant ? esc(ITEM_BY_ID[d.plant].desc) : esc(d.where)}</p></div></div>
-          <div class="jentry${tree ? '' : ' unknown'}"><div><h4>${tree ? esc(d.tree.name) : 'A tree in its glory'}</h4><p>${tree ? esc(d.tree.desc) : `Look among the ${SPECIES_BY_ID[d.sp].short.toLowerCase()}s.`}</p></div></div>`; }).join('')}`;
+          <div class="jentry${tree ? '' : ' unknown'}"><div><h4>${tree ? esc(d.tree.name) : 'A tree in its glory'}</h4><p>${tree ? esc(d.tree.desc) : `Look among the ${SPECIES_BY_ID[d.sp].short.toLowerCase().replace(/ch$/, 'che').replace(/y$/, 'ie')}s.`}</p></div></div>`; }).join('')}`;
     } else if (tab === 'wildlife') {
-      html = `<div class="jgrid">${WILDLIFE.map((w) => { const k = J[`wildlife:${w.id}`] !== undefined; return `<div class="jcard${k ? '' : ' unknown'}"><h5>${k ? esc(w.name) : '???'}</h5><small>${k ? esc(w.desc) : { day: 'Seen by day', night: 'Seen at night', dusk: 'Seen at dusk', healed: 'Will return when a worn place heals', wet: 'Comes out when it rains', any: 'Seen in the meadows' }[w.when]}</small></div>`; }).join('')}</div>${this.waterPages()}`;
+      html = `<div class="jgrid">${WILDLIFE.map((w) => { const k = J[`wildlife:${w.id}`] !== undefined; return `<div class="jcard${k ? '' : ' unknown'}"><div class="thumb"><img alt="" loading="lazy" src="${thumbnail('animal', w.id)}"></div><h5>${k ? esc(w.name) : '???'}</h5><small>${k ? esc(w.desc) : { day: 'Seen by day', night: 'Seen at night', dusk: 'Seen at dusk', healed: 'Will return when a worn place heals', wet: 'Comes out when it rains', any: 'Seen in the meadows' }[w.when]}</small></div>`; }).join('')}</div>${this.waterPages()}`;
     } else if (tab === 'mastery') {
       html = SKILLS.map((k) => {
         const p = levelProgress(s, k.id);

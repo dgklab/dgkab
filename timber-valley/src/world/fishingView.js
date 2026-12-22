@@ -4,15 +4,19 @@ import { mat } from './materials.js';
 
 const N = 10, LEVEL = -0.07;
 
-function fishModel({ colors: [back, belly], flat, glow }) {
-  const g = new THREE.Group(), b = mat(back, glow ? { emissive: back, emissiveIntensity: 0.35 } : {}), w = mat(belly);
-  const add = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.scale.set(sx, sy, sz); q.castShadow = true; g.add(q); return q; };
+export function fishModel({ colors: [back, belly], flat, glow, slim = 1, bars, spots }) {
+  const g = new THREE.Group(), b = mat(back, glow ? { emissive: back, emissiveIntensity: 0.35 } : {}), w = mat(belly), n = 1 / slim;
+  const add = (geo, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const q = new THREE.Mesh(geo, m); q.position.set(x * n, y, z * n); q.scale.set(sx * n, sy, sz * n); q.castShadow = true; g.add(q); return q; };
+  const wide = flat ? 0.16 : 0.24, deep = flat ? 0.75 : 0.36;
   // Nose at the origin, tail along -y: it hangs from the line.
-  add(new THREE.IcosahedronGeometry(0.5, 1), b, 0, -0.45, 0, flat ? 0.16 : 0.24, 0.9, flat ? 0.75 : 0.36);
+  add(new THREE.IcosahedronGeometry(0.5, 1), b, 0, -0.45, 0, wide, 0.9, deep);
   add(new THREE.IcosahedronGeometry(0.5, 1), w, 0, -0.43, 0.035, flat ? 0.14 : 0.21, 0.8, flat ? 0.66 : 0.33);
   const tail = add(new THREE.ConeGeometry(0.17, 0.26, 3), b, 0, -0.98, 0, 0.25, 1, 1); tail.rotation.y = Math.PI / 6;
-  add(new THREE.ConeGeometry(0.1, 0.22, 3), b, 0, -0.42, -0.19, 0.2, 1, 0.8).rotation.x = -0.7;
-  for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.025, 5, 4), mat('#1f1c1a'), s * 0.075, -0.16, 0.03);
+  add(new THREE.ConeGeometry(0.1, 0.22, 3), b, 0, slim > 1.3 && slim < 2 ? -0.74 : -0.42, -0.19, 0.2, 1, 0.8).rotation.x = -0.7;
+  for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.025, 5, 4), mat('#1f1c1a'), s * 0.075, -0.16, 0.03, slim, 1, slim);
+  const at = (y) => Math.sqrt(Math.max(0, 1 - ((y + 0.45) / 0.45) ** 2)) * 0.5; // how thick it is there
+  if (bars) for (const y of [-0.27, -0.4, -0.53, -0.66]) add(new THREE.CylinderGeometry(at(y), at(y), 0.045, 9, 1, true), mat(bars), 0, y, -0.012, wide * 1.01, 1, deep * 0.98);
+  if (spots) for (const s of [-1, 1]) for (const [y, z] of [[-0.27, -0.03], [-0.36, -0.085], [-0.42, 0], [-0.5, -0.075], [-0.57, 0.01], [-0.66, -0.045], [-0.74, 0]]) add(new THREE.IcosahedronGeometry(0.02, 0), mat(spots), s * wide * Math.sqrt(Math.max(0, at(y) ** 2 - (z / deep) ** 2)) * 0.97, y, z, slim * 0.6, 1, slim);
   return g;
 }
 function bottleModel() {

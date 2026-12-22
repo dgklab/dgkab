@@ -121,6 +121,11 @@ const inspect = () => page.evaluate(() => {
     for (const o of room.slice(-14)) if (o.row === q.row && Math.min(o.r, q.r) - Math.max(o.l, q.l) > 1.5 && Math.min(o.b, q.b) - Math.max(o.t, q.t) > 1.5) out.low.push(`two buttons share a spot: "${(o.el.textContent.trim() || o.el.getAttribute('aria-label')).slice(0, 16)}" and "${(el.textContent.trim() || el.getAttribute('aria-label')).slice(0, 16)}"`);
     room.push(q);
   }
+  // What stands round the edge of the picture never covers another part of it.
+  if (!document.querySelector('.sheet, .ctx, .modebar')) {
+    const parts = ['.hud-tl > *', '.hud-tr', '.goal:not(.open)', '.dock', '.cam-ctrl'].flatMap((s) => [...document.querySelectorAll(s)]).filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && Number(getComputedStyle(e).opacity) > 0.05).map((e) => [e, e.getBoundingClientRect()]);
+    parts.forEach(([e, a], i) => parts.slice(0, i).forEach(([f, b]) => { if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1.5) out.low.push(`one covers the other: ${f.className} and ${e.className}`); }));
+  }
   // Words with a button on top of them.
   for (const card of document.querySelectorAll('.ctx')) {
     const over = [...card.querySelectorAll('button')].map((b) => [b, b.getBoundingClientRect()]);
