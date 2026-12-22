@@ -40,6 +40,7 @@ await page.waitForTimeout(1500);
 // Fill the bag a little so the panels have something to lay out.
 await page.evaluate(() => {
   const inv = window.__timberValley.game.state.inventory;
+  window.__timberValley.game.state.journal['site:burnt'] = 0;
   window.__timberValley.game.state.commissions.by = { isa: 3, tobben: 6 };
   Object.assign(inv, { pine_log: 6, oak_log: 3, plank: 8, branch: 12, bark: 5, resin: 2, cord: 2 });
 });

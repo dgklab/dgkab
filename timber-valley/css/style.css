@@ -340,6 +340,8 @@ body.reduced .dock button.hint, body.reduced .bcard.hint, body.reduced .recipe.h
   .modebar-row.scrollrow > * { flex: none; }
 }
 
+.jentry > .pill { align-self: center; flex: none; }
+
 /* Visitors */
 .ctx.person { align-items: flex-start; }
 .ctx.person .ctx-ico, .jentry .ico.who { width: 68px; height: 68px; border-radius: 14px; background: #e6ead8; overflow: hidden; }

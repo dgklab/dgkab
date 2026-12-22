@@ -8,7 +8,7 @@
 import { DEFAULT_LOOK } from '../data/look.js';
 import { generateTerrain, generateTrees } from './worldgen.js';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 export const DEFAULT_SETTINGS = {
   master: 0.8, music: 0.7, ambience: 0, sfx: 0.85, soundV: 2,
@@ -56,6 +56,7 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     graded: {},       // species -> [fine, exquisite] timber set aside
     modules: [],      // free-build pieces (systems/modules.js)
     commissions: { open: [], done: 0, seq: 0, wait: 0 }, // notice board (systems/commissions.js)
+    sites: null,      // worn places to restore, chosen on first load (systems/restoration.js)
   };
 }
 
@@ -86,6 +87,13 @@ export const MIGRATIONS = {
   4: (s) => {
     s.commissions = s.commissions ?? { open: [], done: 0, seq: 0, wait: 0 };
     s.version = 5;
+    return s;
+  },
+  // v6 adds worn places. Where they lie depends on what has been built, so
+  // the game chooses them when it loads the world.
+  5: (s) => {
+    s.sites = null;
+    s.version = 6;
     return s;
   },
 };
@@ -120,6 +128,7 @@ export function validate(s) {
   s.player.lv = Number.isInteger(s.player.lv) && s.player.lv >= 0 && s.player.lv <= 3 ? s.player.lv : 0;
   const c = s.commissions && typeof s.commissions === 'object' ? s.commissions : {};
   s.commissions = { done: 0, seq: 0, wait: 0, ...c, open: Array.isArray(c.open) ? c.open.filter((n) => n && n.wants) : [] };
+  s.sites = Array.isArray(s.sites) ? s.sites.filter((c) => c && Number.isFinite(c.x) && Number.isFinite(c.z)).map((c) => ({ ...c, heal: Math.min(1, Math.max(0, +c.heal || 0)) })) : null;
   s.known = s.known ?? {}; s.journal = s.journal ?? {}; s.poi = s.poi ?? {}; s.goalsDone = s.goalsDone ?? {};
   // Forests left with the old default name take the game's new name.
   if (s.forestName === 'Everwood') s.forestName = 'Timber Valley';

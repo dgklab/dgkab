@@ -11,6 +11,8 @@ import { TOOLS } from '../data/tools.js';
 import { itemIcon, glyph } from './icons.js';
 import { thumbnail, portraitOf } from '../world/world.js';
 import { PEOPLE, TIER_NAMES } from '../data/people.js';
+import { SITES, SITE_BY_ID } from '../data/restoration.js';
+import { siteStatus } from '../systems/restoration.js';
 import { tierOf } from '../systems/visitors.js';
 import { count, hasAll, levelProgress, isKnown } from '../systems/progress.js';
 import { canCraft, maxCraftable, stationCount, enqueue, cancelJob, scaled } from '../systems/crafting.js';
@@ -103,8 +105,8 @@ export class UI {
     });
     g.on('journal', (e) => {
       if (['species', 'building', 'season'].includes(e.kind) && e.kind !== 'species') return;
-      const k = { species: 'New species', figured: 'Rare timber', grade: 'Exquisite timber', ancient: 'Ancient tree', poi: 'Landmark discovered', wildlife: 'Wildlife spotted' }[e.kind] || 'Journal';
-      const sub = e.kind === 'figured' ? 'A rare grain. A masterwork awaits in a carving studio.' : e.kind === 'grade' ? 'Set aside for your next build in this wood.' : e.kind === 'poi' ? POIS.find((p) => `poi:${p.id}` === e.key)?.found : e.kind === 'species' ? SPECIES_BY_ID[e.key.split(':')[1]]?.epithet : '';
+      const k = { species: 'New species', figured: 'Rare timber', grade: 'Exquisite timber', ancient: 'Ancient tree', poi: 'Landmark discovered', wildlife: 'Wildlife spotted', site: 'A worn place' }[e.kind] || 'Journal';
+      const sub = e.kind === 'figured' ? 'A rare grain. A masterwork awaits in a carving studio.' : e.kind === 'grade' ? 'Set aside for your next build in this wood.' : e.kind === 'poi' ? POIS.find((p) => `poi:${p.id}` === e.key)?.found : e.kind === 'species' ? SPECIES_BY_ID[e.key.split(':')[1]]?.epithet : e.kind === 'site' ? 'Nothing seeds itself here. What you plant will take.' : '';
       this.banner(k, e.title, sub);
       this.hudTR.querySelector('.dot').classList.remove('hidden');
     });
@@ -115,6 +117,7 @@ export class UI {
       // Folded goals keep the newest "next" hint.
       if (this.banner('Done', e.goal.title, next, { group: 'goal', k: 'Done', s: next })) this.app.audio.success();
     });
+    g.on('restored', ({ def }) => { this.banner('A place restored', def.name, `The ground is alive again, and a ${WILDLIFE.find((w) => w.id === def.brings).name.toLowerCase()} has moved in.`); this.app.audio.success(); });
     g.on('crafted', () => { this.refreshDockBadges(); });
     g.on('jobStarted', () => this.refreshDockBadges());
     g.on('notice', (e) => this.banner('', e.text, ''));
@@ -261,6 +264,9 @@ export class UI {
       html = `<div class="ctx person"><div class="ctx-ico"><img alt="" src="${portraitOf(PEOPLE[obj.patron].look)}"></div><div class="ctx-body">
         <div class="ctx-t">${esc(p.name)}</div><div class="ctx-s">${esc(p.role)} · ${esc(TIER_NAMES[tierOf(g.state, obj.patron)].toLowerCase())}</div>
         <p class="ctx-say">“${esc(obj.line)}”</p></div></div>`;
+    } else if (kind === 'site') {
+      const def = SITE_BY_ID[obj.id];
+      html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${esc(this.siteLine(obj))}</div><div class="ctx-bar"><i style="width:${Math.round(obj.heal * 100)}%"></i></div></div><div class="ctx-actions"><button class="pill go" data-ctx="plant">Plant</button></div></div>`;
     } else if (kind === 'poi') {
       const def = POIS.find((p) => p.id === obj);
       const known = g.state.poi[obj];
@@ -277,6 +283,7 @@ export class UI {
       if (a === 'clear') this.app.goClear(obj);
       if (a === 'craft') { this.tab.craft = BUILDING_BY_ID[obj.type].station; this.open('craft'); }
       if (a === 'board') this.open('board');
+      if (a === 'plant') { this.hideContext(); this.open('plant'); }
       if (a === 'rotate') this.app.rotateBuilding(obj);
       if (a === 'freebuild') { this.hideContext(); this.app.startPlacement(obj.m, obj.mat); return; }
       if (a === 'unbuild') { if (b.dataset.sure) this.app.removeModule(obj); else { b.dataset.sure = 1; b.innerHTML = 'Take down?'; } }
@@ -291,6 +298,15 @@ export class UI {
     const chop = this.game.chop.get(tree.id);
     if (bar && chop) bar.style.width = `${Math.min(100, chop.dmg / this.app.treeHp(tree) * 100)}%`;
     else if (!bar && chop) this.showContext('tree', tree);
+  }
+  // How far a worn place has come, in words.
+  siteLine(c) {
+    if (c.done) return SITE_BY_ID[c.id].healed;
+    const t = siteStatus(this.game, c);
+    if (!t.trees) return `Bare ground. ${t.needTrees} trees of at least ${t.needKinds} kinds would bring it back.`;
+    const kinds = t.kinds >= t.needKinds ? `${t.kinds} kinds` : `${t.kinds} of ${t.needKinds} kinds`;
+    if (t.trees >= t.needTrees && t.kinds >= t.needKinds) return `${t.trees} trees, ${t.kinds} kinds. Now it only needs time.`;
+    return `${t.trees} of ${t.needTrees} trees · ${kinds}`;
   }
   hideContext() { this.ctx?.remove(); this.ctx = null; this.ctxObj = null; }
 
@@ -410,6 +426,7 @@ export class UI {
     if (a === 'newworld') { if (b.dataset.sure) this.app.newWorld(); else { b.dataset.sure = 1; b.textContent = 'Tap again to start over'; } }
     if (a === 'restore') { if (b.dataset.sure) this.app.restore(id); else { b.dataset.sure = 1; b.textContent = 'Tap again to restore'; } }
     if (a === 'goto') { this.close(); this.app.bookmarkGo(+id); }
+    if (a === 'site') { const c = this.game.state.sites[+id]; this.close(); this.app.walkTo(c.x, c.z); }
     if (a === 'bookmark') { this.app.addBookmark(); this.rerender(); }
     if (a === 'deliver') { const r = fulfil(g, +id); if (r.ok) this.app.save(); this.rerender(); }
     if (a === 'aside') { if (b.dataset.sure) { setAside(g, +id); this.app.save(); this.rerender(); } else { b.dataset.sure = 1; b.textContent = 'Set aside?'; } }
@@ -570,6 +587,9 @@ export class UI {
       }).join('') + `<div class="section-t">Ancient trees</div>` + `<div class="jentry"><div><p>${SPECIES.filter((sp) => J[`ancient:${sp.id}`] !== undefined).map((sp) => `Ancient ${esc(sp.short)}`).join(', ') || 'None found yet. Very old trees sometimes become ancient; they are huge, and always hold figured timber.'}</p></div></div>`;
     } else if (tab === 'places') {
       html = POIS.map((p) => { const k = !!s.poi[p.id]; return `<div class="jentry${k ? '' : ' unknown'}"><div><h4>${k ? esc(p.name) : 'Unexplored'}</h4><p>${k ? esc(p.desc) : 'Somewhere in the vale…'}</p>${k ? `<p class="q">${esc(p.found)}</p>` : ''}</div></div>`; }).join('');
+      html += `<div class="section-t">Worn places</div><p class="jnote">Bare patches where nothing seeds itself. Plant them, and they come back to life for good.</p>${(s.sites || []).map((c, i) => { const def = SITE_BY_ID[c.id], known = J[`site:${c.id}`] !== undefined;
+        return known ? `<div class="jentry"><div style="flex:1"><h4>${esc(def.name)}${c.done ? ' ✓' : ''}</h4><p>${esc(def.desc)}</p><p class="q">${esc(this.siteLine(c))}</p><div class="ctx-bar"><i style="width:${Math.round(c.heal * 100)}%"></i></div></div><button class="pill" data-a="site" data-id="${i}">Go</button></div>`
+          : `<div class="jentry unknown"><div><h4>Unexplored</h4><p>${def.region ? 'Somewhere across the stream…' : 'Somewhere in the vale…'}</p></div></div>`; }).join('')}`;
       html += `<div class="section-t">Favourite places</div>${s.bookmarks.map((b, i) => `<div class="goal-row"><span class="g-c">${glyph('pin', 16)}</span><div style="flex:1">${esc(b.name)}</div><button class="pill" data-a="goto" data-id="${i}">Go</button></div>`).join('')}<div class="row-btns"><button class="pill" data-a="bookmark">${glyph('pin', 14)} Save this spot</button></div>`;
     } else if (tab === 'people') {
       const by = boardOf(s).by || {};
@@ -579,7 +599,7 @@ export class UI {
         return `<div class="jentry"><div class="ico who"><img alt="" src="${portraitOf(who.look)}"></div><div><h4>${esc(p.name)}</h4><p class="q">${esc(p.role)} · ${esc(TIER_NAMES[tierOf(s, id)].toLowerCase())}</p><p>${esc(who.about)}</p><p>${n} ${n === 1 ? 'commission' : 'commissions'} fulfilled${n >= 3 ? ` · gave you the plans for: ${esc(BUILDINGS.find((b) => b.from === id).name)}` : ''}.</p></div></div>`;
       }).join('');
     } else if (tab === 'wildlife') {
-      html = `<div class="jgrid">${WILDLIFE.map((w) => { const k = J[`wildlife:${w.id}`] !== undefined; return `<div class="jcard${k ? '' : ' unknown'}"><h5>${k ? esc(w.name) : '???'}</h5><small>${k ? esc(w.desc) : { day: 'Seen by day', night: 'Seen at night', dusk: 'Seen at dusk', any: 'Seen in the meadows' }[w.when]}</small></div>`; }).join('')}</div>`;
+      html = `<div class="jgrid">${WILDLIFE.map((w) => { const k = J[`wildlife:${w.id}`] !== undefined; return `<div class="jcard${k ? '' : ' unknown'}"><h5>${k ? esc(w.name) : '???'}</h5><small>${k ? esc(w.desc) : { day: 'Seen by day', night: 'Seen at night', dusk: 'Seen at dusk', healed: 'Will return when a worn place heals', any: 'Seen in the meadows' }[w.when]}</small></div>`; }).join('')}</div>`;
     } else if (tab === 'mastery') {
       html = SKILLS.map((k) => {
         const p = levelProgress(s, k.id);

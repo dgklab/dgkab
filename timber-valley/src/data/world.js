@@ -29,6 +29,10 @@ export const WILDLIFE = [
   { id: 'butterfly', name: 'Brimstone Butterfly', desc: 'The first colour of spring, drawn to flowers.', when: 'day' },
   { id: 'firefly', name: 'Fireflies', desc: 'Drift over the water on summer nights.', when: 'night' },
   { id: 'owl', name: 'Tawny Owl', desc: 'Heard long before seen.', when: 'night' },
+  { id: 'hare', name: 'Mountain Hare', desc: 'Sits so still that you walk past it twice. Came back with the young trees.', when: 'healed' },
+  { id: 'woodpecker', name: 'Great Woodpecker', desc: 'Drums on whatever answers best. Came back when there were trunks to choose from.', when: 'healed' },
+  { id: 'hedgehog', name: 'Hedgehog', desc: 'Busy, short-sighted and never in a hurry. Came back for the fallen leaves.', when: 'healed' },
+  { id: 'moth', name: 'Moon Moth', desc: 'Pale green and silent. Came back with the mist.', when: 'healed' },
 ];
 export const WILDLIFE_BY_ID = Object.fromEntries(WILDLIFE.map((w) => [w.id, w]));
 

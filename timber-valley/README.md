@@ -33,6 +33,8 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 - Three felling tools (stone hatchet, felling axe, bow saw), five stations, 33 recipes, 18 buildings, 5 masterworks.
 - Free building: floors, walls, windows, doors, roofs and balcony rails that snap together into homes of up to three storeys.
 - People who come ashore, walk up to your notice board and remember what you made for them.
+- Worn places to replant: bare ground that greens over as your trees grow, and an animal that moves back in.
+- Keepsakes from old friends: a kiln, bee skeps, a flowering rowboat and more.
 - A notice board where travellers pin commissions: deliver kindling, baskets, seeds, planks or fine heartwood for gifts and rare timber. Nothing expires.
 - Masterworks stand on display in the Moon Pavilion.
 - Construction with ghost preview, rotation, and a material choice that visibly changes the building (an oak cabin looks different from a birch one).
@@ -49,7 +51,7 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 npm test
 ```
 
-Runs Node's built-in test runner (79 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, a scripted player that completes every goal, and one that reaches the cabin by following only the in-world guidance.
+Runs Node's built-in test runner (85 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, a scripted player that completes every goal, and one that reaches the cabin by following only the in-world guidance.
 
 ```
 npm run budget

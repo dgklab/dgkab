@@ -12,6 +12,7 @@ import { tilesOf } from '../systems/construction.js';
 import { addItem, addXp, discover, checkUnlocks } from '../systems/progress.js';
 import { findPath, findPathLevels, straighten, clearWay } from './path.js';
 import { ModuleIndex, makeLevels } from '../systems/modules.js';
+import { chooseSites, updateRestoration } from '../systems/restoration.js';
 import { updateCommissions } from '../systems/commissions.js';
 
 export class Game extends Emitter {
@@ -29,6 +30,7 @@ export class Game extends Emitter {
     for (const t of state.trees) this.index.trees.set(t.z * this.terrain.W + t.x, t);
     for (const b of state.buildings) this.indexBuilding(b);
     this.modules = ModuleIndex.build(this.terrain.W, state.modules);
+    state.sites ??= chooseSites(this);
     this.goalTimer = 0;
     checkUnlocks(this);
   }
@@ -147,6 +149,7 @@ export class Game extends Emitter {
     updateForest(this, dt);
     updateCrafting(this, dt);
     updateCommissions(this, dt);
+    updateRestoration(this, dt);
     this.visitors?.update(dt);
     this.goalTimer += dt;
     if (this.goalTimer > 0.5) { this.goalTimer = 0; this.checkGoals(); this.checkPois(); }
@@ -165,6 +168,7 @@ export class Game extends Emitter {
       updateForest(this, step);
       updateCrafting(this, step);
       updateCommissions(this, step, true);
+      updateRestoration(this, step);
     }
     off();
     // Time of day moves on, but only a little: you come back to roughly the

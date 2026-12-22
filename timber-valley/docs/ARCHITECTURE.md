@@ -32,6 +32,7 @@ src/
   systems/perks.js    what each mastery level does; every perk in data/world.js is read from here (pure)
   data/look.js        the forester's free appearance choices; turns settings of any age into a valid look (pure)
   data/music.js       the tunes as data (day, night, winter) and the Conductor that changes between them at phrase ends (pure)
+  data/restoration.js, systems/restoration.js  worn places: where they lie, what heals them (pure); drawn by world/siteView.js in the terrain's own vertex colours
   data/people.js      the patrons: looks, lines and what they remember
   systems/visitors.js patrons walking to the board and home again; never saved (pure); drawn by world/visitorView.js
   world/foresterModel.js  the forester's parts, bones and tools; world/character.js holds the poses
@@ -72,7 +73,7 @@ Stairs (0.7) make walking three-dimensional. The forester has a storey (`player.
 
 ## Save format
 
-- `state.version` (currently 5; v3 added `graded`, the timber set aside per species, and an optional `grade` on buildings; v4 added `modules`, the free-build pieces; v5 added `commissions`, the notice board) with a `MIGRATIONS` table; never delete a migration. Tests cover every step from v1.
+- `state.version` (currently 6; v3 added `graded`, the timber set aside per species, and an optional `grade` on buildings; v4 added `modules`, the free-build pieces; v5 added `commissions`, the notice board; v6 added `sites`, the worn places, chosen when the world is loaded) with a `MIGRATIONS` table; never delete a migration. Tests cover every step from v1.
 - Only living state is stored (trees, buildings, inventory, jobs, journal, mastery...). Terrain is regenerated from the seed.
 - `storage.js` keeps a rolling backup slot and three snapshots (earlier days, replaced worlds), and falls back to them in that order if the main slot is unreadable. Saves happen every 15 s, on hiding the app, and after significant events.
 - Offline time (capped at 6 h) is simulated on load: trees grow, jobs finish. Nothing is ever lost by being away.

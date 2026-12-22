@@ -30,6 +30,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
    - Sinks for branches (kindling), bark (baskets) and seeds (the ridge forester).
    - Bot after six commissions: 53 branches, 26 bark, 19 oak and 4 pine seeds left (goal-18 bot: 72 / 36 / 19 / 11). The surplus no longer grows over 15 commissions, but the audit target (≤ 15 branches) is not met yet.
    - Patrons come in person and remember you – *done (1.0)*: they walk from the shore to the board, and speak of what you last made for them.
+   - Keepsakes – *done (1.1)*: each patron leaves the plans for a building of their own after three commissions.
    - Open: balance with real players.
 7. **Unlock notification queue (B04)** – *done (0.4)*: unlocks, goals and level-ups that arrive together fold into one banner each.
 8. **Masterworks you can see (B07)** – *done (0.4)*: owned masterworks stand on plinths in the Moon Pavilion.
@@ -52,7 +53,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 
 - **Second region: Alpine Valleys** (spruce, Alpine architecture, mountain lodge, watermill).
 - **Seasonal plants and rare seasonal variants** (e.g. snow-birch only in winter).
-- **Forest restoration** sites: degraded patches you replant to bring wildlife back.
+- **Forest restoration** – *done (1.1)*: up to four worn places a world, healed by planting several kinds of trees; each brings an animal back.
 - **Character customisation** beyond hat and jacket.
 - **Blueprints**: save a layout and share it as a code; browse community blueprints (asynchronous, opt-in).
 - **Visits**: view another player's vale read-only.
@@ -60,8 +61,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 
 ## Known issues
 
-- Point lights are capped at six; very large villages show only the nearest lights at night (by design, but could fade more gracefully).
-- Path finding is grid A* without smoothing around corners.
+- Point lights are capped at six; very large villages show only the nearest lights at night (by design; since 1.1 they fade over rather than blink).
 - Thumbnails render on first open of a panel; a brief stall on very slow devices.
 
 ## 0.7 – a home to live in

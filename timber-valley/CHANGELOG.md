@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 – What grows back
+
+- **Worn places:** up to four bare patches in every world where the forest was burnt or used up long ago. Nothing seeds itself there, but what you plant takes hold. Plant enough trees of more than one kind and the ground greens over, flowers come up and an animal moves back in: a mountain hare, a woodpecker, a hedgehog or a moon moth. What has healed stays healed, even if you fell the trees later. Find them under Journal › Places. Worlds from before get theirs too, away from anything you have built; no trees are taken.
+- **Keepsakes:** after three commissions, each patron leaves you the plans for something of their own: Tobben's little kiln, Isa's bee skeps, a cairn from Raskin's ridge, Maren's old rowboat full of flowers, Halvard's ship vane and Sölve's eleven owls.
+- **Walking:** the forester and visitors now walk straight across open ground instead of following the grid, and keep their shoulders clear of trunks and corners.
+- **Lights:** in big villages, lamps at the edge of view fade over instead of blinking on and off.
+- One new goal at the end of the list.
+
 ## 1.0.0 – Company
 
 - **Visitors:** the people behind the notes now come in person. They step ashore, walk up to your notice board, pin their note, look around and walk home. Tap them to talk. They wave if you meet them on the way, and the note arrives even if you have built across every path.

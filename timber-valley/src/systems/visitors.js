@@ -9,6 +9,7 @@
 import { TILE } from '../core/worldgen.js';
 import { ITEM_BY_ID } from '../data/items.js';
 import { PEOPLE, TIERS } from '../data/people.js';
+import { SITE_BY_ID } from '../data/restoration.js';
 import { boardOf, pinNote } from './commissions.js';
 
 export const PACE = 1.75;          // tiles a second: an unhurried walk
@@ -32,6 +33,9 @@ export function lineFor(s, patron, turn = 0) {
   const lines = [...who.lines[tierOf(s, patron)]];
   const item = last && ITEM_BY_ID[last.item];
   if (item) lines.unshift(who.thanks[n % who.thanks.length].replace('{item}', item.name.toLowerCase()));
+  // Raskin has replanted a ridge, and notices when somebody else does.
+  const healed = patron === 'raskin' && s.sites?.filter((c) => c.done).sort((a, b) => b.day - a.day)[0];
+  if (healed) { lines.unshift(`I came past ${SITE_BY_ID[healed.id].name.replace(/^The/, 'the')}. You would never know it had been bare.`); return lines[turn % lines.length]; }
   return lines[(turn + (item ? 0 : n)) % lines.length];
 }
 

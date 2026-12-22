@@ -1,0 +1,20 @@
+// Worn places: patches of the vale where the forest was used up or burnt long
+// before you came. Nothing seeds itself there, but what you plant takes hold,
+// and with it the ground heals and an animal moves back in. There is no time
+// limit, nothing gets worse, and what has healed stays healed.
+export const SITES = [
+  { id: 'burnt', name: 'Burnt Hollow', region: 0, trees: 8, kinds: 2, brings: 'hare',
+    desc: 'Lightning, some summer long ago. The soil is good under the ash; it only needs somebody to begin.',
+    healed: 'You would have to dig to find the ash now. A hare has made a bed under the youngest trees.' },
+  { id: 'clearcut', name: 'The Old Clear-cut', region: 0, trees: 10, kinds: 3, brings: 'woodpecker',
+    desc: 'Somebody took every tree and left. Three kinds together would keep each other company.',
+    healed: 'Three kinds of leaves, three kinds of green. High up, a woodpecker is trying every trunk.' },
+  { id: 'kilnyard', name: 'The Kiln Yard', region: 0, trees: 8, kinds: 2, brings: 'hedgehog',
+    desc: 'Charcoal was made here for a hundred years, and the ground is still tired.',
+    healed: 'Leaves have covered the black earth. Something small and prickly rustles about in them at dusk.' },
+  { id: 'glade', name: 'The Silent Glade', region: 1, trees: 8, kinds: 2, brings: 'moth',
+    desc: 'The grove stops here for no reason anyone remembers. No birds, no rustle. Even the mist goes round it.',
+    healed: 'The mist drifts through again, and on clear nights pale moths follow it in.' },
+];
+export const SITE_BY_ID = Object.fromEntries(SITES.map((s) => [s.id, s]));
+export const SITE_R = 3.4;        // tiles from the middle

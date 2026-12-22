@@ -11,6 +11,7 @@ import { RECIPES } from '../src/data/recipes.js';
 import { BUILDING_BY_ID, buildingCost } from '../src/data/buildings.js';
 import { GOALS } from '../src/data/goals.js';
 import { isKnown } from '../src/systems/progress.js';
+import { SITE_BY_ID } from '../src/data/restoration.js';
 import { boardOf, canFulfil, gradedOk, fulfil, setAside } from '../src/systems/commissions.js';
 
 function obtain(g, id, n) {
@@ -102,6 +103,16 @@ test('a player can complete every guided goal', { timeout: 120000 }, () => {
     while (g.state.buildings.filter((b) => b.type === 'torch').length < 6 && has(BUILDING_BY_ID.torch.cost)) assert.ok(build(g, 'torch'));
     run(g, 50, 5);
   }
+  // And one worn place, brought back to life.
+  const site = g.state.sites[0], def = SITE_BY_ID[site.id];
+  for (const sp of ['pine', 'birch']) obtain(g, `${sp}_seed`, def.trees / 2);
+  let planted = 0;
+  for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2 && planted < def.trees; dz++) if (plant(g, planted % 2 ? 'pine' : 'birch', site.x + dx, site.z + dz).ok) planted++;
+  assert.equal(planted, def.trees);
+  const began = g.state.playTime;
+  while (!site.done) { run(g, 60, 5); assert.ok(g.state.playTime - began < 3600, 'the site heals within an hour of play'); }
+  run(g, 2, 1);
+  console.log(`# ${def.name} healed ${Math.round((g.state.playTime - began) / 60)} game-minutes after planting`);
   const yard = ['woodpile', 'torch'].map((t) => `${g.state.buildings.filter((b) => b.type === t).length} ${t}`).join(', ');
   console.log(`# yard: ${yard}`);
   console.log(`# commissions: ${g.state.stats.commissions} done, ${asides} set aside, leftovers ${JSON.stringify(Object.fromEntries(['branch', 'bark', 'oak_seed', 'pine_seed'].map((k) => [k, g.state.inventory[k] || 0])))}`);

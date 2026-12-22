@@ -2,6 +2,7 @@
 // and are logged in the journal when noticed.
 import * as THREE from 'three';
 import { mat } from './materials.js';
+import { SITE_BY_ID } from '../data/restoration.js';
 import { noticeMultiplier } from '../systems/perks.js';
 
 function deerModel(color = '#9a6b45') {
@@ -63,6 +64,36 @@ function butterflyModel(color = '#f2dd5a') {
   return g;
 }
 
+// Small four-legged animals: { neck, legs } like the others, so they walk the
+// same way.
+function hareModel() {
+  const g = new THREE.Group(), fur = mat('#a08a6c'), pale = mat('#eee6d8'), dark = mat('#3b3029');
+  const add = (geo, m, x, y, z, parent = g) => { const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); mesh.castShadow = true; parent.add(mesh); return mesh; };
+  add(new THREE.IcosahedronGeometry(0.12, 1), fur, 0, 0.17, -0.06).scale.set(0.85, 1, 1.25);
+  add(new THREE.IcosahedronGeometry(0.045, 0), pale, 0, 0.17, -0.21);
+  const legs = [];
+  for (const [x, z, h] of [[-0.05, 0.08, 0.13], [0.05, 0.08, 0.13], [-0.07, -0.1, 0.1], [0.07, -0.1, 0.1]]) { const hip = new THREE.Group(); hip.position.set(x, h, z); g.add(hip); add(new THREE.BoxGeometry(0.035, h, z < 0 ? 0.1 : 0.035), fur, 0, -h / 2, z < 0 ? 0.02 : 0, hip); legs.push(hip); }
+  const neck = new THREE.Group(); neck.position.set(0, 0.24, 0.08); g.add(neck);
+  add(new THREE.IcosahedronGeometry(0.07, 1), fur, 0, 0.03, 0.03, neck).scale.set(0.85, 0.95, 1.1);
+  for (const s of [-1, 1]) { const ear = add(new THREE.BoxGeometry(0.03, 0.17, 0.02), fur, s * 0.028, 0.15, -0.015, neck); ear.rotation.set(-0.25, 0, -s * 0.12); add(new THREE.BoxGeometry(0.03, 0.03, 0.02), dark, s * 0.039, 0.235, -0.036, neck); add(new THREE.BoxGeometry(0.012, 0.018, 0.018), dark, s * 0.056, 0.045, 0.06, neck); }
+  g.userData = { legs, neck };
+  return g;
+}
+function hedgehogModel() {
+  const g = new THREE.Group(), spines = mat('#6d5a47'), tip = mat('#a8927a'), face = mat('#d8bd98'), dark = mat('#2c2420');
+  const add = (geo, m, x, y, z, parent = g) => { const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); mesh.castShadow = true; parent.add(mesh); return mesh; };
+  add(new THREE.IcosahedronGeometry(0.13, 1), spines, 0, 0.11, -0.02).scale.set(0.9, 0.8, 1.15);
+  for (let i = 0; i < 26; i++) { const a = i * 2.4, h = (i % 5) / 5, r = Math.sqrt(1 - h * h); const c = add(new THREE.ConeGeometry(0.014, 0.06, 3), i % 2 ? tip : spines, Math.cos(a) * r * 0.115, 0.12 + h * 0.1, -0.03 + Math.sin(a) * r * 0.13); c.lookAt(Math.cos(a) * r * 2, 0.12 + h * 2, Math.sin(a) * r * 2 - 0.4); c.rotateX(Math.PI / 2); }
+  const legs = [];
+  for (const [x, z] of [[-0.06, 0.06], [0.06, 0.06], [-0.06, -0.08], [0.06, -0.08]]) { const hip = new THREE.Group(); hip.position.set(x, 0.05, z); g.add(hip); add(new THREE.BoxGeometry(0.03, 0.05, 0.04), face, 0, -0.025, 0, hip); legs.push(hip); }
+  const neck = new THREE.Group(); neck.position.set(0, 0.09, 0.1); g.add(neck);
+  const snout = add(new THREE.ConeGeometry(0.06, 0.13, 6), face, 0, 0, 0.05, neck); snout.rotation.x = Math.PI / 2;
+  add(new THREE.IcosahedronGeometry(0.017, 0), dark, 0, 0, 0.12, neck);
+  for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.012, 0.016, 0.016), dark, s * 0.036, 0.025, 0.05, neck);
+  g.userData = { legs, neck };
+  return g;
+}
+
 export class Wildlife {
   constructor(game, scene, heightAt, particles) {
     this.game = game; this.scene = scene; this.heightAt = heightAt; this.particles = particles;
@@ -81,18 +112,31 @@ export class Wildlife {
     this.addWalker('fox', foxModel(), spawnNear(14, 26, 6), 1.5);
     for (let i = 0; i < 7; i++) this.addBird(i);
     for (let i = 0; i < 6; i++) this.addButterfly(spawnNear(meadow[0], meadow[1], 9), i % 3 === 0 ? '#f3f0ea' : '#f2dd5a');
+    for (const c of game.state.sites ?? []) if (c.done) this.settle(SITE_BY_ID[c.id].brings, c);
     this.fireflyTimer = 0; this.moteTimer = 0;
     this.waterTiles = [];
     for (let z = 0; z < t.H; z++) for (let x = 0; x < t.W; x++) if (t.tiles[z * t.W + x] === 2) this.waterTiles.push([x + 0.5, z + 0.5]);
   }
 
+  // An animal that has moved in at a healed site, and stays around it.
+  settle(kind, c) {
+    const x = c.x + 0.5, z = c.z + 0.5;
+    if (kind === 'woodpecker') { this.addBird(3, '#26262c', '#c8372f'); Object.assign(this.last, { species: kind, center: new THREE.Vector3(x, 0, z), r: 2.4, h: 3 }); } else if (kind === 'moth') { this.addButterfly([x, z], '#cfeed0'); Object.assign(this.last, { species: kind, night: true }); this.last.model.scale.setScalar(1.5); } else {
+      let at = [x, z];
+      for (let i = 0; i < 40; i++) { const tx = c.x + Math.floor(Math.random() * 7) - 3, tz = c.z + Math.floor(Math.random() * 7) - 3; if (this.game.walkable(tx, tz)) { at = [tx + 0.5, tz + 0.5]; break; } }
+      this.addWalker(kind, kind === 'hare' ? hareModel() : hedgehogModel(), at, kind === 'hare' ? 1.7 : 0.45);
+      this.last.home = [x, z]; this.last.model.scale.setScalar(1.5);
+    }
+    return this.last;
+  }
+  get last() { return this.animals[this.animals.length - 1]; }
   addWalker(kind, model, [x, z], speed) {
     model.position.set(x, this.heightAt(x, z), z);
     this.scene.add(model);
     this.animals.push({ kind, model, speed, target: null, idle: Math.random() * 4, phase: 0, flee: 0 });
   }
-  addBird(i) {
-    const m = birdModel(i % 3 ? '#6b5a4a' : '#4a4a52', i % 3 ? '#d8743a' : '#e7e0d0');
+  addBird(i, back = i % 3 ? '#6b5a4a' : '#4a4a52', breast = i % 3 ? '#d8743a' : '#e7e0d0') {
+    const m = birdModel(back, breast);
     this.scene.add(m);
     this.animals.push({ kind: 'bird', model: m, center: new THREE.Vector3(18 + Math.random() * 25, 0, 18 + Math.random() * 25), r: 3 + Math.random() * 5, a: Math.random() * 6, h: 4 + Math.random() * 2.5, speed: 0.35 + Math.random() * 0.25 });
   }
@@ -110,7 +154,7 @@ export class Wildlife {
       if (a.kind === 'bird') {
         a.a += dt * a.speed;
         const birdhouse = g.state.buildings.find((b) => b.type === 'birdhouse');
-        if (birdhouse && !a.home && Math.random() < 0.3) a.home = true;
+        if (birdhouse && !a.species && !a.home && Math.random() < 0.3) a.home = true;
         const c = a.home && birdhouse ? new THREE.Vector3(birdhouse.x + 0.5, 0, birdhouse.z + 0.5) : a.center;
         const x = c.x + Math.cos(a.a) * a.r, z = c.z + Math.sin(a.a) * a.r;
         m.position.set(x, this.heightAt(x, z) + a.h + Math.sin(a.a * 3) * 0.3, z);
@@ -118,12 +162,12 @@ export class Wildlife {
         const flap = Math.sin(performance.now() / 60 + a.r * 10) * (reduced ? 0.3 : 0.9);
         m.userData.wings[0].rotation.y = flap; m.userData.wings[1].rotation.y = -flap;
         m.visible = night < 0.5; // birds roost at night
-        if (m.visible && m.position.distanceTo(playerPos) < 9 * near) g.seeWildlife('robin');
+        if (m.visible && m.position.distanceTo(playerPos) < 9 * near) g.seeWildlife(a.species ?? 'robin');
         continue;
       }
       if (a.kind === 'butterfly') {
         a.t += dt;
-        const vis = daylight > 0.3 && season !== 'winter';
+        const vis = (a.night ? night > 0.4 : daylight > 0.3) && season !== 'winter';
         m.visible = vis;
         if (!vis) continue;
         const x = a.base.x + Math.sin(a.t * 0.5) * 1.5 + Math.sin(a.t * 1.7) * 0.4, z = a.base.z + Math.cos(a.t * 0.4) * 1.5;
@@ -131,11 +175,11 @@ export class Wildlife {
         m.rotation.y = a.t * 0.5;
         const f = Math.sin(a.t * 25) * 1.1;
         m.userData.wings[0].rotation.y = f; m.userData.wings[1].rotation.y = -f;
-        if (m.position.distanceTo(playerPos) < 5 * near) g.seeWildlife('butterfly');
+        if (m.position.distanceTo(playerPos) < 5 * near) g.seeWildlife(a.species ?? 'butterfly');
         continue;
       }
       // Walkers: deer & fox
-      const activeFox = a.kind === 'fox' ? (night > 0.2 || daylight < 0.5) : true;
+      const activeFox = a.kind === 'fox' || a.kind === 'hedgehog' ? (night > 0.2 || daylight < 0.5) : true;
       m.visible = activeFox;
       if (!activeFox) continue;
       const pos = m.position;
@@ -155,6 +199,7 @@ export class Wildlife {
         if (a.idle <= 0) {
           for (let i = 0; i < 12; i++) {
             const tx = Math.floor(pos.x + (Math.random() - 0.5) * 8), tz = Math.floor(pos.z + (Math.random() - 0.5) * 8);
+            if (a.home && Math.hypot(tx - a.home[0], tz - a.home[1]) > 5) continue;
             if (g.walkable(tx, tz) && g.regionAt(tx, tz) === g.regionAt(pos.x, pos.z)) { a.target = [tx + 0.5, tz + 0.5]; break; }
           }
           a.idle = 3 + Math.random() * 6;
@@ -174,7 +219,8 @@ export class Wildlife {
           a.phase += dt * sp * 9;
         }
       }
-      pos.y = this.heightAt(pos.x, pos.z);
+      // A hare travels in small leaps.
+      pos.y = this.heightAt(pos.x, pos.z) + (a.kind === 'hare' && a.target && !reduced ? Math.abs(Math.sin(a.phase * 0.5)) * 0.16 : 0);
       const legs = m.userData.legs;
       const s = a.target ? Math.sin(a.phase) * 0.5 : 0;
       legs.forEach((l, i) => { l.rotation.x = (i === 0 || i === 3) ? s : -s; });

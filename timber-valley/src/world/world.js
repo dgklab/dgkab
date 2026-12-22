@@ -7,6 +7,7 @@ import { BuildingView } from './buildingView.js';
 import { ModuleView } from './moduleView.js';
 import { mergeRigid } from './merge.js';
 import { Character } from './character.js';
+import { SiteView } from './siteView.js';
 import { VisitorView } from './visitorView.js';
 import { standHeight } from '../systems/modules.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
@@ -102,6 +103,7 @@ export class World {
     for (const b of game.state.buildings) {
       // decor under existing buildings is hidden by BuildingView
     }
+    this.sites = new SiteView(game, scene, this.terrainMesh, this.decor, heightAt);
     this.forest = new ForestView(game, scene, this.particles, heightAt);
     this.buildings = new BuildingView(game, scene, this.particles, heightAt, this.decor);
     this.modules = new ModuleView(game, scene, this.particles, this.decor);
@@ -112,9 +114,11 @@ export class World {
     // Small parts (ears, hooves, buttons, beaks) cast shadows nobody can see at
     // this camera distance; skipping them saves a draw call each in the shadow pass.
     // Merge rigid parts of the animals (keeps moving parts separate).
-    for (const an of this.wildlife.animals) mergeRigid(an.model, [...(an.model.userData.wings || []), an.model.userData.tail].filter(Boolean));
     // Animals keep the shadow of the body; legs and ears are too thin to read.
-    for (const an of this.wildlife.animals) trimShadows(an.model, 0.25);
+    const prepare = (model) => { mergeRigid(model, [...(model.userData.wings || []), model.userData.tail].filter(Boolean)); trimShadows(model, 0.25); };
+    for (const an of this.wildlife.animals) prepare(an.model);
+    // Someone moves in when a worn place has healed.
+    game.on('restored', ({ site, def }) => prepare(this.wildlife.settle(def.brings, site).model));
 
     // Selection ring
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 32), new THREE.MeshBasicMaterial({ color: '#fff6dc', transparent: true, opacity: 0.8, depthWrite: false }));
@@ -390,6 +394,7 @@ export class World {
     c.outline.visible = !ctx.photo;
     c.update(dt, reduced);
     const playerPos = c.group.position;
+    this.sites.update(dt);
     this.visitors.update(dt, reduced);
     this.forest.update(dt, playerPos, reduced);
     this.buildings.update(dt, this.clock, night, this.night, reduced, ctx.activeStations);

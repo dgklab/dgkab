@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.1.0 · What grows back
+
+- **Change:** forest restoration, keepsakes (6), straight walking lines and fading lights (both known issues). Save format v6.
+- **Tests:** 85/85 pass. The bot completes all 22 goals; Burnt Hollow healed 4 game-minutes after planting. That may be a little quick; watch for it in playtests.
+- **Lights:** walking past a row of ten lanterns, no light changed by more than 0.96 of 4.8 in one frame. Before, they went from full to nothing at once.
+- **Ground:** worn places are painted into the terrain's own vertex colours, so snow, rain and night work there without extra code. All sites together cost two draw calls, plus one for shadows.
+- **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.0.0 · Company
 
 - **Change:** visitors in person with memory (6), night and winter tunes (26), stairs at a door (17). The number says the game is ready to be playtested, not that it has been.

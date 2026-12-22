@@ -1,4 +1,5 @@
 // Timber Valley – application controller: boot, input, player actions and the loop.
+import { siteAt } from './systems/restoration.js';
 import { Visitors } from './systems/visitors.js';
 import { restSpot, inYard, REST_AFTER, CARRY_FOR } from './systems/rest.js';
 import { Game } from './core/game.js';
@@ -171,6 +172,8 @@ class App {
       this.save();
     });
     g.on('built', () => { a.build(); this.haptic('medium'); this.save(); });
+    // The ground greens over a little each time: a few motes rise.
+    g.on('restored', ({ site }) => { const V = w.character.group.position.constructor; for (let i = 0; i < 4; i++) { const x = site.x + 0.5 + Math.cos(i * 1.6) * 1.8, z = site.z + 0.5 + Math.sin(i * 1.6) * 1.8; w.particles.sparkle(new V(x, this.game.heightAt(x, z) + 0.6, z), '#e9f7c8', 14); } this.save(); });
     g.on('golden', ({ tree }) => {
       const at = new (w.character.group.position.constructor)(tree.x + 0.5, this.game.heightAt(tree.x + 0.5, tree.z + 0.5) + 1.6, tree.z + 0.5);
       w.particles.sparkle(at, '#ffd36a', 22); a.sparkle();
@@ -273,6 +276,8 @@ class App {
     if (hit.kind === 'building') { this.select(null); this.ui.showContext('building', hit.building); this.walkNear(hit.building.x, hit.building.z, null); return; }
     if (hit.kind === 'poi') { this.select(null); const p = this.game.terrain.pois[hit.poi]; this.ui.showContext('poi', hit.poi); this.walkNear(p.x, p.z, null); return; }
     this.select(null); this.ui.hideContext();
+    const site = siteAt(this.game.state, hit.point.x, hit.point.z, 3);
+    if (site && this.game.state.journal[`site:${site.id}`] !== undefined && !site.done) this.ui.showContext('site', site);
     this.walkTo(hit.tile[0], hit.tile[1]);
   }
 
