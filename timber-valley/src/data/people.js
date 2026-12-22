@@ -6,11 +6,11 @@
 // `lines` are grouped by how many commissions you have fulfilled for them:
 // 0, 1–2, 3–5 and 6 or more. `thanks` is about the last thing you made:
 // {item} is its name, already in lower case.
-import { SKINS, HAIR_COLORS, HAT_COLORS, JACKET_COLORS, TROUSER_COLORS, SCARF_COLORS } from './look.js';
+import { SKINS, HAIR_COLORS, HAT_COLORS, JACKET_COLORS, TROUSER_COLORS, SCARF_COLORS, PAINTS } from './look.js';
 
 export const PEOPLE = {
   tobben: {
-    look: { skin: SKINS[2], hairColor: HAIR_COLORS[4], hair: 'short', beard: 'full', hatStyle: 'cap', hat: HAT_COLORS[0], jacket: JACKET_COLORS[4], trousers: TROUSER_COLORS[1] },
+    look: { skin: SKINS[2], hairColor: HAIR_COLORS[4], hair: 'short', beard: 'full', hatStyle: 'cap', hat: HAT_COLORS[0], jacket: JACKET_COLORS[4], trousers: TROUSER_COLORS[1], coat: 'apron', pack: 'frame' },
     about: 'Minds three charcoal kilns on the mainland shore and has not slept a whole night since spring.',
     lines: [
       ['You must be the forester. Good smoke to you.', 'I follow the smoke home. It has never lied to me.'],
@@ -26,7 +26,7 @@ export const PEOPLE = {
     thanks: ['Each {item} caught on the first spark.', 'The last {item} saw me through the cold week.'],
   },
   isa: {
-    look: { skin: SKINS[4], hairColor: HAIR_COLORS[0], hair: 'curly', beard: 'none', hatStyle: 'brim', hat: HAT_COLORS[4], jacket: JACKET_COLORS[1] },
+    look: { skin: SKINS[4], hairColor: HAIR_COLORS[0], hair: 'curly', beard: 'none', hatStyle: 'brim', hat: HAT_COLORS[4], jacket: JACKET_COLORS[1], pack: 'basket', paint: PAINTS[1] },
     about: 'Keeps forty hives on the south slopes and talks to every one of them.',
     lines: [
       ['Walk slowly and they never mind you. Bees, I mean. People too.', 'So much clover here. My bees would lose their heads.'],
@@ -42,7 +42,7 @@ export const PEOPLE = {
     thanks: ['The {item} came home full, both trips.', 'I hung the {item} by the door. The bees approve.'],
   },
   raskin: {
-    look: { skin: SKINS[1], hairColor: HAIR_COLORS[2], hair: 'bun', beard: 'none', hatStyle: 'none', hat: HAT_COLORS[1], jacket: JACKET_COLORS[3], trousers: TROUSER_COLORS[3] },
+    look: { skin: SKINS[1], hairColor: HAIR_COLORS[2], hair: 'bun', beard: 'none', hatStyle: 'none', hat: HAT_COLORS[1], jacket: JACKET_COLORS[3], trousers: TROUSER_COLORS[3], coat: 'checked', pack: 'basket' },
     about: 'Forester over the ridge, where the fire went through. Plants by hand, row by crooked row.',
     lines: [
       ['Another forester. That makes two of us who look up when we walk.', 'It was all oak, once. It will be again, if I am stubborn.'],
@@ -58,7 +58,7 @@ export const PEOPLE = {
     thanks: ['Nearly every {item} came up. Nearly every one!', 'I gave each {item} a stone for shelter from the wind.'],
   },
   maren: {
-    look: { skin: SKINS[0], hairColor: HAIR_COLORS[3], hair: 'long', beard: 'none', hatStyle: 'beanie', hat: HAT_COLORS[2], jacket: JACKET_COLORS[2] },
+    look: { skin: SKINS[0], hairColor: HAIR_COLORS[3], hair: 'long', beard: 'none', hatStyle: 'beanie', hat: HAT_COLORS[2], jacket: JACKET_COLORS[2], coat: 'knitted', pack: 'none' },
     about: 'Rows the ferry in all weathers. Everyone who comes to the vale has come in that boat.',
     lines: [
       ['Mind the third plank if you ever cross with me.', 'Flat water today. I do not trust it, but I enjoy it.'],
@@ -74,7 +74,7 @@ export const PEOPLE = {
     thanks: ['Every {item} went straight into the deck. Not a creak.', 'Dry feet for a week, and not one {item} has warped.'],
   },
   halvard: {
-    look: { skin: SKINS[1], hairColor: HAIR_COLORS[4], hair: 'none', beard: 'full', hatStyle: 'beanie', hat: HAT_COLORS[1], jacket: JACKET_COLORS[2] },
+    look: { skin: SKINS[1], hairColor: HAIR_COLORS[4], hair: 'none', beard: 'full', hatStyle: 'beanie', hat: HAT_COLORS[1], jacket: JACKET_COLORS[2], coat: 'apron', pack: 'none' },
     about: 'Has built sixty-one boats and remembers the trees they came from.',
     lines: [
       ['Let me look at your trees a moment. Yes. That one is a mast.', 'I only build slowly. The sea does the quick part.'],
@@ -90,7 +90,7 @@ export const PEOPLE = {
     thanks: ['The {item} took the curve without complaint.', 'I ran my hand along the {item} for an hour before I dared to cut.'],
   },
   solve: {
-    look: { skin: SKINS[3], hairColor: HAIR_COLORS[0], hair: 'short', beard: 'none', hatStyle: 'none', hat: HAT_COLORS[3], jacket: JACKET_COLORS[0], face: 'glasses' },
+    look: { skin: SKINS[3], hairColor: HAIR_COLORS[0], hair: 'short', beard: 'none', hatStyle: 'none', hat: HAT_COLORS[3], jacket: JACKET_COLORS[0], face: 'glasses', coat: 'checked', paint: PAINTS[2] },
     about: 'A carver’s apprentice with a bandage on every other finger and a pocket full of half-made birds.',
     lines: [
       ['Master says look at real work. So I am looking. Is that all right?', 'I have made eleven owls. Nine of them are potatoes.'],
@@ -107,7 +107,7 @@ export const PEOPLE = {
   },
   // Lives in the High Valley, and is at home when you call.
   ylva: {
-    look: { skin: SKINS[0], hairColor: HAIR_COLORS[1], hair: 'braids', beard: 'none', hatStyle: 'beanie', hat: HAT_COLORS[3], jacket: JACKET_COLORS[3], face: 'freckles', neck: 'scarf', scarf: SCARF_COLORS[1] },
+    look: { skin: SKINS[0], hairColor: HAIR_COLORS[1], hair: 'braids', beard: 'none', hatStyle: 'beanie', hat: HAT_COLORS[3], jacket: JACKET_COLORS[3], face: 'freckles', neck: 'scarf', scarf: SCARF_COLORS[1], coat: 'knitted' },
     about: 'Keeps the snow refuge in the High Valley. The door has no lock; Ylva says a lock is only a rude sort of sign.',
     lines: [
       ['Come in, or stay out, as you like. The door does not mind.', 'You came by boat? Then you have a notice board, I should think. I will write.', 'Three days of snow, once. Eleven of us in there, and one accordion.'],

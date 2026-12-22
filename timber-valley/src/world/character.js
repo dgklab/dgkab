@@ -89,7 +89,7 @@ export class Character {
 
   setTool(id) {
     this.tool.geometry.dispose();
-    this.tool.geometry = toolGeometry(id);
+    this.tool.geometry = toolGeometry(id, this.look?.paint);
     this.motion = id === 'bow_saw' ? 'saw' : 'chop';
     this.toolId = id;
   }
@@ -123,7 +123,9 @@ export class Character {
   setLook(settings) {
     const look = lookOf(settings);
     if (JSON.stringify(look) === JSON.stringify(this.look)) return;
+    const repaint = this.look?.paint !== look.paint;
     this.look = look;
+    if (repaint && this.toolId) this.setTool(this.toolId);
     this.mesh.geometry.dispose();
     this.mesh.geometry = this.outline.geometry = foresterGeometry(look);
   }

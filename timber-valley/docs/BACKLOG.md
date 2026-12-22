@@ -55,7 +55,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 - **Third region**: pick one of the species already described in data/species.js (maple terraces or river meadows) once players have been to the second.
 - **Seasonal plants and rare seasonal variants** – *done (1.3)*: a plant, a wreath and one tree in its glory for every season, and a pole for all four wreaths.
 - **Forest restoration** – *done (1.1)*: up to four worn places a world, healed by planting several kinds of trees; each brings an animal back.
-- **Character customisation** beyond hat and jacket – *done (1.8)*: braids, freckles, glasses, a scarf and trousers. Open: tools and packs to choose from.
+- **Character customisation** beyond hat and jacket – *done (1.8)*: braids, freckles, glasses, a scarf and trousers. Coats, packs and painted tools – *done (1.27)*.
 - **Blueprints** – *done (1.2)* for keeping and sharing by code. Laying out a house first – *done (1.7)*. Open: browsing community plans (asynchronous, opt-in; needs a server and moderation).
 - **Visits** – *done (1.9)*: send your valley as text, walk about in a friend’s. No server. Open: an invitation as a link or a QR code. A greeting for the host – *done (1.19)*: a painted stone and a short code back.
 - **iCloud sync** across iPhone and iPad.

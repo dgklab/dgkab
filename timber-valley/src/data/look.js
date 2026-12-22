@@ -17,9 +17,14 @@ export const FACES = [['plain', 'Plain'], ['freckles', 'Freckles'], ['glasses', 
 export const NECKS = [['collar', 'Collar'], ['scarf', 'Scarf']];
 export const SCARF_COLORS = ['#d9583b', '#efe6d2', '#5d8fb8', '#e8b23f', '#7d9b5b'];
 
+export const COATS = [['plain', 'Plain'], ['checked', 'Checked'], ['knitted', 'Knitted'], ['apron', 'Apron']];
+export const PACKS = [['knapsack', 'Knapsack'], ['basket', 'Basket'], ['frame', 'Pack frame'], ['none', 'None']];
+export const PAINTS = ['#d9583b', '#e8b23f', '#5d8fb8', '#7d9b5b', '#efe6d2']; // bedroll straps and tools
+
 export const DEFAULT_LOOK = {
   skin: SKINS[1], hairColor: HAIR_COLORS[1], hair: 'short', beard: 'none', hatStyle: 'beanie',
   hat: HAT_COLORS[0], jacket: JACKET_COLORS[0], trousers: TROUSER_COLORS[0], face: 'plain', neck: 'collar', scarf: SCARF_COLORS[0],
+  coat: 'plain', pack: 'knapsack', paint: PAINTS[0],
 };
 
 // Colours from before 0.9, and the lighter ones that took their place.
@@ -31,6 +36,8 @@ const CHOICES = {
   skin: SKINS, hairColor: HAIR_COLORS, hat: HAT_COLORS, jacket: JACKET_COLORS, trousers: TROUSER_COLORS, scarf: SCARF_COLORS,
   face: FACES.map(([id]) => id), neck: NECKS.map(([id]) => id),
   hair: HAIR.map(([id]) => id), beard: BEARDS.map(([id]) => id), hatStyle: HATS.map(([id]) => id),
+  // Looks travel in codes as a list in this order: only ever add at the end.
+  coat: COATS.map(([id]) => id), pack: PACKS.map(([id]) => id), paint: PAINTS,
 };
 export const LOOK_KEYS = Object.keys(CHOICES);
 

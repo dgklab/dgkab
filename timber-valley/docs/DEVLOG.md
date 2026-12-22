@@ -11,6 +11,12 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.27.0 · Something else to wear
+
+- **Why:** the last open part of character customisation (1.8). It also makes the visitors easier to tell apart from a distance.
+- **How:** new parts in the one skinned mesh, so still one draw call. Looks travel in codes as an ordered list; the three new choices sit at the end, and a test now holds the order.
+- **Tests:** 168/168 pass. **Playtests:** none yet; whether the player likes the look is theirs to say. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.26.0 · Two by the fire
 
 - **Why:** the patrons mentioned one another in their lines but had never met. Company is warmer when it is not only about you.

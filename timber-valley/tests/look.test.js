@@ -73,3 +73,10 @@ test('music: the tune follows the hour and the season, but only between phrases'
   for (let i = 1; i < PHRASE; i++) { const t = c.step({ night: i % 2 }).tune; if (t !== last) changes++; last = t; }
   assert.equal(changes, 0);
 });
+
+test('look: codes written before the new clothes still dress the same person', () => {
+  // The order is part of every invitation and painted stone: add only at the end.
+  assert.deepEqual(LOOK_KEYS, ['skin', 'hairColor', 'hat', 'jacket', 'trousers', 'scarf', 'face', 'neck', 'hair', 'beard', 'hatStyle', 'coat', 'pack', 'paint']);
+  const old = LOOK_KEYS.slice(0, 11).map((k) => DEFAULT_LOOK[k]);
+  assert.deepEqual(lookOf(Object.fromEntries(LOOK_KEYS.map((k, i) => [k, old[i]]))), DEFAULT_LOOK);
+});

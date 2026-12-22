@@ -85,6 +85,24 @@ export function foresterGeometry(look) {
     p.add('chest', box(0.054, 0.018, 0.022), d, 0.071, 0.42, 0.136, { r: [-0.16, 0.2, 0.12] });
   } else p.add('chest', new THREE.TorusGeometry(0.078, 0.03, 6, 12), cream, 0, 0.572, 0.004, { r: [Math.PI / 2, 0, 0], s: [1.05, 0.95, 0.9] });
 
+  // What the coat is made of.
+  const R = (y) => { const pts = [[0.255, 0.142], [0.3, 0.152], [0.38, 0.146], [0.46, 0.138], [0.53, 0.118], [0.57, 0.075]]; for (let i = 1; i < pts.length; i++) if (y <= pts[i][0]) { const [a, b] = [pts[i - 1], pts[i]], k = (y - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * k; } return 0.075; };
+  const band = (y, h, c, out = 0.003, from = 0, len = Math.PI * 2, n = 12) => p.add('chest', new THREE.LatheGeometry([y - h / 2, y + h / 2].map((q) => new THREE.Vector2(R(q) + out, q)), n, from, len), c, 0, 0, 0, { s: [1, 1, 0.86] });
+  if (look.coat === 'checked') {
+    const dark = shade(jacket, -0.38), pale = shade(jacket, 0.42);
+    for (const y of [0.3, 0.4, 0.45, 0.5]) band(y, 0.013, dark, 0.0035);
+    for (const y of [0.325, 0.425, 0.475]) band(y, 0.005, pale, 0.004);
+    for (let i = 0; i < 12; i++) p.add('chest', new THREE.LatheGeometry([0.262, 0.3, 0.38, 0.46, 0.53].map((q) => new THREE.Vector2(R(q) + 0.0045, q)), 1, (i + 0.5) / 12 * Math.PI * 2 - 0.045, 0.09), dark, 0, 0, 0, { s: [1, 1, 0.86] });
+  } else if (look.coat === 'knitted') {
+    band(0.528, 0.012, cream, 0.005); band(0.462, 0.01, cream, 0.004); band(0.31, 0.014, cream, 0.005);
+    for (let i = 0; i < 16; i++) { const a = (i + 0.5) / 16 * Math.PI * 2, y = i % 2 ? 0.503 : 0.487, r = R(y) + 0.002; p.add('chest', ball(0.0115, 4, 3), i % 2 ? cream : coatDark, Math.sin(a) * r, y, Math.cos(a) * r * 0.86); }
+  } else if (look.coat === 'apron') {
+    const hide = '#b98552', edge = shade(hide, -0.25);
+    p.add('chest', new THREE.LatheGeometry([0.247, 0.3, 0.38, 0.46, 0.505].map((q) => new THREE.Vector2(R(q) + 0.014, q)), 6, -0.95, 1.9), hide, 0, 0, 0, { s: [1, 1, 0.86] });
+    p.add('chest', new THREE.LatheGeometry([0.343, 0.365].map((q) => new THREE.Vector2(R(q) + 0.017, q)), 12), edge, 0, 0, 0, { s: [1, 1, 0.86] });
+    p.add('chest', box(0.095, 0.05, 0.012), edge, 0, 0.302, 0.145); p.add('chest', box(0.012, 0.045, 0.012), '#e8b23f', 0.026, 0.334, 0.146);
+  }
+
   // Arms: sleeves with cream cuffs and mittens of skin.
   for (const [s, arm, fore, hand] of [[-1, 'armR', 'foreR', 'handR'], [1, 'armL', 'foreL', 'handL']]) {
     p.add(arm, ball(0.05, 8, 6), jacket, s * 0.126, 0.53, 0);
@@ -96,13 +114,27 @@ export function foresterGeometry(look) {
     p.add(hand, ball(0.017, 6, 4), skin, s * 0.118, 0.33, 0.018);
   }
 
-  // Backpack with a bedroll.
-  p.add('pack', box(0.17, 0.18, 0.085), leather, 0, 0.44, -0.162);
-  p.add('pack', box(0.18, 0.05, 0.095), shade(leather, -0.2), 0, 0.52, -0.162);
-  p.add('pack', box(0.07, 0.06, 0.02), shade(leather, 0.15), 0, 0.42, -0.212);
-  p.add('pack', tube(0.042, 0.042, 0.22), '#d9c49a', 0, 0.575, -0.165, { r: [0, 0, Math.PI / 2] });
-  for (const s of [-1, 1]) p.add('pack', tube(0.045, 0.045, 0.016), '#b5523b', s * 0.06, 0.575, -0.165, { r: [0, 0, Math.PI / 2] });
-  for (const s of [-1, 1]) p.add('chest', box(0.022, 0.19, 0.014), leather, s * 0.072, 0.47, 0.098, { r: [-0.2, s * 0.35, 0] });
+  // What is on the back.
+  const paint = look.paint ?? '#d9583b', wicker = '#c99a5b', wickerDark = '#a87a42';
+  if (look.pack === 'basket') {
+    p.add('pack', lathe([[0, 0.335], [0.085, 0.335], [0.112, 0.43], [0.118, 0.545], [0.1, 0.545], [0.095, 0.5], [0, 0.5]], 10), wicker, 0, 0, -0.19, { s: [1, 1, 0.78] });
+    for (const [y, r] of [[0.385, 0.1], [0.44, 0.115], [0.495, 0.118]]) p.add('pack', tube(r, r - 0.003, 0.014, 10), wickerDark, 0, y, -0.19, { s: [1, 1, 0.78] });
+    p.add('pack', new THREE.TorusGeometry(0.112, 0.012, 5, 12), wickerDark, 0, 0.548, -0.19, { r: [Math.PI / 2, 0, 0], s: [1, 0.78, 1] });
+    for (const [x, z, c] of [[-0.05, -0.17, '#7d9b5b'], [0.04, -0.2, '#d9583b'], [0.0, -0.15, '#efe6d2'], [-0.02, -0.23, '#8fb56a']]) p.add('pack', ball(0.036, 7, 5), c, x, 0.55, z, { s: [1, 0.85, 1] });
+  } else if (look.pack === 'frame') {
+    for (const s of [-1, 1]) p.add('pack', box(0.018, 0.36, 0.018), wickerDark, s * 0.082, 0.5, -0.135);
+    for (const y of [0.36, 0.5, 0.65]) p.add('pack', box(0.18, 0.018, 0.016), wickerDark, 0, y, -0.135);
+    for (const [x, y] of [[-0.05, 0.395], [0.0, 0.39], [0.052, 0.395], [-0.026, 0.44], [0.028, 0.44], [0.0, 0.487]]) { p.add('pack', tube(0.027, 0.027, 0.24, 7), '#7a5638', x, y, -0.185, { r: [Math.PI / 2, 0, Math.PI / 2], s: [1, 1, 1] }); }
+    p.add('pack', tube(0.042, 0.042, 0.22), '#d9c49a', 0, 0.575, -0.18, { r: [0, 0, Math.PI / 2] });
+    for (const s of [-1, 1]) { p.add('pack', tube(0.045, 0.045, 0.016), paint, s * 0.06, 0.575, -0.18, { r: [0, 0, Math.PI / 2] }); p.add('pack', box(0.012, 0.19, 0.012), paint, s * 0.062, 0.445, -0.225); }
+  } else if (look.pack !== 'none') {
+    p.add('pack', box(0.17, 0.18, 0.085), leather, 0, 0.44, -0.162);
+    p.add('pack', box(0.18, 0.05, 0.095), shade(leather, -0.2), 0, 0.52, -0.162);
+    p.add('pack', box(0.07, 0.06, 0.02), shade(leather, 0.15), 0, 0.42, -0.212);
+    p.add('pack', tube(0.042, 0.042, 0.22), '#d9c49a', 0, 0.575, -0.165, { r: [0, 0, Math.PI / 2] });
+    for (const s of [-1, 1]) p.add('pack', tube(0.045, 0.045, 0.016), paint, s * 0.06, 0.575, -0.165, { r: [0, 0, Math.PI / 2] });
+  }
+  if (look.pack !== 'none') for (const s of [-1, 1]) p.add('chest', box(0.022, 0.19, 0.014), leather, s * 0.072, 0.47, 0.098, { r: [-0.2, s * 0.35, 0] });
 
   // Head and face.
   const Y = 0.722;
@@ -187,11 +219,11 @@ export function foresterGeometry(look) {
 }
 
 // Tools lie along +z from the grip.
-export function toolGeometry(id) {
+export function toolGeometry(id, paint = '#d9583b') {
   const p = new Parts();
   if (id === 'bow_saw') {
-    p.add('', tube(0.012, 0.012, 0.44, 6), '#d9583b', 0.13, 0, 0.17, { r: [Math.PI / 2, 0, 0] });
-    for (const z of [-0.04, 0.38]) p.add('', tube(0.011, 0.011, 0.15, 6), '#d9583b', 0.06, 0, z, { r: [0, 0, Math.PI / 2] });
+    p.add('', tube(0.012, 0.012, 0.44, 6), paint, 0.13, 0, 0.17, { r: [Math.PI / 2, 0, 0] });
+    for (const z of [-0.04, 0.38]) p.add('', tube(0.011, 0.011, 0.15, 6), paint, 0.06, 0, z, { r: [0, 0, Math.PI / 2] });
     p.add('', box(0.024, 0.005, 0.42), '#dfe5e6', -0.008, 0, 0.17);
     p.add('', tube(0.018, 0.018, 0.09, 6), '#a9713f', 0.03, 0, -0.045, { r: [Math.PI / 2, 0, 0] });
   } else {
@@ -199,11 +231,11 @@ export function toolGeometry(id) {
     p.add('', tube(0.0135, 0.0165, len, 6), '#b98449', 0, 0, len / 2 - 0.08, { r: [Math.PI / 2, 0, 0] });
     const z = len - 0.115;
     if (long) {
-      p.add('', box(0.032, 0.06, 0.06), '#d9583b', 0, 0, z);
+      p.add('', box(0.032, 0.06, 0.06), paint, 0, 0, z);
       p.add('', tube(0.075, 0.035, 0.07, 4), '#dfe5e6', 0, -0.062, z, { s: [0.28, 1, 1], r: [Math.PI, Math.PI / 4, 0] });
     } else {
       p.add('', ball(0.05, 7, 5), '#aeb4ae', 0, -0.03, z, { s: [0.5, 1.35, 0.85] });
-      p.add('', tube(0.026, 0.026, 0.05, 6), '#d9c49a', 0, 0, z, { r: [Math.PI / 2, 0, 0] });
+      p.add('', tube(0.026, 0.026, 0.05, 6), paint, 0, 0, z, { r: [Math.PI / 2, 0, 0] });
     }
   }
   return p.build();
