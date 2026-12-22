@@ -1,0 +1,46 @@
+// Wishes: things one might like to do once the suggested goals are behind you.
+// They wait as long as you like, in any order, and bring nothing but a line in
+// the journal. `of(state)` returns [so far, wanted] and is pure.
+import { SPECIES } from './species.js';
+import { POIS, WILDLIFE } from './world.js';
+import { ITEMS } from './items.js';
+import { BUILDING_BY_ID } from './buildings.js';
+
+const everywhere = (s, k) => [s, ...Object.values(s.elsewhere ?? {})].flatMap((p) => p[k] ?? []);
+const built = (s, type) => everywhere(s, 'buildings').filter((b) => b.type === type).length;
+const noted = (s, kind) => Object.keys(s.journal).filter((k) => k.startsWith(`${kind}:`)).length;
+const friends = (s, n) => Object.values(s.commissions?.by ?? {}).filter((c) => c >= n).length;
+const MASTERWORKS = ITEMS.filter((it) => it.tags.includes('masterwork')).map((it) => it.id);
+
+export const WISHES = [
+  { id: 'upstairs', title: 'Sleep upstairs', hint: 'Build a house of your own with a second storey. House plans are under Build › Free build.',
+    of: (s) => [everywhere(s, 'modules').some((m) => m.m === 'm_floor' && m.lv > 0) ? 1 : 0, 1] },
+  { id: 'lights', title: 'Light the way home', hint: 'Set out torches, lanterns and fires, until you can find your way in the dark.',
+    of: (s) => [everywhere(s, 'buildings').filter((b) => BUILDING_BY_ID[b.type]?.light).length, 10] },
+  { id: 'friends', title: 'Make three friends', hint: 'Three commissions for the same person make a friend. Each of them has something to give you.',
+    of: (s) => [friends(s, 3), 3] },
+  { id: 'watermill', title: 'Put the river to work', hint: 'There is an old mill in the High Valley. Find it, and you will know how to build one.',
+    of: (s) => [built(s, 'watermill'), 1] },
+  { id: 'wildlife', title: 'Know your neighbours', hint: 'Meet the animals of both valleys. Some come only at dusk, some only to places that have healed.',
+    of: (s) => [noted(s, 'wildlife'), Math.min(12, WILDLIFE.length)] },
+  { id: 'masterworks', title: 'Six masterworks', hint: 'Rare figured timber becomes a masterwork at the carving studio. They are shown in the Moon Pavilion.',
+    of: (s) => [MASTERWORKS.filter((id) => (s.inventory[id] || 0) > 0 || (s.stats.crafted?.[id] || 0) > 0).length, 6] },
+  { id: 'lodge', title: 'A lodge in the mountains', hint: 'Visit the snow refuge in the High Valley, and build a lodge of spruce.',
+    of: (s) => [built(s, 'mountain_lodge'), 1] },
+  { id: 'planter', title: 'A hundred trees', hint: 'Plant a hundred trees, here and there and over the years.',
+    of: (s) => [s.stats.planted || 0, 100] },
+  { id: 'landmarks', title: 'Every path walked', hint: 'Find all the landmarks in both valleys.',
+    of: (s) => [Object.keys(s.poi).filter((id) => POIS.some((p) => p.id === id)).length, POIS.length] },
+  { id: 'healed', title: 'No bare ground', hint: 'Bring four worn places back to life.',
+    of: (s) => [everywhere(s, 'sites').filter((c) => c.done).length, 4] },
+  { id: 'exquisite', title: 'A light hand', hint: 'Find Exquisite timber in four kinds of tree. Clean strikes on old trees.',
+    of: (s) => [noted(s, 'exquisite'), 4] },
+  { id: 'year', title: 'A year in the valley', hint: 'Bind a wreath for every season. All four can hang on a Year Pole.',
+    of: (s) => [['spring', 'summer', 'autumn', 'winter'].filter((q) => (s.inventory[`wreath_${q}`] || 0) > 0 || (s.stats.crafted?.[`wreath_${q}`] || 0) > 0).length, 4] },
+  { id: 'old_friend', title: 'An old friend', hint: 'Six commissions for one and the same person. They will have more to tell you by then.',
+    of: (s) => [Math.max(0, ...Object.values(s.commissions?.by ?? {})), 6] },
+  { id: 'species', title: 'One of each', hint: 'Get to know every kind of tree that grows in the two valleys.',
+    of: (s) => [noted(s, 'species'), SPECIES.filter((sp) => sp.inSlice).length] },
+];
+export const wishKey = (w) => `wish:${w.id}`;
+export const wishDone = (s, w) => { const [n, of] = w.of(s); return n >= of; };

@@ -125,6 +125,7 @@ for (const t of ['species', 'timber', 'places', 'people', 'wildlife', 'seasons',
 views.push(['talk to a visitor', 'card', null], ['set sail', 'dock', null], ['a marked-out house', 'frame', null]);
 for (const t of tabs.craft) views.push([`craft › ${t}`, 'craft', t]);
 for (const t of tabs.build) views.push([`build › ${t}`, 'build', t]);
+views.push(['a wish', 'wish', null], ['journal › wishes', 'journal', 'goals']); // last: the goals are done from here on
 
 let failed = false;
 const seen = new Set();
@@ -134,6 +135,7 @@ for (const [name, panel, tab] of views) {
     document.querySelector('.ctx')?.remove();
     if (!panel) { ui.close(true); return; }
     if (panel === 'card') { ui.close(true); ui.showContext('person', { patron: 'raskin', line: 'In a hundred years somebody will rest in that shade and never know our names. Good.' }); return; }
+    if (panel === 'wish') { const a = window.__timberValley; ui.close(true); a.settings.showGoals = true; while (a.game.currentGoal()) a.game.state.goalsDone[a.game.currentGoal().id] = 1; ui.refreshGoal(); document.querySelector('.goal').classList.add('open'); return; }
     if (panel === 'frame') {
       const a = window.__timberValley; ui.close(true);
       a.game.state.known.m_floor = a.game.state.known.m_wall = a.game.state.known.m_roof = a.game.state.known.m_door = a.game.state.known.m_window = a.game.state.known.m_rail = a.game.state.known.m_stairs = true;
@@ -155,7 +157,7 @@ for (const [name, panel, tab] of views) {
     }
   });
   const r = await inspect();
-  if (panel && !['card', 'dock', 'frame'].includes(panel) && r.sheet < 2) r.spills.push(`the panel itself was not measured (${r.sheet} of its texts read)`);
+  if (panel && !['card', 'dock', 'frame', 'wish'].includes(panel) && r.sheet < 2) r.spills.push(`the panel itself was not measured (${r.sheet} of its texts read)`);
   const fresh = [...r.spills.map((x) => x.startsWith('the panel') ? x : `spills off screen: ${x}`), ...r.low.map((x) => `low contrast: ${x}`)].filter((x) => !seen.has(x));
   fresh.forEach((x) => seen.add(x));
   failed ||= r.spills.length > 0 || r.low.length > 0;

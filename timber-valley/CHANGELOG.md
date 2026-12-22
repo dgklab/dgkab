@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.0 – Whenever you like
+
+- **Wishes.** When the suggested goals are done, the small card goes on with ideas instead of going away: sleep upstairs, light the way home, a hundred trees, an old friend, and ten more. “Another idea” brings the next one. They wait as long as you like, in any order, and give nothing but the pleasure of it.
+- All fourteen, and how far you have come, are under Journal › Goals. What you have already done is ticked off quietly.
+
 ## 1.11.0 – The right bank
 
 - Fixed: in about one world out of five, the place the game suggested for your first bridge only crossed a pond, and the misty grove stayed out of reach. Suggested bridges now always lead to the other side, and the bar tells you which kind of place you have found.

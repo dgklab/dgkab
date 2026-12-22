@@ -9,6 +9,7 @@ import { writeInvitation, readInvitation } from '../systems/visits.js';
 import { placeOf, otherPlaces } from '../systems/travel.js';
 import { BUILDINGS, BUILDING_BY_ID, CATEGORIES, buildingCost } from '../data/buildings.js';
 import { POIS, WILDLIFE, SKILLS } from '../data/world.js';
+import { WISHES, wishKey } from '../data/wishes.js';
 import { GOALS } from '../data/goals.js';
 import { GRADES, bestStock } from '../systems/quality.js';
 import { TOOLS } from '../data/tools.js';
@@ -79,7 +80,10 @@ export class UI {
       <button class="icon-btn" data-cam="out" aria-label="Zoom out">${glyph('zoomOut', 18)}</button>
       <button class="icon-btn" data-cam="rot" aria-label="Rotate view">${glyph('rotate', 18)}</button>
       <button class="icon-btn" data-cam="home" aria-label="Centre on forester">${glyph('target', 18)}</button></div>`);
-    this.goal = h(`<div class="goal chip" role="button" tabindex="0"><span class="leaf">${glyph('leaf', 18)}</span><div><div class="goal-k">Something to do</div><div class="goal-t"></div><div class="goal-h"></div></div></div>`);
+    this.goal = h(`<div class="goal chip"><span class="leaf">${glyph('leaf', 18)}</span><div><div class="goal-b" role="button" tabindex="0" aria-expanded="false"><div class="goal-k">Something to do</div><div class="goal-t"></div><div class="goal-h"></div></div></div></div>`);
+    this.goalMore = h('<button class="pill goal-more hidden">Another idea</button>');
+    this.goalMore.addEventListener('click', (e) => { e.stopPropagation(); this.app.audio.ui(); this.game.anotherWish(); this.refreshGoal(); });
+    this.goal.querySelector('.goal-b').after(this.goalMore); // beside the card's own button, not inside it
     this.dock = h(`<nav class="dock" aria-label="Actions">
       <button data-panel="bag">${glyph('bag')}<span>Bag</span></button>
       <button data-panel="craft">${glyph('hammer')}<span>Craft</span><span class="badge hidden"></span></button>
@@ -112,9 +116,9 @@ export class UI {
       else if (b.dataset.act === 'photo') { this.app.audio.ui(); this.app.enterPhoto(); }
       else if (b.dataset.cam) { const w = this.app.world; ({ in: () => w.zoomBy(1.25), out: () => w.zoomBy(0.8), rot: () => w.rotate(1), home: () => w.recenter() })[b.dataset.cam](); }
     });
-    const openGoal = () => { const on = this.goal.classList.toggle('open'); this.goal.setAttribute('aria-expanded', on); };
+    const openGoal = () => { this.refreshGoal(); const on = this.goal.classList.toggle('open'); this.goal.querySelector('.goal-b').setAttribute('aria-expanded', on); };
     this.goal.addEventListener('click', openGoal);
-    this.goal.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openGoal(); } });
+    this.goal.querySelector('.goal-b').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openGoal(); } });
     const g = this.game;
     g.on('item', (e) => { if (e.source !== 'refund' || true) this.toastItem(e.id, e.n, e.source); if (this.panel) this.rerender(); this.refreshDockBadges(); });
     g.on('inventory', () => { if (this.panel) this.rerender(); });
@@ -172,12 +176,15 @@ export class UI {
     this.hudTL.querySelector('.place-meta').innerHTML = `${glyph(wg, 15)}<span>${g.season.name} · Day ${s.time.day + 1} · ${fmtTime(s.time.t)}</span>`;
   }
   refreshGoal() {
-    const goal = this.game.guest ? null : this.game.currentGoal();
+    const g = this.game, goal = g.guest ? null : g.currentGoal() ?? g.currentWish(), wish = goal && !!goal.of;
     const show = goal && this.app.settings.showGoals && !this.modebar;
     this.goal.classList.toggle('hidden', !show);
     if (!goal) return;
+    const [n, of] = wish ? goal.of(g.state) : [0, 1];
+    this.goal.querySelector('.goal-k').textContent = wish ? 'Whenever you like' : 'Something to do';
     this.goal.querySelector('.goal-t').textContent = goal.title;
-    this.goal.querySelector('.goal-h').textContent = goal.hint;
+    this.goal.querySelector('.goal-h').textContent = `${goal.hint}${of > 1 ? ` ${Math.min(n, of)} of ${of} so far.` : ''}`;
+    this.goalMore.classList.toggle('hidden', !wish || g.openWishes().length < 2);
   }
   refreshDockBadges() {
     if (this.game.guest) return;
@@ -687,6 +694,13 @@ export class UI {
   }
 
   // --- Journal
+  renderWishes() {
+    const s = this.game.state, now = this.game.currentWish();
+    return `<div class="section-t">Whenever you like</div><p class="jnote">Things one might like to do. In any order, or not at all.</p><div class="goal-list">${WISHES.map((w) => {
+      const done = !!s.goalsDone[wishKey(w)], [n, of] = w.of(s);
+      return `<div class="goal-row${done ? ' done' : ''}${w === now ? ' cur' : ''}"><span class="g-c">${done ? '✓' : w === now ? '›' : '·'}</span><div style="flex:1"><div>${esc(w.title)}</div>${done ? '' : `<div class="wish-h">${esc(w.hint)}</div>`}</div>${done || of < 2 ? '' : `<small>${Math.min(n, of)} of ${of}</small>`}</div>`;
+    }).join('')}</div>`;
+  }
   renderJournal() {
     const g = this.game, s = g.state, J = s.journal;
     const tab = this.tab.journal || 'goals';
@@ -694,7 +708,7 @@ export class UI {
     let html = '';
     if (tab === 'goals') {
       const cur = g.currentGoal();
-      html = `<div class="goal-list">${GOALS.map((x) => `<div class="goal-row${s.goalsDone[x.id] ? ' done' : ''}${cur === x ? ' cur' : ''}"><span class="g-c">${s.goalsDone[x.id] ? '✓' : cur === x ? '›' : '·'}</span><div><div>${esc(x.title)}</div>${cur === x ? `<div style="color:var(--ink-2);font-size:calc(12.5px * var(--ts));margin-top:3px">${esc(x.hint)}</div>` : ''}</div></div>`).join('')}</div>
+      html = `<div class="goal-list">${GOALS.map((x) => `<div class="goal-row${s.goalsDone[x.id] ? ' done' : ''}${cur === x ? ' cur' : ''}"><span class="g-c">${s.goalsDone[x.id] ? '✓' : cur === x ? '›' : '·'}</span><div><div>${esc(x.title)}</div>${cur === x ? `<div style="color:var(--ink-2);font-size:calc(12.5px * var(--ts));margin-top:3px">${esc(x.hint)}</div>` : ''}</div></div>`).join('')}</div>${cur ? '' : this.renderWishes()}
         <p class="empty" style="padding:20px">Goals are only suggestions. The vale has no clock and no ending.</p>`;
     } else if (tab === 'species') {
       html = `<div class="jgrid">${SPECIES.map((sp) => {

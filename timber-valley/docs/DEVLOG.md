@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.12.0 · Whenever you like
+
+- **Change:** the pacing simulation reaches the last goal after about 22 minutes, and after that the game had nothing to suggest.
+- **Kept out on purpose:** rewards, percentages of completion, daily anything. Goals can be hidden in Settings, and so can these.
+- **Checked:** every wish can be granted in the worlds tried, and an old save is not flooded with congratulations.
+- **Tests:** 128/128 pass. **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.11.0 · The right bank
 
 - **How it was found:** a simulated player with real walking, chopping and workshop times (`npm run pacing`) got stuck in one world of five. A count over 40 worlds: 8 had a bridge to nowhere as the first suggestion.

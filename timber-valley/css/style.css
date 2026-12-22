@@ -80,6 +80,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .goal-t { font-family: var(--serif); font-size: calc(16px * var(--ts)); line-height: 1.2; }
 .goal-h { font-size: calc(13px * var(--ts)); color: var(--ink-2); line-height: 1.45; margin-top: 4px; display: none; }
 .goal.open .goal-h { display: block; }
+.goal-more { display: none; margin-top: 8px; }
+.goal.open .goal-more { display: inline-flex; }
+.wish-h { color: var(--ink-2); font-size: calc(12.5px * var(--ts)); margin-top: 3px; }
+.goal-row small { color: var(--ink-2); white-space: nowrap; }
 @media (max-width: 640px) {
   .goal { top: auto; bottom: calc(96px + var(--safe-b)); max-width: calc(100vw - 24px); left: 12px; transform: none; }
   .hud-tl { max-width: 60vw; }

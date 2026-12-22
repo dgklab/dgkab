@@ -5,6 +5,7 @@ import { mulberry32 } from './rng.js';
 import { generateTerrain, heightAt, poiTiles, TILE } from './worldgen.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { POIS, POI_BY_ID, DAYS_PER_SEASON, SEASONS, WILDLIFE_BY_ID } from '../data/world.js';
+import { WISHES, wishDone, wishKey } from '../data/wishes.js';
 import { GOALS } from '../data/goals.js';
 import { updateForest } from '../systems/forest.js';
 import { updateCrafting } from '../systems/crafting.js';
@@ -38,6 +39,7 @@ export class Game extends Emitter {
     if (!state.sites?.length) state.sites = guest ? [] : chooseSites(this);
     updateSeasonal(this, 0);
     this.goalTimer = 0;
+    if (!guest) this.checkWishes(true);
     checkUnlocks(this);
   }
 
@@ -138,12 +140,27 @@ export class Game extends Emitter {
 
   // ---------- Goals
   currentGoal() { return GOALS.find((g) => !this.state.goalsDone[g.id]) ?? null; }
+  // Once the goals are done: something one might like to do (data/wishes.js).
+  // The player can ask for another idea, which is remembered in `state.wish`.
+  openWishes() { return WISHES.filter((w) => !this.state.goalsDone[wishKey(w)]); }
+  currentWish() { if (this.currentGoal()) return null; const open = this.openWishes(); return open.find((w) => w.id === this.state.wish) ?? open[0] ?? null; }
+  anotherWish() { const open = this.openWishes(), i = open.indexOf(this.currentWish()); this.state.wish = open.length ? open[(i + 1) % open.length].id : null; return this.currentWish(); }
+  // Wishes that come true before the goals are done, or in a world from before
+  // there were any, are simply ticked off.
+  checkWishes(quiet) {
+    for (const w of this.openWishes()) {
+      if (!wishDone(this.state, w)) continue;
+      this.state.goalsDone[wishKey(w)] = this.state.time.day + 1;
+      if (!quiet) this.emit('goal', { goal: w, next: this.currentWish() });
+    }
+  }
   checkGoals() {
+    this.checkWishes(!!this.currentGoal());
     for (const g of GOALS) {
       if (this.state.goalsDone[g.id]) continue;
       if (g.check(this.state)) {
         this.state.goalsDone[g.id] = this.state.time.day + 1;
-        this.emit('goal', { goal: g, next: this.currentGoal() });
+        this.emit('goal', { goal: g, next: this.currentGoal() ?? this.currentWish() });
         addXp(this, 'exploration', 3);
       }
     }

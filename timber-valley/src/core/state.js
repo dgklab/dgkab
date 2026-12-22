@@ -55,6 +55,7 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     mastery: { forestry: 0, carpentry: 0, architecture: 0, cultivation: 0, exploration: 0 },
     stats: { felled: {}, crafted: {}, built: {}, planted: 0, craftedTotal: 0, cleanStrikes: 0, figured: 0, ancientFelled: 0 },
     goalsDone: {},
+    wish: null,       // the idea shown when the goals are done (data/wishes.js)
     bookmarks: [],
     graded: {},       // species -> [fine, exquisite] timber set aside
     modules: [],      // free-build pieces (systems/modules.js)
@@ -155,6 +156,7 @@ export function validate(s) {
   s.jobs = Array.isArray(s.jobs) ? s.jobs : [];
   s.graded = s.graded ?? {};
   s.modules = Array.isArray(s.modules) ? s.modules : [];
+  if (typeof s.wish !== 'string') s.wish = null;
   const frame = (f) => (f && typeof f.code === 'string' && [f.x, f.z].every(Number.isInteger) && Number.isFinite(f.y) ? { code: f.code, x: f.x, z: f.z, y: f.y } : null);
   s.frame = frame(s.frame);
   if (!PLACE_BY_ID[s.place]) s.place = 'vale';
