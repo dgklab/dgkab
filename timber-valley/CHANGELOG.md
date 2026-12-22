@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.62.0 – Looking in
+
+- When you are in your house, the trees in front of it thin out, so that you can
+  see the room.
+- Walls are boards laid close together. Lamplight used to shine out through the
+  cracks as dotted lines.
+- Pictures in the build menu fill their frame, with the fire burning and the
+  lamps lit.
+- New drawings of the chair, the table, the furniture set and the amber fox.
+- Signs and words in buttons sit on one line.
+
 ## 1.61.0 – Roofs and fires
 
 - A house deeper than two tiles has one roof that goes on climbing to the ridge.

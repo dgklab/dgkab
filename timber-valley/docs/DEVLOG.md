@@ -11,6 +11,12 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.62.0 · Looking in
+
+- **Why:** The graphics review, asked for by the player, went on with furnished rooms by day and night, every icon and every picture in the build menu.
+- **How:** `World.room` (set where the roof is taken off) uses the same thinning as the placement ghost, but leaves alone what grows lower than a wall. `seenFrom` measures a model as the camera sees it, so that each picture is as large as it can be. Boards in walls and gables lie flush, told apart by shade.
+- **Tests:** 286/286 pass. **Playtests:** none of this version. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.61.0 · Roofs and fires
 
 - **Why:** The graphics review, asked for by the player, went on with houses as players build them, worn places, and evenings by the fire.

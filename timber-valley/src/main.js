@@ -30,7 +30,7 @@ import { wayOut } from './systems/shutin.js';
 import { sitDown } from './systems/diary.js';
 import { guideFor } from './systems/guide.js';
 import { installErrorLog, logError } from './core/errlog.js';
-import { planModule, placeModule, turnFurniture, wayToFace, removeModule, standHeight, touchedTiles, DIRS, makeLevels, moduleTransform } from './systems/modules.js';
+import { LEVEL_H, planModule, placeModule, turnFurniture, wayToFace, removeModule, standHeight, touchedTiles, DIRS, makeLevels, moduleTransform } from './systems/modules.js';
 import { drawPlan, turnPlan, inWood, planHouse, planCost, buildHouse, keepPlan } from './systems/blueprints.js';
 import { shimmerSpots, walkMultiplier, moduleCost } from './systems/perks.js';
 import { foleyFor } from './data/foley.js';
@@ -1156,7 +1156,7 @@ class App {
     // Furnishing: look into the house being furnished, not the one you are in.
     if (this.mode === 'place' && BUILDING_BY_ID[this.placing?.type]?.role === 'furniture') { tx = this.placing.x; tz = this.placing.z; }
     const mods = g.state.modules;
-    let hide = new Set();
+    let hide = new Set(), room = null;
     if (mods.length) {
       const over = mods.find((m) => BUILDING_BY_ID[m.m].module === 'tile' && m.x === tx && m.z === tz && m.lv > p.lv);
       if (over) {
@@ -1166,9 +1166,12 @@ class App {
         const queue = [over];
         while (queue.length) { const a = queue.pop(); for (const b of mods) if (!house.has(b) && near(a, b)) { house.add(b); queue.push(b); } }
         for (const m of house) if (m.lv > p.lv) hide.add(m.id);
+        const xs = [...house].map((m) => m.x), zs = [...house].map((m) => m.z);
+        room = { x: Math.min(...xs), z: Math.min(...zs), w: Math.max(...xs) - Math.min(...xs) + 1, d: Math.max(...zs) - Math.min(...zs) + 1, y: over.y + p.lv * LEVEL_H };
       }
     }
     this.world.modules.setCut(hide);
+    this.world.room = room; // plants in front of it thin out
   }
 
   // ---------- Loop

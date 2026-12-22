@@ -194,6 +194,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .ctx.tall .ctx-actions { margin-top: 10px; }
 .ctx.tall .spacer { flex: 1; }
 .pill { padding: 8px 12px; border-radius: 999px; background: var(--paper-2); color: var(--ink); font-size: calc(13px * var(--ts)); font-weight: 600; white-space: nowrap; }
+.pill > svg, .btn-quiet > svg, .btn-primary > svg { vertical-align: -.2em; }
 .pill:hover { background: #e9dfca; }
 .pill.go { background: var(--moss); color: #fbf6ea; }
 .pill.go:hover { background: #4b6340; }

@@ -241,17 +241,23 @@ export class World {
 
   // Trees and bushes in front of what is about to be placed thin out.
   makeWay() {
-    const it = this.buildings.ghost ?? this.modules.ghost;
+    const it = this.buildings.ghost ?? this.modules.ghost, room = it ? null : this.room;
+    const spot = (at, r, low = -9) => {
+      const px = this.renderer.getDrawingBufferSize(new THREE.Vector2()), p = at.clone().project(this.camera), tile = px.y / (this.camera.top - this.camera.bottom);
+      uniforms.uSpot.value.set(at.x, at.z, Math.sin(this.azimuth), Math.cos(this.azimuth));
+      uniforms.uSpotPx.value.set((p.x + 1) / 2 * px.x, (p.y + 1) / 2 * px.y, tile * r, low);
+    };
+    if (room) spot(new THREE.Vector3(room.x + room.w / 2, room.y + 0.5, room.z + room.d / 2), Math.max(room.w, room.d) * 0.5 + 0.7, 1.1);
     if (it) {
       const g = it.group, box = it.box ??= new THREE.Box3().setFromObject(g), size = box.getSize(new THREE.Vector3());
       const at = it.own ? g.position.clone().add(new THREE.Vector3(size.x / 2, 0, size.z / 2)) : g.position.clone(); at.y += size.y * 0.4;
-      const px = this.renderer.getDrawingBufferSize(new THREE.Vector2()), p = at.clone().project(this.camera), tile = px.y / (this.camera.top - this.camera.bottom);
-      uniforms.uSpot.value.set(at.x, at.z, Math.sin(this.azimuth), Math.cos(this.azimuth));
-      uniforms.uSpotPx.value.set((p.x + 1) / 2 * px.x, (p.y + 1) / 2 * px.y, tile * (Math.max(size.x, size.z) * 0.62 + size.y * 0.25 + 0.9));
+      spot(at, Math.max(size.x, size.z) * 0.62 + size.y * 0.25 + 0.9);
     }
-    if (!it && !this.thinned) return;
-    this.thinned = !!it;
-    const [from, to] = it ? [treeMaterialInstanced, treeMaterialThin] : [treeMaterialThin, treeMaterialInstanced];
+    const thin = !!(it || room);
+    if (!thin && !this.thinned) return;
+    if (room && this.thinned && (this.thinTick = (this.thinTick ?? 0) + 1) % 30) return; // now and then, for new plants
+    this.thinned = thin;
+    const [from, to] = thin ? [treeMaterialInstanced, treeMaterialThin] : [treeMaterialThin, treeMaterialInstanced];
     this.scene.traverse((o) => { if (o.material === from) o.material = to; });
   }
 
@@ -575,22 +581,34 @@ export function portraitOf(settings) {
   return portraits.get(key);
 }
 const FACING = { deer: -0.55, fox: -0.5, chamois: -0.55, swan: -0.4, heron: -0.5, otter: -0.6, snail: -0.6, hare: -0.4, hedgehog: -0.3, marmot: 0.1, firefly: 2.5, dragonfly: -0.2 }; // so that long ones are seen from the side
+// How large a model looks from where the pictures are taken, and its middle.
+function seenFrom(root) {
+  const back = new THREE.Vector3(1, 0.8, 1).normalize(), right = new THREE.Vector3(1, 0, -1).normalize(), up = back.clone().cross(right), v = new THREE.Vector3(), box = new THREE.Box2(), q = new THREE.Vector2();
+  root.updateMatrixWorld(true);
+  root.traverseVisible((o) => { const p = o.isMesh && o.geometry.attributes.position; if (p) for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); box.expandByPoint(q.set(v.dot(right), v.dot(up))); } });
+  const c = box.getCenter(new THREE.Vector2());
+  return { w: box.max.x - box.min.x, h: box.max.y - box.min.y, at: right.multiplyScalar(c.x).addScaledVector(up, c.y) };
+}
 export const hasThumbnail = (kind, id, material) => thumbCache.has(`${kind}|${id}|${material || ''}`);
 export function thumbnail(kind, id, material) {
   const key = `${kind}|${id}|${material || ''}`;
   if (thumbCache.has(key)) return thumbCache.get(key);
   thumbSetup();
   let obj;
-  if (kind === 'building') obj = buildModel(id, material, 0, { upper: true }).group;
+  if (kind === 'building') {
+    const kit = buildModel(id, material, 0, { upper: true, picture: true }); obj = kit.group;
+    for (const f of kit.anim) f(0.4, false);
+    for (const g of kit.glows) g.emissiveIntensity = kit.fire ? 1 : 0.75; // fires burn and lamps are lit
+  }
   else if (kind === 'animal') { obj = animalPortrait(id); obj.rotation.y = FACING[id] ?? 0.35; }
   else if (kind === 'fish') { obj = new THREE.Group(); const f = fishModel(FISH.find((q) => q.id === id)); f.rotation.x = Math.PI / 2; obj.add(f); obj.rotation.y = -Math.PI / 4; }
   else obj = new THREE.Mesh(treeGeometry(id, 1, 3), treeMaterial);
   const holder = new THREE.Group(); holder.add(obj); thumbScene.add(holder);
   const box = new THREE.Box3().setFromObject(holder);
   const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
-  // Wide models need more height than their size suggests, seen from above.
-  const r = Math.max(size.x, size.y, size.z, kind === 'building' ? (size.y * 0.87 + (size.x + size.z) * 0.35) * 0.86 : 0) * 0.62;
+  let r = Math.max(size.x, size.y, size.z) * 0.62;
   const aspect = 192 / 144;
+  if (kind === 'building') { const f = seenFrom(holder); r = Math.max(f.h / 2, f.w / 2 / aspect, 0.3) * 1.06; center.copy(f.at); }
   thumbCam.left = -r * aspect; thumbCam.right = r * aspect; thumbCam.top = r; thumbCam.bottom = -r;
   thumbCam.position.copy(center).add(new THREE.Vector3(1, 0.8, 1).normalize().multiplyScalar(20));
   thumbCam.lookAt(center);

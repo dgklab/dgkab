@@ -11,6 +11,7 @@ const darken = (hex, k) => {
 };
 const OUT = '#3a2f26';
 
+const rods = (d, c, w) => `<path d="${d}" fill="none" stroke="${OUT}" stroke-width="${w + 2.6}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`; // sticks with an outline
 const wreath = (leaf, dot) => () => `<circle cx="32" cy="33" r="16" fill="none" stroke="${OUT}" stroke-width="12"/><circle cx="32" cy="33" r="16" fill="none" stroke="${leaf}" stroke-width="9"/>
     <circle cx="32" cy="33" r="16" fill="none" stroke="${darken(leaf, 0.75)}" stroke-width="3" stroke-dasharray="4 5"/>${Array.from({ length: 8 }, (_, i) => `<circle cx="${(32 + Math.cos(i * 0.785) * 16).toFixed(1)}" cy="${(33 + Math.sin(i * 0.785) * 16).toFixed(1)}" r="3.4" fill="${dot}" stroke="${OUT}" stroke-width="1"/>`).join('')}`;
 
@@ -97,13 +98,12 @@ const draw = {
     <path d="M32 14v36M16 32h32" stroke="#d7b384" stroke-width="4"/><path d="M20 20l8 0" stroke="#fff" stroke-width="2" opacity=".7"/>`,
   door: () => `<rect x="18" y="8" width="28" height="48" rx="3" fill="#b08355" stroke="${OUT}" stroke-width="1.6"/><path d="M25 10v44M32 10v44M39 10v44" stroke="#8a6340" stroke-width="1.4"/>
     <path d="M18 20h28M18 44h28" stroke="#5a4030" stroke-width="3"/><circle cx="40" cy="32" r="2.2" fill="#3a3a3a"/>`,
-  chair: (sp) => `<path d="M22 8v48M42 8v48" stroke="${darken(sp.wood, 0.85)}" stroke-width="4" stroke-linecap="round"/><path d="M22 14h20M22 22h20" stroke="${sp.wood}" stroke-width="3.5"/>
-    <path d="M14 34h36l-4 6H18z" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.4"/><path d="M18 40v16M46 40v16" stroke="${darken(sp.wood, 0.85)}" stroke-width="4" stroke-linecap="round"/>`,
-  table: (sp) => `<path d="M6 24h52l-6 8H12z" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.6"/><path d="M14 32v22M50 32v22M22 32v16M42 32v16" stroke="${darken(sp.wood, 0.8)}" stroke-width="4" stroke-linecap="round"/>`,
+  chair: (sp) => `${rods('M21 9v47M43 9v47', darken(sp.wood, 0.88), 3.4)}${rods('M22 15h20M22 23h20', sp.wood, 3)}<path d="M17 33h30l3 7H14z" fill="${sp.wood}" ${line}/>`,
+  table: (sp) => `${rods('M15 30v25M49 30v25M23 30v18M41 30v18', darken(sp.wood, 0.75), 3.4)}<path d="M12 20h40l6 9H6z" fill="${sp.wood}" ${line}/><path d="M6 29h52v4H6z" fill="${darken(sp.wood, 0.82)}" ${line}/>`,
   bed: (sp) => `<rect x="8" y="30" width="48" height="12" rx="2" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.5"/><rect x="8" y="18" width="8" height="32" rx="2" fill="${darken(sp.wood, 0.85)}" stroke="${OUT}" stroke-width="1.4"/>
     <rect x="18" y="24" width="12" height="7" rx="3" fill="#f2ecdf" stroke="${OUT}" stroke-width="1.2"/><path d="M30 26h26v6H30z" fill="#7a8f6a" stroke="${OUT}" stroke-width="1.2"/>`,
   set: (sp) => `<rect x="6" y="14" width="22" height="34" rx="2" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.4"/><path d="M8 26h18M8 37h18" stroke="${OUT}" stroke-width="1.2"/><circle cx="17" cy="20" r="1.4" fill="${OUT}"/><circle cx="17" cy="31" r="1.4" fill="${OUT}"/><circle cx="17" cy="42" r="1.4" fill="${OUT}"/>
-    <path d="M38 14v36M54 14v36" stroke="${darken(sp.wood, 0.85)}" stroke-width="3.5" stroke-linecap="round"/><path d="M34 34h24l-3 5H37z" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.2"/><path d="M38 20h16" stroke="${sp.wood}" stroke-width="3"/>`,
+    ${rods('M38 15v33M54 15v33', darken(sp.wood, 0.88), 2.8)}${rods('M39 20h14M39 26h14', sp.wood, 2.4)}<path d="M36 33h20l3 6H33z" fill="${sp.wood}" ${line}/>`,
   owl: (sp) => `<ellipse cx="32" cy="36" rx="15" ry="18" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.6"/><path d="M20 22l4-8 4 6M44 22l-4-8-4 6" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.4"/>
     <circle cx="26" cy="30" r="5" fill="#fff8e6" stroke="${OUT}" stroke-width="1.2"/><circle cx="38" cy="30" r="5" fill="#fff8e6" stroke="${OUT}" stroke-width="1.2"/><circle cx="26" cy="30" r="2" fill="${OUT}"/><circle cx="38" cy="30" r="2" fill="${OUT}"/>
     <path d="M30 36l2 4 2-4z" fill="#c98a3a"/><path d="M24 44c4 4 12 4 16 0" stroke="${darken(sp.wood, 0.75)}" stroke-width="1.4" fill="none"/>`,
@@ -135,8 +135,8 @@ const draw = {
   rod: () => `<path d="M12 54L46 8" stroke="#a9713f" stroke-width="4" stroke-linecap="round"/><circle cx="20" cy="45" r="5" fill="#d9cdb2" stroke="${OUT}" stroke-width="1.6"/><path d="M46 8C54 22 52 34 50 42" fill="none" stroke="#8a857a" stroke-width="1.6"/><circle cx="50" cy="46" r="5" fill="#d8452f" stroke="${OUT}" stroke-width="1.6"/>`,
   hatchet: () => `<path d="M20 54L40 20" stroke="#8a6040" stroke-width="5" stroke-linecap="round"/><path d="M34 12c8-2 14 2 16 10-6 2-12 0-16-4z" fill="#8b8f8a" stroke="${OUT}" stroke-width="1.6"/><path d="M36 20l6 4" stroke="#b08a5a" stroke-width="3"/>`,
   saw: () => `<path d="M12 46L32 12L52 46" fill="none" stroke="#e9dcc0" stroke-width="4" stroke-linejoin="round"/><path d="M12 46h40" stroke="#b7bec2" stroke-width="4"/><path d="M14 48${Array.from({ length: 9 }, () => 'l2 3 2-3').join('')}" fill="none" stroke="${OUT}" stroke-width="1"/><path d="M12 46L32 12L52 46" fill="none" stroke="${OUT}" stroke-width="1" opacity=".5"/>`,
-  fox: (sp) => `<path d="M14 40c0-12 10-20 22-20l6-8 4 10c6 4 8 10 6 18-8 8-30 8-38 0z" fill="#e0952f" stroke="${OUT}" stroke-width="1.6"/><path d="M50 44c6 0 10 4 8 10-6-2-10-4-8-10z" fill="#e0952f" stroke="${OUT}" stroke-width="1.4"/>
-    <circle cx="40" cy="26" r="1.8" fill="${OUT}"/><path d="M50 10l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#fff0b0"/>`,
+  // Asleep, with its tail round its nose.
+  fox: (sp) => `<path d="M10 42c0-14 11-22 24-22 13 0 21 9 21 19 0 10-9 15-22 15-14 0-23-3-23-12z" fill="#e0952f" ${line}/><path d="M55 38c2 11-8 17-22 17-7 0-12-1-15-4 9 1 14-2 19-6 6-5 12-4 18-7z" fill="#eeb04c" ${line}/><path d="M18 51c3 3 8 4 13 4-2-3-5-5-8-6z" fill="#fff0c8" ${line}/><path d="M11 41l1-14 7 6c4-1 8 0 11 2l7-4-1 11c-2 6-8 9-13 9-6 0-10-4-12-10z" fill="#e0952f" ${line}/><path d="M16 40c2 2 4 2 6 0M27 40c2 2 4 2 6 0" fill="none" stroke="${OUT}" stroke-width="1.4" stroke-linecap="round"/><circle cx="24" cy="46" r="1.8" fill="${OUT}"/><path d="M36 25c5-1 9 1 12 5" stroke="#ffe0a0" stroke-width="2" fill="none" stroke-linecap="round"/>`,
   bowl: (sp) => `<path d="M8 28h48c0 14-10 24-24 24S8 42 8 28z" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.6"/><ellipse cx="32" cy="28" rx="24" ry="6" fill="${darken(sp.wood, 0.85)}" stroke="${OUT}" stroke-width="1.4"/>
     ${[[18, 38], [28, 44], [40, 40], [46, 34], [24, 34]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="${darken(sp.wood, 0.65)}"/>`).join('')}`,
   chest: (sp) => `<rect x="10" y="26" width="44" height="26" rx="2" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.6"/><path d="M10 26c0-10 44-10 44 0z" fill="${darken(sp.wood, 0.9)}" stroke="${OUT}" stroke-width="1.6"/>

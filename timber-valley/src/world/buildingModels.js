@@ -117,7 +117,8 @@ const barkOf = (sp) => graded(SPECIES_BY_ID[sp]?.bark ?? '#6b5137', sp);
 function modWall(k, m, opening) {
   const H = 1.25, W = 1.0, T = 0.12, courses = 8, ch = H / courses;
   const wall = plankOf(m), post = shade(woodOf(m), -0.14), frame = plankOf('pine');
-  const course = (x0, x1, i) => { if (x1 - x0 > 0.01) k.box(x1 - x0, ch * 0.97, T, shade(wall, i % 2 ? -0.04 : 0.02), (x0 + x1) / 2, i * ch, 0); };
+  // Boards lie tight and flush: gaps and ledges catch the lamp inside at night.
+  const course = (x0, x1, i) => { if (x1 - x0 > 0.01) k.box(x1 - x0, ch, T, shade(wall, i % 2 ? -0.05 : 0.02), (x0 + x1) / 2, i * ch, 0); };
   for (let i = 0; i < courses; i++) {
     const y = (i + 0.5) * ch;
     if (opening === 'window' && y > 0.42 && y < 0.95) { course(-W / 2, -0.2, i); course(0.2, W / 2, i); continue; }
@@ -145,7 +146,7 @@ function modWall(k, m, opening) {
 function logWall(k, w, h, d, color, x, z, ry = 0) {
   const courses = Math.max(3, Math.round(h / 0.16));
   const ch = h / courses;
-  for (let i = 0; i < courses; i++) k.box(w, ch * 0.98, d, shade(color, i % 2 ? -0.035 : 0.02), x, i * ch, z, { ry });
+  for (let i = 0; i < courses; i++) k.box(w, ch, d - (i % 2) * 0.014, shade(color, i % 2 ? -0.035 : 0.02), x, i * ch, z, { ry });
 }
 
 // Closed wooden shutters on a workshop wall; `side` 1 faces along x.
@@ -515,7 +516,7 @@ const MODELS = {
     k.box(0.72, 0.02, 0.72, mat('#cfe6ea', { opacity: 0.45, rough: 0.1 }), 0.45, 0.3, 0.45, { rx: -0.25, shadow: false });
     k.cyl(0.06, 0.07, 0.14, '#7d8a8e', -0.85, 0, 0.85, { metal: 0.5 });
   },
-  watermill(k, m) {
+  watermill(k, m, { picture = false } = {}) {
     // Stands on the bank; the wheel hangs over the water in front (+z).
     const wall = plankOf(m), beam = shade(woodOf('oak'), -0.15), roof = shade(woodOf('spruce'), -0.12);
     k.box(1.8, 0.5, 1.7, STONE, 0, -0.35, -0.05);
@@ -524,8 +525,9 @@ const MODELS = {
     k.gable(1.64, 1.6, 0.75, roof, 1.35, { courses: 5, endColor: wall, overhang: 0.2, z: -0.1 });
     k.glow(new THREE.BoxGeometry(0.03, 0.32, 0.32), '#ffb766', 0.83, 0.85, -0.3); k.box(0.36, 0.75, 0.05, plankOf('oak'), -0.4, 0.15, -0.84);
     // The wheel turns in a stone race with water in it, however low the stream runs.
-    for (const x of [-0.97, 0.97]) k.box(0.14, 1.65, 0.74, STONE, x, -1.7, 1.01);
-    for (let i = 0; i < 6; i++) k.box(2.08 + i * 0.02, 0.255, 0.12 + i * 0.02, shade(STONE, i % 2 ? 0.05 : 0.1), 0, -0.41 - i * 0.26, 1.37); k.box(1.84, 0.56, 0.56, '#8cc3d4', 0, -0.72, 1.04);
+    const deep = picture ? 2 : 6; // courses of stone down into the bank
+    for (const x of [-0.97, 0.97]) k.box(0.14, 0.09 + 0.26 * deep, 0.74, STONE, x, -0.14 - 0.26 * deep, 1.01);
+    for (let i = 0; i < deep; i++) k.box(2.08 + i * 0.02, 0.255, 0.12 + i * 0.02, shade(STONE, i % 2 ? 0.05 : 0.1), 0, -0.41 - i * 0.26, 1.37); k.box(1.84, 0.56, 0.56, '#8cc3d4', 0, -0.72, 1.04);
     for (const [x, z] of [[-0.5, 1.2], [0.2, 0.84], [0.62, 1.18]]) k.box(0.3, 0.012, 0.03, '#d6eef2', x, -0.158, z, { shadow: false });
     const wheel = new THREE.Group(); wheel.position.set(0, 0.35, 0.98); k.group.add(wheel);
     const wood = (geo, c, x, y, z, r = {}) => k.add(geo, mat(c), x, y, z, { ...r, parent: wheel });
@@ -809,17 +811,17 @@ const MODELS = {
     }
     if (!up) k.box(0.08, 0.08, 1.0, shade(woodOf(m), -0.15), 0, 0.02, 0, { ry: Math.PI / 2, shadow: false });
     // Boards flush with the wall below them.
-    const eave = foot - 0.01, H = eave + rise, n = 4 * (up + 1), tone = (i) => mat(shade(plankOf(m), i % 2 ? -0.03 : 0.015));
+    const eave = foot - 0.01, H = eave + rise, n = 4 * (up + 1), tone = (i) => mat(shade(plankOf(m), i % 2 ? -0.05 : 0.02));
     const line = (y) => Math.max(-0.5, Math.min(0.5, -0.5 + (y - eave) / rise));
     for (let i = 0; i < n; i++) {
-      const y0 = H * i / n, y1 = H * (i + 1) / n - 0.012;
-      if (back) k.add(new THREE.BoxGeometry(1, y1 - y0, 0.1), tone(i), 0, (y0 + y1) / 2, 0.5);
+      const y0 = H * i / n, y1 = H * (i + 1) / n;
+      if (back) k.add(new THREE.BoxGeometry(1, y1 - y0, 0.12), tone(i), 0, (y0 + y1) / 2, 0.5);
       if (!left && !right) continue;
       const pts = [[0.5, y0], [0.5, y1], [line(y1), y1]];
       if (y0 < eave && y1 > eave) pts.push([-0.5, eave]);
       pts.push([line(y0), y0]);
-      const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(-z, y))), { depth: 0.1, bevelEnabled: false });
-      g.translate(0, 0, -0.05); g.rotateY(Math.PI / 2); g.deleteAttribute('uv');
+      const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(-z, y))), { depth: 0.12, bevelEnabled: false });
+      g.translate(0, 0, -0.06); g.rotateY(Math.PI / 2); g.deleteAttribute('uv');
       if (left) k.add(g, tone(i), -0.5, 0, 0);
       if (right) k.add(left ? g.clone() : g, tone(i), 0.5, 0, 0);
     }
