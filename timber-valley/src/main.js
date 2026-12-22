@@ -711,7 +711,7 @@ class App {
     hit = hit || this.world.pick(cx, cy);
     if (this.placing.house) { this.centreHouse(hit.point.x, hit.point.z); this.updateGhost(); return; }
     if (this.placing.module) {
-      const px = hit.point.x, pz = hit.point.z;
+      const at = this.world.floorAt(cx, cy, this.game.state.player.lv || 0) ?? hit.point, px = at.x, pz = at.z;
       const pl = this.placing;
       pl.x = Math.floor(px); pl.z = Math.floor(pz);
       if (BUILDING_BY_ID[pl.type].module === 'edge') {

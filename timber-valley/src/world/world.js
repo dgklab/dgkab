@@ -8,6 +8,7 @@ import { BuildingView } from './buildingView.js';
 import { ModuleView } from './moduleView.js';
 import { mergeRigid } from './merge.js';
 import { Character } from './character.js';
+import { LEVEL_H, FLOOR_T } from '../systems/modules.js';
 import { GreetingView } from './greetingView.js';
 import { stoneAt } from '../systems/greetings.js';
 import { SeasonalView } from './seasonalView.js';
@@ -288,6 +289,19 @@ export class World {
     const b = this.game.buildingAt(tile[0], tile[1]);
     if (b) return { kind: 'building', building: b, point, tile };
     return { kind: 'ground', point, tile };
+  }
+
+  // The floor of storey `lv` that is seen at a screen point, whatever ground or
+  // wall lies behind it: a tap upstairs means the spot you see there, or null.
+  floorAt(clientX, clientY, lv) {
+    const rect = this.renderer.domElement.getBoundingClientRect(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0)), at = new THREE.Vector3();
+    this.raycaster.setFromCamera(new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1), this.camera);
+    for (const m of this.game.state.modules) {
+      if (m.m !== 'm_floor' || m.lv !== lv) continue;
+      plane.constant = -(m.y + lv * LEVEL_H + FLOOR_T);
+      if (this.raycaster.ray.intersectPlane(plane, at) && Math.floor(at.x) === m.x && Math.floor(at.z) === m.z) return at;
+    }
+    return null;
   }
 
   // Screen position of a world point (for floating UI).

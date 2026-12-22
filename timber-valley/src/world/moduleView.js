@@ -87,6 +87,12 @@ export class ModuleView {
   // Nearest piece to a ray hit on the merged meshes.
   pieceNear(point) {
     let best = null, bd = 0.9;
+    // Well inside a tile and above its floor, it can only be the furniture.
+    const ix = this.game.modules, x = Math.floor(point.x), z = Math.floor(point.z), fx = point.x - x, fz = point.z - z;
+    if (Math.min(fx, 1 - fx, fz, 1 - fz) > 0.08) for (let lv = 0; lv < 5; lv++) {
+      const f = ix.furniture(x, z, lv), up = f && point.y - moduleTransform(f).y - 0.1;
+      if (f && !this.hiddenIds.has(f.id) && up > 0.005 && up < 1.1) return f;
+    }
     for (const m of this.game.state.modules) {
       if (this.hiddenIds.has(m.id)) continue;
       const t = moduleTransform(m);
