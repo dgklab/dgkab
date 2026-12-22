@@ -124,11 +124,11 @@ test('after three commissions a patron leaves you the plans for a keepsake', asy
   if (note.graded) g.state.graded[note.graded[0]] = [1, 1];
   fulfil(g, 500);
   assert.ok(isKnown(g.state, def)); assert.deepEqual(unlocked.map((e) => e.id), [def.id]);
-  // All six can be built and stay after a save.
+  // All of them can be built and stay after a save.
   for (const b of gifts) g.state.known[b.id] = true;
   Object.assign(g.state.inventory, { branch: 40, bark: 40, cord: 20, resin: 9, varnish: 9, oak_seed: 3, pine_plank: 60 });
   const s = g.terrain.start; let built = 0;
   for (const b of gifts) search: for (let r = 2; r < 14; r++) for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) if (canPlace(g, b.id, s.x + dx, s.z + dz, 0).ok) { assert.ok(place(g, b.id, s.x + dx, s.z + dz, 0, 'pine').ok); built++; break search; }
-  assert.equal(built, 6);
+  assert.equal(built, gifts.length);
   assert.equal(deserialize(serialize(g.state)).buildings.length, g.state.buildings.length);
 });

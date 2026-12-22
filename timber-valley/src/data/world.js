@@ -50,6 +50,8 @@ export const WILDLIFE = [
   { id: 'hedgehog', name: 'Hedgehog', desc: 'Busy, short-sighted and never in a hurry. Came back for the fallen leaves.', when: 'healed' },
   { id: 'chamois', name: 'Chamois', desc: 'Stands where nothing should be able to stand, and looks at you as if you were the odd one. High Valley.', when: 'any' },
   { id: 'eagle', name: 'Golden Eagle', desc: 'One slow circle above the lake, then another. High Valley.', when: 'day' },
+  { id: 'marmot', name: 'Marmot', desc: 'Sits up, whistles once, and is gone. Came back when the snow stayed where it was.', when: 'healed' },
+  { id: 'crossbill', name: 'Crossbill', desc: 'Its beak does not fit together, which is the whole idea. Came back for the cones.', when: 'healed' },
   { id: 'moth', name: 'Moon Moth', desc: 'Pale green and silent. Came back with the mist.', when: 'healed' },
 ];
 export const WILDLIFE_BY_ID = Object.fromEntries(WILDLIFE.map((w) => [w.id, w]));

@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.6.0 · Neighbours in the north
+
+- **Change:** answers the worry noted for 1.5, that a second empty valley could feel like starting over: somebody is there.
+- **Measured:** the new tune peaks at −17.7 dBFS with nothing harsh above 4 kHz; changing to it takes steps of at most 2.8 dB (limit 6). Ylva never strays more than eight tiles from the refuge in five simulated minutes. The Snow Track exists in all seven worlds tried.
+- **Not measured:** whether the tune is any good. That needs ears.
+- **Tests:** 104/104 pass. **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.5.0 · The High Valley
 
 - **Change:** the second region. `state` still holds one place, so no system had to learn about two; travel swaps what belongs to the ground.

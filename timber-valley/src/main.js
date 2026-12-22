@@ -886,7 +886,7 @@ class App {
       const wf = this.game.terrain.pois.waterfall;
       const dfall = wf ? Math.hypot(wf.x - p.x, wf.z - p.z) : 99;
       this.audio.update(dt, {
-        night: this.world.night, weather: this.game.state.weather.type, season: this.game.season.id,
+        night: this.world.night, weather: this.game.state.weather.type, season: this.game.season.id, place: this.game.terrain.place,
         waterNear: Math.max(Math.max(0, 1 - wd / 6), Math.max(0, 1.6 - dfall / 6)), fireNear: Math.max(0, fire), chimesNear: Math.max(0, chimes),
         birds: this.game.state.buildings.filter((b) => b.type === 'birdhouse').length,
         onOwl: () => { if (Math.random() < 0.5) this.game.seeWildlife('owl'); },

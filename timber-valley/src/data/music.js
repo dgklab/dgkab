@@ -2,7 +2,8 @@
 // sounds in them: fingertips on wood, a palm brushing cloth, a water drop.
 // Written out as data; audio/audio.js plays it.
 //
-// There is a tune for the day, one for the night and one for winter days. The
+// There is a tune for the day, one for the night, one for winter days and one
+// for the High Valley. The
 // Conductor below picks one and only ever changes at the end of a phrase, with
 // a linking bar between them.
 //
@@ -85,6 +86,30 @@ const WINTER_MELODY = [
   [[0, 7, 8]],
 ];
 
+// ---------- The High Valley, in C: somebody calling the animals home across a
+// lake, and the mountain answering. The fourth is raised in some bars and plain in others, never both
+// at once: that is the thin air.
+const H1 = [0, 4, 7, 14], H2 = [2, 6, 9, 14], H6 = [-3, 4, 7, 12], H5 = [-5, 2, 7, 11], H3 = [4, 7, 11, 14], H4 = [-7, 0, 4, 9];
+const HIGH_CHORDS = [H1, H1, H2, H1, H6, H3, H2, H5, H4, H1, H6, H2, H4, H3, H5, H1];
+const HIGH_MELODY = [
+  [[0, 7, 2], [2, 14, 1], [3, 12, 5]],
+  [[4, 12, 4]],
+  [[0, 14, 2], [2, 18, 1], [3, 16, 1], [4, 14, 4]],
+  [[4, 14, 1], [5, 12, 3]],
+  [[0, 16, 3], [3, 14, 1], [4, 12, 4]],
+  [[2, 11, 2], [4, 7, 4]],
+  [[0, 9, 2], [2, 14, 2], [4, 18, 4]],
+  [[0, 19, 6]],
+  [[0, 16, 3], [3, 14, 1], [4, 12, 4]],
+  [],
+  [[0, 12, 2], [2, 16, 2], [4, 19, 4]],
+  [[0, 18, 3], [3, 16, 1], [4, 14, 4]],
+  [[2, 12, 2], [4, 9, 4]],
+  [[0, 11, 2], [2, 14, 2], [4, 7, 4]],
+  [[0, 14, 4], [4, 11, 4]],
+  [[0, 12, 8]],
+];
+
 // `roll`: which chord note the felt piano plays at which eighth.
 // `taps`: [eighth, which ear (1 same side, -1 other), soft, odd bars only].
 export const TUNES = {
@@ -94,11 +119,13 @@ export const TUNES = {
     roll: { 0: 1, 3: 2, 6: 3 }, taps: [[3, -1, true]], brush: [0, 4] },
   winter: { key: 67, tempo: 60, chords: WINTER_CHORDS, melody: bars(WINTER_MELODY), lead: 'bell',
     roll: { 0: 1, 3: 2, 4: 3, 7: 2 }, taps: [[2, -1, true], [6, 1, true]], brush: [0] },
+  high: { key: 60, tempo: 58, chords: HIGH_CHORDS, melody: bars(HIGH_MELODY), lead: 'kalimba',
+    roll: { 0: 1, 2: 2, 5: 3 }, taps: [[4, -1, true], [7, 1, true, true]], brush: [0, 4] },
 };
 export const LOOP = 16 * BAR;                             // eighths in every tune
 export const stepOf = (tune) => 60 / TUNES[tune].tempo / 2; // seconds in an eighth
 
-export const tuneFor = ({ night = 0, season = 'summer' } = {}) => (night > 0.5 ? 'night' : season === 'winter' ? 'winter' : 'day');
+export const tuneFor = ({ night = 0, season = 'summer', place = 'vale' } = {}) => (night > 0.5 ? 'night' : season === 'winter' ? 'winter' : place === 'alpine' ? 'high' : 'day');
 
 // What sounds at eighth `i` of a tune (counted from its start, never wrapped).
 // Every third round the melody rests for half the loop, so an hour in the

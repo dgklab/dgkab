@@ -87,6 +87,22 @@ function hareModel() {
   g.userData = { legs, neck };
   return g;
 }
+// Round, brown and usually sitting down.
+function marmotModel() {
+  const g = new THREE.Group(), fur = mat('#8a6a48'), pale = mat('#c9a878'), dark = mat('#2c2420');
+  const add = (geo, m, x, y, z, parent = g) => { const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); mesh.castShadow = true; parent.add(mesh); return mesh; };
+  add(new THREE.IcosahedronGeometry(0.13, 1), fur, 0, 0.13, -0.04).scale.set(0.95, 0.9, 1.35);
+  add(new THREE.IcosahedronGeometry(0.09, 1), pale, 0, 0.11, 0.07).scale.set(0.9, 1, 0.7);
+  const legs = [];
+  for (const [x, z] of [[-0.07, 0.07], [0.07, 0.07], [-0.08, -0.13], [0.08, -0.13]]) { const hip = new THREE.Group(); hip.position.set(x, 0.06, z); g.add(hip); add(new THREE.BoxGeometry(0.04, 0.06, 0.06), dark, 0, -0.03, 0.01, hip); legs.push(hip); }
+  const neck = new THREE.Group(); neck.position.set(0, 0.2, 0.09); g.add(neck);
+  add(new THREE.IcosahedronGeometry(0.075, 1), fur, 0, 0.02, 0.03, neck); add(new THREE.BoxGeometry(0.06, 0.045, 0.05), pale, 0, 0, 0.095, neck); add(new THREE.BoxGeometry(0.022, 0.016, 0.01), dark, 0, 0.015, 0.122, neck);
+  for (const s of [-1, 1]) { add(new THREE.BoxGeometry(0.012, 0.018, 0.012), dark, s * 0.045, 0.04, 0.085, neck); add(new THREE.BoxGeometry(0.02, 0.03, 0.015), fur, s * 0.055, 0.085, 0.015, neck); }
+  const tail = add(new THREE.ConeGeometry(0.035, 0.16, 5), dark, 0, 0.1, -0.25); tail.rotation.x = -1.9;
+  g.userData = { legs, neck };
+  return g;
+}
+
 function hedgehogModel() {
   const g = new THREE.Group(), spines = mat('#6d5a47'), tip = mat('#a8927a'), face = mat('#d8bd98'), dark = mat('#2c2420');
   const add = (geo, m, x, y, z, parent = g) => { const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); mesh.castShadow = true; parent.add(mesh); return mesh; };
@@ -137,10 +153,10 @@ export class Wildlife {
   // An animal that has moved in at a healed site, and stays around it.
   settle(kind, c) {
     const x = c.x + 0.5, z = c.z + 0.5;
-    if (kind === 'woodpecker') { this.addBird(3, '#26262c', '#c8372f'); Object.assign(this.last, { species: kind, center: new THREE.Vector3(x, 0, z), r: 2.4, h: 3 }); } else if (kind === 'moth') { this.addButterfly([x, z], '#cfeed0'); Object.assign(this.last, { species: kind, night: true }); this.last.model.scale.setScalar(1.5); } else {
+    if (kind === 'woodpecker' || kind === 'crossbill') { this.addBird(3, ...(kind === 'crossbill' ? ['#8d3a2c', '#d0573c'] : ['#26262c', '#c8372f'])); Object.assign(this.last, { species: kind, center: new THREE.Vector3(x, 0, z), r: 2.4, h: 3 }); } else if (kind === 'moth') { this.addButterfly([x, z], '#cfeed0'); Object.assign(this.last, { species: kind, night: true }); this.last.model.scale.setScalar(1.5); } else {
       let at = [x, z];
       for (let i = 0; i < 40; i++) { const tx = c.x + Math.floor(Math.random() * 7) - 3, tz = c.z + Math.floor(Math.random() * 7) - 3; if (this.game.walkable(tx, tz)) { at = [tx + 0.5, tz + 0.5]; break; } }
-      this.addWalker(kind, kind === 'hare' ? hareModel() : hedgehogModel(), at, kind === 'hare' ? 1.7 : 0.45);
+      this.addWalker(kind, kind === 'hare' ? hareModel() : kind === 'marmot' ? marmotModel() : hedgehogModel(), at, { hare: 1.7, marmot: 0.8 }[kind] ?? 0.45);
       this.last.home = [x, z]; this.last.model.scale.setScalar(1.5);
     }
     return this.last;

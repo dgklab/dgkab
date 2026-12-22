@@ -35,7 +35,7 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 - House plans: raise a whole house at once, keep the plans of your own and send them to a friend as text.
 - People who come ashore, walk up to your notice board and remember what you made for them.
 - Playable without aiming in the 3D world: “Around you” lists what is near, for VoiceOver, keyboards and switches (key N, or a button from Settings › Comfort).
-- A second valley to sail to: mountains, a long lake, spruce forest, five landmarks, a watermill and a mountain lodge to build.
+- A second valley to sail to: mountains, a long lake, spruce forest, five landmarks, a watermill and a mountain lodge to build, and Ylva, who keeps the refuge there.
 - Something new in every season: anemones, blueberries, chanterelles and juniper to gather, wreaths to bind, and one tree in its glory to find.
 - Worn places to replant: bare ground that greens over as your trees grow, and an animal that moves back in.
 - Keepsakes from old friends: a kiln, bee skeps, a flowering rowboat and more.
@@ -44,7 +44,7 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 - Construction with ghost preview, rotation, and a material choice that visibly changes the building (an oak cabin looks different from a birch one).
 - Day and night, four seasons (autumn colour, winter snow), rain, snow and cloud.
 - Wildlife (deer, fox, birds, butterflies, fireflies, an owl you only hear).
-- A fully procedural soundscape and three slow tunes for day, night and winter, with an ASMR "close listening" mode.
+- A fully procedural soundscape and four slow tunes for day, night, winter and the high valley, with an ASMR "close listening" mode.
 - Timber quality: clean strikes and old trees give Fine or Exquisite timber that makes your next building of that wood richer.
 - Journal, mastery in five disciplines, gentle suggested goals, photo mode, favourite places.
 - Local saves with a rolling backup, versioned migrations, offline growth, and export/import strings.
@@ -55,7 +55,7 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 npm test
 ```
 
-Runs Node's built-in test runner (102 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, a scripted player that completes every goal, and one that reaches the cabin by following only the in-world guidance.
+Runs Node's built-in test runner (104 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, a scripted player that completes every goal, and one that reaches the cabin by following only the in-world guidance.
 
 ```
 npm run budget

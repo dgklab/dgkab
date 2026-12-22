@@ -17,6 +17,7 @@ export const PATRONS = {
   maren: { name: 'Maren', role: 'ferrywoman' },
   halvard: { name: 'Old Halvard', role: 'boatwright' },
   solve: { name: 'Sölve', role: 'carver’s apprentice' },
+  ylva: { name: 'Ylva', role: 'keeper of the snow refuge', place: 'alpine' },
 };
 
 const seen = (s, id) => !!s.seen[id];
@@ -53,6 +54,17 @@ export const TEMPLATES = [
       return owl
         ? { wants: { carved_owl: 1 }, text: 'Master says I must study a finished piece. Could you carve me an owl?', skill: 'carpentry', xp: 24, gift: { varnish: 2 } }
         : { wants: { birch_chair: 1 }, text: 'Master says I must study good joinery. Could you make me a birch chair?', skill: 'carpentry', xp: 22, gift: { resin: 2 } };
+    } },
+  // Ylva writes once you have found her refuge in the High Valley.
+  { id: 'refuge', patron: 'ylva', needs: (s) => !!s.poi.mountain_hut && seen(s, 'spruce_log'),
+    make: (r, s) => {
+      const n = r.int(3, 5);
+      const [wants, text] = r.pick([
+        [{ spruce_plank: n * 2 }, `Snow came in through the refuge roof. ${n * 2} spruce planks would keep the next one out.`],
+        [{ kindling: n }, `Four walkers and one stove last night. ${n} bundles of kindling, so that nobody has to be brave about it?`],
+        ...(built(s, 'workbench') ? [[{ window_frame: 1 }, 'A goat looked in through the window. The whole goat. I need a new window frame.']] : []),
+      ]);
+      return { wants, text, skill: 'architecture', xp: 24, gift: { spruce_seed: 2, cord: 2 } };
     } },
 ];
 

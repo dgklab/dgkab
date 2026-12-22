@@ -15,11 +15,10 @@ const REACH = Math.ceil(SITE_R);
 const tiles = (x, z, r = SITE_R) => { const out = []; for (let dz = -REACH; dz <= REACH; dz++) for (let dx = -REACH; dx <= REACH; dx++) if (Math.hypot(dx, dz) <= r) out.push([x + dx, z + dz]); return out; };
 
 export function chooseSites(game) {
-  if (!placeOf(game.state).sites) return [];
   const s = game.state, t = game.terrain, rnd = mulberry32(s.seed ^ 0x51ce5);
   const untouched = !s.playTime && !s.buildings.length;
   const pois = Object.values(t.pois), chosen = [];
-  for (const def of SITES) {
+  for (const def of SITES.filter((d) => (d.place ?? 'vale') === placeOf(s).id)) {
     let best = null;
     for (let z = 5; z < t.H - 5; z++) for (let x = 5; x < t.W - 5; x++) {
       const luck = rnd() * 3; // drawn for every tile, so the choice depends on the seed alone
@@ -28,7 +27,7 @@ export function chooseSites(game) {
       let trees = 0, ok = true;
       for (const [tx, tz] of tiles(x, z)) {
         const i = tz * t.W + tx;
-        if (t.tiles[i] !== TILE.GRASS || t.region[i] !== def.region || game.index.buildings.has(i) || game.modules.tiles.has(i)) { ok = false; break; }
+        if (t.tiles[i] !== TILE.GRASS || t.region[i] !== def.region || t.elevTile[i] > t.treeLine || game.index.buildings.has(i) || game.modules.tiles.has(i)) { ok = false; break; }
         if (game.index.trees.has(i)) trees++;
       }
       if (ok && (!best || trees + luck < best.score)) best = { x, z, score: trees + luck };

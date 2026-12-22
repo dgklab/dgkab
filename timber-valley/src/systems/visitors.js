@@ -10,6 +10,7 @@ import { TILE } from '../core/worldgen.js';
 import { ITEM_BY_ID } from '../data/items.js';
 import { PEOPLE, TIERS } from '../data/people.js';
 import { SITE_BY_ID } from '../data/restoration.js';
+import { PATRONS } from '../data/commissions.js';
 import { boardOf, pinNote } from './commissions.js';
 
 export const PACE = 1.75;          // tiles a second: an unhurried walk
@@ -33,8 +34,9 @@ export function lineFor(s, patron, turn = 0) {
   const lines = [...who.lines[tierOf(s, patron)]];
   const item = last && ITEM_BY_ID[last.item];
   if (item) lines.unshift(who.thanks[n % who.thanks.length].replace('{item}', item.name.toLowerCase()));
-  // Raskin has replanted a ridge, and notices when somebody else does.
-  const healed = patron === 'raskin' && s.sites?.filter((c) => c.done).sort((a, b) => b.day - a.day)[0];
+  // Raskin has replanted a ridge, and Ylva sees everything in the High
+  // Valley: both notice when somebody brings a place back.
+  const healed = ['raskin', 'ylva'].includes(patron) && s.sites?.filter((c) => c.done).sort((a, b) => b.day - a.day)[0];
   if (healed) { lines.unshift(`I came past ${SITE_BY_ID[healed.id].name.replace(/^The/, 'the')}. You would never know it had been bare.`); return lines[turn % lines.length]; }
   return lines[(turn + (item ? 0 : n)) % lines.length];
 }
@@ -49,6 +51,18 @@ export class Visitors {
       if (t.tiles[z * t.W + x] !== TILE.SAND || t.region[z * t.W + x] !== 0) continue;
       if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => t.region[(z + dz) * t.W + x + dx] === 2)) this.shore.push([x, z]);
     }
+    this.settle();
+  }
+
+  // Whoever lives here is out and about around the house, with no errand.
+  settle() {
+    const g = this.game, id = Object.keys(PATRONS).find((k) => PATRONS[k].place === g.state.place), at = g.terrain.pois.mountain_hut;
+    if (!id || !at) return;
+    this.yard = [];
+    for (let dz = -3; dz <= 4; dz++) for (let dx = -3; dx <= 3; dx++) if (Math.hypot(dx, dz) >= 1.6 && g.walkable(at.x + dx, at.z + dz)) this.yard.push([at.x + dx, at.z + dz]);
+    if (!this.yard.length) return;
+    const from = this.yard.find(([x, z]) => x === at.x && z === at.z + 2) ?? this.yard[0];
+    this.now = { patron: id, home: true, note: null, x: from[0] + 0.5, z: from[1] + 0.5, from, heading: 0, state: 'home', path: [], t: 0, fade: 1, turn: 0, wave: 0, talk: 0, greeted: false, moving: false, stuck: 0 };
   }
 
   board() { return this.game.state.buildings.find((b) => b.type === 'notice_board') ?? null; }
@@ -61,6 +75,7 @@ export class Visitors {
 
   // Send the patron of this note on their way. False if they cannot get here.
   call(note) {
+    if (this.now?.home) return false; // the note comes by itself
     if (this.now) return true;
     const g = this.game, b = this.board(), p = g.state.player;
     if (!b) return false;
@@ -116,6 +131,7 @@ export class Visitors {
   }
   reroute() {
     const v = this.now, g = this.game, b = this.board();
+    if (v.home) { v.path = []; return false; }
     const goals = v.state === 'come' ? (b ? this.standAt(b) : []) : [v.from];
     const path = goals.length ? g.path(v.x, v.z, goals) : null;
     if (path && ++v.stuck < 6) { v.path = way(path).slice(1); return false; }
@@ -137,6 +153,15 @@ export class Visitors {
     if (!v.greeted && near < 2.6 && v.state !== 'pin') { v.greeted = true; v.pause = GREET_TIME; v.wave = 1.6; }
     if (v.pause > 0) { v.pause -= dt; v.heading = Math.atan2(p.x - v.x, p.z - v.z); return; }
 
+    if (v.home) {
+      // A few steps, a long look at something, a few steps more.
+      if (v.path.length) { this.walk(dt); if (near > 12) v.greeted = false; return; }
+      if ((v.t -= dt) > 0) return;
+      v.t = 6 + g.rnd() * 12; v.stuck = 0;
+      const path = g.path(v.x, v.z, [g.rnd.pick(this.yard)]);
+      if (path) v.path = way(path).slice(1);
+      return;
+    }
     if (!b && v.state !== 'leave') { v.note = null; this.leave(); } // the board was taken down: never mind
     if (v.state === 'come') {
       if (this.walk(dt)) { v.state = 'pin'; v.t = 0; }

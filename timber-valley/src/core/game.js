@@ -32,7 +32,7 @@ export class Game extends Emitter {
     for (const t of state.trees) this.index.trees.set(t.z * this.terrain.W + t.x, t);
     for (const b of state.buildings) this.indexBuilding(b);
     this.modules = ModuleIndex.build(this.terrain.W, state.modules);
-    state.sites ??= chooseSites(this);
+    if (!state.sites?.length) state.sites = chooseSites(this);
     updateSeasonal(this, 0);
     this.goalTimer = 0;
     checkUnlocks(this);

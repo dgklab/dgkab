@@ -94,6 +94,8 @@ export const BUILDINGS = [
   { id: 'owl_shelf', name: 'Eleven Owls', category: 'garden', size: [1, 1], xp: 8, from: 'solve', unlock: { friend: ['solve', 3] },
     desc: 'All of Sölve’s first owls on one shelf. Two are owls. The rest did their best.', cost: { branch: 4 },
     slot: { tag: 'plank', count: 3, label: 'Shelf timber', options: TIMBER } },
+  { id: 'snow_lantern', name: 'Snow Lantern', category: 'garden', size: [1, 1], xp: 8, from: 'ylva', unlock: { friend: ['ylva', 3] }, light: { color: '#ffc46b', intensity: 5, height: 0.8 },
+    desc: 'Stones stacked around a flame, the way Ylva marks the path when it snows. You can see it from a long way off.', cost: { resin: 2, bark: 1 } },
   { id: 'year_pole', name: 'Year Pole', category: 'garden', size: [1, 1], xp: 40, unlock: { anyItem: ['wreath_spring', 'wreath_summer', 'wreath_autumn', 'wreath_winter'] },
     desc: 'A tall pole hung with a wreath from every season. It takes a whole year to make, and nobody is in a hurry.', cost: { wreath_spring: 1, wreath_summer: 1, wreath_autumn: 1, wreath_winter: 1, cord: 2 },
     slot: { tag: 'plank', count: 4, label: 'Pole', options: TIMBER } },

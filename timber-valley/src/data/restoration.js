@@ -1,4 +1,4 @@
-// Worn places: patches of the vale where the forest was used up or burnt long
+// Worn places: patches of ground where the forest was used up or burnt long
 // before you came. Nothing seeds itself there, but what you plant takes hold,
 // and with it the ground heals and an animal moves back in. There is no time
 // limit, nothing gets worse, and what has healed stays healed.
@@ -15,6 +15,13 @@ export const SITES = [
   { id: 'glade', name: 'The Silent Glade', region: 1, trees: 8, kinds: 2, brings: 'moth',
     desc: 'The grove stops here for no reason anyone remembers. No birds, no rustle. Even the mist goes round it.',
     healed: 'The mist drifts through again, and on clear nights pale moths follow it in.' },
+  // The High Valley
+  { id: 'avalanche', place: 'alpine', name: 'The Snow Track', region: 0, trees: 10, kinds: 2, brings: 'marmot',
+    desc: 'One winter the snow came down here and took the wood with it. New trees would hold the next one back.',
+    healed: 'The snow stays up where it belongs. Somebody round and brown has dug a front door between the roots.' },
+  { id: 'pasture', place: 'alpine', name: 'The Forgotten Pasture', region: 1, trees: 8, kinds: 3, brings: 'crossbill',
+    desc: 'Grazed for three hundred summers, and then nobody came. It has not made up its mind what to be.',
+    healed: 'It is a wood now, and glad of it. Crossbills hang upside down in the spruces, opening cones.' },
 ];
 export const SITE_BY_ID = Object.fromEntries(SITES.map((s) => [s.id, s]));
 export const SITE_R = 3.4;        // tiles from the middle

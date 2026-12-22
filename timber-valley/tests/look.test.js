@@ -31,13 +31,14 @@ test('sound settings: music replaces the nature bed once, then choices are kept'
   assert.equal(again.ambience, 0.5); assert.equal(again.music, 0);
 });
 
-test('music: three minute-long tunes, in key, that do not repeat every minute', () => {
-  assert.deepEqual(Object.keys(TUNES), ['day', 'night', 'winter']);
-  const major = new Set([0, 2, 4, 5, 7, 9, 11]);
+test('music: minute-long tunes, in key, that do not repeat every minute', () => {
+  assert.deepEqual(Object.keys(TUNES), ['day', 'night', 'winter', 'high']);
+  const major = new Set([0, 2, 4, 5, 7, 9, 11]), mountain = new Set([...major, 6]); // both fourths, but never in the same bar
   for (const [name, { chords, melody, lead }] of Object.entries(TUNES)) {
     assert.equal(chords.length * BAR, LOOP);
     assert.ok(LOOP * stepOf(name) > 50 && LOOP * stepOf(name) < 75, name);
-    for (const n of [...chords.flat(), ...melody.map((m) => m[1])]) assert.ok(major.has(((n % 12) + 12) % 12), `${name}: ${n} is in the scale`);
+    for (const n of [...chords.flat(), ...melody.map((m) => m[1])]) assert.ok((name === 'high' ? mountain : major).has(((n % 12) + 12) % 12), `${name}: ${n} is in the scale`);
+    chords.forEach((c, b) => { const pcs = new Set([...c, ...melody.filter((m) => Math.floor(m[0] / BAR) === b).map((m) => m[1])].map((n) => ((n % 12) + 12) % 12)); assert.ok(!(pcs.has(5) && pcs.has(6)), `${name}, bar ${b + 1}`); });
     for (const [t, , len] of melody) assert.ok(t % BAR + len <= BAR, 'notes stay inside their bar');
     const tune = (round) => Array.from({ length: LOOP }, (_, i) => notesAt(round * LOOP + i, name)).flat();
     const count = (list, v) => list.filter((n) => n.voice === v).length;
@@ -53,6 +54,7 @@ test('music: the tune follows the hour and the season, but only between phrases'
   assert.equal(tuneFor({ night: 0, season: 'summer' }), 'day');
   assert.equal(tuneFor({ night: 0, season: 'winter' }), 'winter');
   assert.equal(tuneFor({ night: 1, season: 'winter' }), 'night');
+  assert.equal(tuneFor({ place: 'alpine' }), 'high'); assert.equal(tuneFor({ place: 'alpine', season: 'winter' }), 'winter');
   const c = new Conductor();
   for (let i = 0; i < 5; i++) assert.equal(c.step({ night: 0 }).tune, 'day');
   // Night falls in the middle of a phrase: the phrase is played out first.

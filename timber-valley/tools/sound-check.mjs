@@ -118,15 +118,16 @@ const checks = async ({ seed, part }) => {
     Object.assign(e.settings, { music: DEFAULT_SETTINGS.music }); e.applyVolumes(); e.settings.music = 0;
     for (let t = 0; t < secs - 0.5; t += 0.5) e.ctx.suspend(t).then(() => { e.updateMusic(ctxAt(t)); e.ctx.resume(); });
   });
-  const DAY = { night: 0, season: 'summer' }, NIGHT = { night: 1, season: 'summer' }, WINTER = { night: 0, season: 'winter' };
+  const DAY = { night: 0, season: 'summer' }, NIGHT = { night: 1, season: 'summer' }, WINTER = { night: 0, season: 'winter' }, HIGH = { ...DAY, place: 'alpine' };
   if (part === 'music') {
   out['music by day'] = measure(await music(() => DAY));
   out['music by night'] = measure(await music(() => NIGHT));
   out['music in winter'] = measure(await music(() => WINTER));
+  out['music in the high valley'] = measure(await music(() => HIGH));
   }
   // Changing tunes: render across the change and look at the loudness of each
   // second. The change must neither jump nor leave a hole.
-  if (part === 'music changes') for (const [name, a, b] of [['day to night', DAY, NIGHT], ['night to day', NIGHT, DAY], ['day to winter', DAY, WINTER]]) {
+  if (part === 'music changes') for (const [name, a, b] of [['day to night', DAY, NIGHT], ['night to day', NIGHT, DAY], ['day to winter', DAY, WINTER], ['vale to high valley', DAY, HIGH]]) {
     const x = await music((t) => (t < 2 ? a : b), 34), db = [];
     for (let s = 2; s + 2 <= 33; s++) { let e = 0; for (let i = 0; i < 2 * SR; i++) e += x[s * SR + i] ** 2; db.push(10 * Math.log10(e / (2 * SR) + 1e-12)); }
     let jump = 0; for (let i = 2; i < db.length; i++) jump = Math.max(jump, Math.abs(db[i] - db[i - 2]));

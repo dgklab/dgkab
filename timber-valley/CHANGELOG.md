@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.0 – Neighbours in the north
+
+- **Ylva** keeps the snow refuge in the High Valley, and is at home when you call. Once you have met, notes from the refuge turn up on your board, and a good friend is given the plans for a **Snow Lantern**.
+- **Two worn places** up there: the Snow Track, where an avalanche took the wood, and the Forgotten Pasture beyond the river. Plant them, and a marmot and a crossbill move in.
+- **A tune of its own** for the High Valley: a call across a lake, and the mountain answering.
+
 ## 1.5.0 – The High Valley
 
 - **A second valley.** Build a dock, tap it and set sail: mountains with snow that never melts, a long lake, a river from the ice, and spruce all the way up to the tree line. Five landmarks to find, one of them beyond the river.

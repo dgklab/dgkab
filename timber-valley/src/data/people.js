@@ -75,6 +75,18 @@ export const PEOPLE = {
     ],
     thanks: ['I drew the {item} from every side.', 'The {item} is on my bench. I am not allowed to touch it before supper.'],
   },
+  // Lives in the High Valley, and is at home when you call.
+  ylva: {
+    look: { skin: SKINS[0], hairColor: HAIR_COLORS[1], hair: 'long', beard: 'none', hatStyle: 'beanie', hat: HAT_COLORS[3], jacket: JACKET_COLORS[3] },
+    about: 'Keeps the snow refuge in the High Valley. The door has no lock; Ylva says a lock is only a rude sort of sign.',
+    lines: [
+      ['Come in, or stay out, as you like. The door does not mind.', 'You came by boat? Then you have a notice board, I should think. I will write.', 'Three days of snow, once. Eleven of us in there, and one accordion.'],
+      ['The stove draws better. I think it likes you.', 'Listen. No, listen. That is the ice, turning over in its sleep.'],
+      ['There is a hook with your name by the door now.', 'I counted forty chamois this morning. Or ten, four times.'],
+      ['When I am old I shall sit right here and do exactly this.', 'Walkers ask who mended the place. I point down the valley.'],
+    ],
+    thanks: ['Every {item} is where it should be. We were warm.', 'The {item} held all night, and what a night.'],
+  },
 };
 
 export const TIERS = [0, 1, 3, 6];

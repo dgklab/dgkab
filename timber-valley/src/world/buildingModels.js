@@ -315,6 +315,11 @@ export const MODELS = {
     k.cone(0.11, 0.07, IRON, 0, 0.94, -0.76, { seg: 4, ry: Math.PI / 4 });
     k.lightAt = [0, 0.86, -0.76];
   },
+  snow_lantern(k) {
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 7; j++) { const a = j / 7 * Math.PI * 2 + i * 0.45, r = 0.3 - i * 0.055; if (i < 1 || j % 2 === i % 2 || i === 3) k.rock(0.115 - i * 0.012, Math.cos(a) * r, i * 0.17, Math.sin(a) * r, (i + j) % 2 ? STONE : STONE_D); }
+    k.rock(0.13, 0, 0.7, 0, STONE); k.rock(0.07, 0.02, 0.86, 0, '#e8eef2');
+    k.glow(new THREE.IcosahedronGeometry(0.13, 0), '#ffc46b', 0, 0.36, 0);
+  },
   ship_vane(k, m) {
     const pole = shade(woodOf(m), -0.14), hull = woodOf(m);
     k.cyl(0.035, 0.055, 1.75, pole, 0, 0, 0);
