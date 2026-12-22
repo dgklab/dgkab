@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.17.0 – Something to look at
+
+- **An album.** Pictures you take are kept in Journal › Album, up to thirty of them, on your device and outside the save. Look through them, save or send one, or let it go. When the album is full it says so; nothing is thrown out.
+- **Postcards.** Under Journal › Friends a picture of your valley becomes a postcard that goes along with the invitation.
+- Taking a picture no longer downloads a file every time.
+
 ## 1.16.0 – First evening
 
 - **One thing at a time.** Until your first cabin stands, news comes one piece at a time with room to breathe. Finished goals and landmarks are always told; recipes and mastery wait quietly in the journal.

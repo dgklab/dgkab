@@ -1,5 +1,6 @@
 // The rendered world: renderer, camera rig, atmosphere (sun, sky, fog,
 // seasons, weather) and the views that mirror the simulation.
+import { fitWithin, PICTURE_SIDE } from '../core/album.js';
 import * as THREE from 'three';
 import { buildTerrain, buildWater, buildDecor, waterSky } from './terrainView.js';
 import { ForestView } from './forestView.js';
@@ -436,7 +437,7 @@ export class World {
       const s = 1 + Math.sin(this.clock * 4) * 0.05;
       this.ring.scale.setScalar(s * (tr.stage === 4 ? 1.6 : 1));
     } else this.ring.visible = false;
-    this.updateBeacon(dt, ctx.hintTree, reduced);
+    this.updateBeacon(dt, ctx.hintTree, reduced); if (ctx.photo) this.beacon.visible = false; // not in pictures
     if (ctx.walkTarget) {
       this.marker.position.set(ctx.walkTarget[0], this.heightAt(ctx.walkTarget[0], ctx.walkTarget[1]) + 0.05, ctx.walkTarget[1]);
       this.marker.material.opacity = 0.5 + Math.sin(this.clock * 5) * 0.2;
@@ -447,7 +448,10 @@ export class World {
   // Capture the current frame (for photo mode).
   capture() {
     this.renderer.render(this.scene, this.camera);
-    return this.renderer.domElement.toDataURL('image/png');
+    const from = this.renderer.domElement, c = document.createElement('canvas');
+    [c.width, c.height] = fitWithin(from.width, from.height, PICTURE_SIDE);
+    c.getContext('2d').drawImage(from, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.86);
   }
 }
 

@@ -117,11 +117,12 @@ const tabs = await page.evaluate(async () => {
   const { READY_PLANS, encodePlan } = await import('/src/systems/blueprints.js');
   const s = window.__timberValley.game.state;
   for (const d of [...RECIPES, ...BUILDINGS]) if (d.unlock) s.known[d.id] = true;
+  window.__timberValley.enterPhoto(); window.__timberValley.snap(); window.__timberValley.exitMode();
   s.plans = [{ code: encodePlan(READY_PLANS[1].plan) }];
   return { craft: [...new Set(RECIPES.map((r) => r.station))], build: [...new Set(BUILDINGS.filter((b) => b.category).map((b) => b.category))] };
 });
 for (const p of ['near', 'bag', 'plant', 'journal', 'settings', 'board']) views.push([p, p, null]);
-for (const t of ['species', 'timber', 'places', 'people', 'wildlife', 'seasons', 'mastery', 'stats', 'friends']) views.push([`journal › ${t}`, 'journal', t]);
+for (const t of ['species', 'timber', 'places', 'people', 'wildlife', 'seasons', 'mastery', 'stats', 'album', 'friends']) views.push([`journal › ${t}`, 'journal', t]);
 views.push(['talk to a visitor', 'card', null], ['set sail', 'dock', null], ['a marked-out house', 'frame', null]);
 for (const t of tabs.craft) views.push([`craft › ${t}`, 'craft', t]);
 for (const t of [...tabs.build, 'plans']) views.push([`build › ${t}`, 'build', t]);

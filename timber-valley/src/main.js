@@ -1,6 +1,7 @@
 // Timber Valley – application controller: boot, input, player actions and the loop.
+import { Album, ALBUM_SIZE } from './core/album.js';
 import { gather } from './systems/seasonal.js';
-import { travelTo, canSail } from './systems/travel.js';
+import { travelTo, canSail, placeOf } from './systems/travel.js';
 import { PLACE_BY_ID } from './data/places.js';
 import { plantingSpot } from './systems/nearby.js';
 import { markOut, unmark, buildOn } from './systems/outline.js';
@@ -95,6 +96,7 @@ class App {
     try { this.audio.start(); } catch (e) { console.warn('audio', e); }
     const away = (Date.now() - (state.savedAt || Date.now())) / 1000;
     this.game = new Game(state, this.settings);
+    this.album = new Album(); this.album.load();
     const summary = fresh ? null : this.game.catchUp(away);
     this.settleIn();
     const boot = $('#boot');
@@ -836,23 +838,32 @@ class App {
     bar.innerHTML = `<button class="icon-btn" data-p="exit" aria-label="Leave photo mode">${glyph('close', 18)}</button>
       <label style="display:flex;align-items:center;gap:8px;font-size:calc(12px * var(--ts))">${glyph('sun', 16)}<input type="range" min="0" max="1" step="0.005" value="${this.game.state.time.t}" aria-label="Time of day"></label>
       <button class="shutter" data-p="snap" aria-label="Take photo"></button>
-      <button class="icon-btn" data-p="rot" aria-label="Rotate">${glyph('rotate', 18)}</button>`;
+      <button class="icon-btn" data-p="rot" aria-label="Rotate">${glyph('rotate', 18)}</button>
+      <button class="last-pic hidden" data-p="album" aria-label="Open the album"></button>`;
     bar.querySelector('input').addEventListener('input', (e) => { this.world.photoTime = +e.target.value; });
     bar.addEventListener('click', (e) => {
       const p = e.target.closest('[data-p]')?.dataset.p;
       if (p === 'exit') this.exitMode();
       if (p === 'rot') this.world.rotate(1);
       if (p === 'snap') this.snap();
+      if (p === 'album') { this.exitMode(); this.ui.tab.journal = 'album'; this.ui.picture = null; this.ui.open('journal'); }
     });
     $('#ui').appendChild(bar);
-    this.photoBar = bar;
+    this.photoBar = bar; this.showLastPicture();
     this.world.zoomTarget = Math.min(this.world.zoomTarget, 1);
   }
+  // The latest picture, in the photo bar: a way into the album.
+  showLastPicture() {
+    const b = this.photoBar?.querySelector('.last-pic'), p = this.album.list[0];
+    if (!b) return;
+    b.classList.toggle('hidden', !p || !!this.home);
+    if (p) b.style.backgroundImage = `url("${p.src}")`;
+  }
   snap() {
-    const url = this.world.capture();
-    const a = document.createElement('a');
-    a.href = url; a.download = `${this.game.state.forestName.replace(/[^\w-]+/g, '-')}-day${this.game.state.time.day + 1}.png`;
-    document.body.appendChild(a); a.click(); a.remove();
+    const st = this.game.state, p = this.album.add({ src: this.world.capture(), name: st.forestName, place: placeOf(st).name, season: this.game.season.name, day: st.time.day + 1, t: this.world.photoTime ?? st.time.t });
+    if (!p) { this.ui.toastNote(`The album is full (${ALBUM_SIZE} pictures) · let one go first`); return; }
+    this.showLastPicture();
+    this.ui.say('Picture taken. It is in your album.');
     const f = document.createElement('div'); f.className = 'flash'; $('#ui').appendChild(f); setTimeout(() => f.remove(), 600);
     this.audio.pluck(1400, 0.05, this.audio.sfx, 0.2);
   }

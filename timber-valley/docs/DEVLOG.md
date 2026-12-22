@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-22 · 1.17.0 · Something to look at
+
+- **Change:** photo mode handed over a file and forgot the picture. Now there is something to come back to.
+- **Checked:** three pictures survive a reload; about 250 kB each, and the save stays at 48 kB. Saving a picture and sending a postcard were tried in desktop Chromium, where there is no share sheet and it falls back to a file and the clipboard.
+- **Not checked:** the share sheet on an iPhone.
+- **Tests:** 143/143 pass. **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-22 · 1.16.0 · First evening
 
 - **Measured before:** the simulated player was given 44–54 pieces of news in the first ten minutes, up to six within half a minute, each with its own banner or folded together.

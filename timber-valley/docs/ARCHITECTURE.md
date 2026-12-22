@@ -42,6 +42,7 @@ src/
   systems/visits.js    a valley as text (`TVV1…`), checked value by value on the way in; opened as a Game with `guest: true`, which never grows, finds or saves anything
   core/pace.js         sharpness that gives way when frames come late, and the frame meter behind the speed report
   tools/pacing.mjs     plays through every goal in real time and prints when each was reached (`npm run pacing`)
+  core/album.js        photo album in IndexedDB (never in the save); ui/postcard.js draws the postcard
   systems/news.js      which news is told and when, the “Lately” list (`state.lately`), and which dock buttons show
   data/wishes.js       ideas for after the goals; done ones are kept in `state.goalsDone` as `wish:<id>`
   data/seasonal.js, systems/seasonal.js  the season's plants and the tree in its glory (pure); drawn by world/seasonalView.js and, for the tree, by gloryGeometry in world/treeModels.js

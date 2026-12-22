@@ -48,7 +48,7 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 - Wildlife (deer, fox, birds, butterflies, fireflies, an owl you only hear).
 - A fully procedural soundscape and four slow tunes for day, night, winter and the high valley, with an ASMR "close listening" mode.
 - Timber quality: clean strikes and old trees give Fine or Exquisite timber that makes your next building of that wood richer.
-- Journal, mastery in five disciplines, gentle suggested goals and, after them, wishes for whenever you like, photo mode, favourite places.
+- Journal, mastery in five disciplines, gentle suggested goals and, after them, wishes for whenever you like, photo mode with an album and postcards, favourite places.
 - Local saves with a rolling backup, versioned migrations, offline growth, and export/import strings.
 
 ## Tests
@@ -57,7 +57,7 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 npm test
 ```
 
-Runs Node's built-in test runner (139 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, a scripted player that completes every goal, and one that reaches the cabin by following only the in-world guidance.
+Runs Node's built-in test runner (143 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, a scripted player that completes every goal, and one that reaches the cabin by following only the in-world guidance.
 
 ```
 npm run budget

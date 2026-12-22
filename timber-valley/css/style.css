@@ -310,10 +310,21 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .modal-card .btn-primary { background: var(--moss); color: #fbf6ea; margin-top: 14px; }
 .modal-items { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
 
+/* Album */
+.album { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+.album button { aspect-ratio: 1; border-radius: 14px; overflow: hidden; padding: 0; background: var(--line); }
+.album img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.picture img { width: 100%; max-height: 52vh; object-fit: contain; border-radius: 14px; background: #e9e1d0; display: block; }
+.picture h4 { font-family: var(--serif); font-weight: 500; font-size: calc(19px * var(--ts)); margin: 12px 4px 2px; }
+.picture p { color: var(--ink-2); font-size: calc(13px * var(--ts)); margin: 0 4px; }
+.postcard img { width: 100%; aspect-ratio: 4 / 3; display: block; border-radius: 6px; box-shadow: 0 4px 18px rgba(46, 41, 34, .22); background: #fff; }
+.postcard img.wait { opacity: 0; }
+.last-pic { width: 40px; height: 40px; border-radius: 10px; background: center / cover; box-shadow: 0 0 0 2px rgba(255,255,255,.6); flex: none; }
+
 /* Photo mode */
-.photo-bar { position: absolute; bottom: calc(18px + var(--safe-b)); left: 50%; transform: translateX(-50%); display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 999px; background: rgba(30, 27, 22, .55); color: #f7efdf; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-.photo-bar input[type=range] { width: 160px; accent-color: #f2dfb4; }
-.shutter { width: 56px; height: 56px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.35); }
+.photo-bar { position: absolute; bottom: calc(18px + var(--safe-b)); left: 50%; transform: translateX(-50%); max-width: calc(100vw - 16px); display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 999px; background: rgba(30, 27, 22, .55); color: #f7efdf; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.photo-bar input[type=range] { width: min(160px, calc(100vw - 290px)); min-width: 50px; accent-color: #f2dfb4; }
+.shutter { flex: none; width: 56px; height: 56px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.35); }
 .shutter:active { transform: scale(.92); }
 .photo-bar .icon-btn { background: rgba(255,255,255,.12); color: #fff; box-shadow: none; }
 .flash { position: absolute; inset: 0; background: #fff; animation: flash .5s ease forwards; pointer-events: none !important; }

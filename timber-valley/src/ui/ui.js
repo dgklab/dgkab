@@ -9,6 +9,8 @@ import { writeInvitation, readInvitation } from '../systems/visits.js';
 import { placeOf, otherPlaces } from '../systems/travel.js';
 import { BUILDINGS, BUILDING_BY_ID, CATEGORIES, buildingCost } from '../data/buildings.js';
 import { POIS, WILDLIFE, SKILLS } from '../data/world.js';
+import { ALBUM_SIZE, captionOf } from '../core/album.js';
+import { drawPostcard } from './postcard.js';
 import { News, toolsReady } from '../systems/news.js';
 import { WISHES, wishKey } from '../data/wishes.js';
 import { GOALS } from '../data/goals.js';
@@ -46,6 +48,8 @@ const BAG_TABS = [
   { id: 'crafted', name: 'Crafted', test: (it) => ['furniture', 'carving', 'masterwork', 'figured', 'tool'].some((t) => it.tags.includes(t)) },
 ];
 
+const blobOf = (src) => { const [head, body] = src.split(','), bin = atob(body); return new Blob([Uint8Array.from(bin, (c) => c.charCodeAt(0))], { type: head.slice(5, head.indexOf(';')) }); };
+const fileName = (p) => `${p.name.replace(/[^\p{L}\p{N}_-]+/gu, '-')}-day${p.day}.jpg`;
 const UNLOCK_FOLD = { group: 'unlock', k: 'New plans & recipes', s: 'Find them in Build and at your stations.' };
 
 // A house seen from above: ground-floor rooms, walls, windows, doors, stairs.
@@ -534,6 +538,15 @@ export class UI {
       if (kept.ok) { this.app.save(); box.value = ''; this.rerender(); }
       this.toastNote(kept.ok ? `${r.plan.name} is among your plans` : kept.reason);
     }
+    if (a === 'pic') { this.picture = +id; this.rerender(); this.sheet.querySelector('.sheet-b').scrollTop = 0; }
+    if (a === 'picback') { this.picture = null; this.rerender(); }
+    if (a === 'picdrop') { if (b.dataset.sure) { this.app.album.remove(this.picture); this.picture = null; if (!this.app.album.list.length) this.tab.journal = 'goals'; this.rerender(); } else { b.dataset.sure = 1; b.textContent = 'Sure?'; } }
+    if (a === 'picsend') { const p = this.app.album.get(this.picture); if (p) this.sendOut(blobOf(p.src), fileName(p)); }
+    if (a === 'cardnext') { const l = this.ownPictures(); this.cardPic = l[(l.findIndex((p) => p.id === this.card?.id) + 1) % l.length].id; this.rerender(); }
+    if (a === 'cardsend') {
+      if (!this.card?.blob || !this.invitation) { this.toastNote('One moment, please try again'); return; }
+      this.sendOut(this.card.blob, fileName(this.app.album.get(this.card.id) ?? { name: 'Postcard', day: 1 }), this.invitation);
+    }
     if (a === 'alllately') { this.allLately = !this.allLately; this.rerender(); }
     if (a === 'lately') { const [panel, tab] = g.state.lately[+id]?.go ?? []; if (['craft', 'build', 'journal'].includes(panel)) { this.tab[panel] = tab; this.open(panel); } return; }
     if (a === 'site') { const c = this.game.state.sites[+id]; this.close(); this.app.walkTo(c.x, c.z); }
@@ -710,6 +723,41 @@ export class UI {
     return { title: 'Plant', tabs: [], html };
   }
 
+  // --- Album and postcards
+  renderAlbum() {
+    const { list, kept } = this.app.album, p = this.app.album.get(this.picture);
+    if (p) return `<div class="picture"><img alt="${esc(`${p.name}: ${captionOf(p)}`)}" src="${p.src}"><h4>${esc(p.name)}</h4><p>${esc(captionOf(p))}</p>
+      <div class="row-btns"><button class="pill" data-a="picback">${glyph('camera', 14)} All pictures</button><button class="pill" data-a="picsend">Save or send</button><button class="pill" data-a="picdrop">Let go</button></div></div>`;
+    if (!list.length) return '<div class="empty">No pictures yet. Take one with Photo.</div>';
+    return `<p class="jnote">${kept ? `${list.length} of ${ALBUM_SIZE} pictures, kept on this device.` : 'This browser does not let the game keep pictures. Save the ones you like before you close it.'}</p>
+      <div class="album">${list.map((x) => `<button data-a="pic" data-id="${x.id}" aria-label="${esc(`${x.name}, ${captionOf(x)}`)}"><img alt="" loading="lazy" src="${x.src}"></button>`).join('')}</div>`;
+  }
+  // A postcard to go with the invitation: the picture is chosen in advance and
+  // drawn ahead of the tap, since sharing is only allowed in the tap itself.
+  ownPictures() { return this.app.album.list.filter((p) => p.name === this.game.state.forestName); } // not those taken on a visit
+  renderCard() {
+    const list = this.ownPictures(), p = list.find((x) => x.id === this.cardPic) ?? list[0];
+    if (!p) return '<div class="section-t">With a postcard</div><p class="jnote">Take a picture of your valley with Photo, and it can go with the invitation as a postcard.</p>';
+    if (this.card?.id !== p.id) {
+      this.card = { id: p.id };
+      drawPostcard(p).then((blob) => { if (this.card?.id !== p.id) return; const f = new FileReader(); f.onload = () => { this.card = { id: p.id, blob, src: f.result }; const i = this.sheet?.querySelector('.postcard img'); if (i) { i.src = f.result; i.classList.remove('wait'); } }; f.readAsDataURL(blob); }, () => { this.card = null; });
+    }
+    return `<div class="section-t">With a postcard</div><div class="postcard"><img alt="${esc(`Postcard from ${p.name}: ${captionOf(p)}`)}" ${this.card?.src ? `src="${this.card.src}"` : 'class="wait"'}></div>
+      <div class="row-btns">${list.length > 1 ? '<button class="pill" data-a="cardnext">Another picture</button>' : ''}<span style="flex:1"></span><button class="pill go" data-a="cardsend">Send with invitation</button></div>`;
+  }
+  // Hand a picture (and some text) to the phone's share sheet, or save it as a
+  // file and copy the text where there is none.
+  async sendOut(blob, name, text) {
+    const file = new File([blob], name, { type: blob.type }), data = { files: [file], ...(text ? { text } : {}) };
+    if (navigator.canShare?.(data)) {
+      try { await navigator.share(data); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    if (text) navigator.clipboard?.writeText(text).catch(() => {});
+    const a = document.createElement('a'), url = URL.createObjectURL(blob);
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+    this.toastNote(text ? 'Postcard saved and invitation copied · send them together' : 'Picture saved');
+  }
+
   // --- Journal
   // What has happened lately, with a way to it.
   renderLately() {
@@ -728,7 +776,8 @@ export class UI {
     const g = this.game, s = g.state, J = s.journal;
     const tab = this.tab.journal || 'goals';
     const friends = ['friends', 'Friends'], home = !!s.goalsDone.g_cabin; // beside Goals once there is a home to show
-    const tabs = [['goals', 'Goals'], ...(home ? [friends] : []), ['species', 'Trees'], ['timber', 'Timber'], ['places', 'Places'], ['people', 'People'], ['wildlife', 'Wildlife'], ['seasons', 'Seasons'], ['mastery', 'Mastery'], ['stats', 'Records'], ...(home ? [] : [friends])].map(([id, name]) => ({ id, name, on: id === tab }));
+    const pics = this.app.album?.list.length ? [['album', 'Album']] : [];
+    const tabs = [['goals', 'Goals'], ...pics, ...(home ? [friends] : []), ['species', 'Trees'], ['timber', 'Timber'], ['places', 'Places'], ['people', 'People'], ['wildlife', 'Wildlife'], ['seasons', 'Seasons'], ['mastery', 'Mastery'], ['stats', 'Records'], ...(home ? [] : [friends])].map(([id, name]) => ({ id, name, on: id === tab }));
     let html = '';
     if (tab === 'goals') {
       const cur = g.currentGoal();
@@ -764,9 +813,11 @@ export class UI {
         return known ? `<div class="jentry"><div style="flex:1"><h4>${esc(def.name)}${c.done ? ' ✓' : ''}</h4><p>${esc(def.desc)}</p><p class="q">${esc(this.siteLine(c))}</p><div class="ctx-bar"><i style="width:${Math.round(c.heal * 100)}%"></i></div></div><button class="pill" data-a="site" data-id="${i}">Go</button></div>`
           : `<div class="jentry unknown"><div><h4>Unexplored</h4><p>${def.region ? 'Somewhere across the stream…' : 'Somewhere in the vale…'}</p></div></div>`; }).join('')}`;
       html += `<div class="section-t">Favourite places</div>${s.bookmarks.map((b, i) => `<div class="goal-row"><span class="g-c">${glyph('pin', 16)}</span><div style="flex:1">${esc(b.name)}</div><button class="pill" data-a="goto" data-id="${i}">Go</button></div>`).join('')}<div class="row-btns"><button class="pill" data-a="bookmark">${glyph('pin', 14)} Save this spot</button></div>`;
+    } else if (tab === 'album') {
+      html = this.renderAlbum();
     } else if (tab === 'friends') {
       html = `<div class="section-t">Come and see</div><p class="jnote">Send a friend an invitation to ${esc(placeOf(s).id === 'vale' ? s.forestName : placeOf(s).name)} as it is now, or open one of theirs. Guests can walk about and take pictures, and leave everything as it is.</p>
-        <textarea class="save-box" aria-label="Invitation" placeholder="Paste a friend’s invitation here"></textarea><div class="row-btns"><button class="pill" data-a="invite">Copy invitation</button><span style="flex:1"></span><button class="pill go" data-a="visit">Visit</button></div>`;
+        <textarea class="save-box" aria-label="Invitation" placeholder="Paste a friend’s invitation here"></textarea><div class="row-btns"><button class="pill" data-a="invite">Copy invitation</button><span style="flex:1"></span><button class="pill go" data-a="visit">Visit</button></div>${this.renderCard()}`;
       // Made ready now, since some browsers only copy in the moment of the tap.
       this.invitation = null; writeInvitation(s, this.app.settings).then((c) => { this.invitation = c; }, () => {});
     } else if (tab === 'people') {

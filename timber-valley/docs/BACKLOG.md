@@ -82,3 +82,5 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 24. **Forester carries and rests** – *done (0.8)*.
 25. **Better design for the forester** – *done (0.9)*, asked for by the player; approval of the look is still open. Seen in close-ups before: the eyes are large dark spheres that read as sunglasses; the hat hides the brow; there is no nose, mouth or expression; arms and legs are single blocks without elbows or knees; the figure is very small and dark against the forest at the default zoom; the tool stays in the hand while resting.
 26. **Music with a cozy ASMR loop instead of background noise** – *done (0.9)*, asked for by the player. Night and winter tunes – *done (1.0)*. Open: whether it holds up over a long session.
+29. **Photo album** – *done (1.17)*: thirty pictures kept on the device, beside the save and not in it.
+30. **Postcard with the invitation** – *done (1.17)*: a picture and the name of the valley go with the code. Open: whether the phone’s messaging apps keep picture and text together.
