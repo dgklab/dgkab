@@ -238,7 +238,7 @@ export class UI {
     g.on('door', ({ known }) => { this.tell('legend', 'By the shore', known ? DOOR.known : DOOR.title, known ? DOOR.knownText : DOOR.text); this.refreshGoal(); });
     g.on('sky', ({ sky }) => this.tell('legend', 'Not like other days', sky.title, sky.text));
     g.on('omen', ({ by, line }) => { const w = PATRONS[by]?.name; this.toastNote(w ? `${w}: “${line}”` : line); this.say(w ? `${w}: ${line}` : line); });
-    g.on('today', ({ day }) => { this.tell('friends', !day.sky ? 'This morning' : day.kind === 'find' ? 'After the night' : 'While it lasts', day.title, day.hint); this.refreshGoal(); });
+    g.on('today', ({ day }) => { this.tell('friends', !day.sky ? (g.state.time.t < 0.42 ? 'This morning' : 'Today') : day.kind === 'find' ? 'After the night' : 'While it lasts', day.title, day.hint); this.refreshGoal(); });
     g.on('answered', ({ id, way }) => { if (way.says && id !== 'feast') this.toastNote(`From now on: ${way.says}`); this.refreshGoal(); });
     g.on('feast', ({ kind }) => this.tell('friends', 'This evening', FEAST.ways.find((w) => w.key === kind).says, 'Everybody is on their way to the fire. Come as you are.'));
     g.on('movedIn', ({ id }) => this.tell('friends', 'A new neighbour', `${PATRONS[id].name} has moved in`, 'They are at home from now on. Go and say hello when you like.'));

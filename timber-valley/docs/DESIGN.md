@@ -143,6 +143,13 @@ The forest grows by itself, and so it hides what has been built. The answer is n
 ## To be continued
 Some things take several days (`data/arcs.js`). A neighbour tells a part, asks what you would do, and does it; the next part, tomorrow at the earliest, begins with what came of it. Rules: something small and a little odd, never a danger or a loss; never more than one part a day; always a choice between two good things; the end leaves something standing. A story may stop at a question, but never at something that hurts to leave: it waits as long as you like, nothing is missed, and nobody is disappointed. That is the difference between a cliffhanger and a hook in somebody's back.
 
+## A valley, not a timetable
+Whatever comes every day at the same hour becomes a chore list, however nice each thing is.
+- New daily content gets its hour from `systems/rhythm.js`, never one of its own.
+- At least 75 seconds between two things that want something of the player. If there is no room, it waits.
+- Leave days empty. Rest is part of the pull.
+- When something is added, look at `TOLD=1 AFTER=150 node tools/pacing.mjs 7` and read a few days as a player would live them.
+
 ## Days unlike the others
 A steady stream of new things turns into a pattern of its own. So the pattern is broken: every third or fourth day the whole valley is something else for a few hours (`data/skies.js`).
 - The evening before there is a sign, never an announcement. Nobody says “fog”.

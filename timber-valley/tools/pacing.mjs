@@ -5,7 +5,7 @@
 //
 // What it assumes: half the strikes are clean, 1.5 s to decide on a tap, 6 s to
 // find something in a panel. Real people wander more and hurry less.
-import { onStep, mayKnock, knock, leave, takeBack, couldLeave, answerCall, callNow } from '../src/systems/door.js';
+import { doorNews, onStep, mayKnock, knock, leave, takeBack, couldLeave, answerCall, callNow } from '../src/systems/door.js';
 import { invite, neighbours } from '../src/systems/folk.js';
 import { question, answer } from '../src/systems/moments.js';
 import { unseen, lookAtUse } from '../src/systems/uses.js';
@@ -33,6 +33,7 @@ import { SITE_BY_ID } from '../src/data/restoration.js';
 
 const WALK = 2.7, TAP = 1.5, PANEL = 6;
 
+const TOLD = ['letters', 'asks', 'tale', 'arc', 'arcTold', 'taleTold', 'inUse', 'workPart', 'door', 'sky', 'omen', 'today', 'feast', 'movedIn', 'season', 'grew', 'doorstep', 'thinned'];
 export function play(seed, after = 0) {
   let g = new Game(createNewState({ seed }), { dayLength: 720 }); g.rnd = mulberry32(seed + 1);
   const rnd = mulberry32(seed + 2), news = [], goals = [], spent = { walking: 0, chopping: 0, waiting: 0, deciding: 0 };
@@ -163,7 +164,7 @@ export function play(seed, after = 0) {
   // And then? Somebody who stays: strolls about, says what they think, lets
   // people move in, does an errand now and then. What do they see that they
   // have never seen before?
-  const fresh = [], once = new Set(), first = (k, t) => { if (!once.has(k)) { once.add(k); fresh.push([g.state.playTime, t]); } };
+  const fresh = [], tells = [], open = [], once = new Set(), first = (k, t) => { if (!once.has(k)) { once.add(k); fresh.push([g.state.playTime, t]); } };
   if (after) {
     const hear = () => {
       g.on('journal', (e) => first(`${e.kind}:${e.title}`, `${e.kind}: ${e.title}`)); g.on('goal', ({ goal }) => first(goal.id, `goal ${goal.title}`)); g.on('unlock', (e) => first(e.id, `new ${e.kind}: ${e.name}`)); g.on('levelup', (e) => first(`${e.skill}${e.level}`, `${e.skill} ${e.level}`));
@@ -171,9 +172,13 @@ export function play(seed, after = 0) {
       g.on('asks', ({ id }) => first(`ask ${id}${g.state.folk.feast?.n ?? ''}`, `question: ${id}`)); g.on('feast', ({ kind }) => first(`feast ${kind}`, `an evening: ${kind}`));
       g.on('door', () => first('door', 'the green door')); g.on('swapped', ({ id, first: f }) => f && first(`swap ${id}`, `on the step: ${id}`)); g.on('doorOpen', () => first('dooropen', 'the green door is open')); g.on('called', ({ id }) => first(`call ${id}`, `at the green door: ${id}`)); g.on('sky', ({ id }) => first(`sky ${id}`, `a day unlike the others: ${id}`)); g.on('today', ({ id }) => first(`today ${id}`, `today: ${id}`)); g.on('workPart', ({ id, part }) => first(`${id} ${part.title}`, `large: ${part.title}`)); g.on('arc', ({ id, k }) => first(`arc ${id}${k}`, `story: ${id}, part ${k + 1}`)); g.on('tale', ({ id, k }) => first(`tale ${id}${k}`, `tale: ${id}, told for the ${['first', 'second', 'third'][k]} time`));
     };
-    hear(); g.visitors ??= new Visitors(g); const until = g.state.playTime + after * 60, start = g.state.playTime; fresh.push([start, 'the goals are done']);
+    // How close together what is told comes, and how much waits for you at once.
+    const told = () => { for (const k of TOLD) g.on(k, (e) => { if (!(k === 'thinned' && e.n !== 1) && !(['workPart', 'arcTold', 'taleTold'].includes(k) && !e.done) && !(k === 'thinned' && !e.logs)) tells.push([g.state.playTime, k, g.state.time.day, g.state.time.t]); }); }, hears = () => { heard = g; told(); hear(); }; let heard = null;
+    hears(); g.visitors ??= new Visitors(g); const until = g.state.playTime + after * 60, start = g.state.playTime; fresh.push([start, 'the goals are done']);
     for (let i = 0; g.state.playTime < until; i++) {
+      if (heard !== g) hears(); g.visitors ??= new Visitors(g); // home again from another valley
       const s = g.state, p = s.player, f = s.folk;
+      open.push([f.offer.length && !f.next, question(s), taleNow(s), arcNow(s), partNow(s), f.today && !f.today.done, doorNews(s)].filter(Boolean).length);
       if (f.offer.length && !f.next) { invite(g, f.offer[i % f.offer.length]); try { build(`home_${f.next}`, 'pine'); } catch { g.state.folk.wait = 600; invite(g, null); } }
       if (partNow(s)) { const t = g.folk.touches.find((o) => o.work === f.work.id); if (t) walk(t.x - 2, t.z + 2); pass(8, 'deciding'); lendHand(g, i % 3); }
       if (taleNow(s)) { pass(6, 'deciding'); replyTo(g, i % 3); }
@@ -190,7 +195,7 @@ export function play(seed, after = 0) {
   }
   const all = [0, ...news.map((e) => e[0]).sort((a, b) => a - b)];
   const gaps = all.slice(1).map((t, i) => ({ from: all[i], min: (t - all[i]) / 60 })).sort((a, b) => b.min - a.min);
-  return { fresh, left: { ...g.state.inventory }, seed, goals, news, told, tools, gaps, spent, felled, minutes: g.state.playTime / 60, missing: GOALS.filter((q) => !g.state.goalsDone[q.id]).map((q) => q.id) };
+  return { tells, open, fresh, left: { ...g.state.inventory }, seed, goals, news, told, tools, gaps, spent, felled, minutes: g.state.playTime / 60, missing: GOALS.filter((q) => !g.state.goalsDone[q.id]).map((q) => q.id) };
 }
 
 if (process.argv[1]?.endsWith('pacing.mjs')) {
@@ -206,6 +211,9 @@ if (process.argv[1]?.endsWith('pacing.mjs')) {
   for (const r of runs) if (r.fresh.length) {
     const t0 = r.fresh[0][0], end = r.minutes * 60, at = [...r.fresh.map((e) => e[0]), end], gaps = at.slice(1).map((t, i) => [(t - at[i]) / 60, (at[i] - t0) / 60]).sort((a, b) => b[0] - a[0]);
     if (process.env.SHOW) for (const [t, what] of r.fresh) console.log(`   ${((t - t0) / 60).toFixed(1).padStart(6)}  ${what}`);
+    const near = r.tells.slice(1).map(([t], i) => t - r.tells[i][0]), most = Math.max(...r.tells.map(([t]) => r.tells.filter(([u]) => u >= t && u < t + 90).length));
+    console.log(`seed ${r.seed}: told ${(r.tells.length / ((end - t0) / 720)).toFixed(1)} things a day; ${Math.round(near.filter((d) => d < 45).length / near.length * 100)} % within 45 s of the last; at most ${most} in a minute and a half; waiting for you: ${(r.open.reduce((a, b) => a + b, 0) / r.open.length).toFixed(1)} on average, at most ${Math.max(...r.open)}`);
+    if (process.env.TOLD) for (const [t, k, d, h] of r.tells) console.log(`   ${((t - t0) / 60).toFixed(1).padStart(6)}  day ${d} ${h.toFixed(2)}  ${k}`);
     const per = []; for (let h = 0; h < (end - t0) / 1800; h++) per.push(r.fresh.filter(([t]) => t - t0 >= h * 1800 && t - t0 < (h + 1) * 1800).length);
     console.log(`seed ${r.seed}: things never seen before, for each half hour after the goals: ${per.join(', ')}; longest without any: ${gaps.slice(0, 3).map(([m, from]) => `${m.toFixed(1)} min (from ${from.toFixed(0)})`).join(', ')}`);
   }

@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.76.0 · A valley, not a timetable
+- **Why:** after four releases with something new in each, the question was whether it had become too much. Written out hour by hour it was worse than that: every day had the same timetable. Half past six, what goes on today; twenty to eight, a story; noon, a tale. Half of what was told came within 45 seconds of the last thing. Nobody recognizes a timetable in words, but one feels it in the third hour: there we go again.
+- **Question:** what kind of day will it be? One can only ask that if days can be different. Some have three things in them, some none.
+- **How:** `systems/rhythm.js`: five hours of the day dealt out anew every morning to happening, story, tale and question, from the valley’s own seed; one day in eight has no happening, one in three no tale; at least 75 seconds between two things that want something of you. The functions themselves are as before; only when they get to speak has changed.
+- **After:** told each day 9.3 → 7.4 and 8.7 → 6.7 (seeds 7 and 77), within 45 seconds of the last 49 → 37 % and 46 → 36 %. New things for each half hour, four hours: 50/35/21/22/16/16/11/14 and 41/27/22/20/18/13/17/14 (1.73: 50/37/29/16/13/13/13/9 and 46/38/24/13/15/14/14/11). A little less in the second half hour, a little more in the last two hours.
+- **Tests:** 392/392 pass. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.75.0 · You will know the door
 - **Why:** 1.74 left two loose threads on purpose: a stranger out of the fog, and a letter that said “You will know the door”. A thread that is never picked up teaches people not to ask. Besides, what had been missing was something that begins when you do something and is answered tomorrow: reason enough to come back, without anything being lost if you do not.
 - **Question:** who lives there? What will I get for a pine cone? And, when the door is open: what do I put back? The last one changes what the first part meant. You were the one who knocked, and now you are the one who is not at home.

@@ -44,9 +44,9 @@ export function feastDue(s) {
 // Who walks about with the question. For the evening it is whoever came last.
 export const asker = (s) => (!s.folk.ask ? null : ['feast', 'work', 'clear'].includes(s.folk.ask) ? Object.keys(here(s)).at(-1) ?? null : MOMENT_BY_ID[s.folk.ask].by);
 
-export function updateMoments(game, dt) {
+export function updateMoments(game, dt, may = true) {
   const s = game.state, f = s.folk;
-  if (f.ask || !Object.keys(here(s)).length || (f.mw = Math.max(0, f.mw - dt)) > 0) return false;
+  if (f.ask || !Object.keys(here(s)).length || (f.mw = Math.max(0, f.mw - dt)) > 0 || !may) return false;
   if (feastDue(s) && (f.feast || Object.keys(f.done).length >= 2)) f.ask = 'feast';
   else if (clearDue(game)) f.ask = 'clear';
   else if (workDue(s) && (game.folk?.room() ?? true)) f.ask = 'work';

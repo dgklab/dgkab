@@ -21,7 +21,8 @@ import { PATRONS } from '../data/commissions.js';
 import { SITE_R } from '../data/restoration.js';
 import { readWorks, updateWorks, workTouches, partNow } from './works.js';
 import { readDoor, updateDoor, doorTouches, onStep } from './door.js';
-import { readSkies, updateSkies, skyWord, skyNow } from './skies.js';
+import { may, room, WANTS } from './rhythm.js';
+import { readSkies, updateSkies, skyToday, skyYesterday, skyDay, skyWord, skyNow } from './skies.js';
 import { readArcs, updateArcs, arcTouches } from './arcs.js';
 import { readClear, treeToday, thin, updateClearing, clearTouches, clearWord } from './clearing.js';
 import { readUses, rememberOld, useTouches, updateUses, lookAtUse } from './uses.js';
@@ -107,6 +108,7 @@ export class Folk {
     this.on = !game.guest && (game.state.place ?? 'vale') === 'vale';
     game.folk = this;
     for (const e of ['built', 'moved', 'demolished', 'rebuilt', 'planted', 'treeAdded', 'moduleAdded', 'houseBuilt']) game.on(e, () => { this.stale = true; });
+    for (const e of WANTS) game.on(e, () => { this.toldAt = game.state.playTime; });
     if (this.on) rememberOld(game.state);
     this.sync();
   }
@@ -382,8 +384,10 @@ export class Folk {
   }
 
   // A small thing by your door in the morning, from those who give such things.
-  morning() {
-    if (!this.on) return;
+  morning() { this.gifts = this.on; }
+  // It is found when it gets light, not at midnight.
+  doorstep() {
+    this.gifts = false;
     const g = this.game, s = g.state;
     if (livesHere(s, 'tobben') && s.time.day % 2 === 0) { addItem(g, 'kindling', 2, 'gift'); g.emit('doorstep', { id: 'tobben', says: 'left some kindling by your door' }); }
     if (livesHere(s, 'halvard') && s.time.day % 3 === 0) { const sp = ['oak', 'pine', 'birch'].find((k) => s.seen[`${k}_log`]) ?? 'pine'; addItem(g, `${sp}_log`, 2, 'gift'); g.emit('doorstep', { id: 'halvard', says: 'found two good logs on the shore, and left them with you' }); }
@@ -392,7 +396,8 @@ export class Folk {
   update(dt) {
     if (!this.on) return;
     const s = this.game.state;
-    updateSkies(this.game); if (updateDoor(this.game)) this.stale = true; if (s.folk.door && this.step !== onStep(s)) { this.step = onStep(s); this.stale = true; } updateLetters(this.game, dt); updateMoments(this.game, dt); updateFeast(this.game); updateTales(this.game); updateArcs(this.game); updateWorks(this.game); updateClearing(this.game); updateUses(this.game, this); if (begin(this.game, this) || follow(s)) this.stale = true;
+    updateSkies(this.game); if (room(this.game) && updateDoor(this.game)) this.stale = true; if (s.folk.door && this.step !== onStep(s)) { this.step = onStep(s); this.stale = true; } updateLetters(this.game, dt); const g = this.game; updateMoments(g, dt, may(g, 'asks')); updateFeast(g); if (may(g, 'tale')) updateTales(g); if (may(g, 'arc')) updateArcs(g); updateWorks(this.game); updateClearing(this.game); updateUses(this.game, this); if (begin(g, this, may(g, 'today') || skyDay(s) || (s.time.t > 0.72 && !!skyToday(s)) || !!skyYesterday(s)?.next) || follow(s)) this.stale = true;
+    if (this.gifts && s.time.t > 0.24) this.doorstep();
     if (feastNow(s) !== this.party) { this.stale = true; if (feastNow(s) === 'on') this.gather(); }
     if (this.stale) this.layout();
     for (const id of neighbours(s)) { const rec = this.rec(id); if (rec.n < LAST[id] && (rec.g += dt) >= GROW_EVERY) { rec.g = 0; this.grow(id); } }

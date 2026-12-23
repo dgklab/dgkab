@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.76.0 – A valley, not a timetable
+- No two days have the same shape. What happens, who has a story to tell and who has a question comes at different hours, and some days hardly anything happens at all.
+- There is room between things: when somebody has told you something, it is quiet for a while.
+- Gifts by your door are found when it gets light, not at midnight.
+
 ## 1.75.0 – You will know the door
 - After the second day that was unlike the others, a small boat with a house on it lies by the shore, and the house has a green door. Somebody is humming inside.
 - You can knock, once a day. You can leave something on the step, and the day after something else stands in its place, with a note. Seventeen kinds of things have an answer of their own.

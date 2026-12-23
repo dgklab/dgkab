@@ -41,10 +41,10 @@ function ofSky(s) {
   return on ? [DAY_BY_ID[now.day]] : now.from > 0.7 ? null : []; // before a night like that, a day like any other
 }
 // In the morning. `folk` finds the places (systems/folk.js).
-export function begin(game, folk) {
+export function begin(game, folk, may = true) {
   const s = game.state, f = s.folk;
   if (f.today && f.today.day !== s.time.day) { f.today = null; folk.stale = true; }
-  if (!homes(s).length || f.door?.day === s.time.day) return false; // the green door is news enough
+  if (!may || !homes(s).length || f.door?.day === s.time.day) return false; // the green door is news enough
   const special = ofSky(s), night = s.time.t > 0.72 && special?.length, key = s.time.day + (night ? 0.5 : 0);
   if (folk.quiet === key || (f.today && !(night && f.today.id !== special[0].id))) return false;
   if (night) f.today = null;

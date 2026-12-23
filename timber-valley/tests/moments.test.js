@@ -30,7 +30,7 @@ test('every question has several answers, and every answer leaves something to s
 
 test('one question at a time; it waits, and the next takes its time', () => {
   const g = valley(['isa', 'tobben']), f = g.state.folk; assert.equal(question(g.state), null);
-  f.mw = 1; g.folk.update(2); assert.ok(f.ask); const was = f.ask, q = question(g.state); assert.equal(q.by, asker(g.state));
+  g.state.playTime = 1000; g.state.time.t = 0.2; f.mw = 1; g.folk.update(2); assert.equal(f.ask, null, 'not before it is light'); g.state.time.t = 0.8; g.folk.update(2); g.state.playTime += 100; g.folk.update(2); assert.ok(f.ask); const was = f.ask, q = question(g.state); assert.equal(q.by, asker(g.state));
   for (let i = 0; i < 2000; i++) g.folk.update(1); assert.equal(f.ask, was, 'and it still waits');
   assert.equal(answer(g, 9), null); const r = answer(g, 0); assert.ok(r.reply); assert.equal(f.ask, null); assert.equal(f.mw, ASK_EVERY); assert.deepEqual(f.done[was], [0, g.state.time.day]);
   assert.ok(!open(g.state).some((m) => m.id === was), 'never asked twice');
