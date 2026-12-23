@@ -484,6 +484,7 @@ class App {
     if (hit.kind === 'cat') return this.petCat();
     if (hit.kind === 'tree' && this.game.folk) { const t = this.game.folk.touches.find((q) => q.kind === 'tree' && q.x === hit.tree.x && q.z === hit.tree.z && this.game.folk.fresh(q)); if (t) hit = { kind: 'touch', touch: t }; }
     if (hit.kind === 'touch' && hit.touch.work) return this.goLarge(hit.touch);
+    if (hit.kind === 'touch' && hit.touch.use) return this.goUse(hit.touch);
     if (hit.kind === 'touch' && (hit.touch.today || hit.touch.keep)) return this.goToday(hit.touch);
     if (hit.kind === 'touch') { this.select(null); this.ui.showContext('touch', hit.touch); if (hit.touch.kind !== 'water') this.walkNear(hit.touch.x, hit.touch.z, null); return; }
     if (hit.kind === 'tree') return this.onTreeTap(hit.tree);
@@ -549,6 +550,13 @@ class App {
     if (s.folk.works[id]) { this.ui.showContext('large', { t, use: WORK_BY_ID[id].use }); return; }
     const p = partNow(s); this.ui.showContext('large', p ? { t, part: p } : { t, word: workWord(s) });
   }
+  // Something you made, in use (systems/uses.js).
+  goUse(t) { if (t.kind === 'water') { this.select(null); return this.atUse(t.use); } this.select(null); this.ui.hideContext(); this.walkNear(t.x, t.z, { type: 'use', use: t.use }); }
+  atUse(who) {
+    const folk = this.game.folk, t = folk.touches.find((q) => q.use === who), r = t && folk.look(who); if (!r) return; this.stopChopping(); const p = this.world.folk.placeOf(t); this.face({ x: Math.floor(p.x), z: Math.floor(p.z) });
+    if (r.fresh) { this.haptic('success'); this.audio.success(); this.world.character.cheer = 0.9; this.world.particles.sparkle(new THREE.Vector3(p.x, p.y + 0.6, p.z), '#ffe9a8', 14); this.save(); folk.layout(); this.ui.refreshGoal(); } else this.haptic('light');
+    this.ui.showContext('use', { t, r });
+  }
   lendHand(way = null) {
     const g = this.game, t = g.folk.touches.find((q) => q.work === g.state.folk.work?.id), r = t && lendHand(g, way); if (!r || r.ways) return;
     const c = this.world.character; this.face(t); c.cheer = 1.2; for (const v of g.folk.list) if (Math.hypot(v.x - t.x, v.z - t.z) < 7) v.wave = 1.6;
@@ -609,6 +617,7 @@ class App {
     if (this.home) { const at = kind === 'poi' ? this.game.terrain.pois[ref] : ref; this.walkNear(at.x, at.z, null); return; }
     if (kind === 'tree') return this.onTreeTap(ref);
     if (kind === 'today') return this.goToday(ref);
+    if (kind === 'use') return this.goUse(ref);
     if (kind === 'large') return this.goLarge(ref);
     this.select(null);
     if (kind === 'water') return this.goFishing(ref);
@@ -905,6 +914,7 @@ class App {
       if (a.type === 'play') this.startPlaying();
       if (a.type === 'work') this.working = { station: a.station, at: a.at, t: 0 };
       if (a.type === 'fetch') { this.face(a.rack); this.carry = { t: 0 }; c.setCarry(SPECIES_BY_ID[a.rack.mat]?.bark ?? '#7c5238'); this.audio.pickup(1); this.goWork(a.station, true); }
+      if (a.type === 'use') this.atUse(a.use);
       if (a.type === 'large') this.atLarge(a.work);
       if (a.type === 'today') this.touchToday(a.key);
       if (a.type === 'sleep') this.sleep(a.bed, true);

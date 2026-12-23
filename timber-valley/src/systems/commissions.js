@@ -5,6 +5,7 @@
 // also sends a piece of figured timber, which leads on to a masterwork.
 import { mulberry32, hashString } from '../core/rng.js';
 import { TEMPLATES, TEMPLATE_BY_ID, PATRONS, BOARD_SIZE, NOTE_EVERY, GIFT_EVERY } from '../data/commissions.js';
+import { handOver } from './uses.js';
 import { hasAll, removeItems, addItem, addXp, checkUnlocks } from './progress.js';
 
 export const hasBoard = (s) => s.buildings.some((b) => b.type === 'notice_board');
@@ -77,6 +78,7 @@ export function fulfil(game, id) {
   // What they will remember you by, next time they come past.
   b.last = b.last ?? {};
   b.last[c.patron] = { item: Object.keys(c.wants)[0], day: s.time.day };
+  handOver(s, c.patron, Object.keys(c.wants)[0]); // and seen again (systems/uses.js)
   addXp(game, c.skill, c.xp);
   for (const [item, n] of Object.entries(c.gift || {})) addItem(game, item, n, 'gift');
   let rare = null;

@@ -12,6 +12,7 @@ import { PATRONS } from '../data/commissions.js';
 import { TALE_BY_ID } from '../data/tales.js';
 import { telling } from './tales.js';
 import { WORK_BY_ID } from '../data/works.js';
+import { USE_PARTS } from '../data/uses.js';
 import { DAY_BY_ID } from '../data/days.js';
 import { MOMENT_BY_ID, FEAST } from '../data/moments.js';
 
@@ -67,6 +68,8 @@ function tell(e, state) {
   const said = (e.said ?? []).map((id) => state?.folk?.done?.[id] && MOMENT_BY_ID[id]?.ways[state.folk.done[id][0]]?.says).filter(Boolean);
   if (said.length) out.push(`Somebody asked what you thought, and since then ${and(said.slice(0, 3))}.`);
   for (const id of e.work ?? []) if (WORK_BY_ID[id]) out.push(`${WORK_BY_ID[id].name[0].toUpperCase()}${WORK_BY_ID[id].name.slice(1)} was finished, and everybody had had a hand in it.`);
+  const used = (e.use ?? []).map((k) => USE_PARTS[k.split('.')[0]]?.[k.split('.')[1]]?.says).filter(Boolean);
+  if (used.length) out.push(`You came upon ${and(used.slice(0, 3))}.`);
   for (const id of e.tale ?? []) { const t = TALE_BY_ID[id], r = state?.folk?.tales?.[id]; if (t && r) out.push(telling(id, r, 2)); }
   for (const k of e.feast ?? []) { const w = FEAST.ways.find((q) => q.key === k); if (w) out.push(`${w.says} came, and so did everybody.`); }
   const days = (e.day ?? []).filter((id) => DAY_BY_ID[id]).length;

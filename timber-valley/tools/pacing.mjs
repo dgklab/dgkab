@@ -7,6 +7,7 @@
 // find something in a panel. Real people wander more and hurry less.
 import { invite, neighbours } from '../src/systems/folk.js';
 import { question, answer } from '../src/systems/moments.js';
+import { unseen, lookAtUse } from '../src/systems/uses.js';
 import { partNow, lendHand } from '../src/systems/works.js';
 import { taleNow, replyTo } from '../src/systems/tales.js';
 import { Visitors } from '../src/systems/visitors.js';
@@ -175,8 +176,10 @@ export function play(seed, after = 0) {
       if (partNow(s)) { const t = g.folk.touches.find((o) => o.work === f.work.id); if (t) walk(t.x - 2, t.z + 2); pass(8, 'deciding'); lendHand(g, i % 3); }
       if (taleNow(s)) { pass(6, 'deciding'); replyTo(g, i % 3); }
       const q = question(s); if (q) answer(g, i % q.ways.length);
+      for (const t of g.folk.touches.filter((o) => o.use && unseen(s).some(([w]) => w === o.use))) { walk(t.x, t.z); const r = lookAtUse(g, t.use); if (r?.fresh) first(`use ${r.who} ${r.id}`, `in use: ${r.says}`); pass(4, 'deciding'); }
       const v = g.folk.list.filter((o) => o.state !== 'in')[i % Math.max(1, g.folk.list.length)]; if (v && i % 2) { walk(Math.floor(v.x), Math.floor(v.z)); g.visitors.greet(v); pass(8, 'deciding'); v.talk = 0; }
       if (g.folk.today && !g.folk.today.done) for (const t of g.folk.touches.filter((o) => o.today)) { walk(t.x, t.z); g.folk.tapToday?.(t); pass(3, 'deciding'); }
+      if (i % 6 === 2) { const c = boardOf(s).open.find((q) => gradedOk(s, q) && !growsElsewhere(s, q.wants).length); if (c) try { for (const [id, n] of Object.entries(c.wants)) get(id, n); fulfil(g, c.id); } catch { setAside(g, c.id); } }
       if (i % 9 === 4) chop(['pine', 'birch', 'oak', 'cedar']);
       const st = g.terrain.start; walk(st.x + Math.round((rnd() - 0.5) * 30), st.z + Math.round((rnd() - 0.5) * 30)); pass(12, 'waiting');
     }

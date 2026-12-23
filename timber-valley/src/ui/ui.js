@@ -5,6 +5,7 @@ import { SPECIES, SPECIES_BY_ID, STAGES, RARITY_LABEL } from '../data/species.js
 import { DISH_BY_ID } from '../data/dishes.js';
 import { LEGEND, LETTER_END, VERSIONS, partsKnown } from '../data/legend.js';
 import { TALE_BY_ID } from '../data/tales.js';
+import { USES } from '../data/uses.js';
 import { WORK_BY_ID } from '../data/works.js';
 import { telling, truthOf } from '../systems/tales.js';
 import { PAGES, PAGE_AT, LAST_PAGE, pagesFound, wholeNotebook } from '../data/notebook.js';
@@ -224,6 +225,7 @@ export class UI {
     g.on('asks', ({ id, by }) => { this.tell('friends', 'Somebody to talk to', `${PATRONS[by].name} has something to ask you`, id === 'feast' ? 'It is about an evening for everybody.' : id === 'work' ? 'It is about something large.' : 'Go and hear what it is, when you like. Any answer will do.'); this.refreshGoal(); });
     g.on('tale', ({ by, k }) => { this.tell('friends', 'They are talking about you', `${PATRONS[by].name.replace('Old ', '')} has heard something`, k ? 'It has grown a little since the last time.' : 'It may even be true.'); this.refreshGoal(); });
     g.on('taleTold', ({ id, done }) => { if (done) this.tell('legend', 'The story post', TALE_BY_ID[id].title, 'Finished, and carved into the post. All of it is in Journal › Story.', { go: ['journal', 'stats'] }); this.refreshGoal(); });
+    g.on('inUse', ({ who }) => { if (g.state.stats.uses) this.toastNote(`${USES[who].name}: something there looks familiar.`); else this.tell('friends', 'Is that not yours?', USES[who].name, 'Something there looks familiar.'); this.refreshGoal(); });
     g.on('workPart', ({ id, alone, line, done }) => { if (done) this.tell('friends', 'It is finished', `${WORK_BY_ID[id].name[0].toUpperCase()}${WORK_BY_ID[id].name.slice(1)}`, 'Everybody has had a hand in it. Go and try it, when you like.'); else if (alone) this.toastNote(line); this.refreshGoal(); });
     g.on('today', ({ day }) => { this.tell('friends', 'This morning', day.title, day.hint); this.refreshGoal(); });
     g.on('answered', ({ id, way }) => { if (way.says && id !== 'feast') this.toastNote(`From now on: ${way.says}`); this.refreshGoal(); });
@@ -427,6 +429,9 @@ export class UI {
         ${line || part ? `<p class="ctx-say">${esc(line ?? part.hint)}</p>` : ''}${next || word ? `<p class="ctx-say"><b>${esc(next || word)}.</b></p>` : ''}
         ${part?.pick ? `<div class="says" role="group" aria-label="What do you say?">${part.pick.map((w, i) => `<button class="pill" data-ctx="lend" data-to="${i}">${esc(w.say)}</button>`).join('')}</div>` : part ? '<div class="ctx-actions"><button class="pill go" data-ctx="lend">Lend a hand</button></div>' : ''}
         ${use || done ? `<div class="ctx-actions"><button class="pill go" data-ctx="uselarge" data-to="${t.work}">${esc((use ?? WORK_BY_ID[t.work].use).label)}</button></div>` : up ? '<div class="ctx-actions"><button class="pill" data-ctx="comedown">That was good</button></div>' : ''}</div></div>`;
+    } else if (kind === 'use') {
+      const { r } = obj;
+      html = `<div class="ctx person"><div class="ctx-ico"><img alt="" src="${portraitOf(lookOfPerson(r.who))}"></div><div class="ctx-body"><div class="ctx-t">${esc(r.says[0].toUpperCase() + r.says.slice(1))}</div><div class="ctx-s">${esc(PATRONS[r.who].name)}</div><p class="ctx-say">“${esc(r.line)}”</p></div></div>`;
     } else if (kind === 'today') {
       const { t, r } = obj, who = r.by && PATRONS[r.by];
       html = `<div class="ctx${who ? ' person' : ''}">${who ? `<div class="ctx-ico"><img alt="" src="${portraitOf(lookOfPerson(r.by))}"></div>` : ''}<div class="ctx-body"><div class="ctx-t">${esc(who ? who.name : t.says)}</div>
@@ -518,7 +523,7 @@ export class UI {
     });
     if (kind === 'playing') this.wireStrings(this.ctx.querySelector('.strings'), obj);
     // Something to read rather than to do: it can be put away.
-    if (['poi', 'site', 'stone', 'person', 'large', 'today'].includes(kind)) { this.ctx.classList.add('reads'); this.ctx.appendChild(h(`<button class="ctx-x" aria-label="Close">${glyph('close', 15)}</button>`)); }
+    if (['poi', 'site', 'stone', 'person', 'large', 'today', 'use'].includes(kind)) { this.ctx.classList.add('reads'); this.ctx.appendChild(h(`<button class="ctx-x" aria-label="Close">${glyph('close', 15)}</button>`)); }
     this.ctx.setAttribute('role', 'region');
     this.ctx.setAttribute('aria-label', this.ctx.querySelector('.ctx-t')?.textContent ?? (kind === 'playing' ? 'Kantele' : 'Selected'));
     this.root.appendChild(this.ctx);

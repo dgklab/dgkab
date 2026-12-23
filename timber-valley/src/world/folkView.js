@@ -14,7 +14,7 @@ import { SITE_R } from '../data/restoration.js';
 
 const SMOKES = { t_kiln: 0.75, t_oven: 1.0, t_sauna: 1.5, t_smokehouse: 1.6, t_shorefire: 0.5, t_bonfire: 0.6 };
 const GLOWS = { t_lantern: [1.2, 5], t_float: [0.3, 3], t_shorefire: [0.4, 7], t_bonfire: [0.5, 9], t_sauna: [0.6, 3], t_boatroof: [0.9, 4], t_oven: [0.5, 3], t_tinydoor: [0.4, 2] };
-const FRONT = new Set(['t_seat', 't_sign', 't_ember', 't_wave', 't_bear', 't_bearhive', 't_scarecrow', 't_gallery', 't_potatoes', 't_face', 't_mask', 't_ribbon', 't_oven', 't_warmseat', 't_sauna', 't_smokehouse', 't_hollow', 't_mast', 't_storypost', 't_bunting', 't_lost', 't_tin', 't_nest', 't_napping', 't_snowhare', 't_hat', 't_pumpkin', 't_snowperson', 't_swing', 't_washing', 't_kitestuck', 't_kite', 't_initial', 't_tinydoor', 't_parcel', 't_picnic', 't_swap', 't_carved', 't_hives', 't_skeps', 't_jars', 't_stack']);
+const FRONT = new Set(['t_seat', 't_sign', 't_ember', 't_wave', 't_bear', 't_bearhive', 't_scarecrow', 't_gallery', 't_potatoes', 't_face', 't_mask', 't_ribbon', 't_oven', 't_warmseat', 't_sauna', 't_smokehouse', 't_hollow', 't_mast', 't_storypost', 't_tobben', 't_isa', 't_raskin', 't_halvard', 't_solve', 't_bunting', 't_lost', 't_tin', 't_nest', 't_napping', 't_snowhare', 't_hat', 't_pumpkin', 't_snowperson', 't_swing', 't_washing', 't_kitestuck', 't_kite', 't_initial', 't_tinydoor', 't_parcel', 't_picnic', 't_swap', 't_carved', 't_hives', 't_skeps', 't_jars', 't_stack']);
 const angleOf = (t) => (t.x * 73 + t.z * 31) % 8 * Math.PI / 4;
 
 export class FolkView {
@@ -43,8 +43,10 @@ export class FolkView {
       g.position.set(x, y, z); g.rotation.y = this.facing(t);
       // Glowing parts share the light of every other window in the valley.
       g.traverse((o) => { if (o.isMesh && kit.glows.includes(o.material)) o.material = glowMatShared(`#${o.material.emissive.getHexString()}`); });
+      // Spoons and petals throw no shadow that anybody would miss.
+      if (t.use) g.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius < 0.28) o.castShadow = false; } });
       if (t.work) { this.root.add(g); this.large.set(t.work, { group: g, y, t, sails: this.sails(g, t) }); if (!water) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) tiles.add((t.z + dz) * this.game.terrain.W + t.x + dx); if (t.work === 'lighthouse' && t.opts.n >= 5) this.lights.push({ pos: new THREE.Vector3(x, y + 3.2, z), color: new THREE.Color('#ffe08a'), distance: 11, intensity: 0, max: 16 }); if (t.work === 'treehouse' && t.opts.n >= 3) this.lights.push({ pos: new THREE.Vector3(x + 0.5, y + 1.9, z + 0.6), color: new THREE.Color('#ffb766'), distance: 5, intensity: 0, max: 5 }); }
-      else if (water) { this.root.add(g); this.boats.push({ group: g, y, k: t.x * 1.7 + t.z }); g.traverse((o) => { o.castShadow = false; }); } else {
+      else if (water) { this.root.add(g); this.boats.push({ group: g, y, k: t.x * 1.7 + t.z, t, way: t.model === 't_ferry' ? this.crossing(t) : null }); g.traverse((o) => { o.castShadow = false; }); } else {
         g.updateMatrixWorld(true);
         g.traverse((o) => {
           if (!o.isMesh) return;
@@ -53,6 +55,7 @@ export class FolkView {
           groups.get(id).geos.push(geo);
         });
         if (!tree) tiles.add(t.z * this.game.terrain.W + t.x);
+        if (t.use) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) tiles.add((t.z + dz) * this.game.terrain.W + t.x + dx);
       }
       if (SMOKES[t.model]) this.smoke.push(Object.assign(new THREE.Vector3(x, y + SMOKES[t.model], z), { night: t.model === 't_kiln' && night }));
       if (GLOWS[t.model]) this.lights.push({ pos: new THREE.Vector3(x, y + GLOWS[t.model][0], z), color: new THREE.Color('#ffb766'), distance: 4.5, intensity: 0, max: GLOWS[t.model][1] });
@@ -75,6 +78,15 @@ export class FolkView {
     if (t.work !== 'mill' || t.opts.n < 5) return null;
     const m = buildModel('t_sails', 'pine', 0, {}).group; m.position.set(0, 2.5, 0.68); g.add(m); return m;
   }
+  // The ferry goes over and back: the longest straight way through its place.
+  crossing(t) {
+    const g = this.game, free = (x, z) => { for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (g.tileAt(x + a, z + b) !== TILE.WATER || g.buildingAt(x + a, z + b)) return false; return !g.folk.touches.some((q) => q !== t && q.kind === 'water' && Math.hypot(q.x - x, q.z - z) < (q.big ? 4 : 2.4)); };
+    let best = null;
+    for (const [dx, dz] of [[1, 0], [0, 1], [1, 1], [1, -1]]) { let a = 0, b = 0; while (a > -7 && free(t.x + dx * (a - 1), t.z + dz * (a - 1))) a--; while (b < 7 && free(t.x + dx * (b + 1), t.z + dz * (b + 1))) b++; const d = Math.hypot(dx, dz) * (b - a); if (d > (best?.d ?? 1.5)) best = { d, dx, dz, a, b }; }
+    return best;
+  }
+  // Where something is right now; a ferry is seldom where it was.
+  placeOf(t) { const b = this.boats.find((q) => q.t.key === t.key); return b?.way ? b.group.position : { x: t.x + 0.5, y: this.heightAt(t.x + 0.5, t.z + 0.5), z: t.z + 0.5 }; }
   // Seats by the water look out over it; what has a front turns it to you.
   facing(t) {
     if (t.model === 't_step') return t.opts.a;
@@ -93,7 +105,7 @@ export class FolkView {
   // little above the ground they stand on, which lies behind them.
   touchAt(x, z) {
     let best = null, near = 0.85;
-    for (const t of this.game.folk?.touches ?? []) { if ((t.kind === 'flat' && !t.today) || (t.kind === 'tree' && !this.game.folk.fresh(t))) continue; const d = Math.hypot(t.x + 0.5 - x, t.z + 0.5 - z) - (t.big ? 1.5 : 0); if (d < near) { near = d; best = t; } }
+    for (const t of this.game.folk?.touches ?? []) { if ((t.kind === 'flat' && !t.today) || (t.kind === 'tree' && !this.game.folk.fresh(t))) continue; const q = this.placeOf(t), d = Math.hypot(q.x - x, q.z - z) - (t.big ? 1.5 : t.use ? 0.35 : 0); if (d < near) { near = d; best = t; } }
     return best;
   }
 
@@ -130,6 +142,11 @@ export class FolkView {
   update(dt, clock, night, reduced) {
     if ((this.timer += dt) > 2) { this.timer = 0; this.wear(); }
     for (const b of this.boats) { b.group.position.y = b.y + (reduced ? 0 : Math.sin(clock * 1.1 + b.k) * 0.02); b.group.rotation.z = reduced ? 0 : Math.sin(clock * 0.8 + b.k) * 0.035; }
+    for (const b of this.boats) if (b.way) {
+      // A while at each side, and slowly in between. It turns round like a boat: in no hurry.
+      const w = b.way, T = 14 + w.d * 3.2, p = ((clock + b.k * 7) % (T * 2)) / T, back = p > 1, k = Math.min(1, Math.max(0, ((p % 1) * T - 6) / (T - 9))), e = k * k * (3 - 2 * k), at = w.a + (w.b - w.a) * (back ? 1 - e : e);
+      b.group.position.x = b.t.x + 0.5 + w.dx * at; b.group.position.z = b.t.z + 0.5 + w.dz * at; const goal = Math.atan2(w.dx, w.dz) + (back ? Math.PI : 0), d = Math.atan2(Math.sin(goal - b.group.rotation.y), Math.cos(goal - b.group.rotation.y)); b.group.rotation.y += d * Math.min(1, dt * 0.6);
+    }
     for (const [id, b] of this.large) {
       if (b.sails) b.sails.rotation.z -= reduced ? 0 : dt * (0.55 + Math.sin(clock * 0.13) * 0.3);
       if (b.t.kind === 'water') { b.group.position.y = b.y + (reduced ? 0 : Math.sin(clock * 0.9) * 0.035); b.group.rotation.z = reduced ? 0 : Math.sin(clock * 0.7) * 0.03; }

@@ -95,8 +95,8 @@ export function buildTerrain(terrain, scene) {
 export function buildWater(terrain, scene) {
   const { W, H } = terrain;
   const PAD = 60;
-  // Fine squares where there are shores to follow, wide ones out at sea.
-  const lines = (n) => [...Array.from({ length: PAD / 4 }, (_, i) => i * 4 - PAD), ...Array.from({ length: n + 1 }, (_, i) => i), ...Array.from({ length: PAD / 4 }, (_, i) => n + 4 + i * 4)];
+  // Fine squares where there are shores to follow, and as few as can be out at sea, which is flat.
+  const lines = (n) => [-PAD, -4, ...Array.from({ length: n + 1 }, (_, i) => i), n + 4, n + PAD];
   const xs = lines(W), zs = lines(H), geo = new THREE.PlaneGeometry(1, 1, xs.length - 1, zs.length - 1);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
@@ -107,8 +107,12 @@ export function buildWater(terrain, scene) {
     const x = pos.getX(i), z = pos.getZ(i);
     const inside = x >= 0 && z >= 0 && x <= W && z <= H;
     depth[i] = inside ? Math.max(0, -heightAt(terrain, x, z)) : 1.5;
+    // The sea floor ends at the edge of the map: before that the water has closed over it.
+    const rim = Math.min(x, z, W - x, H - z); if (inside && rim < 5 && depth[i] > 0.4) depth[i] = Math.max(depth[i], 1.5 * Math.min(1, (5 - rim) / 4));
   }
   fold(geo, xs.length - 1, zs.length - 1, (i) => depth[i]);
+  // Under dry land nobody sees it: leave those triangles out.
+  { const ix = geo.index.array, keep = []; for (let i = 0; i < ix.length; i += 3) if (depth[ix[i]] > 0 || depth[ix[i + 1]] > 0 || depth[ix[i + 2]] > 0) keep.push(ix[i], ix[i + 1], ix[i + 2]); geo.setIndex(keep); }
   geo.setAttribute('aDepth', new THREE.BufferAttribute(depth, 1));
   const material = new THREE.MeshStandardMaterial({ color: '#4f8a8b', roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.9, depthWrite: false });
   material.onBeforeCompile = (shader) => {
@@ -142,7 +146,7 @@ export function buildWater(terrain, scene) {
         diffuseColor.rgb += vec3(0.035) * calm + uSky * 0.36 * glint;
         float foam = smoothstep(0.16, 0.0, vDepth) * (0.6 + 0.4 * sin(uTime * 2.0 + vWPos.x * 5.0 + vWPos.z * 3.0));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 0.92), foam * 0.55);
-        diffuseColor.a = mix(0.55, 0.92, d) ;`)
+        diffuseColor.a = mix(mix(0.55, 0.92, d), 1.0, smoothstep(0.9, 1.45, vDepth));`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         vec3 wn = vec3(sin(q.x * 2.3 + uTime * 1.1) * 0.03 + calm * 0.02, 1.0, cos(q.y * 2.1 + uTime * 0.9) * 0.03);
         normal = normalize((viewMatrix * vec4(normalize(wn), 0.0)).xyz);`);

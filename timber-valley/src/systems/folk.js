@@ -20,6 +20,7 @@ import { readMoments, updateMoments, marksOf, looks, echo, feastTouches, feastNo
 import { PATRONS } from '../data/commissions.js';
 import { SITE_R } from '../data/restoration.js';
 import { readWorks, updateWorks, workTouches, partNow } from './works.js';
+import { readUses, rememberOld, useTouches, updateUses, lookAtUse } from './uses.js';
 import { readTales, updateTales, posts } from './tales.js';
 import { readDays, begin, follow, todayTouches, touchToday } from './days.js';
 import { WORN_SEEN } from './trodden.js';
@@ -34,7 +35,7 @@ export function readFolk(o) {
     who[id] = { day: num(r.day), b: num(r.b), n: Math.min(99, num(r.n) | 0), g: num(r.g), spots: Object.fromEntries(Object.entries(obj(r.spots)).filter(([, p]) => Array.isArray(p) && p.length === 2 && p.every(Number.isInteger))) };
     if (Array.isArray(r.of)) who[id].of = r.of.filter((a) => CARVABLE.includes(a)).slice(0, 12);
   }
-  return { next: SETTLER_IDS.includes(f.next) && !who[f.next] ? f.next : null, offer: Array.isArray(f.offer) ? f.offer.filter((k) => SETTLER_IDS.includes(k) && !who[k]).slice(0, 3) : [], wait: num(f.wait), who, ...readMoments(f, who), ...readDays(f), ...readTales(f, who), ...readWorks(f) };
+  return { next: SETTLER_IDS.includes(f.next) && !who[f.next] ? f.next : null, offer: Array.isArray(f.offer) ? f.offer.filter((k) => SETTLER_IDS.includes(k) && !who[k]).slice(0, 3) : [], wait: num(f.wait), who, ...readMoments(f, who), ...readDays(f), ...readTales(f, who), ...readWorks(f), ...readUses(f) };
 }
 export const livesHere = (s, id) => !!s.folk?.who?.[id];
 export const neighbours = (s) => Object.keys(s.folk?.who ?? {});
@@ -102,6 +103,7 @@ export class Folk {
     this.on = !game.guest && (game.state.place ?? 'vale') === 'vale';
     game.folk = this;
     for (const e of ['built', 'moved', 'demolished', 'rebuilt', 'planted', 'treeAdded', 'moduleAdded', 'houseBuilt']) game.on(e, () => { this.stale = true; });
+    if (this.on) rememberOld(game.state);
     this.sync();
   }
   // Everybody who lives here is somewhere; new ones are by their door.
@@ -148,7 +150,7 @@ export class Folk {
     }
     // What you have said, and what is hung up for an evening.
     const had = s.folk.marks, kept = {};
-    for (let t of [...workTouches(s), ...marksOf(s), ...feastTouches(s), ...posts(s), ...todayTouches(s)]) {
+    for (let t of [...workTouches(s), ...marksOf(s), ...feastTouches(s), ...posts(s), ...useTouches(s), ...todayTouches(s)]) {
       const was = had[t.key] ?? t.at, door = [-9, -9]; let at = t.fixed ?? (was && (t.big ? this.stands(t, was) : this.fits(t, was, door, taken)) ? was : this.seek(t, taken));
       // No room by the water: then a little further off. And no water deep enough: then it stays on its blocks.
       if (!at && t.big) { if (t.kind === 'water') t = { ...t, kind: 'solid' }; at = this.seek({ ...t, where: 'open' }, taken); }
@@ -219,6 +221,8 @@ export class Folk {
     const mine = own ? mid(own) : [st.x + 0.5, st.z + 0.5], a = home ? mid(home) : mine, along = (p, q) => [p[0] + (q[0] - p[0]) * t.f, p[1] + (q[1] - p[1]) * t.f];
     if (t.where === 'fire') { const f = this.hearth(); return { at: f, from: t.feast ? 2.9 : 2.6, reach: 10 }; }
     if (t.where === 'moor') { const land = s.folk.marks['work:ship']; return { at: land ?? mine, from: 0, reach: 30 }; }
+    if (t.where === 'ferry') return { at: mine, from: 0, reach: 30 };
+    if (t.where === 'use') return home ? { at: a, from: 2.6, reach: 9 } : { at: mine, from: 4, reach: 16 };
     if (t.where === 'open') return { at: mine, from: 4.5, reach: 24 };
     if (t.big) return { at: mine, from: 4.5, reach: 34 };
     if (t.where === 'end') return { at: mine, from: 11, reach: 21 };
@@ -258,6 +262,7 @@ export class Folk {
   }
   // Is there somewhere for something large?
   room() { return !!this.seek({ key: 'room', big: true, kind: 'solid', where: 'open', f: 0.5 }, new Set(this.touches.filter((t) => t.kind === 'solid').map((t) => t.z * this.game.terrain.W + t.x))); }
+  look(who) { return lookAtUse(this.game, who); }
   get today() { return this.game.state.folk.today; }
   // Something of today that nobody has touched yet.
   fresh(t) { return !!t.today && !this.today?.done && !this.game.guest; }
@@ -372,7 +377,7 @@ export class Folk {
   update(dt) {
     if (!this.on) return;
     const s = this.game.state;
-    updateLetters(this.game, dt); updateMoments(this.game, dt); updateFeast(this.game); updateTales(this.game); updateWorks(this.game); if (begin(this.game, this) || follow(s)) this.stale = true;
+    updateLetters(this.game, dt); updateMoments(this.game, dt); updateFeast(this.game); updateTales(this.game); updateWorks(this.game); updateUses(this.game, this); if (begin(this.game, this) || follow(s)) this.stale = true;
     if (feastNow(s) !== this.party) { this.stale = true; if (feastNow(s) === 'on') this.gather(); }
     if (this.stale) this.layout();
     for (const id of neighbours(s)) { const rec = this.rec(id); if (rec.n < LAST[id] && (rec.g += dt) >= GROW_EVERY) { rec.g = 0; this.grow(id); } }

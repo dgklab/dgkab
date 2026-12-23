@@ -11,6 +11,16 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.70.0 · Seen in use
+- **Why:** an errand ended in a number and a small gift. Then all errands are the same errand.
+- **Question:** “What did they do with it?” That turns the note on the board from a list of goods into a question, already with the first one. Step 4, and it changes what an older thing (the notice board, 0.8) means.
+- **How:** `data/uses.js` (six places, thirty parts), `systems/uses.js`, `world/useModels.js`; the ferry finds the longest straight water through its place. Older games remember the last thing that each of them got.
+- **After:** the strolling player of `tools/pacing.mjs` now does an errand every now and then, as its comment had claimed all along. Things never seen before for each half hour after the goals: 53, 31, 25, 9, 13 (seed 7); 48, 37, 18, 12, 12 (12345); 39, 25, 22, 8, 14 (77); 42, 27, 19, 9, 10 (31337). Longest without any: 6 to 9 minutes. Not quite comparable with 1.69, where nobody did errands: 35, 20, 15, 9, 8 (seed 7).
+- **Drawing:** the water no longer lies under dry land, and the open sea is a few large squares: 12,000 triangles fewer in every scene.
+- **Tests:** 364/364 pass (5 new in tests/uses.test.js: whatever the six can ask for has a use, and every part can come up).
+- **Playtests:** simulated only.
+- **GQI:** unchanged.
+
 ## 2026-12-23 · 1.69.0 · Something large
 - **Why:** the wish to come back has to rest on something that is under way. Until now nearly everything could be finished at one sitting.
 - **Question:** “What does it look like tomorrow?”, five days running, and then “What shall we build next?” Step 3 (which one? what colour?) and step 4 (one sees one’s own valley from above).

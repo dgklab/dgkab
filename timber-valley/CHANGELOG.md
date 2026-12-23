@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.70.0 – Seen in use
+- What you make for others no longer disappears when you hand it over. The morning after it is out there in the valley, in use, and usually for something you had not thought of.
+- Maren's ferry goes over and back on the water, with whatever you have given Maren on board.
+- Tobben, Isa, Raskin, Halvard and Sölve each have a corner that grows with every new kind of thing you make for them. Tap it to hear how it came about.
+- The chronicle remembers what you came upon.
+- The sea no longer shows a faint line where its floor ends, and is lighter to draw.
+
 ## 1.69.0 – Something large
 - Everybody who lives here wants to build something together, and you choose what: a balloon, a house in a tree, a light by the water, a proper boat, a windmill. One part a day, for five days.
 - Nobody asks you for timber. Come and lend a hand, or let them get on with it. Two of the parts are for you to decide, and show for ever after.

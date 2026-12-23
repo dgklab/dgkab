@@ -126,6 +126,15 @@ Once two live here and have had their evening, everybody wants to build somethin
 - It is **used** afterwards: one goes up, sits, listens. In the balloon one sees the whole valley, and everything one has done in it.
 - Some days later comes the next. In the end all five stand there, in the order and the colours that were yours.
 
+## Seen in use
+
+What one makes for somebody must not vanish when it is handed over (`data/uses.js`, `systems/uses.js`). The morning after, it is out there in the valley, and usually in use for something one had not thought of: the window sits on a ferry without walls, the kindling became a fire for somebody who was cold.
+
+- **One place for each of those who write**, which grows with every new kind of thing: six places, thirty parts. Maren's ferry goes over and back on the water.
+- The game says only that something there looks familiar. What it is, one sees by going there.
+- It comes with the very first errand, long before anybody has moved in, so step 4 (what has it become?) begins early.
+- It gives nothing. It is there to be seen.
+
 ## What they say about you
 
 Ember’s legend is a story of how tales grow about somebody who only did ordinary things, one at a time. Now it happens to you (`data/tales.js`, `systems/tales.js`):

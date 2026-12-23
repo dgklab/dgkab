@@ -153,7 +153,7 @@ const tabs = await page.evaluate(async () => {
 for (const p of ['near', 'bag', 'plant', 'journal', 'settings', 'menu', 'board']) views.push([p, p, null]);
 for (const t of ['species', 'timber', 'places', 'people', 'wildlife', 'seasons', 'mastery', 'stats', 'album', 'friends']) views.push([`journal › ${t}`, 'journal', t]);
 views.push(['talk to a visitor', 'card', null], ['a painted stone', 'stone', null], ['setting something out', 'setout', null], ['set sail', 'dock', null], ['a marked-out house', 'frame', null]);
-for (const c of ['cat', 'naming the cat', 'water', 'waiting for a bite', 'a bite', 'a catch', 'a letter', 'an empty bed', 'what to sow', 'a ripe bed', 'a sawmill', 'something to offer', 'asking over', 'playing', 'two by the fire', 'letters', 'whom you asked', 'a question', 'an answer', 'something that stands there', 'today', 'take one', 'a tale', 'something large', 'its colour', 'up in it', 'dancing']) views.push([c, 'newer', c]);
+for (const c of ['cat', 'naming the cat', 'water', 'waiting for a bite', 'a bite', 'a catch', 'a letter', 'an empty bed', 'what to sow', 'a ripe bed', 'a sawmill', 'something to offer', 'asking over', 'playing', 'two by the fire', 'letters', 'whom you asked', 'a question', 'an answer', 'something that stands there', 'today', 'take one', 'a tale', 'something large', 'its colour', 'up in it', 'in use', 'dancing']) views.push([c, 'newer', c]);
 for (const t of tabs.craft) views.push([`craft › ${t}`, 'craft', t]);
 for (const t of [...tabs.build, 'plans']) views.push([`build › ${t}`, 'build', t]);
 views.push(['a wish', 'wish', null], ['journal › wishes', 'journal', 'goals']); // last: the goals are done from here on
@@ -203,6 +203,7 @@ for (const [name, panel, tab] of views) {
         'something large': () => ui.showContext('large', { t: { work: 'mill', says: 'the mill' }, part: { title: 'The sails of the mill', hint: 'Four of them. Everybody has wet a finger and is holding it up in the air.' } }),
         'its colour': () => ui.showContext('large', { t: { work: 'mill', says: 'the mill' }, part: { title: 'What is the mill to do?', hint: 'It does not have to do anything. But there is an axle sticking out at the bottom.', pick: [{ say: 'Drive a row of ducks' }, { say: 'Play a tune' }, { say: 'Nothing at all' }] } }),
         'up in it': () => ui.showContext('large', { t: { work: 'balloon', says: 'the balloon' }, up: true, line: 'One can see everything from up here. The path that you wore. The roofs. Somebody down there is waving with a tablecloth.' }),
+        'in use': () => ui.showContext('use', { r: { who: 'isa', says: 'what you picked, hung up to dry', line: 'Do you see how they kept their colour? Put your nose there. That is the day you picked them.' } }),
         'dancing': () => { a.game.folk.party = 'on'; ui.showContext('person', { patron: 'maren', line, v: { patron: 'maren', state: 'dance' } }); a.game.folk.party = null; },
         'playing': () => ui.showContext('playing', { pluck() {}, toggle() {} }),
         'asking over': () => ui.showContext('person', { patron: 'maren', line, v: { patron: 'maren', state: 'look' } }),

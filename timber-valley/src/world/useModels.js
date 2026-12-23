@@ -1,0 +1,71 @@
+// What you made for others, in use (data/uses.js): one small place for each of
+// them, which grows. `on` = the parts that are there.
+import * as THREE from 'three';
+import { SPECIES_BY_ID } from '../data/species.js';
+
+const tint = (hex, l, s = 0) => '#' + new THREE.Color(hex).offsetHSL(0, s, l).getHexString();
+const wood = (sp) => tint(SPECIES_BY_ID[sp]?.wood ?? '#d9b98a', -0.06, -0.04), bark = (sp) => SPECIES_BY_ID[sp]?.bark ?? '#6b5137';
+const STONE = '#8d8a80', DARK = '#4a3b30', ROPE = '#c9b183', STRAW = '#d7ab55', RED = '#cf5f43', BLUE = '#5f8fae', YELLOW = '#e4b84f', CREAM = '#efe6d2', GREEN = '#6f9a58', COAL = '#2f2a26', PINK = '#eeb6c4';
+const flat = Math.PI / 2, TAU = Math.PI * 2;
+const ball = (k, r, c, x, y, z, o, n = r < 0.18 ? 0 : 1) => k.add(new THREE.IcosahedronGeometry(r, n), k.plainMat(c), x, y, z, o);
+const ring = (k, r, w, c, x, y, z, o) => k.add(new THREE.TorusGeometry(r, w, 3, 9), k.plainMat(c), x, y, z, o);
+const sapling = (k, x, z, h, c, stake = true) => { k.cyl(0.012, 0.018, h * 0.6, DARK, x, 0, z, { seg: 5 }); k.cone(h * 0.28, h * 0.6, c, x, h * 0.4, z, { seg: 6 }); if (stake) k.cyl(0.012, 0.012, h * 0.9, wood('birch'), x + 0.06, 0, z, { seg: 4 }); };
+const chair = (k, x, y, z, ry, legs = 4, sp = 'birch') => { const c = Math.cos(ry), s = Math.sin(ry), at = (a, b) => [x + a * c + b * s, z - a * s + b * c]; k.box(0.26, 0.04, 0.26, wood(sp), x, y + 0.24, z, { ry }); for (const [a, b] of [[-0.1, -0.1], [0.1, -0.1], [-0.1, 0.1], [0.1, 0.1]].slice(0, legs)) { const [u, v] = at(a, b); k.cyl(0.016, 0.016, 0.24, wood(sp), u, y, v, { seg: 5 }); } for (const h of [0.36, 0.47]) { const [u, v] = at(0, -0.12); k.box(0.26, 0.05, 0.025, wood(sp), u, y + h, v, { ry }); } for (const a of [-0.12, 0.12]) { const [u, v] = at(a, -0.12); k.cyl(0.014, 0.014, 0.28, wood(sp), u, y + 0.26, v, { seg: 5 }); } };
+const owl = (k, x, y, z, s, c, odd = 0) => { ball(k, 0.1 * s, c, x, y + 0.11 * s, z, { sy: 1.25 }); ball(k, 0.085 * s, tint(c, 0.03), x, y + 0.27 * s, z, undefined, 1); if (odd > 1) return; for (const q of [-1, 1]) { ball(k, 0.026 * s, CREAM, x + q * 0.035 * s, y + 0.285 * s, z + 0.07 * s, undefined, 0); ball(k, 0.012 * s, COAL, x + q * 0.035 * s, y + (0.285 + (odd && q > 0 ? 0.02 : 0)) * s, z + 0.095 * s, undefined, 0); k.cone(0.025 * s, 0.06 * s, c, x + q * 0.05 * s, y + 0.33 * s, z, { seg: 4 }); } k.cone(0.014 * s, 0.03 * s, YELLOW, x, y + 0.25 * s, z + 0.09 * s, { rx: flat, seg: 4 }); };
+
+export const USE_MODELS = {
+  // A flat ferry, lying along z; whoever steers stands aft.
+  t_ferry(k, m, { on = [] } = {}) {
+    const has = (p) => on.includes(p), hull = has('dry') ? '#7d5136' : '#6d5a4a', deck = has('deck') ? wood('pine') : '#8d7a63';
+    k.box(1.0, 0.2, 1.7, hull, 0, -0.04, 0); for (const s of [-1, 1]) k.box(1.0, 0.07, 0.42, hull, 0, 0.1, s * 1.0, { rx: -s * 0.38 });
+    for (let i = 0; i < 8; i++) k.box(0.96, 0.03, 0.2, tint(deck, i % 2 ? -0.03 : 0.02), 0, 0.16, -0.74 + i * 0.211); for (const s of [-1, 1]) { k.box(0.05, 0.1, 1.7, hull, s * 0.49, 0.16, 0); for (const z of [-0.8, 0.8]) k.cyl(0.03, 0.035, 0.2, DARK, s * 0.45, 0.18, z, { seg: 5 }); }
+    // Maren, with a pole and a woollen hat.
+    k.cyl(0.05, 0.05, 0.22, DARK, -0.05, 0.19, -0.6); k.cyl(0.05, 0.05, 0.22, DARK, 0.07, 0.19, -0.6); k.cyl(0.11, 0.17, 0.42, BLUE, 0.01, 0.36, -0.6, { seg: 8 }); ball(k, 0.11, '#f3d3b6', 0.01, 0.88, -0.6); k.cyl(0.115, 0.12, 0.05, '#cfe0ea', 0.01, 0.9, -0.6, { seg: 9 }); ball(k, 0.112, '#7fa9c9', 0.01, 0.95, -0.6, { sy: 0.8 }); ball(k, 0.035, '#cfe0ea', 0.01, 1.06, -0.6); for (const s of [-1, 1]) k.box(0.05, 0.2, 0.05, '#e2bf6b', 0.01 + s * 0.1, 0.68, -0.55); k.cyl(0.013, 0.013, 1.5, wood('spruce'), 0.3, -0.15, -0.55, { rz: 0.12, seg: 5 }); k.box(0.3, 0.07, 0.07, BLUE, 0.15, 0.62, -0.57);
+    if (has('chair')) { chair(k, -0.2, 0.18, 0.05, 0.2); k.box(0.12, 0.08, 0.005, CREAM, -0.2, 0.56, -0.04, { ry: 0.2 }); }
+    if (has('window')) { for (const s of [-1, 1]) { k.box(0.035, 0.75, 0.035, wood('birch'), 0.36, 0.18, 0.3 + s * 0.2); } for (const y of [0.42, 0.66, 0.9]) k.box(0.035, 0.035, 0.42, wood('birch'), 0.36, y, 0.3); k.box(0.025, 0.46, 0.02, wood('birch'), 0.36, 0.44, 0.3); k.box(0.02, 0.2, 0.09, RED, 0.36, 0.7, 0.14); k.box(0.02, 0.2, 0.09, RED, 0.36, 0.7, 0.46); }
+    if (has('rope')) for (let i = 0; i < 4; i++) ring(k, 0.15 - i * 0.012, 0.024, ROPE, 0.25, 0.2 + i * 0.04, -0.2, { rx: flat });
+    if (has('dry')) { ball(k, 0.09, '#b98a5a', -0.3, 0.27, -0.35, { sx: 0.8, sz: 1.4 }); ball(k, 0.055, GREEN, -0.3, 0.38, -0.25); k.cone(0.02, 0.06, YELLOW, -0.3, 0.35, -0.17, { rx: flat, seg: 4 }); }
+    if (has('pot')) { k.cyl(0.13, 0.11, 0.03, STONE, 0.0, 0.18, 0.62, { seg: 8 }); k.cyl(0.14, 0.11, 0.16, COAL, 0.0, 0.22, 0.62, { seg: 9 }); k.cyl(0.12, 0.12, 0.012, '#c98a45', 0.0, 0.375, 0.62, { seg: 9 }); k.cyl(0.012, 0.012, 0.24, wood('birch'), 0.06, 0.34, 0.62, { rz: -0.5, seg: 5 }); }
+  },
+  t_tobben(k, m, { on = [] } = {}) {
+    const has = (p) => on.includes(p);
+    if (has('fire')) { for (let i = 0; i < 8; i++) k.rock(0.08, Math.cos(i * TAU / 8) * 0.24 - 0.1, 0, Math.sin(i * TAU / 8) * 0.24 + 0.45); for (let i = 0; i < 4; i++) k.cyl(0.025, 0.025, 0.3, bark('pine'), -0.1 + Math.cos(i * 1.57) * 0.07, 0, 0.45 + Math.sin(i * 1.57) * 0.07, { rz: Math.cos(i * 1.57) * 0.6, rx: -Math.sin(i * 1.57) * 0.6, seg: 5 }); k.glow(new THREE.ConeGeometry(0.09, 0.26, 6), '#ffae4a', -0.1, 0.2, 0.45); }
+    if (has('small')) { ball(k, 0.2, '#6b5844', -0.5, 0.08, 0.05, { sy: 0.95 }); k.cyl(0.05, 0.06, 0.07, DARK, -0.5, 0.24, 0.05); k.box(0.08, 0.08, 0.03, COAL, -0.5, 0.02, 0.24); k.box(0.14, 0.07, 0.1, BLUE, -0.5, 0, 0.4); k.box(0.11, 0.02, 0.07, '#ffffff', -0.5, 0.07, 0.4); ball(k, 0.022, COAL, -0.5, 0.1, 0.4, undefined, 0); }
+    if (has('long')) { for (let i = 0; i < 5; i++) k.box(0.5, 0.05, 0.03, wood('oak'), 0.5, 0.03 + (i % 3) * 0.08, i < 3 ? 0.0 : 0.34); for (const x of [0.26, 0.74]) k.box(0.03, 0.25, 0.36, wood('oak'), x, 0, 0.17); for (let i = 0; i < 14; i++) k.box(0.13, 0.07, 0.07, i % 3 ? COAL : '#45403c', 0.36 + (i % 4) * 0.1, 0.17 + (i % 3) * 0.04, 0.06 + (i % 5) * 0.055, { ry: i, rz: i * 0.4 }); }
+    if (has('door')) { for (const x of [-0.24, 0.24]) k.box(0.07, 1.05, 0.08, wood('oak'), x, 0, -0.35); k.box(0.62, 0.08, 0.1, wood('oak'), 0, 1.05, -0.35); for (let i = 0; i < 4; i++) k.box(0.1, 0.98, 0.04, tint(RED, i % 2 ? -0.02 : 0.02), -0.155 + i * 0.103, 0.04, -0.35); ball(k, 0.026, YELLOW, 0.14, 0.5, -0.31, undefined, 0); k.box(0.42, 0.03, 0.2, STRAW, 0, 0, -0.2); ring(k, 0.05, 0.012, COAL, 0, 0.66, -0.32); }
+  },
+  t_isa(k, m, { on = [] } = {}) {
+    const has = (p) => on.includes(p), T = has('skep') || has('basket');
+    if (T) { k.box(0.95, 0.05, 0.42, wood('cherry'), 0, 0.36, 0.2); for (const x of [-0.4, 0.4]) for (const z of [0.05, 0.35]) k.cyl(0.025, 0.025, 0.36, wood('cherry'), x, 0, z, { seg: 5 }); }
+    if (has('skep')) { k.cyl(0.15, 0.13, 0.18, bark('birch'), -0.25, 0.41, 0.2, { seg: 9 }); k.cyl(0.155, 0.155, 0.03, STRAW, -0.25, 0.59, 0.2, { seg: 9 }); ring(k, 0.12, 0.014, STRAW, -0.25, 0.6, 0.2); ball(k, 0.03, COAL, -0.25, 0.49, 0.34, { sz: 0.4 }, 0); for (let i = 0; i < 4; i++) { const a = i * 1.7; ball(k, 0.022, i % 2 ? YELLOW : COAL, -0.25 + Math.cos(a) * 0.24, 0.66 + (i % 3) * 0.07, 0.24 + Math.sin(a) * 0.12, { sx: 1.5 }, 0); } }
+    if (has('basket')) { k.cyl(0.16, 0.12, 0.14, STRAW, 0.22, 0.41, 0.2, { seg: 10 }); ring(k, 0.14, 0.013, tint(STRAW, -0.1), 0.22, 0.56, 0.2); for (let i = 0; i < 3; i++) { k.cyl(0.05, 0.05, 0.1, '#e59a2e', 0.15 + i * 0.07, 0.49, 0.17 + (i % 2) * 0.07, { seg: 7 }); k.cyl(0.054, 0.054, 0.02, CREAM, 0.15 + i * 0.07, 0.59, 0.17 + (i % 2) * 0.07, { seg: 7 }); } }
+    if (has('tower')) { for (let i = 0; i < 4; i++) { k.box(0.34 - i * 0.03, 0.24, 0.32 - i * 0.03, [YELLOW, BLUE, CREAM, PINK][i], -0.62, 0.1 + i * 0.25, -0.3); k.box(0.12, 0.025, 0.03, COAL, -0.62, 0.15 + i * 0.25, -0.135 - i * 0.014); } k.cone(0.27, 0.18, DARK, -0.62, 1.1, -0.3, { seg: 4, ry: Math.PI / 4 }); for (const x of [-0.74, -0.5]) k.box(0.05, 0.1, 0.24, DARK, x, 0, -0.3); }
+    if (has('chest')) { k.box(0.5, 0.24, 0.28, wood('cedar'), 0.52, 0, 0.62); k.box(0.52, 0.05, 0.3, tint(wood('cedar'), -0.05), 0.52, 0.24, 0.62); k.box(0.36, 0.07, 0.2, RED, 0.5, 0.29, 0.62); k.box(0.36, 0.05, 0.2, BLUE, 0.52, 0.36, 0.62); k.box(0.05, 0.07, 0.02, YELLOW, 0.52, 0.16, 0.765); }
+    if (has('cherry')) { k.cyl(0.035, 0.055, 0.62, bark('cherry'), 0.55, 0, -0.4, { rz: 0.06 }); for (const [x, y, z, r] of [[0.52, 0.82, -0.4, 0.26], [0.7, 0.7, -0.3, 0.17], [0.38, 0.72, -0.48, 0.17], [0.55, 1.02, -0.42, 0.15]]) ball(k, r, tint(PINK, (r - 0.2) * 0.3), x, y, z); }
+    if (has('dried')) { for (const x of [-0.2, 0.3]) k.cyl(0.02, 0.025, 1.0, wood('birch'), x, 0, -0.55, { seg: 5 }); k.cyl(0.013, 0.013, 0.62, wood('birch'), 0.05, 0.66, -0.55, { rz: flat, seg: 5 }); for (let i = 0; i < 4; i++) { const x = -0.13 + i * 0.12; k.cone(0.03, 0.16, GREEN, x, 0.78, -0.55, { seg: 5 }); ball(k, 0.055, [PINK, YELLOW, '#b9a3dc', RED][i], x, 0.74, -0.55, { sy: 0.8 }, 0); } }
+  },
+  t_raskin(k, m, { on = [] } = {}) {
+    const has = (p) => on.includes(p); k.cyl(0.62, 0.66, 0.05, '#6b4f38', 0, 0, 0, { seg: 12 });
+    if (has('stand')) for (let i = 0; i < 6; i++) sapling(k, -0.36 + (i % 3) * 0.24, 0.02 + Math.floor(i / 3) * 0.26, 0.26 + (i % 2) * 0.07, i % 2 ? '#86ad5f' : GREEN);
+    if (has('cold')) for (let i = 0; i < 3; i++) sapling(k, 0.38 - (i % 2) * 0.1, -0.25 + i * 0.24, 0.42 - i * 0.05, '#3f6b57', false);
+    if (has('spring')) { k.cyl(0.03, 0.04, 0.42, bark('willow'), -0.25, 0, -0.32, { rz: -0.25, seg: 5 }); for (let i = 0; i < 9; i++) { const a = i * 0.7; k.cyl(0.012, 0.006, 0.34, '#a9c46c', -0.17 + Math.cos(a) * 0.17, 0.14, -0.32 + Math.sin(a) * 0.17, { seg: 4 }); } ball(k, 0.18, '#a9c46c', -0.17, 0.46, -0.32, { sy: 0.6 }); }
+    if (has('fence')) { const n = 12; for (let i = 0; i < n; i++) { const a = i * TAU / n + 0.13; k.cyl(0.02, 0.025, 0.32, bark(i % 2 ? 'birch' : 'pine'), Math.cos(a) * 0.74, 0, Math.sin(a) * 0.74, { seg: 5 }); k.box(0.42, 0.025, 0.025, bark('oak'), Math.cos(a + TAU / n / 2) * 0.72, 0.2 + (i % 2) * 0.05, Math.sin(a + TAU / n / 2) * 0.72, { ry: -(a + TAU / n / 2) + flat }); } }
+    if (has('signs')) for (const [x, z, ry, y] of [[0.6, 0.62, 0.2, 0.42], [-0.66, 0.55, -0.3, 0.36]]) { k.cyl(0.022, 0.026, y + 0.16, wood('birch'), x, 0, z, { seg: 5 }); k.box(0.4, 0.17, 0.03, bark('birch'), x, y, z + 0.02, { ry, rz: ry * 0.4 }); for (let i = 0; i < 5; i++) k.box(0.028, 0.06 + (i * 7 % 3) * 0.02, 0.01, DARK, x + (i - 2) * 0.06 * Math.cos(ry), y + 0.045, z + 0.042 - (i - 2) * 0.06 * Math.sin(ry), { ry, rz: (i % 2 - 0.5) * 0.4 }); }
+  },
+  t_halvard(k, m, { on = [] } = {}) {
+    const has = (p) => on.includes(p);
+    if (has('keel')) { for (const z of [-0.5, 0.45]) { k.box(0.5, 0.1, 0.12, bark('pine'), 0, 0, z); } k.box(0.1, 0.12, 1.3, wood('oak'), 0, 0.12, 0); for (const s of [-1, 1]) k.box(0.08, 0.42, 0.08, wood('oak'), 0, 0.18, s * 0.66, { rx: s * 0.4 }); for (let i = 0; i < 4; i++) for (const s of [-1, 1]) k.box(0.035, 0.34, 0.045, wood('birch'), s * 0.13, 0.17, -0.42 + i * 0.27, { rz: -s * 0.75 }); }
+    if (has('mast')) { const x = has('keel') ? 0 : 0.1; k.cyl(0.03, 0.045, 1.75, wood('pine'), x, 0.08, 0.02, { seg: 5 }); k.cyl(0.018, 0.018, 0.6, wood('spruce'), x, 1.05, 0.02, { rz: flat, seg: 5 }); k.box(0.02, 0.13, 0.3, RED, x, 1.68, 0.17); for (const s of [-1, 1]) k.box(0.01, 1.55, 0.01, ROPE, x, 0.1, 0.02 + s * 0.3, { rx: -s * 0.38 }); if (!has('keel')) k.cyl(0.14, 0.18, 0.12, STONE, x, 0, 0.02, { seg: 7 }); }
+    if (has('woven')) { for (let i = 0; i < 4; i++) ring(k, 0.18 + i * 0.045, 0.026, i % 2 ? STRAW : '#b98f4c', -0.55, 0.05 + i * 0.06, 0.5, { rx: flat, sy: 1.35 }); k.cyl(0.18, 0.18, 0.03, '#a8823f', -0.55, 0.02, 0.5, { sz: 1.35, seg: 10 }); k.box(0.42, 0.02, 0.09, wood('cherry'), -0.55, 0.24, 0.5); }
+    if (has('seat')) { k.box(0.5, 0.05, 0.24, wood('cherry'), 0.56, 0.24, 0.45); for (const x of [0.38, 0.74]) k.cyl(0.075, 0.085, 0.24, bark('birch'), x, 0, 0.45, { seg: 8 }); k.cyl(0.04, 0.032, 0.07, CREAM, 0.66, 0.29, 0.45, { seg: 8 }); k.cyl(0.034, 0.034, 0.006, '#4a2f20', 0.66, 0.355, 0.45, { seg: 8 }); }
+  },
+  t_solve(k, m, { on = [] } = {}) {
+    const has = (p) => on.includes(p), high = has('table') ? 0.42 : 0.24;
+    if (has('table')) { k.box(1.0, 0.06, 0.46, wood('oak'), 0, 0.36, -0.1); for (const x of [-0.42, 0.42]) for (const z of [-0.27, 0.07]) k.box(0.06, 0.36, 0.06, wood('oak'), x, 0, z); k.box(0.2, 0.012, 0.14, CREAM, 0.33, 0.42, 0.0, { ry: 0.3 }); } else if (has('owl')) k.cyl(0.12, 0.12, 1.0, bark('oak'), 0, -0.38, -0.1, { rz: flat, seg: 8 });
+    if (has('owl')) { owl(k, 0, high, -0.1, 1.05, wood('oak')); owl(k, 0.27, high, -0.12, 0.8, wood('birch'), 1); owl(k, -0.25, high, -0.12, 0.75, wood('pine'), 2); }
+    if (has('chair')) { chair(k, 0.68, 0, 0.42, -0.5); k.cyl(0.1, 0.12, 0.1, STONE, 0.3, 0, 0.68, { seg: 7 }); chair(k, 0.34, 0.02, 0.58, 0.3, 3, 'pine'); }
+    if (has('chime')) { k.cyl(0.03, 0.04, 1.25, wood('birch'), -0.7, 0, -0.3, { seg: 5 }); k.cyl(0.018, 0.018, 0.36, wood('birch'), -0.53, 1.04, -0.3, { rz: flat, seg: 5 }); for (let i = 0; i < 4; i++) { k.box(0.006, 0.12, 0.006, ROPE, -0.65 + i * 0.08, 1.08, -0.3); k.cyl(0.018, 0.018, 0.2 + i * 0.05, '#cfd8dc', -0.65 + i * 0.08, 0.88 - i * 0.05, -0.3, { seg: 6 }); } }
+    if (has('bear')) { const x = -0.66, z = 0.3; ball(k, 0.17, wood('cedar'), x, 0.17, z, { sy: 1.15 }, 1); ball(k, 0.12, wood('cedar'), x, 0.43, z + 0.03, undefined, 1); for (const s of [-1, 1]) { ball(k, 0.04, wood('cedar'), x + s * 0.085, 0.53, z + 0.02); ball(k, 0.06, tint(wood('cedar'), -0.05), x + s * 0.11, 0.05, z + 0.12); ball(k, 0.014, COAL, x + s * 0.04, 0.46, z + 0.14, undefined, 0); } ball(k, 0.045, CREAM, x, 0.4, z + 0.13); ball(k, 0.016, COAL, x, 0.415, z + 0.17, undefined, 0); }
+    if (has('spoons')) { k.cyl(0.13, 0.1, 0.2, bark('birch'), -0.2, 0, 0.55, { seg: 9 }); for (let i = 0; i < 9; i++) { const a = i * 0.7, r = 0.07; k.cyl(0.011, 0.011, 0.28, wood(['birch', 'pine', 'cherry'][i % 3]), -0.2 + Math.cos(a) * r, 0.12, 0.55 + Math.sin(a) * r, { rz: -Math.cos(a) * 0.3, rx: Math.sin(a) * 0.3, seg: 5 }); ball(k, 0.036, wood(['birch', 'pine', 'cherry'][i % 3]), -0.2 + Math.cos(a) * (r + 0.08), 0.42, 0.55 + Math.sin(a) * (r + 0.08), { sz: 0.6 }, 0); } }
+  },
+};

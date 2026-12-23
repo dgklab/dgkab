@@ -143,6 +143,8 @@ try {
       for (const k of ['cord', 'resin', 'cedar_shingle', 'furniture_set', 'window_frame', 'door', 'silver_chime', 'branch', 'bark']) s.inventory[k] = 900;
       if (place(g, kinds[(n + i) % kinds.length], st.x + x, st.z + z, 0, ['pine', 'birch', 'oak', 'cedar'][n % 4]).ok) { n++; break; }
     }
+    // And all that was ever made for others, in use.
+    { const { USES } = await import('/src/data/uses.js'); for (const [who, u] of Object.entries(USES)) s.folk.uses[who] = Object.fromEntries(u.parts.map((p) => [p.id, { day: -1, seen: true }])); g.folk.layout(); }
     return s.buildings.length;
   });
   await settle(page, 40);
