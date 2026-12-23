@@ -143,6 +143,9 @@ The forest grows by itself, and so it hides what has been built. The answer is n
 ## To be continued
 Some things take several days (`data/arcs.js`). A neighbour tells a part, asks what you would do, and does it; the next part, tomorrow at the earliest, begins with what came of it. Rules: something small and a little odd, never a danger or a loss; never more than one part a day; always a choice between two good things; the end leaves something standing. A story may stop at a question, but never at something that hurts to leave: it waits as long as you like, nothing is missed, and nobody is disappointed. That is the difference between a cliffhanger and a hook in somebody's back.
 
+## The same view
+What has it become? The answer is shown, not told: the valley takes a picture of itself from the same spot every season (`core/views.js`), and the player drags between then and now. Nothing to do for it and nothing to collect, no gaps to feel bad about.
+
 ## What they say about you
 
 Ember’s legend is a story of how tales grow about somebody who only did ordinary things, one at a time. Now it happens to you (`data/tales.js`, `systems/tales.js`):

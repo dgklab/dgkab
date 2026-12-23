@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.73.0 – The same view
+- Once every season the valley is photographed from the same spot, by itself. In Journal › Story you can drag between then and now, and choose which “then”.
+- The first picture is taken when the first thing has been built. In a world from before, it is taken today.
+- The pictures stay on your device, beside the save.
+- A place with trees on every side can always be reached: the forester squeezes in between them, instead of standing still.
+
 ## 1.72.0 – To be continued
 - Stories from the valley that take some days. There is a pie on somebody's step, and nobody has baked it. Somebody whistles half a tune in the wood at night. Two of your neighbours have begun a game on a stump, and it has been one's move since Tuesday.
 - One part a day at the most. They ask what you would do, and do it, and the next part begins with what came of it. Nine stories, and each can end in two ways.

@@ -18,14 +18,14 @@ export function captionOf(p) { return `${p.place && !['Stillwood Valley', 'Timbe
 const sound = (p) => p && Number.isFinite(p.id) && typeof p.src === 'string' && /^data:image\/(jpeg|png);base64,/.test(p.src) && typeof p.name === 'string';
 
 export class Album {
-  constructor(store = openStore()) { this.store = store; this.list = []; this.kept = true; }
+  constructor(store = openStore(), size = ALBUM_SIZE) { this.store = store; this.size = size; this.list = []; this.kept = true; }
   // Newest first.
   async load() {
     try { this.list = (await this.store.all()).filter(sound).sort((a, b) => b.id - a.id); }
     catch { this.kept = false; }
     return this;
   }
-  get full() { return this.list.length >= ALBUM_SIZE; }
+  get full() { return this.list.length >= this.size; }
   // Returns the picture, or null when the album is full: nothing is thrown
   // out to make room.
   add(picture, now = Date.now()) {
@@ -42,10 +42,10 @@ export class Album {
   get(id) { return this.list.find((p) => p.id === id) ?? null; }
 }
 
-function openStore() {
+export function openStore(name = 'timbervalley.album') {
   let db = null;
   const open = () => (db ??= new Promise((res, rej) => {
-    const r = indexedDB.open('timbervalley.album', 1);
+    const r = indexedDB.open(name, 1);
     r.onupgradeneeded = () => r.result.createObjectStore('pictures', { keyPath: 'id' });
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked'));
   }));

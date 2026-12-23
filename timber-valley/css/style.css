@@ -411,6 +411,18 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .album { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
 .album button { aspect-ratio: 1; border-radius: 14px; overflow: hidden; padding: 0; background: var(--line); }
 .album img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* The same view: then on the left, now on the right, a line to drag between them. */
+.wipe { position: relative; aspect-ratio: 1; max-height: 56vh; margin: 0 auto; border-radius: 14px; overflow: hidden; background: #e9e1d0; }
+.wipe img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.wipe .before { clip-path: inset(0 calc(100% - var(--at)) 0 0); }
+.wipe i { position: absolute; top: 0; bottom: 0; left: var(--at); width: 3px; margin-left: -1.5px; background: #fffaf0; box-shadow: 0 0 6px rgba(40, 30, 20, .5); }
+.wipe i::after { content: '‹ ›'; position: absolute; top: 50%; left: 50%; width: 40px; height: 40px; margin: -20px; border-radius: 50%; background: #fffaf0; color: var(--ink); display: grid; place-items: center; font-weight: 700; font-style: normal; letter-spacing: 2px; text-indent: 2px; }
+.wipe input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.wipe:focus-within { outline: 3px solid var(--moss); outline-offset: 2px; }
+.wipe span { position: absolute; bottom: 8px; padding: 4px 9px; border-radius: 999px; background: #fffaf0; color: var(--ink); font-size: calc(12px * var(--ts)); font-weight: 600; pointer-events: none; }
+.wipe span:first-of-type { left: 8px; } .wipe span:last-of-type { right: 8px; }
+.wipes { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.wipes [aria-pressed=true] { background: var(--ink); color: var(--paper); }
 .picture img { width: 100%; max-height: 52vh; object-fit: contain; border-radius: 14px; background: #e9e1d0; display: block; }
 .picture h4 { font-family: var(--serif); font-weight: 500; font-size: calc(19px * var(--ts)); margin: 12px 4px 2px; }
 .picture p { color: var(--ink-2); font-size: calc(13px * var(--ts)); margin: 0 4px; }

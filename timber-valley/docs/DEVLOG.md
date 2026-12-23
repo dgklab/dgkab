@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.73.0 · The same view
+- **Why:** a valley changes so slowly while one is in it that nobody sees it happen. The saved games from minute 20 to hour 4 were a revelation to look at side by side, and only the developer got to see them.
+- **Question:** what did it look like when you came? And, the first time one drags the line: what will it look like next year? It gives all earlier work a new meaning without adding one more thing to do. Step four, what has it become.
+- **How:** `core/views.js` (when, which ones are kept, never in the rain), `world.view()` draws one frame at the same place, side and hour, before the screen is drawn. Pictures of 640 px in IndexedDB, 14 for each valley: the first one always stays. An ordinary range input under the picture, so it works with keys and a screen reader.
+- **Found by CI:** 1.71 stopped at the goal about errands with seed 12345: the notice board had trees on all eight sides. `walkNear` only looked for free tiles, found none, and never got as far as squeezing through. `game.roundabout` now gives the tiles between the trees as well. Not reproduced in three more plays of the same seed; covered by a test that builds the situation by hand.
+- **Tests:** 378/378 pass. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.72.0 · To be continued
 - **Why:** hours three and four were the thinnest in every measurement, and what there was came in single pieces: an answer, a sight, done. Nothing was left open from one evening to the next, so there was nothing in particular to come back for.
 - **Question:** who bakes the pies? Who whistles, and why does it stop there? One is asked by a person, and the answer comes tomorrow at the earliest. Two of the stories lead back to Ember, and so give the old legend another side.

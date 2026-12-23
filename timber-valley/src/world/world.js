@@ -545,6 +545,18 @@ export class World {
     this.renderer.render(this.scene, this.camera);
   }
 
+  // A square picture of one place, always seen from the same side and at the
+  // same hour (core/views.js). Whoever plays never sees it happen: the frame
+  // after it is drawn before the screen is.
+  view({ x, z }, hour, side, tiles = 21) {
+    const { target, azimuth, azimuthTarget, zoom, zoomTarget, photoTime, lift, follow, nudgeV } = this, was = target.clone(), dim = this.weatherFx.dim, a = this.aspect;
+    const zoomed = (a < 0.9 ? 19 : 15) / (a < 1 ? tiles / a : tiles);
+    Object.assign(this, { azimuth: Math.PI / 4, azimuthTarget: Math.PI / 4, zoom: zoomed, zoomTarget: zoomed, photoTime: hour, lift: 0, follow: false, nudgeV: null }); target.set(x, 0, z); const goal = this.targetGoal.clone(); this.targetGoal.set(x, 0, z); this.weatherFx.dim = 0;
+    const c = document.createElement('canvas'); c.width = c.height = side;
+    try { this.update(0, { photo: true, activeStations: new Set() }); const from = this.renderer.domElement, q = Math.min(from.width, from.height); c.getContext('2d').drawImage(from, (from.width - q) / 2, (from.height - q) / 2, q, q, 0, 0, side, side); }
+    finally { Object.assign(this, { azimuth, azimuthTarget, zoom, zoomTarget, photoTime, lift, follow, nudgeV }); target.copy(was); this.targetGoal.copy(goal); this.weatherFx.dim = dim; }
+    return c.toDataURL('image/jpeg', 0.8);
+  }
   // Capture the current frame (for photo mode).
   capture() {
     this.renderer.render(this.scene, this.camera);

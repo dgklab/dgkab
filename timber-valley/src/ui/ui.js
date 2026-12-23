@@ -38,6 +38,7 @@ import { toSetOut, setOut } from '../systems/shelf.js';
 import { bedtime } from '../systems/sleep.js';
 import { GREETINGS, isGreeting, layGreeting, letGo } from '../systems/greetings.js';
 import { ALBUM_SIZE, captionOf } from '../core/album.js';
+import { viewName } from '../core/views.js';
 import { drawPostcard } from './postcard.js';
 import { News, toolsReady } from '../systems/news.js';
 import { WISHES, wishKey } from '../data/wishes.js';
@@ -584,6 +585,13 @@ export class UI {
     const s = this.game.state, list = Object.entries(s.folk.tales ?? {}).sort((a, b) => b[1].day - a[1].day); if (!list.length) return '';
     return `<details class="book"${list.length > 3 ? '' : ' open'}><summary>What they say about you · ${list.length} ${list.length === 1 ? 'tale' : 'tales'}</summary>${list.map(([id, r]) => `<div class="jentry"><div><p class="q">${esc(TALE_BY_ID[id].title)}${r.said.length < 3 ? ' · still going round' : ''}</p><p>${esc(truthOf(id, r))}</p>${r.said.map((_, k) => `<p><i>${esc(PATRONS[r.by[k]].name.replace('Old ', ''))}: “${esc(telling(id, r, k))}”</i></p>`).join('')}</div></div>`).join('')}</details>`;
   }
+  // The same view, then and now (core/views.js): drag across it.
+  thenAndNow() {
+    const list = this.app.views?.of(this.game.state) ?? []; if (list.length < 2) return '';
+    const now = list[0], then = list.find((v) => v.id === this.then && v !== now) ?? list.at(-1), at = this.wipe ?? 50;
+    return `<div class="section-t">The same view</div><div class="wipe" style="--at:${at}%"><img alt="${esc(`The valley in ${viewName(now)}`)}" src="${now.src}"><img class="before" alt="${esc(`The valley in ${viewName(then)}`)}" src="${then.src}"><i></i><input type="range" min="0" max="100" value="${at}" data-wipe aria-label="Between then and now"><span>${esc(viewName(then))}</span><span>${esc(viewName(now))}</span></div>
+      ${list.length > 2 ? `<div class="chips-row wipes" role="group" aria-label="Compare with">${list.slice(1).reverse().map((v) => `<button class="pill" data-a="then" data-id="${v.id}" aria-pressed="${v === then}">${esc(viewName(v))}</button>`).join('')}</div>` : ''}`;
+  }
   // Stories from the valley (data/arcs.js), as far as they have come.
   stories() {
     const s = this.game.state, list = Object.entries(s.folk.arcs ?? {}).filter(([, r]) => r.said.length).sort((a, b) => b[1].day - a[1].day); if (!list.length) return '';
@@ -756,6 +764,7 @@ export class UI {
 
   onSheetInput(e) {
     if (e.target.classList.contains('search')) { this.search = e.target.value; this.rerender(); }
+    if ('wipe' in e.target.dataset) { this.wipe = +e.target.value; e.target.parentNode.style.setProperty('--at', `${this.wipe}%`); return; }
     if (e.target.dataset.vol) { this.app.settings[e.target.dataset.vol] = +e.target.value; this.app.applySettings(); }
     if (e.target.dataset.set === 'dayLength') { this.app.settings.dayLength = +e.target.value; this.app.applySettings(); this.rerender(); }
   }
@@ -846,6 +855,7 @@ export class UI {
     }
     if (a === 'pic') { this.picture = +id; this.rerender(); this.sheet.querySelector('.sheet-b').scrollTop = 0; }
     if (a === 'picback') { this.picture = null; this.rerender(); }
+    if (a === 'then') { this.then = +id; this.rerender(); return; }
     if (a === 'picdrop') { if (b.dataset.sure) { this.app.album.remove(this.picture); this.picture = null; if (!this.app.album.list.length) this.tab.journal = 'goals'; this.rerender(); } else { b.dataset.sure = 1; b.textContent = 'Sure?'; } }
     if (a === 'picsend') { const p = this.app.album.get(this.picture); if (p) this.sendOut(blobOf(p.src), fileName(p)); }
     if (a === 'cardnext') { const l = this.ownPictures(); this.cardPic = l[(l.findIndex((p) => p.id === this.card?.id) + 1) % l.length].id; this.rerender(); }
@@ -1185,7 +1195,7 @@ export class UI {
     } else if (tab === 'stats') {
       const felled = Object.values(s.stats.felled).reduce((a, b) => a + b, 0);
       const rows = [['Days in the vale', s.time.day + 1], ['Time spent', `${Math.floor(s.playTime / 3600)}h ${Math.floor(s.playTime / 60) % 60}m`], ['Trees felled', felled], ['Trees planted', s.stats.planted], ['Trees standing', s.trees.filter((t) => !t.stump).length], ['Clean strikes', s.stats.cleanStrikes], ['Figured timber found', s.stats.figured], ['Things crafted', s.stats.craftedTotal], ['Buildings standing', s.buildings.length], ['Journal entries', Object.keys(J).length]];
-      html = `${this.legend()}${this.notebook()}${this.stories()}${this.tales()}<div class="section-t">Your own story</div><article class="story">${chronicle(s).map((c) => (c.title ? `<h4>${c.title}</h4><p>${esc(c.lines.join(' '))}</p>` : `<p class="q">${esc(c.lines[0])}</p>`)).join('')}</article><div class="row-btns"><button class="pill" data-a="storycopy">Copy the story</button></div><div class="section-t">In numbers</div><div class="stats">${rows.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div>`;
+      html = `${this.thenAndNow()}${this.legend()}${this.notebook()}${this.stories()}${this.tales()}<div class="section-t">Your own story</div><article class="story">${chronicle(s).map((c) => (c.title ? `<h4>${c.title}</h4><p>${esc(c.lines.join(' '))}</p>` : `<p class="q">${esc(c.lines[0])}</p>`)).join('')}</article><div class="row-btns"><button class="pill" data-a="storycopy">Copy the story</button></div><div class="section-t">In numbers</div><div class="stats">${rows.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div>`;
     }
     return { title: 'Journal', tabs, html };
   }

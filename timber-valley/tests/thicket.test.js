@@ -43,3 +43,13 @@ test('nobody is ever shut in by trees they cannot fell', () => {
   assert.ok(g.squeeze(p.x, p.z, out).length > 2);
   const far = g.terrain.pois.workshop_ruin; assert.equal(g.squeeze(p.x, p.z, [[far.x + 1, far.z]]), null, 'water still stops you');
 });
+
+test('a place with trees on every side can still be reached', () => {
+  const g = newGame(7), p = g.state.player, X = Math.floor(p.x), Z = Math.floor(p.z), at = [X + 5, Z];
+  for (const t of [...g.state.trees]) if (Math.hypot(t.x - at[0], t.z - at[1]) < 3) removeTree(g, t);
+  assert.equal(g.roundabout(...at).length, 8);
+  // Young ones: too thick to walk through, too thin to fell.
+  let id = g.state.nextId; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (a || b) addTree(g, makeTree(id++, 'pine', at[0] + a, at[1] + b, 2, () => 0.5)); g.state.nextId = id;
+  const goals = g.roundabout(...at); assert.ok(goals.length >= 6); assert.ok(goals.every((q) => !g.walkable(...q)));
+  assert.ok(g.squeeze(p.x, p.z, goals)?.length > 2);
+});

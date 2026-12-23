@@ -1,6 +1,7 @@
 // Stillwood Valley – application controller: boot, input, player actions and the loop.
 import * as THREE from 'three';
 import { Album, ALBUM_SIZE } from './core/album.js';
+import { Views, viewDue, viewName, VIEW_HOUR, VIEW_SIDE } from './core/views.js';
 import { gather } from './systems/seasonal.js';
 import { writeGreeting, layGreeting } from './systems/greetings.js';
 import { sleep, bedtime, morningWords } from './systems/sleep.js';
@@ -125,7 +126,7 @@ class App {
     this.wakeAudio(); claim();
     const away = (Date.now() - (state.savedAt || Date.now())) / 1000;
     this.game = ready?.game ?? new Game(state, this.settings);
-    this.album = new Album(); this.album.load();
+    this.album = new Album(); this.album.load(); this.views = new Views();
     const summary = ready ? ready.summary : fresh ? null : this.game.catchUp(away);
     this.stage = null;
     sitDown(state, away);
@@ -197,7 +198,7 @@ class App {
     const p = this.game.state.player, c = this.world.character;
     if (bed && !there && (p.lv || 0) === bed.lv && Math.hypot(bed.x + 0.5 - p.x, bed.z + 0.5 - p.z) > 1.5) {
       const goals = DIRS.map(([dx, dz]) => [bed.x + dx, bed.z + dz, bed.lv]).filter(([x, z, l]) => makeLevels(this.game).passable(x, z, l) && !this.game.modules.wallOn(bed.x, bed.z, x, z, l));
-      const path = goals.length ? this.game.path(p.x, p.z, goals, p.lv) : null;
+      const path = goals.length && !shut ? this.game.path(p.x, p.z, goals, p.lv) : null;
       if (path) { this.ui.hideContext(); this.setPath(path, { type: 'sleep', bed }, null); return; }
     }
     this.sailing = true;
@@ -688,8 +689,7 @@ class App {
   walkNear(x, z, action) {
     this.stopChopping();
     const p = this.game.state.player;
-    const goals = [];
-    for (const [dx, dz] of [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) if (this.game.walkable(x + dx, z + dz)) goals.push([x + dx, z + dz]);
+    const goals = this.game.roundabout(x, z), shut = goals.length && !this.game.walkable(...goals[0]);
     const px = Math.floor(p.x), pz = Math.floor(p.z);
     if (!p.lv && Math.max(Math.abs(px - x), Math.abs(pz - z)) <= 1 && !(px === x && pz === z)) { this.path = null; this.action = action; this.walkTarget = null; return; }
     goals.sort((a, b) => Math.hypot(a[0] - px, a[1] - pz) - Math.hypot(b[0] - px, b[1] - pz));
@@ -1320,6 +1320,14 @@ class App {
     this.ui.refreshGoal();
   }
 
+  // The same view, once every season (core/views.js).
+  takeView() {
+    const s = this.game.state; if (this.home || this.sailing || this.mode !== 'normal' || this.ui.panel || this.chopping || this.world.perch || !this.views.album.kept) return;
+    const at = viewDue(s, this.views.of(s)); if (!at) return;
+    this.views.add(s, at, this.world.view(at, VIEW_HOUR, VIEW_SIDE)); const list = this.views.of(s);
+    if (list.length > 1) this.ui.tell('legend', 'The same view', `${viewName(list.at(-1))}, and now`, 'What it looked like then is in Journal › Story.', { go: ['journal', 'stats'] });
+  }
+
   // ---------- Bookmarks
   addBookmark() {
     const p = this.game.state.player;
@@ -1430,6 +1438,7 @@ class App {
         const waiting = still && (h.say ?? 'Nothing to show just now: some things only take time.');
         if (waiting !== (this.waiting ?? false)) { this.waiting = waiting; this.ui.refreshGoal(); }
       }
+      if ((this.viewTimer = (this.viewTimer ?? 6) - dt) <= 0) { this.viewTimer = 5; this.takeView(); }
       const p = this.game.state.player;
       const t = this.game.terrain;
       const active = new Set();
