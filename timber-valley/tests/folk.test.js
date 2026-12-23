@@ -117,3 +117,14 @@ test('a path wears where people walk, and closes again', () => {
   for (let i = 0; i < 400; i++) overgrow(g.state); assert.equal(Object.keys(g.state.worn).length, 0);
   assert.deepEqual(readWorn({ 5: 3, a: 2, 7: -1, 9: 999 }), { 5: 3, 9: WORN_FULL });
 });
+test('a morning brings three things at the most, with time between them, and the others keep until tomorrow', async () => {
+  const { BETWEEN, A_DAY, Folk } = await import('../src/systems/folk.js'); assert.ok(BETWEEN >= 60 && A_DAY <= 3);
+  const g = newGame(7), s = g.state, at = []; const home = (type, i) => { const b = { id: s.nextId++, type, x: 10 + i * 4, z: 10, rot: 0, mat: 'pine', day: 0 }; s.buildings.push(b); return b; };
+  home('cabin', 0); ['solve', 'isa', 'tobben'].forEach((id, i) => { s.folk.who[id] = { day: 0, b: home(`home_${id}`, i + 1).id, n: 1, g: 0, spots: {} }; });
+  s.stats.felled = { pine: 30 }; s.stats.planted = 12; s.cat = { coat: 'black', day: 1, name: 'Miso' }; s.fishing.n = 1; s.paint.last = '#93352a'; s.paint.day = 2; s.turned = [{ w: 'birch', p: '8'.repeat(16), who: 'solve', day: 1, seen: false }];
+  s.pairs = [{ parts: [{ w: 'oak', p: '8'.repeat(16), by: 'you' }], day: 1, first: 1, at: 'away', as: null, seen: false }]; s.folk.done = { boats: [0, 1] };
+  let t = 0; for (const k of ['stageUp', 'pairBack', 'paintedToo', 'turnedUsed', 'whatNext', 'traceUp']) g.on(k, () => at.push([s.time.day, t]));
+  s.time.day = 5; g.folk ??= new Folk(g); for (; t < 720; t += 1) { s.time.t = 0.2 + t / 720 * 0.5; g.folk.update(1); }
+  assert.equal(at.length, A_DAY); for (let i = 1; i < at.length; i++) assert.ok(at[i][1] - at[i - 1][1] >= BETWEEN - 1);
+  s.time.day = 6; for (t = 0; t < 720; t += 1) { s.time.t = 0.2 + t / 720 * 0.5; g.folk.update(1); } assert.ok(at.length > A_DAY, 'the next morning has what was left');
+});

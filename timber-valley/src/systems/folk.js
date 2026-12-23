@@ -86,7 +86,9 @@ export function moveIn(game, b) {
   game.emit('movedIn', { id, building: b });
 }
 
-export const BETWEEN = 40; // seconds between two things that wait in the morning
+// Seconds between two things that wait in the morning, and how many there can
+// be in a day. The others keep until tomorrow.
+export const BETWEEN = 95, A_DAY = 3;
 export const homeOf = (s, id) => s.buildings.find((b) => b.id === s.folk?.who?.[id]?.b) ?? null;
 const RING = 1.75; // how far from the fire one dances
 const besidesOf = (g, { x, z }) => [[2, 0], [-2, 0], [0, 2], [0, -2], [2, 1], [-2, 1], [1, 2], [1, -2]].map(([a, b]) => [x + a, z + b]).filter((p) => g.walkable(...p));
@@ -418,7 +420,8 @@ export class Folk {
     if (!this.on) return;
     const s = this.game.state;
     // What the night has brought comes one at a time, with a while in between.
-    this.dawn = (this.dawn ?? 0) - dt; if (this.dawn <= 0 && [updatePlay, updatePair, updatePaint, updateWhat, updateTurned, leaveTrace].some((f) => f(this.game))) { this.stale = true; this.dawn = BETWEEN; } updateSkies(this.game); if (room(this.game) && updateDoor(this.game)) this.stale = true; if (s.folk.door && this.step !== onStep(s)) { this.step = onStep(s); this.stale = true; } updateLetters(this.game, dt); const g = this.game; updateMoments(g, dt, may(g, 'asks')); updateFeast(g); if (may(g, 'tale')) updateTales(g); if (may(g, 'arc')) updateArcs(g); updateWorks(this.game); updateClearing(this.game); updateUses(this.game, this); if (begin(g, this, may(g, 'today') || skyDay(s) || (s.time.t > 0.72 && !!skyToday(s)) || !!skyYesterday(s)?.next) || follow(s)) this.stale = true;
+    this.dawn = (this.dawn ?? 0) - dt; if (this.told?.day !== s.time.day) this.told = { day: s.time.day, n: 0 };
+    if (this.dawn <= 0 && this.told.n < A_DAY && [updatePlay, updatePair, updatePaint, updateWhat, updateTurned, leaveTrace].some((f) => f(this.game))) { this.stale = true; this.dawn = BETWEEN; this.told.n++; } updateSkies(this.game); if (room(this.game) && updateDoor(this.game)) this.stale = true; if (s.folk.door && this.step !== onStep(s)) { this.step = onStep(s); this.stale = true; } updateLetters(this.game, dt); const g = this.game; updateMoments(g, dt, may(g, 'asks')); updateFeast(g); if (may(g, 'tale')) updateTales(g); if (may(g, 'arc')) updateArcs(g); updateWorks(this.game); updateClearing(this.game); updateUses(this.game, this); if (begin(g, this, may(g, 'today') || skyDay(s) || (s.time.t > 0.72 && !!skyToday(s)) || !!skyYesterday(s)?.next) || follow(s)) this.stale = true;
     if (this.gifts && s.time.t > 0.24) this.doorstep();
     if (feastNow(s) !== this.party) { this.stale = true; if (feastNow(s) === 'on') this.gather(); }
     if (this.stale) this.layout();

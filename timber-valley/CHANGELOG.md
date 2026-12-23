@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.95.0 – One thing at a time
+- Mornings are calmer. What waits for you comes one thing at a time, with a good minute and a half in between, and never more than three in a day. The rest keeps until tomorrow.
+
 ## 1.94.0 – Word gets round
 - Whoever has played the lead in a play from your valley can tell you what they said at the end.
 - A link to the game shows a picture and a few words in messages, instead of only an address.

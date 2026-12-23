@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.95.0 · One thing at a time
+**Why:** Every new thing of the last days was given a morning of its own, and they had all been given the same one. Around minute 28–31 the simulated player got six or seven messages in three minutes. That is not a rich morning, it is a queue.
+**Question:** “What will it be tomorrow?” is only a question if today does not answer everything.
+**How:** In `systems/folk.js`: 95 seconds between two things that wait in the morning (it was 40), and at the most three in a day (`A_DAY`). Nothing is lost: each of them keeps until it has been told.
+**Result (simulated, seeds 7, 77, 2024):** The most in three minutes after minute 25 went from 7, 7 and 5 to 4, 4 and 4 (5 in one late morning). Things never seen before are almost as many: 78/49/19, 78/40/17 and 71/48/14 for each half hour after the goals.
+**What the numbers do not say:** Whether it is still too much. A person reads slower than the simulated player, and that question is now the most important one in the new part of the test guide.
+**Tests:** 462/462 pass. New in `tests/folk.test.js`. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.94.0 · Word gets round
 **Why:** A play that is sent away asks a question of whoever sent it: “What did they answer?” There was no way to hear. And eleven new things in a day had only been tried by a restless player in new valleys, where few of them exist.
 **Question:** “What did they say, over there?” Step: *what has it become*, for two.
