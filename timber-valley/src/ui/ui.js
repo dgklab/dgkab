@@ -5,9 +5,11 @@ import { SPECIES, SPECIES_BY_ID, STAGES, RARITY_LABEL } from '../data/species.js
 import { DISH_BY_ID } from '../data/dishes.js';
 import { LEGEND, LETTER_END, VERSIONS, partsKnown } from '../data/legend.js';
 import { TALE_BY_ID } from '../data/tales.js';
+import { ARC_BY_ID } from '../data/arcs.js';
 import { USES } from '../data/uses.js';
 import { WORK_BY_ID } from '../data/works.js';
 import { telling, truthOf } from '../systems/tales.js';
+import { part } from '../systems/arcs.js';
 import { PAGES, PAGE_AT, LAST_PAGE, pagesFound, wholeNotebook } from '../data/notebook.js';
 import { canPlay } from '../systems/playing.js';
 import { STRINGS } from '../data/strings.js';
@@ -225,6 +227,8 @@ export class UI {
     g.on('letters', ({ from }) => { const first = !folkHere(g.state).length; this.tell('friends', 'By the door', first ? 'Letters for you' : 'More letters', `${from.map((id) => PATRONS[id].name.replace('Old ', '')).join(', ').replace(/, ([^,]*)$/, ' and $1')} would like to live here.`, { go: ['letters'] }); });
     g.on('asks', ({ id, by }) => { this.tell('friends', 'Somebody to talk to', `${PATRONS[by].name} has something to ask you`, id === 'feast' ? 'It is about an evening for everybody.' : id === 'work' ? 'It is about something large.' : id === 'clear' ? 'It is about the wood by the houses.' : 'Go and hear what it is, when you like. Any answer will do.'); this.refreshGoal(); });
     g.on('tale', ({ by, k }) => { this.tell('friends', 'They are talking about you', `${PATRONS[by].name.replace('Old ', '')} has heard something`, k ? 'It has grown a little since the last time.' : 'It may even be true.'); this.refreshGoal(); });
+    g.on('arc', ({ id, by, k }) => { this.tell('friends', k ? 'To be continued' : 'Something has happened', k ? ARC_BY_ID[id].title : `${PATRONS[by].name.replace('Old ', '')} would like to tell you something`, k ? `${PATRONS[by].name.replace('Old ', '')} knows how it goes on.` : 'Go and hear it, when you like.'); this.refreshGoal(); });
+    g.on('arcTold', ({ id, done }) => { if (done) this.tell('legend', 'The end', ARC_BY_ID[id].title, 'And something has been left standing. All of it is in Journal › Story.', { go: ['journal', 'stats'] }); this.refreshGoal(); });
     g.on('taleTold', ({ id, done }) => { if (done) this.tell('legend', 'The story post', TALE_BY_ID[id].title, 'Finished, and carved into the post. All of it is in Journal › Story.', { go: ['journal', 'stats'] }); this.refreshGoal(); });
     g.on('inUse', ({ who }) => { if (g.state.stats.uses) this.toastNote(`${USES[who].name}: something there looks familiar.`); else this.tell('friends', 'Is that not yours?', USES[who].name, 'Something there looks familiar.'); this.refreshGoal(); });
     g.on('workPart', ({ id, alone, line, done }) => { if (done) this.tell('friends', 'It is finished', `${WORK_BY_ID[id].name[0].toUpperCase()}${WORK_BY_ID[id].name.slice(1)}`, 'Everybody has had a hand in it. Go and try it, when you like.'); else if (alone) this.toastNote(line); this.refreshGoal(); });
@@ -440,7 +444,7 @@ export class UI {
     } else if (kind === 'touch') {
       // Something that stands by somebody’s home, or that you had a say in.
       const cap = (t) => t && t[0].toUpperCase() + t.slice(1);
-      html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(cap(obj.says) ?? 'Something new')}</div><div class="ctx-s">${obj.feast ? 'For one evening' : obj.post ? `${obj.opts.signs.length} ${obj.opts.signs.length === 1 ? 'tale' : 'tales'} about you, carved by whoever told ${obj.opts.signs.length === 1 ? 'it' : 'them'}` : obj.mark || obj.clear ? `You said “${esc(obj.said.replace(/[“”]/g, ''))}” on day ${obj.day + 1}` : `At ${esc(PATRONS[obj.id].name)}’s`}</div>${obj.opts?.words ? `<p class="ctx-say">${esc(obj.opts.words)}</p>` : ''}</div></div>`;
+      html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(cap(obj.says) ?? 'Something new')}</div><div class="ctx-s">${obj.feast ? 'For one evening' : obj.post ? `${obj.opts.signs.length} ${obj.opts.signs.length === 1 ? 'tale' : 'tales'} about you, carved by whoever told ${obj.opts.signs.length === 1 ? 'it' : 'them'}` : obj.arc ? `From “${esc(ARC_BY_ID[obj.arc].title)}”` : obj.mark || obj.clear ? `You said “${esc(obj.said.replace(/[“”]/g, ''))}” on day ${obj.day + 1}` : `At ${esc(PATRONS[obj.id].name)}’s`}</div>${obj.opts?.words ? `<p class="ctx-say">${esc(obj.opts.words)}</p>` : ''}</div></div>`;
     } else if (kind === 'cat') {
       const c = g.state.cat;
       html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(c.name ?? 'A cat')}</div><div class="ctx-s">${g.guest ? 'Lives here, and has seen visitors before' : c.name ? `Moved in on day ${c.day + 1}` : 'Nobody knows where it came from. It seems to live here now.'}</div>
@@ -579,6 +583,11 @@ export class UI {
   tales() {
     const s = this.game.state, list = Object.entries(s.folk.tales ?? {}).sort((a, b) => b[1].day - a[1].day); if (!list.length) return '';
     return `<details class="book"${list.length > 3 ? '' : ' open'}><summary>What they say about you · ${list.length} ${list.length === 1 ? 'tale' : 'tales'}</summary>${list.map(([id, r]) => `<div class="jentry"><div><p class="q">${esc(TALE_BY_ID[id].title)}${r.said.length < 3 ? ' · still going round' : ''}</p><p>${esc(truthOf(id, r))}</p>${r.said.map((_, k) => `<p><i>${esc(PATRONS[r.by[k]].name.replace('Old ', ''))}: “${esc(telling(id, r, k))}”</i></p>`).join('')}</div></div>`).join('')}</details>`;
+  }
+  // Stories from the valley (data/arcs.js), as far as they have come.
+  stories() {
+    const s = this.game.state, list = Object.entries(s.folk.arcs ?? {}).filter(([, r]) => r.said.length).sort((a, b) => b[1].day - a[1].day); if (!list.length) return '';
+    return `<details class="book"${list.length > 2 ? '' : ' open'}><summary>Stories from the valley · ${list.length}</summary>${list.map(([id, r]) => `<div class="jentry"><div><p class="q">${esc(ARC_BY_ID[id].title)}${r.said.length < 4 ? ' · to be continued' : ''}</p>${r.said.map((i, k) => `<p><i>${esc(PATRONS[r.who[ARC_BY_ID[id].turn?.[k] ?? 0]].name.replace('Old ', ''))}: “${esc(part(id, r, k))}”</i></p>${k < 3 ? `<p>You said: ${esc(ARC_BY_ID[id].ways[k][i].say.replaceAll('{b}', PATRONS[r.who[1]].name.replace('Old ', '')))}.</p>` : ''}`).join('')}</div></div>`).join('')}</details>`;
   }
   // The notebook of whoever lived here before, in the right order.
   notebook() {
@@ -1176,7 +1185,7 @@ export class UI {
     } else if (tab === 'stats') {
       const felled = Object.values(s.stats.felled).reduce((a, b) => a + b, 0);
       const rows = [['Days in the vale', s.time.day + 1], ['Time spent', `${Math.floor(s.playTime / 3600)}h ${Math.floor(s.playTime / 60) % 60}m`], ['Trees felled', felled], ['Trees planted', s.stats.planted], ['Trees standing', s.trees.filter((t) => !t.stump).length], ['Clean strikes', s.stats.cleanStrikes], ['Figured timber found', s.stats.figured], ['Things crafted', s.stats.craftedTotal], ['Buildings standing', s.buildings.length], ['Journal entries', Object.keys(J).length]];
-      html = `${this.legend()}${this.notebook()}${this.tales()}<div class="section-t">Your own story</div><article class="story">${chronicle(s).map((c) => (c.title ? `<h4>${c.title}</h4><p>${esc(c.lines.join(' '))}</p>` : `<p class="q">${esc(c.lines[0])}</p>`)).join('')}</article><div class="row-btns"><button class="pill" data-a="storycopy">Copy the story</button></div><div class="section-t">In numbers</div><div class="stats">${rows.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div>`;
+      html = `${this.legend()}${this.notebook()}${this.stories()}${this.tales()}<div class="section-t">Your own story</div><article class="story">${chronicle(s).map((c) => (c.title ? `<h4>${c.title}</h4><p>${esc(c.lines.join(' '))}</p>` : `<p class="q">${esc(c.lines[0])}</p>`)).join('')}</article><div class="row-btns"><button class="pill" data-a="storycopy">Copy the story</button></div><div class="section-t">In numbers</div><div class="stats">${rows.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div>`;
     }
     return { title: 'Journal', tabs, html };
   }

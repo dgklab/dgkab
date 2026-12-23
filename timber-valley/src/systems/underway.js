@@ -4,6 +4,7 @@
 import { PATRONS } from '../data/commissions.js';
 import { DAY_BY_ID } from '../data/days.js';
 import { workWord } from './works.js';
+import { arcNow, cliff } from './arcs.js';
 import { asker, feastNow } from './moments.js';
 
 const nick = (id) => PATRONS[id].name.replace('Old ', '');
@@ -15,6 +16,8 @@ export function underway(s) {
   if (f.next) return `${nick(f.next)} is waiting for a house to stand`;
   if (f.ask) return `${nick(asker(s))} has something to ask you`;
   if (f.tale) return `${nick(f.tale.by)} has heard something about you`;
+  const arc = arcNow(s); if (arc) return arc.k ? `${nick(arc.by)} knows how “${arc.title}” goes on` : `Something has happened at ${nick(arc.by)}’s`;
+  if (cliff(s) && (!workWord(s) || s.time.day % 2)) return cliff(s);
   if (workWord(s)) return workWord(s);
   if (f.offer?.length) return 'There are letters by the cabin door';
   if (f.today && !f.today.done && f.today.day === s.time.day) return DAY_BY_ID[f.today.id].title;

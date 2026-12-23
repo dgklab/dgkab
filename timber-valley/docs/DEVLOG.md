@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.72.0 · To be continued
+- **Why:** hours three and four were the thinnest in every measurement, and what there was came in single pieces: an answer, a sight, done. Nothing was left open from one evening to the next, so there was nothing in particular to come back for.
+- **Question:** who bakes the pies? Who whistles, and why does it stop there? One is asked by a person, and the answer comes tomorrow at the earliest. Two of the stories lead back to Ember, and so give the old legend another side.
+- **How:** `data/arcs.js` (nine stories, five of which need a certain neighbour), `systems/arcs.js` (one part a day at most, two under way at most, the one that has waited longest first), `world/arcModels.js` (seven new things). Part k is written for each answer to part k−1, so what you said always comes back at once. The same card, bubble and suggestion as for the tales.
+- **After:** a valley sees seven of the nine: 28 parts, more than five hours at one a day. New things per half hour after the goals: 53/37/28/16/13 (seed 7), 45/31/26/14/16 (77), 47/34/23/13/14 (31337); before 52/37/24/16/10, 44/31/22/15/11 and 43/27/20/14/11. A small rise in number. What is meant to matter, that one wants to know how it goes on, cannot be measured by the simulator.
+- **Tests:** 375/375 pass. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.71.0 · Light between the trees
 - **Why:** whole games played by the simulator were saved at seven points between minute 20 and hour 4 and opened on a phone screen. The valley filled up (411 trees at the last goal, 520 at the ceiling half an hour later), and the cabin and the neighbours' houses, which are the reward for everything done, could not be seen for leaves. Hour three looked like hour one, only denser.
 - **Question:** how much forest do you want to live in? It gives an old thing a new meaning: the trees that were timber, and then something to plant, are now also what stands between you and the others.

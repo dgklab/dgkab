@@ -13,6 +13,7 @@ import { DISHES } from '../data/dishes.js';
 import { FISH } from '../data/fish.js';
 import { PATRONS } from '../data/commissions.js';
 import { PLACES } from '../data/places.js';
+import { arcTeller } from './arcs.js';
 import { SEASONAL } from '../data/seasonal.js';
 import { WHITTLED, whittledId } from '../data/whittling.js';
 import { canFell } from './forest.js';
@@ -84,6 +85,7 @@ const NOTES = [{ board: true }, { say: 'Nothing on the board can be helped along
 export const WAYS = {
   // Whoever has something to ask (systems/moments.js), wherever they are.
   asked: (game) => { const id = asker(game.state), v = game.folk?.list.find((q) => q.patron === id && q.state !== 'in'); return [...(v ? [{ at: v }] : []), { say: 'Asleep just now. It can wait until morning.' }]; },
+  arc: (game) => { const id = arcTeller(game.state), v = game.folk?.list.find((q) => q.patron === id && q.state !== 'in'); return [...(v ? [{ at: v }] : []), { say: 'Asleep just now. It will keep until tomorrow.' }]; },
   tale: (game) => { const id = game.state.folk.tale?.by, v = game.folk?.list.find((q) => q.patron === id && q.state !== 'in'); return [...(v ? [{ at: v }] : []), { say: 'Asleep just now. It will be no less true tomorrow.' }]; },
   work: (game) => { const t = game.folk?.touches.find((q) => q.work && q.work === game.state.folk.work?.id); return [...(t ? [{ at: t }] : []), { say: 'That is all for today.' }]; },
   // What is going on today (systems/days.js): the next thing to touch.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.72.0 – To be continued
+- Stories from the valley that take some days. There is a pie on somebody's step, and nobody has baked it. Somebody whistles half a tune in the wood at night. Two of your neighbours have begun a game on a stump, and it has been one's move since Tuesday.
+- One part a day at the most. They ask what you would do, and do it, and the next part begins with what came of it. Nine stories, and each can end in two ways.
+- Every end leaves something in the valley: a bell that means pie, a very small house with a lamp in it, a tree that is not a birch.
+- All that has been told, and what you said, is kept in Journal › Story. When you come back you are told who knows how it goes on.
+
 ## 1.71.0 – Light between the trees
 - After an hour or two the forest has grown in over the houses. Whoever lives in the valley asks how you would like it: let in the light, only what hides the houses, or let it grow. Any answer will do, and a year later they ask again.
 - The neighbours do it themselves: they walk to a tree with an axe, a few every day, and begin at your door. Some of the logs end up by your wall.

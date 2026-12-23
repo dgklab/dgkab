@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { SPECIES_BY_ID } from '../data/species.js';
 import { DAY_MODELS } from './dayModels.js';
+import { ARC_MODELS } from './arcModels.js';
 import { USE_MODELS } from './useModels.js';
 import { WORK_MODELS } from './workModels.js';
 
@@ -164,6 +165,7 @@ const MARK_MODELS = {
     const c = '#6b4b34', z = 0.085, x = 0.1;
     if (of === 'house') { k.box(0.13, 0.09, 0.02, c, x, 0.85, z); k.cone(0.12, 0.09, CAP, x, 0.94, z, { seg: 4 }); }
     else if (of === 'snail') { k.cyl(0.07, 0.07, 0.02, CAP, x - 0.02, 0.92, z, { rx: Math.PI / 2, seg: 9 }); k.box(0.26, 0.04, 0.02, c, x + 0.02, 0.85, z); k.box(0.015, 0.08, 0.02, c, x + 0.13, 0.88, z); }
+    else if (of === 'tree') { k.box(0.03, 0.08, 0.02, c, x, 0.83, z); k.cyl(0.075, 0.075, 0.02, '#6fa3a8', x, 0.96, z, { rx: Math.PI / 2, seg: 8 }); k.box(0.2, 0.02, 0.02, CAP, x, 0.9, z + 0.012, { rz: 0.7 }); }
     else { for (const s of [-1, 1]) k.cyl(0.05, 0.05, 0.02, CAP, x + s * 0.04, 0.96, z, { rx: Math.PI / 2, seg: 8 }); k.box(0.095, 0.095, 0.02, CAP, x, 0.87, z, { rz: Math.PI / 4 }); }
   },
   t_mast(k) { pole(k, 3.2, 0.05); k.add(new THREE.IcosahedronGeometry(0.07, 0), k.plainMat('#e4b84f'), 0, 3.25, 0); k.cyl(0.02, 0.02, 0.8, wood('oak'), 0, 2.3, 0.4 - 0.4, { rx: Math.PI / 2 }); for (let i = 0; i < 5; i++) k.box(0.22, 0.24 - i * 0.045, 0.02, i % 2 ? '#ece4d2' : CAP, 0.14 + i * 0.21, 2.9 + i * 0.02, Math.sin(i) * 0.05, { ry: Math.sin(i * 1.3) * 0.2 }); for (const s of [-1, 1]) k.cyl(0.007, 0.007, 2.3, ROPE, s * 0.25, 0, 0, { rz: s * 0.22 }); },
@@ -263,7 +265,7 @@ export const TOUCH_MODELS = {
     for (const s of [-1, 1]) k.box(0.2, 0.025, 0.28, DARK, s * 0.08, y + 0.3, z + 0.01, { rz: -s * 0.55 }); k.add(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 8), k.plainMat('#2f2a26'), 0, y + 0.17, z + 0.102, { rx: Math.PI / 2 }); k.box(0.02, 0.02, 0.09, DARK, 0, y + 0.08, z + 0.13);
     if (i % 2) { k.add(new THREE.IcosahedronGeometry(0.055, 0), k.plainMat('#e9d9b0'), 0.02, y + 0.42, z, { sx: 1.3 }); k.add(new THREE.IcosahedronGeometry(0.038, 0), k.plainMat('#5f8fae'), 0.075, y + 0.47, z); }
   },
-  ...DAY_MODELS, ...WORK_MODELS, ...USE_MODELS,
+  ...DAY_MODELS, ...WORK_MODELS, ...USE_MODELS, ...ARC_MODELS,
   t_nets(k) {
     for (const z of [-0.45, 0.45]) k.cyl(0.03, 0.035, 0.95, wood('pine'), 0, 0, z);
     k.cyl(0.02, 0.02, 1.0, wood('pine'), 0, 0.4, 0, { rx: Math.PI / 2 });

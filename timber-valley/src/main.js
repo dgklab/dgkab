@@ -40,6 +40,7 @@ import { Playing, canPlay } from './systems/playing.js';
 import { partNow, lendHand, useWork, workWord } from './systems/works.js';
 import { WORK_BY_ID } from './data/works.js';
 import { taleNow, replyTo } from './systems/tales.js';
+import { arcNow, goOn } from './systems/arcs.js';
 import { underway } from './systems/underway.js';
 import { question, answer } from './systems/moments.js';
 import { STRINGS } from './data/strings.js';
@@ -520,15 +521,16 @@ class App {
     const q = v.resident && !v.guest && this.game.folk.party !== 'on' ? question(this.game.state) : null, asks = q && [q.by, q.with].includes(v.patron) ? q : null;
     if (asks) line = v.patron === q.by ? q.ask : q.also;
     const told = !asks && v.resident && !v.guest && this.game.folk.party !== 'on' ? taleNow(this.game.state) : null, tale = told?.by === v.patron ? told : null; if (tale) line = tale.line;
+    const goes = !asks && !tale && v.resident && !v.guest && this.game.folk.party !== 'on' ? arcNow(this.game.state) : null, arc = goes?.by === v.patron ? goes : null; if (arc) line = arc.line;
     this.select(null);
     const p = this.game.state.player;
     if (Math.hypot(p.x - v.x, p.z - v.z) > 1.9) this.walkNear(Math.floor(v.x), Math.floor(v.z), null);
-    this.ui.showContext('person', v.answer ? { patron: v.answer.by, line, answer: v.answer, v } : { patron: v.patron, line, v, q: asks ?? tale, tale: !!tale });
+    this.ui.showContext('person', v.answer ? { patron: v.answer.by, line, answer: v.answer, v } : { patron: v.patron, line, v, q: asks ?? tale ?? arc, tale: tale ? 'tale' : arc ? 'arc' : false });
   }
   // What you think, then. They answer, and something in the valley changes.
   say(i, v, tale = false) {
     if (tale) {
-      const r = replyTo(this.game, i); if (!r) return; this.haptic(r.done ? 'success' : 'light'); if (r.done) this.audio.success(); else this.audio.pickup(i); this.world.character.cheer = i === 0 ? 0.8 : 0; if (v) { v.wave = 1; v.talk = 14; } this.save();
+      const r = (tale === 'arc' ? goOn : replyTo)(this.game, i); if (!r) return; this.haptic(r.done ? 'success' : 'light'); if (r.done) this.audio.success(); else this.audio.pickup(i); this.world.character.cheer = i === 0 ? 0.8 : 0; if (v) { v.wave = 1; v.talk = 14; } this.save();
       this.ui.showContext('person', { patron: r.by, line: r.reply, v, said: r }); this.ui.refreshGoal(); return;
     }
     const r = answer(this.game, i); if (!r) return;

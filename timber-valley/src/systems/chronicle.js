@@ -13,6 +13,8 @@ import { TALE_BY_ID } from '../data/tales.js';
 import { telling } from './tales.js';
 import { WORK_BY_ID } from '../data/works.js';
 import { USE_PARTS } from '../data/uses.js';
+import { ARC_BY_ID } from '../data/arcs.js';
+import { endOf } from './arcs.js';
 import { CLEAR_BY_ID } from '../data/clearing.js';
 import { DAY_BY_ID } from '../data/days.js';
 import { MOMENT_BY_ID, FEAST } from '../data/moments.js';
@@ -70,6 +72,7 @@ function tell(e, state) {
   if (said.length) out.push(`Somebody asked what you thought, and since then ${and(said.slice(0, 3))}.`);
   for (const id of e.work ?? []) if (WORK_BY_ID[id]) out.push(`${WORK_BY_ID[id].name[0].toUpperCase()}${WORK_BY_ID[id].name.slice(1)} was finished, and everybody had had a hand in it.`);
   for (const id of e.clear ?? []) if (CLEAR_BY_ID[id]) out.push(`They asked about the wood by the houses, and since then ${CLEAR_BY_ID[id].says}.`);
+  for (const id of e.arc ?? []) { const a = ARC_BY_ID[id], q = state && endOf(state, id); if (a && q) out.push(`“${a.title}” came to an end, and since then there is ${q.says}.`); }
   const used = (e.use ?? []).map((k) => USE_PARTS[k.split('.')[0]]?.[k.split('.')[1]]?.says).filter(Boolean);
   if (used.length) out.push(`You came upon ${and(used.slice(0, 3))}.`);
   for (const id of e.tale ?? []) { const t = TALE_BY_ID[id], r = state?.folk?.tales?.[id]; if (t && r) out.push(telling(id, r, 2)); }

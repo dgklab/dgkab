@@ -10,6 +10,7 @@ import { question, answer } from '../src/systems/moments.js';
 import { unseen, lookAtUse } from '../src/systems/uses.js';
 import { partNow, lendHand } from '../src/systems/works.js';
 import { taleNow, replyTo } from '../src/systems/tales.js';
+import { arcNow, goOn } from '../src/systems/arcs.js';
 import { Visitors } from '../src/systems/visitors.js';
 import { createNewState } from '../src/core/state.js';
 import { Game } from '../src/core/game.js';
@@ -167,7 +168,7 @@ export function play(seed, after = 0) {
       g.on('journal', (e) => first(`${e.kind}:${e.title}`, `${e.kind}: ${e.title}`)); g.on('goal', ({ goal }) => first(goal.id, `goal ${goal.title}`)); g.on('unlock', (e) => first(e.id, `new ${e.kind}: ${e.name}`)); g.on('levelup', (e) => first(`${e.skill}${e.level}`, `${e.skill} ${e.level}`));
       g.on('letters', () => first(`l${neighbours(g.state).length}`, 'letters')); g.on('movedIn', ({ id }) => first(id, `${id} moved in`)); g.on('grew', ({ id, touch }) => touch && first(`${id}:${touch.key}:${touch.opts?.form ?? ''}`, `${id}: ${touch.says}`));
       g.on('asks', ({ id }) => first(`ask ${id}${g.state.folk.feast?.n ?? ''}`, `question: ${id}`)); g.on('feast', ({ kind }) => first(`feast ${kind}`, `an evening: ${kind}`));
-      g.on('today', ({ id }) => first(`today ${id}`, `today: ${id}`)); g.on('workPart', ({ id, part }) => first(`${id} ${part.title}`, `large: ${part.title}`)); g.on('tale', ({ id, k }) => first(`tale ${id}${k}`, `tale: ${id}, told for the ${['first', 'second', 'third'][k]} time`));
+      g.on('today', ({ id }) => first(`today ${id}`, `today: ${id}`)); g.on('workPart', ({ id, part }) => first(`${id} ${part.title}`, `large: ${part.title}`)); g.on('arc', ({ id, k }) => first(`arc ${id}${k}`, `story: ${id}, part ${k + 1}`)); g.on('tale', ({ id, k }) => first(`tale ${id}${k}`, `tale: ${id}, told for the ${['first', 'second', 'third'][k]} time`));
     };
     hear(); g.visitors ??= new Visitors(g); const until = g.state.playTime + after * 60, start = g.state.playTime; fresh.push([start, 'the goals are done']);
     for (let i = 0; g.state.playTime < until; i++) {
@@ -175,6 +176,7 @@ export function play(seed, after = 0) {
       if (f.offer.length && !f.next) { invite(g, f.offer[i % f.offer.length]); try { build(`home_${f.next}`, 'pine'); } catch { g.state.folk.wait = 600; invite(g, null); } }
       if (partNow(s)) { const t = g.folk.touches.find((o) => o.work === f.work.id); if (t) walk(t.x - 2, t.z + 2); pass(8, 'deciding'); lendHand(g, i % 3); }
       if (taleNow(s)) { pass(6, 'deciding'); replyTo(g, i % 3); }
+      if (arcNow(s)) { pass(8, 'deciding'); goOn(g, i % 2); }
       const q = question(s); if (q) answer(g, i % q.ways.length);
       for (const t of g.folk.touches.filter((o) => o.use && unseen(s).some(([w]) => w === o.use))) { walk(t.x, t.z); const r = lookAtUse(g, t.use); if (r?.fresh) first(`use ${r.who} ${r.id}`, `in use: ${r.says}`); pass(4, 'deciding'); }
       const v = g.folk.list.filter((o) => o.state !== 'in')[i % Math.max(1, g.folk.list.length)]; if (v && i % 2) { walk(Math.floor(v.x), Math.floor(v.z)); g.visitors.greet(v); pass(8, 'deciding'); v.talk = 0; }

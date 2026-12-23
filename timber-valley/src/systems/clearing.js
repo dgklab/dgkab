@@ -21,7 +21,7 @@ const HOMES = new Set(['cabin', 'workbench', 'sawmill', 'carpentry', 'carving', 
 export function yards(game) {
   const out = [];
   for (const b of game.state.buildings) { const d = BUILDING_BY_ID[b.type]; if (!d || !(HOMES.has(b.type) || d.settler)) continue; const [w, h] = b.rot % 2 ? [d.size[1], d.size[0]] : d.size; out.push([b.x + w / 2, b.z + h / 2, Math.max(w, h) / 2, b.type === 'cabin' || d.settler ? 1 : 0.4, b.type === 'cabin' ? 6 : 0]); }
-  for (const t of game.folk?.touches ?? []) if ((t.work || t.use) && t.kind === 'solid') out.push([t.x + 0.5, t.z + 0.5, t.work ? 1.5 : 0.8, 0.3, 0]);
+  for (const t of game.folk?.touches ?? []) if ((t.work || t.use || t.arc) && t.kind === 'solid') out.push([t.x + 0.5, t.z + 0.5, t.work ? 1.5 : 0.8, 0.3, 0]);
   return out;
 }
 // How much a tile is in the way: more than 0 in front of a house, as one
