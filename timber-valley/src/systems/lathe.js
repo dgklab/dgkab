@@ -29,7 +29,7 @@ export const begun = (piece) => piece.off > 3;
 
 export function shapeOf(p) {
   const r = shapeFrom(p), mean = (a, b) => r.slice(a, b).reduce((n, v) => n + v, 0) / (b - a), foot = mean(0, 5), top = mean(PLACES - 5, PLACES);
-  for (let i = 3; i < PLACES - 3; i++) { const side = Math.min(Math.max(...r.slice(0, i)), Math.max(...r.slice(i + 1))); if (r[i] <= side * 0.6) return 'waist'; }
+  for (let i = 3; i < PLACES - 3; i++) { const side = Math.min(Math.max(...r.slice(0, i)), Math.max(...r.slice(i + 1))); if (side >= 5.5 && r[i] <= side * 0.6) return 'waist'; }
   if (mean(0, PLACES) <= 4.6) return 'thin';
   return top >= foot * 1.3 ? 'bowl' : foot >= top * 1.3 ? 'bell' : 'block';
 }

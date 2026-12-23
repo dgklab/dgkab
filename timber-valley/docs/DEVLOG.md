@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.89.0 · Something between two
+**Why:** What is missing most in the second and third hour is a reason to wonder about *tomorrow*. A thing that is being made by two, one part a day, has that built in.
+**Question:** “What will be on top of it in the morning, and what is it going to be?” Step: *what shall it become → what has it become*. It changes what an older thing means: the brook carried tunes, and now carries things; the lathe made something finished, and now half of something.
+**How:** `systems/pair.js` (state.pairs). Her part begins as wide as yours ended and then does what yours did not. The first version answered three times with nearly the same maple part, which showed when I printed the data; now an idea and a wood are used once per thing, with a test. Ends in one of three ways, by the width at the top. Nothing is lost by leaving it for weeks.
+**After:** Do testers go to the spring first thing in the morning? Do they say “we” about it?
+**Tests:** 441/441 pass. New: `tests/pair.test.js`. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.88.0 · The lathe
 **Why:** Almost everything one makes here is chosen from a list. After an hour that shows. This is the first thing whose form is the player's own, and it is nice for the finger from the first second.
 **Question:** “What will Tobben think this is?” Step: *how → what has it become*. It changes what an older thing means: a log, the first thing one ever picked up, turns out to have had something in it.

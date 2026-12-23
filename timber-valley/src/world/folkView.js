@@ -60,6 +60,7 @@ export class FolkView {
       if (SMOKES[t.model]) this.smoke.push(Object.assign(new THREE.Vector3(x, y + SMOKES[t.model], z), { night: t.model === 't_kiln' && night }));
       if (GLOWS[t.model]) this.lights.push({ pos: new THREE.Vector3(x, y + GLOWS[t.model][0], z), color: new THREE.Color('#ffb766'), distance: 4.5, intensity: 0, max: GLOWS[t.model][1] });
       if (t.opts?.on && (t.model === 't_pumpkin' || t.model === 't_icelight')) this.lights.push({ pos: new THREE.Vector3(x, y + 0.4, z), color: new THREE.Color('#ffb766'), distance: 4, intensity: 0, max: 4 });
+      if (t.model === 't_pair' && t.opts.as === 'light') this.lights.push({ pos: new THREE.Vector3(x, y + 0.26 + t.opts.parts.length * 0.4, z), color: new THREE.Color('#ffb766'), distance: 5.5, intensity: 0, max: 5 });
       if (t.model === 't_lamp') this.lights.push({ pos: new THREE.Vector3(x, y + 0.85, z), color: new THREE.Color('#ffb766'), distance: 4.5, intensity: 0, max: 5 });
       if (fresh && !t.today && !t.keep) { this.particles.dustPuff(new THREE.Vector3(x, y, z), '#d8cdb8', 10, 0.3); this.particles.sparkle(new THREE.Vector3(x, y + 0.6, z), '#ffe9a8', 10); }
     }

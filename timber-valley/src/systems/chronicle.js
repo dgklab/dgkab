@@ -76,6 +76,7 @@ function tell(e, state) {
   if (said.length) out.push(`Somebody asked what you thought, and since then ${and(said.slice(0, 3))}.`);
   for (const id of e.work ?? []) if (WORK_BY_ID[id]) out.push(`${WORK_BY_ID[id].name[0].toUpperCase()}${WORK_BY_ID[id].name.slice(1)} was finished, and everybody had had a hand in it.`);
   for (const id of e.clear ?? []) if (CLEAR_BY_ID[id]) out.push(`They asked about the wood by the houses, and since then ${CLEAR_BY_ID[id].says}.`);
+  if (e.pair?.length) out.push('By the spring stands something that neither of you made alone: every other part is yours, and every other came up with the water.');
   { const to = names('given', PATRONS, (p) => p.name.replace('Old ', '')); if (to.length) out.push(`You turned something on the lathe for ${and(to)}. Nobody asked what it was; they all knew at once.`); }
   { const w = names('what', PURPOSE_BY_ID, (p) => `“${p.name}”`); if (w.length) out.push(`${and(w)} got ${w.length > 1 ? 'their signs' : 'its sign'}, and nobody has asked since what it is for.`); }
   for (const id of e.arc ?? []) { const a = ARC_BY_ID[id], q = state && endOf(state, id); if (a && q) out.push(`“${a.title}” came to an end, and since then there is ${q.says}.`); }

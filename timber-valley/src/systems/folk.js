@@ -25,6 +25,7 @@ import { readDoor, updateDoor, doorTouches, onStep } from './door.js';
 import { may, room, WANTS } from './rhythm.js';
 import { readSkies, updateSkies, skyToday, skyYesterday, skyDay, skyWord, skyNow } from './skies.js';
 import { readArcs, updateArcs, arcTouches } from './arcs.js';
+import { pairTouches, updatePair } from './pair.js';
 import { turnedTouches, updateTurned } from './lathe.js';
 import { readWhat, whatTouches, updateWhat, whatWord, theWheel } from './purposes.js';
 import { readClear, treeToday, thin, updateClearing, clearTouches, clearWord } from './clearing.js';
@@ -164,7 +165,7 @@ export class Folk {
     const had = s.folk.marks, kept = {};
     // What came of your note is to stand by your door, however full the yard is.
     const tight = () => new Set([...solid, ...all.map((q) => q.z * W + q.x)]);
-    for (let t of [...workTouches(s), ...marksOf(s), ...feastTouches(s), ...posts(s), ...useTouches(s), ...clearTouches(s), ...whatTouches(s), ...turnedTouches(s), ...arcTouches(s), ...doorTouches(s), ...noteTouches(s), ...todayTouches(s)]) {
+    for (let t of [...workTouches(s), ...marksOf(s), ...feastTouches(s), ...posts(s), ...useTouches(s), ...clearTouches(s), ...whatTouches(s), ...turnedTouches(s), ...pairTouches(s), ...arcTouches(s), ...doorTouches(s), ...noteTouches(s), ...todayTouches(s)]) {
       const was = had[t.key] ?? t.at, door = [-9, -9]; let at = t.fixed ?? (was && (t.big ? this.stands(t, was) : this.fits(t, was, door, t.note ? tight() : taken)) ? was : this.seek(t, t.note ? tight() : taken));
       // No room by the water: then a little further off. And no water deep enough: then it stays on its blocks.
       if (!at && t.big) { if (t.kind === 'water') t = { ...t, kind: 'solid' }; at = this.seek({ ...t, where: 'open' }, taken); }
@@ -256,7 +257,8 @@ export class Folk {
     if (t.big) return { at: mine, from: 4.5, reach: 34 };
     if (t.where === 'end') return { at: mine, from: 11, reach: 21 };
     if (t.where === 'far') return { at: mine, from: 6, reach: 15 };
-    if (t.where === 'cabin') return { at: mine, from: 2.4, reach: 11 };
+    if (t.where === 'spring' && s.brook) return { at: [s.brook.spring % g.terrain.W + 0.5, Math.floor(s.brook.spring / g.terrain.W) + 0.5], from: 1.2, reach: 10 };
+    if (t.where === 'cabin' || t.where === 'spring') return { at: mine, from: 2.4, reach: 11 };
     if (t.where === 'with' && other) return { at: mid(other), from: 2, reach: 8 };
     if (t.where === 'mid' && other) { const b = mid(other), d = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.min(0.5, 8 / Math.max(1, d)); return { at: [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], from: 0, reach: 11 }; }
     if (t.where === 'between') {
@@ -409,7 +411,7 @@ export class Folk {
   update(dt) {
     if (!this.on) return;
     const s = this.game.state;
-    if (updateWhat(this.game) | updateTurned(this.game)) this.stale = true; updateSkies(this.game); if (room(this.game) && updateDoor(this.game)) this.stale = true; if (s.folk.door && this.step !== onStep(s)) { this.step = onStep(s); this.stale = true; } updateLetters(this.game, dt); const g = this.game; updateMoments(g, dt, may(g, 'asks')); updateFeast(g); if (may(g, 'tale')) updateTales(g); if (may(g, 'arc')) updateArcs(g); updateWorks(this.game); updateClearing(this.game); updateUses(this.game, this); if (begin(g, this, may(g, 'today') || skyDay(s) || (s.time.t > 0.72 && !!skyToday(s)) || !!skyYesterday(s)?.next) || follow(s)) this.stale = true;
+    if (updateWhat(this.game) | updateTurned(this.game) | updatePair(this.game)) this.stale = true; updateSkies(this.game); if (room(this.game) && updateDoor(this.game)) this.stale = true; if (s.folk.door && this.step !== onStep(s)) { this.step = onStep(s); this.stale = true; } updateLetters(this.game, dt); const g = this.game; updateMoments(g, dt, may(g, 'asks')); updateFeast(g); if (may(g, 'tale')) updateTales(g); if (may(g, 'arc')) updateArcs(g); updateWorks(this.game); updateClearing(this.game); updateUses(this.game, this); if (begin(g, this, may(g, 'today') || skyDay(s) || (s.time.t > 0.72 && !!skyToday(s)) || !!skyYesterday(s)?.next) || follow(s)) this.stale = true;
     if (this.gifts && s.time.t > 0.24) this.doorstep();
     if (feastNow(s) !== this.party) { this.stale = true; if (feastNow(s) === 'on') this.gather(); }
     if (this.stale) this.layout();

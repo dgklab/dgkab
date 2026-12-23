@@ -15,7 +15,20 @@ export function turnedGeometry(p, w, high = 0.62, wide = 0.235) {
 }
 const at = (p, h) => shapeFrom(p)[Math.min(PLACES - 1, Math.floor(h * PLACES))] / THICK * 0.235;
 
+export const PART_HIGH = 0.4;
 export const LATHE_TOUCHES = (vertexColorMaterial) => ({
+  // Made by two, one part each (data/pair.js).
+  t_pair(k, m, { parts = [], as = null } = {}) {
+    k.cyl(0.27, 0.31, 0.16, DARK, 0, 0, 0, { seg: 9 }); k.cyl(0.26, 0.26, 0.02, LIGHT, 0, 0.15, 0, { seg: 9 });
+    parts.forEach(([p, w], i) => k.add(turnedGeometry(p, w, PART_HIGH), vertexColorMaterial, 0, 0.165 + i * PART_HIGH, 0));
+    const y = 0.165 + parts.length * PART_HIGH, ball = (r, c, x, q, z, o = {}) => k.add(new THREE.IcosahedronGeometry(r, 0), k.plainMat(c), x, y + q, z, { shadow: false, ...o });
+    if (as === 'nest') {
+      for (let i = 0; i < 3; i++) k.add(new THREE.TorusGeometry(0.15 + i * 0.025, 0.028, 4, 9), k.plainMat(i % 2 ? '#c9a964' : '#a98544'), 0, y + 0.02 + i * 0.04, 0, { rx: Math.PI / 2, rz: i });
+      for (const [x, z, s] of [[-0.06, 0.02, 1], [0.08, -0.03, 0.9]]) { ball(0.06 * s, '#8d979c', x, 0.13, z, { sz: 1.3 }); ball(0.04 * s, '#f3efe4', x, 0.19, z + 0.05); k.cone(0.01, 0.04, '#2f2a26', x, y + 0.18, z + 0.09, { rx: Math.PI / 2, seg: 4, shadow: false }); k.box(0.02, 0.01, 0.12, '#2f2a26', x, y + 0.13, z - 0.11, { rx: -0.4, shadow: false }); }
+    }
+    if (as === 'light') { for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) k.box(0.02, 0.2, 0.02, DARK, a * 0.075, y, b * 0.075, { shadow: false }); k.glow(new THREE.BoxGeometry(0.11, 0.15, 0.11), '#ffb766', 0, y + 0.095, 0); k.cone(0.15, 0.1, '#7a4a34', 0, y + 0.2, 0, { seg: 4, ry: Math.PI / 4 }); }
+    if (as === 'vane') { k.cyl(0.012, 0.016, 0.28, DARK, 0, y, 0, { seg: 5 }); ball(0.09, '#6f9aa0', 0, 0.3, 0, { sx: 2, sz: 0.4, shadow: true }); k.cone(0.09, 0.13, '#557f88', -0.2, y + 0.24, 0, { rz: -Math.PI / 2, sz: 0.3, seg: 4 }); for (const s of [-1, 1]) ball(0.014, '#2f2a26', 0.12, 0.32, s * 0.035); }
+  },
   t_turned(k, m, { p = 'a'.repeat(PLACES), w = 'pine', as = null } = {}) {
     const thing = (x, y, z, o = {}) => k.add(turnedGeometry(p, w), vertexColorMaterial, x, y, z, o), ball = (r, c, x, y, z, o = {}) => k.add(new THREE.IcosahedronGeometry(r, 0), k.plainMat(c), x, y, z, { shadow: false, ...o });
     if (as === 'hat') { // on somebody made of straw, so that it can be seen from the road

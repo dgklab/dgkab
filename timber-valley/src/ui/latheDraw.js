@@ -1,5 +1,6 @@
 // The log on the lathe, seen from the side while it spins, and what has become
 // of it, standing up. Drawn on a canvas of its own.
+import { shapeFrom } from '../systems/lathe.js';
 import { PLACES, THICK, toneOf } from '../data/lathe.js';
 
 const smooth = (r, u) => { const q = Math.max(0, Math.min(PLACES - 1, u * PLACES - 0.5)), i = Math.floor(q), f = q - i, e = f * f * (3 - 2 * f); return r[i] * (1 - e) + r[Math.min(PLACES - 1, i + 1)] * e; };
@@ -10,7 +11,7 @@ export function fit(canvas) {
 }
 export const EDGE = 26; // room at the ends for what holds the log
 // `spin` in turns; `curls` are what flies off: { x, y, a, l, t }.
-export function drawLathe(canvas, piece, spin, curls, tool, still = false) {
+export function drawLathe(canvas, piece, spin, curls, tool) {
   const { c, w, h } = fit(canvas), x0 = EDGE, len = w - EDGE * 2, mid = h * 0.5, unit = (h * 0.44) / THICK, at = (x) => smooth(piece.r, (x - x0) / len) * unit;
   c.clearRect(0, 0, w, h); c.fillStyle = '#6d6f73'; for (const [x, s] of [[x0, 1], [x0 + len, -1]]) { c.beginPath(); c.moveTo(x + s * 7, mid); c.lineTo(x - s * 16, mid - 9); c.lineTo(x - s * 16, mid + 9); c.fill(); }
   c.fillStyle = '#5e4430'; c.fillRect(0, mid - 26, 11, 52); c.fillRect(w - 11, mid - 26, 11, 52);
@@ -24,7 +25,12 @@ export function drawLathe(canvas, piece, spin, curls, tool, still = false) {
   const g = c.createLinearGradient(0, mid - h * 0.44, 0, mid + h * 0.44); g.addColorStop(0, 'rgba(255, 246, 220, .12)'); g.addColorStop(0.3, 'rgba(255, 246, 220, .34)'); g.addColorStop(0.55, 'rgba(60, 34, 16, 0)'); g.addColorStop(1, 'rgba(50, 28, 14, .5)'); c.fillStyle = g; c.fillRect(x0, 0, len, h); c.restore();
   c.lineCap = 'round'; for (const q of curls) { c.strokeStyle = q.c; c.lineWidth = 2.4; c.globalAlpha = Math.min(1, (1 - q.t) * 2); c.beginPath(); for (let k = 0; k <= 7; k++) { const a = q.a + k * 0.75, r = q.l * (0.35 + k * 0.1); c.lineTo(q.x + Math.cos(a) * r, q.y + Math.sin(a) * r); } c.stroke(); } c.globalAlpha = 1;
   if (tool) { c.strokeStyle = '#4a4d52'; c.lineWidth = 5; c.beginPath(); c.moveTo(tool.x, tool.y); c.lineTo(tool.x, tool.y + (tool.y >= mid ? 30 : -30)); c.stroke(); }
-  void still;
+}
+// Several, one on top of the other.
+export function drawPair(canvas, parts) {
+  const { c, w, h } = fit(canvas), one = Math.min((h - 14) / parts.length, h * 0.42), unit = one * 0.58 / THICK, cx = w / 2, foot = h - 7; c.clearRect(0, 0, w, h);
+  c.fillStyle = 'rgba(60, 40, 20, .16)'; c.beginPath(); c.ellipse(cx, foot, THICK * unit * 1.3, 4, 0, 0, Math.PI * 2); c.fill();
+  parts.forEach(({ w: sp, p }, i) => { const r0 = shapeFrom(p); for (let y = 0; y < one; y++) { const r = smooth(r0, y / one) * unit, q = foot - i * one - y - 1, g = c.createLinearGradient(cx - r, 0, cx + r, 0); c.fillStyle = toneOf(sp, r / unit); c.fillRect(cx - r, q, r * 2, 1.5); g.addColorStop(0, 'rgba(50, 28, 14, .28)'); g.addColorStop(0.35, 'rgba(255, 246, 220, .3)'); g.addColorStop(1, 'rgba(50, 28, 14, .5)'); c.fillStyle = g; c.fillRect(cx - r, q, r * 2, 1.5); } });
 }
 export function drawThing(canvas, piece) {
   const { c, w, h } = fit(canvas), high = h - 16, unit = high * 0.38 / THICK, cx = w / 2, at = (y) => smooth(piece.r, y / high) * unit;

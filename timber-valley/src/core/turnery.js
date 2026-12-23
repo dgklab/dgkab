@@ -3,6 +3,8 @@
 import { begin, cut, begun, finish, codeOf } from '../systems/lathe.js';
 import { PLACES, THICK, THIN, TAKERS, toneOf } from '../data/lathe.js';
 import { drawLathe, drawThing, EDGE } from '../ui/latheDraw.js';
+import { sendPart, letStand, pairNow, noteOf } from '../systems/pair.js';
+import { PAIR, BECAME } from '../data/pair.js';
 import { isTurned, middle } from '../systems/turning.js';
 
 export const turnery = {
@@ -21,11 +23,22 @@ export const turnery = {
     if (what === 'other') l.piece = null;
     if (what === 'ready' && begun(l.piece)) { l.done = true; l.tool = null; this.audio.pickup(3); this.haptic('light'); }
     if (what === 'more') l.done = false;
+    if (what === 'down') {
+      const q = sendPart(this.game, l.piece); if (!q) return; this.stopLathe(); this.game.fleet.launch('sail', true); this.audio.plop(0.7); this.haptic('success'); this.save();
+      this.ui.tell('friends', 'Down the brook', PAIR.sent.title, PAIR.sent.line); return;
+    }
     if (what === 'give') {
       const q = finish(this.game, l.piece, to || null); if (!q) return; this.stopLathe(); this.audio.success(); this.haptic('success'); this.world.character.cheer = 0.8; this.save();
       if (q.who) this.ui.showContext('person', { patron: q.who, line: TAKERS[q.who].thanks, v: this.game.folk.list.find((v) => v.patron === q.who), said: {} }); else this.ui.toastNote('It stands by your cabin now. You do not have to know what it is.'); return;
     }
     this.ui.showContext('lathe', l);
+  },
+  // Something between two.
+  pairBack() { this.ui.tell('friends', PAIR.back.kicker, PAIR.back.title, PAIR.back.line, { still: () => pairNow(this.game.state)?.at === 'home' }); this.audio.plop(0.8); this.save(); },
+  pairBecame({ as }) { this.ui.tell('friends', 'This morning', BECAME[as].title, BECAME[as].line); this.save(); },
+  pairDo(what, t) {
+    if (what === 'next') { const b = this.game.state.buildings.find((q) => q.type === 'lathe'); if (b) { this.ui.hideContext(); this.goLathe(b); } else this.ui.toastNote('It wants a lathe. There is one under Build'); return; }
+    if (what === 'stand' && letStand(this.game)) { this.audio.setDown(); this.haptic('success'); this.world.character.cheer = 0.8; this.save(); this.ui.showContext('touch', { ...t, pair: this.game.state.pairs.at(-1) }); }
   },
   // A finger on the log: which place along it, and how far from the middle.
   latheTouch(canvas, e) {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.89.0 – Something between two
+- When you have heard from whoever lives downstream, a part from the lathe can go down the brook. The next morning it stands by the spring with another part on top, turned by them, and a few words about yours. Then it is your turn.
+- Go on for up to six parts, or let it stand whenever you like. The morning after that, something has become of it. What it is depends on how you ended up.
+- They never answer with the same idea twice, nor in the same wood.
+
 ## 1.88.0 – The lathe
 - Once the brook has turned three different things, there is a lathe to build. Put a log in, and shape it with your finger while it spins. Nothing breaks, and no two are alike.
 - The wood changes colour on the way in: bark, pale wood, a ring, and the heart. Every kind of wood has its own.

@@ -79,6 +79,9 @@ import { lettersSoFar, knowsRound } from '../systems/downstream.js';
 import { hum } from '../systems/hums.js';
 import { logsFor, begun, inUseNow, wordOf } from '../systems/lathe.js';
 import { LATHE, TAKERS } from '../data/lathe.js';
+import { maySend, noteOf, became } from '../systems/pair.js';
+import { PAIR, MOST_PARTS } from '../data/pair.js';
+import { drawPair } from './latheDraw.js';
 import { isWheel, isCog, drinks, turned, paceOf, turnedSoFar } from '../systems/turning.js';
 import { PACE as PACE_WORDS } from '../data/turning.js';
 import { LEAST } from '../data/hums.js';
@@ -241,6 +244,7 @@ export class UI {
     g.on('cup', () => this.tell('gift', 'From Aunt Hedvig', 'The second cup', 'Set it out on a table or a bookshelf, if you like.'));
     g.on('letters', ({ from }) => { const first = !folkHere(g.state).length; this.tell('friends', 'By the door', first ? 'Letters for you' : 'More letters', `${from.map((id) => PATRONS[id].name.replace('Old ', '')).join(', ').replace(/, ([^,]*)$/, ' and $1')} would like to live here.`, { go: ['letters'] }); });
     g.on('asks', ({ id, by }) => { this.tell('friends', 'Somebody to talk to', `${PATRONS[by].name} has something to ask you`, id === 'feast' ? 'It is about an evening for everybody.' : id === 'work' ? 'It is about something large.' : id === 'clear' ? 'It is about the wood by the houses.' : id === 'what' ? 'It is about what the brook turns.' : 'Go and hear what it is, when you like. Any answer will do.'); this.refreshGoal(); });
+    g.on('pairBack', () => this.app.pairBack()); g.on('pairBecame', (e) => this.app.pairBecame(e));
     g.on('turnedUsed', ({ who, took, line }) => this.tell('friends', `${PATRONS[who].name.replace('Old ', '')} has found out what it is`, `It is ${took}`, `“${line}”`));
     g.on('whatNext', ({ name, line }) => { this.tell('friends', 'They took you at your word', name, line); this.refreshGoal(); });
     g.on('tale', ({ by, k }) => { this.tell('friends', 'They are talking about you', `${PATRONS[by].name.replace('Old ', '')} has heard something`, k ? 'It has grown a little since the last time.' : 'It may even be true.'); this.refreshGoal(); });
@@ -472,6 +476,10 @@ export class UI {
       const { t, r } = obj, who = r.by && PATRONS[r.by];
       html = `<div class="ctx${who ? ' person' : ''}">${who ? `<div class="ctx-ico"><img alt="" src="${portraitOf(lookOfPerson(r.by))}"></div>` : ''}<div class="ctx-body"><div class="ctx-t">${esc(who ? who.name : t.says)}</div>
         <p class="ctx-say">${who ? `“${esc(r.line)}”` : esc(r.line)}</p>${r.ways ? `<div class="says" role="group" aria-label="Which one do you take?">${r.ways.map((w, i) => `<button class="pill" data-ctx="taketoday" data-to="${i}">${esc(w.say)}</button>`).join('')}</div>` : ''}</div></div>`;
+    } else if (kind === 'touch' && obj.pair) {
+      const q = obj.pair, b = became(g.state, q), full = q.parts.length >= MOST_PARTS, says = b ? b.twin : q.at === 'up' ? PAIR.up : noteOf(q), theirs = b || q.at === 'home';
+      html = `<div class="ctx tall turnery"><div class="ctx-body"><div class="ctx-t">${esc(b ? b.says[0].toUpperCase() + b.says.slice(1) : 'Something between two')}</div><canvas class="pair" role="img" aria-label="${q.parts.length} parts, one on top of the other"></canvas><p class="ctx-say">${theirs ? `“${esc(says)}”` : esc(says)}</p>
+        ${q.at === 'home' && !g.guest ? `<p class="ctx-s">${full ? PAIR.full : PAIR.yours}</p><div class="ctx-actions"><button class="pill${full ? ' go' : ''}" data-ctx="pair" data-do="stand">Let it stand</button>${full ? '' : '<button class="pill go" data-ctx="pair" data-do="next">To the lathe</button>'}</div>` : ''}</div></div>`;
     } else if (kind === 'touch') {
       // Something that stands by somebody’s home, or that you had a say in.
       const cap = (t) => t && t[0].toUpperCase() + t.slice(1);
@@ -487,7 +495,7 @@ export class UI {
     } else if (kind === 'lathe') {
       const l = obj, s = g.state, logs = logsFor(s), who = Object.keys(s.folk.who).filter((id) => TAKERS[id]);
       const body = !l.piece ? `<p class="ctx-say">${logs.length ? LATHE.choose : LATHE.none}</p><div class="modebar-row offers">${logs.map((id) => `<button class="mat-chip" data-ctx="lathe" data-do="wood" data-to="${id}"><span class="mini">${itemIcon(`${id}_log`)}</span>${esc(SPECIES_BY_ID[id].short)}</button>`).join('')}</div>`
-        : l.done ? `<canvas class="thing" role="img" aria-label="What you have made"></canvas><p class="ctx-say">${who.length ? LATHE.done : LATHE.alone}</p><div class="modebar-row offers">${who.map((id) => `<button class="mat-chip name" data-ctx="lathe" data-do="give" data-to="${id}">${esc(PATRONS[id].name.replace('Old ', ''))}</button>`).join('')}<button class="mat-chip name" data-ctx="lathe" data-do="give" data-to="">Me</button></div><div class="ctx-actions"><button class="pill" data-ctx="lathe" data-do="more">A little more</button></div>`
+        : l.done ? `<canvas class="thing" role="img" aria-label="What you have made"></canvas><p class="ctx-say">${who.length || maySend(g) ? LATHE.done : LATHE.alone}</p><div class="modebar-row offers">${who.map((id) => `<button class="mat-chip name" data-ctx="lathe" data-do="give" data-to="${id}">${esc(PATRONS[id].name.replace('Old ', ''))}</button>`).join('')}<button class="mat-chip name" data-ctx="lathe" data-do="give" data-to="">Me</button>${maySend(g) ? `<button class="mat-chip name" data-ctx="lathe" data-do="down">${maySend(g) === 'on' ? PAIR.on : PAIR.to}</button>` : ''}</div><div class="ctx-actions"><button class="pill" data-ctx="lathe" data-do="more">A little more</button></div>`
           : `<canvas class="lathe" tabindex="0" role="slider" aria-label="The log. Left and right to move along it, down to cut" aria-valuemin="1" aria-valuemax="16" aria-valuenow="${l.k + 1}"></canvas><p class="ctx-s">${l.brook ? LATHE.brook : LATHE.hint}</p><div class="ctx-actions"><button class="pill" data-ctx="lathe" data-do="other">Other wood</button><button class="pill" data-ctx="lathe" data-do="again">Start again</button><span class="spacer"></span><button class="pill go" data-ctx="lathe" data-do="ready" data-to="ready" ${begun(l.piece) ? '' : 'disabled'}>That is it</button></div>`;
       html = `<div class="ctx tall turnery"><div class="ctx-body"><div class="ctx-t">${LATHE.title}</div>${body}</div></div>`;
     } else if (kind === 'water') {
@@ -543,6 +551,7 @@ export class UI {
       if (a === 'offering') { this.showContext('person', obj, { offer: true }); return; }
       if (a === 'offer') { this.app.offer(obj.v, b.dataset.to); return; }
     if (a === 'play') { this.hideContext(); this.app.goPlay(obj); return; }
+    if (a === 'pair') { this.app.pairDo(b.dataset.do, obj); return; }
     if (a === 'golathe') { this.hideContext(); this.app.goLathe(obj); return; }
     if (a === 'lathe') { this.app.latheDo(b.dataset.do, b.dataset.to); return; }
       if (a === 'byitself') { const on = obj.toggle(); b.setAttribute('aria-pressed', on); b.classList.toggle('go', on); return; }
@@ -586,6 +595,7 @@ export class UI {
       if (a === 'unbuild') { if (b.dataset.sure) this.app.removeModule(obj); else { b.dataset.sure = 1; b.innerHTML = 'Take down?'; } }
       if (a === 'demolish') { if (b.dataset.sure) this.app.demolish(obj); else { b.dataset.sure = 1; b.innerHTML = 'Take down?'; } }
     });
+    if (kind === 'touch' && obj.pair) drawPair(this.ctx.querySelector('canvas'), obj.pair.parts);
     if (kind === 'lathe') this.wireLathe(this.ctx.querySelector('canvas.lathe'));
     if (kind === 'playing') this.wireStrings(this.ctx.querySelector('.strings'), obj);
     // Something to read rather than to do: it can be put away.
