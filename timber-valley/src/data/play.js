@@ -14,6 +14,7 @@ export const TOUR = {
   send: 'Send it to somebody', copied: 'Copied · send it to somebody who likes the theatre', text: (name, link) => `A very small play about ${name}. The leading part is free. ${link}`,
   kicker: 'A play on tour', title: (n) => `From ${n}`, part: 'The forester of that valley could not come. Would you mind? It is the leading part, but there is hardly anything to learn.',
   there: (n, say) => `In ${n}, the forester said this instead: ${say}`, same: (n) => `That is what the forester in ${n} said, too. Word for word.`, unsaid: (n) => `In ${n}, nobody has said the last line yet.`, silent: (n) => `In ${n}, the forester said nothing at all.`,
+  tell: 'Tell them what you said', told: 'Copied · send it to them', untold: 'Could not be copied', reply: (n, w) => `I played the leading part in the play about ${n}. At the end I said ${w.id === 'quiet' ? 'nothing at all.' : `${w.say.replace(/”$/, '')}${/[?!]”$/.test(w.say) ? '' : '.'}”`}`,
   own: 'What would a play about you be about?', go: 'Find out', back: 'Back to your valley', bad: 'That play could not be opened. Has all of it come along?',
 };
 export const LEAST = 6, SCENES = 4, AGAIN = 4; // scenes to choose from before the first; in each play; days between

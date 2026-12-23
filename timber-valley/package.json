@@ -1,6 +1,6 @@
 {
   "name": "timber-valley",
-  "version": "1.93.0",
+  "version": "1.94.0",
   "private": true,
   "description": "Stillwood Valley – A World to Build. A cozy forestry and crafting game.",
   "type": "module",
@@ -13,6 +13,7 @@
     "a11y": "node tools/a11y-check.mjs",
     "newcomer": "node tools/newcomer.mjs",
     "title": "node tools/title.mjs",
+    "lived": "LIVED=1 node tools/restless.mjs",
     "restless": "node tools/restless.mjs"
   }
 }

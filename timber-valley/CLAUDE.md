@@ -42,7 +42,7 @@ what the rest of the game would be like?”
 ## Conventions
 
 - Plain ES modules, no build step. `npm test` must pass; `npm run budget`
-  must stay within its draw-call budget; `npm run sound`, `npm run newcomer`, `npm run restless`, `npm run title` and `npm run a11y`
+  must stay within its draw-call budget; `npm run sound`, `npm run newcomer`, `npm run restless`, `npm run lived`, `npm run title` and `npm run a11y`
   must pass.
 - iOS and web only, no Android. Haptics go through
   `window.webkit.messageHandlers.haptic`.

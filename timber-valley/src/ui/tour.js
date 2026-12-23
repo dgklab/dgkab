@@ -21,6 +21,10 @@ export function showTour(app, play, home) {
       if (l.i < 0) button(PLAY.begin, start, true).focus({ preventScroll: true });
       else if (l.said) {
         const e = play.end, n = play.name; acts.append(el('p', 'tour-there', !e ? TOUR.unsaid(n) : e.id === l.said.id ? TOUR.same(n) : e.id === 'quiet' ? TOUR.silent(n) : TOUR.there(n, e.say)));
+        const tell = button(TOUR.tell, () => {
+          const text = TOUR.reply(n, l.said), says = (t) => { tell.textContent = t; }, copy = () => (navigator.clipboard ? navigator.clipboard.writeText(text).then(() => says(TOUR.told), () => says(TOUR.untold)) : says(TOUR.untold));
+          if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share({ text }).catch((e) => { if (e.name !== 'AbortError') copy(); }); else copy();
+        }); tell.classList.add('tour-tell');
         if (!home) acts.append(el('p', 'tour-own', TOUR.own)); button(PLAY.more, () => { l.said = null; l.i = -1; start(); }); button(home ? TOUR.back : TOUR.go, close, true).focus({ preventScroll: true });
       } else if (end) for (const w of END.ways) button(w.say, () => { l.said = w; l.clap = 6; app.audio?.clap(calm ? 10 : 26); show(); });
       else { if (!l.i && !l.done) acts.append(el('span', 'tour-hint', PLAY.hint)); button(PLAY.next, () => { l.i++; setScene(l); app.audio?.setDown(); show(); canvas.focus({ preventScroll: true }); }, true).disabled = !l.done; }

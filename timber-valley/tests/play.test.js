@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newGame } from './helpers.js';
-import { SCENE, END, LEAST, SCENES, AGAIN } from '../src/data/play.js';
+import { SCENE, END, TOUR, LEAST, SCENES, AGAIN } from '../src/data/play.js';
 import { playDue, updatePlay, script, endPlay, playWord, playTouches, canPlayNow, readPlay, writePlay, openPlay, isPlay, curtainUp, setScene, act, moveBy, STICK } from '../src/systems/play.js';
 import { serialize, deserialize } from '../src/core/state.js';
 
@@ -44,4 +44,7 @@ test('a scene answers when the forester gets there, with a finger or with keys',
   const g = valley(); updatePlay(g); const l = curtainUp({ list: script(g.state), me: STICK }); assert.ok(!moveBy(l, 'ArrowRight'), 'the curtain is down');
   for (l.i = 0; l.i < l.list.length; l.i++) { setScene(l); for (let i = 0; i < 40; i++) assert.ok(!act(l, 0.03)); let n = 0; for (let k = 0; k < 8 && !l.done; k++) { moveBy(l, l.scene.x > l.x ? 'ArrowRight' : 'ArrowLeft'); for (let i = 0; i < 20; i++) n += act(l, 0.03); } assert.equal(n, 1, l.scene.id); }
   setScene(l); assert.equal(l.scene.id, 'end'); assert.ok(l.done);
+});
+test('the answer to whoever sent the play reads as something one would write', () => {
+  assert.deepEqual(END.ways.map((w) => TOUR.reply('Mossy Hollow', w).split('At the end I said ')[1]), ['“It is not finished.”', '“Shall we eat?”', 'nothing at all.', '“Thank you for coming.”']);
 });

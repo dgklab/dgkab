@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.94.0 · Word gets round
+**Why:** A play that is sent away asks a question of whoever sent it: “What did they answer?” There was no way to hear. And eleven new things in a day had only been tried by a restless player in new valleys, where few of them exist.
+**Question:** “What did they say, over there?” Step: *what has it become*, for two.
+**How:** A button at the end of a play on tour, with a sentence one could have written oneself; nothing is sent unless the player sends it. Tags and a picture (`icons/share.jpg`) for links in messages; the picture is the title screen itself, without the menu. `npm run lived`: the restless player in three valleys that the simulated player has lived in for an hour after the goals. It goes to people, stands and signs, draws on the lathe, the pot and the stage, and asks everybody if it was them. It runs before every release and in CI.
+**Result:** More than four hours of play and 5500 presses in old valleys before this release, without an error.
+**Honest limits:** Whether a link shows its picture can only be seen once this version is uploaded, and differs between message apps.
+**Tests:** 461/461 pass. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.93.0 · Somebody has been here
 **Why:** The words that greet somebody who comes back were the driest in the game: how many trees had grown. And the neighbours could be talked to, helped and given things, but there was never a reason to *look* at them.
 **Question:** “Who was it?” It is the first question in the game that one can work out. Step: *what has happened*. It changes what an older thing means: a red cap or a basket on somebody's back has been decoration until now.

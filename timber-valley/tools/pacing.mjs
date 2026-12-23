@@ -219,7 +219,7 @@ export function play(seed, after = 0) {
   }
   const all = [0, ...news.map((e) => e[0]).sort((a, b) => a - b)];
   const gaps = all.slice(1).map((t, i) => ({ from: all[i], min: (t - all[i]) / 60 })).sort((a, b) => b.min - a.min);
-  return { tells, open, fresh, left: { ...g.state.inventory }, seed, goals, news, told, tools, gaps, spent, felled, minutes: g.state.playTime / 60, missing: GOALS.filter((q) => !g.state.goalsDone[q.id]).map((q) => q.id) };
+  return { state: g.state, tells, open, fresh, left: { ...g.state.inventory }, seed, goals, news, told, tools, gaps, spent, felled, minutes: g.state.playTime / 60, missing: GOALS.filter((q) => !g.state.goalsDone[q.id]).map((q) => q.id) };
 }
 
 if (process.argv[1]?.endsWith('pacing.mjs')) {

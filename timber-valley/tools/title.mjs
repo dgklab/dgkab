@@ -107,7 +107,7 @@ async function sizes() {
     const fits = async (when) => bad.push(...await page.evaluate((v) => [...document.querySelectorAll('.tour button, .tour canvas')].flatMap((el) => { el.scrollIntoView({ block: 'nearest' }); const r = el.getBoundingClientRect(); return r.height < 43.5 || r.width < 43.5 || r.left < 0 || r.right > innerWidth + 0.5 || r.top < -0.5 || r.bottom > innerHeight + 0.5 || el.scrollWidth > el.clientWidth + 1 ? [`the play, ${v}: ${el.textContent || 'the stage'} ${Math.round(r.width)} × ${Math.round(r.height)}`] : []; }), when));
     await fits('before'); await page.click('.tour .go');
     for (let i = 0; i < 3; i++) { for (let k = 0; k < 9 && await page.$('.tour .go[disabled]'); k++) { await page.focus('.tour canvas'); await page.keyboard.press(i % 2 ? 'ArrowLeft' : 'ArrowRight'); await page.waitForTimeout(250); } await page.click('.tour .go', { timeout: 9000 }); }
-    await fits('the last line'); await page.click('.tour-acts .pill'); await fits('after'); await page.click('.tour .go'); if (await page.$('.tour')) bad.push('the play does not end');
+    await fits('the last line'); await page.click('.tour-acts .pill'); await fits('after'); if (!await page.$('.tour-tell')) bad.push('there is no way to answer'); await page.click('.tour .go'); if (await page.$('.tour')) bad.push('the play does not end');
     check(`${width} × ${height}, text ${size * 100} %`, !bad.length, bad.slice(0, 6).join('; ')); await page.close();
   }
 }

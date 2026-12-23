@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.94.0 – Word gets round
+- Whoever has played the lead in a play from your valley can tell you what they said at the end.
+- A link to the game shows a picture and a few words in messages, instead of only an address.
+
 ## 1.93.0 – Somebody has been here
 - When you come back after some hours, or on a morning later on, something may stand outside your cabin that was not there before. Nobody says whose doing it was.
 - Have a look at it, and ask your neighbours: “Was it you?” Whoever it was will tell you why. The others have seen something, each a little more than the last, and all of it is true of somebody you know.
