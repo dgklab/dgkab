@@ -30,6 +30,8 @@ import { readUses, rememberOld, useTouches, updateUses, lookAtUse } from './uses
 import { readTales, updateTales, posts } from './tales.js';
 import { readDays, begin, follow, todayTouches, touchToday } from './days.js';
 import { WORN_SEEN } from './trodden.js';
+import { hasBrook } from './brook.js';
+import { curious, hears, runOf } from './hums.js';
 
 const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
 const num = (v, d = 0) => (Number.isFinite(v) && v >= 0 ? v : d);
@@ -506,6 +508,11 @@ export class Folk {
     // The wood by the houses (systems/clearing.js): one tree each at a time.
     const tree = g.rnd() < 0.6 ? treeToday(g) : null;
     if (tree && !this.list.some((o) => o !== v && (o.fells === tree || o.goal?.fells === tree)) && this.go(v, [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].map(([x, z]) => [tree.x + x, tree.z + z]).filter((a) => g.walkable(...a)), { kind: 'work', at: [tree.x + 0.5, tree.z + 0.5], pose: 'axe', fells: tree })) return;
+    // The tune down by the water (systems/hums.js).
+    if (s.brook && g.rnd() < 0.34 * curious(g, v.patron)) {
+      const W = g.terrain.W, bells = runOf(g).filter((i) => s.brook.bells[i] !== undefined), i = bells.length ? g.rnd.pick(bells) : null, x = i % W, z = Math.floor(i / W);
+      if (i !== null && this.go(v, [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].map(([a, c]) => [x + a, z + c]).filter((a) => g.walkable(...a) && !hasBrook(g, ...a)), { kind: 'tune', at: [x + 0.5, z + 0.5] })) return;
+    }
     const r = g.rnd();
     if (r < 0.4) {
       // By one of their own things.
@@ -538,5 +545,6 @@ export class Folk {
       return;
     }
     v.state = 'home'; v.t = 5 + this.game.rnd() * 7;
+    if (goal.kind === 'tune') { v.t += 6; hears(this.game, v.patron); }
   }
 }

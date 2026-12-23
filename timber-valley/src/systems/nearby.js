@@ -37,7 +37,7 @@ export function nearby(game, { reach = 14, limit = 24 } = {}) {
   };
   const closest = (list, n, x = (o) => o.x + 0.5, z = (o) => o.z + 0.5) => list.map((o) => [Math.hypot(x(o) - p.x, z(o) - p.z), o]).sort((a, b) => a[0] - b[0]).slice(0, n).map((e) => e[1]);
 
-  for (const v of game.visitors?.people() ?? []) if (v.state !== 'gone' && !(v.later > 0)) add('person', whoIs(v.patron)?.name ?? 'Your host', 'Talk', v.x, v.z, v, whoIs(v.patron)?.role ?? '', 40);
+  for (const v of game.visitors?.people() ?? []) if (v.state !== 'gone' && !(v.later > 0)) add('person', whoIs(v.patron)?.name ?? 'Your host', 'Talk', v.x, v.z, v, v.humming ? 'Humming something' : whoIs(v.patron)?.role ?? '', 40);
   for (const t of (game.folk?.touches ?? []).filter((q) => q.work)) add('large', t.says[0].toUpperCase() + t.says.slice(1), s.folk.works[t.work] ? 'Go' : 'Look', t.x + 0.5, t.z + 0.5, t, s.folk.works[t.work] ? '' : 'Being built', 40);
   for (const t of (game.folk?.touches ?? []).filter((q) => q.door)) add('door', 'The green door', onStep(s) ? 'Look' : 'Go', t.x + 0.5, t.z + 0.5, t, onStep(s) ? 'Something on the step' : '', 40);
   for (const t of (game.folk?.touches ?? []).filter((q) => q.use)) add('use', USES[t.use].name, 'Look', t.x + 0.5, t.z + 0.5, t, 'Something of yours', 30);

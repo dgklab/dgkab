@@ -1,4 +1,6 @@
 // Stillwood Valley – application controller: boot, input, player actions and the loop.
+import { hum, humWord } from './systems/hums.js';
+import { FIRST as FIRST_HUM } from './data/hums.js';
 import * as THREE from 'three';
 import { lookNote } from './systems/note.js';
 import { Album, ALBUM_SIZE } from './core/album.js';
@@ -363,6 +365,7 @@ class App {
     g.on('weather', () => this.ui.refreshHud());
     g.on('croak', ({ vol }) => a.croak(vol)); g.on('quack', ({ vol, small }) => a.quack(vol, small)); g.on('splash', ({ size }) => a.plop(size));
     g.on('mail', (e) => this.mailCame(e));
+    g.on('hum', ({ v, notes, low, first }) => { const p = g.state.player, d = Math.hypot(v.x - p.x, v.z - p.z); a.humTune(notes, low, Math.max(0.25, 1 - d / 11)); if (first) this.ui.tell('friends', FIRST_HUM.kicker, FIRST_HUM.title, FIRST_HUM.line, { still: () => !g.state.hums[v.patron]?.said }); });
     g.on('spring', () => { this.toldSpring(); this.save(); });
     g.on('chime', ({ n, soft, boat }) => { a.waterChime(n, soft ? 0.45 : 1); if (!soft && this.world.riding === boat) this.haptic('light'); });
     g.on('boatAway', ({ boat }) => { a.plop(0.5); if (this.world.riding === boat) setTimeout(() => { if (this.world.riding === boat) this.world.riding = null; }, 3500); });
@@ -543,10 +546,11 @@ class App {
     if (asks) line = v.patron === q.by ? q.ask : q.also;
     const told = !asks && v.resident && !v.guest && this.game.folk.party !== 'on' ? taleNow(this.game.state) : null, tale = told?.by === v.patron ? told : null; if (tale) line = tale.line;
     const goes = !asks && !tale && v.resident && !v.guest && this.game.folk.party !== 'on' ? arcNow(this.game.state) : null, arc = goes?.by === v.patron ? goes : null; if (arc) line = arc.line;
+    const hums = v.resident && !v.guest && !asks && !tale && !arc && this.game.folk.party !== 'on' && !!this.game.state.hums[v.patron]; if (hums) { const w = humWord(this.game, v.patron); if (w) { line = w; hum(this.game, v); } }
     this.select(null);
     const p = this.game.state.player;
     if (Math.hypot(p.x - v.x, p.z - v.z) > 1.9) this.walkNear(Math.floor(v.x), Math.floor(v.z), null);
-    this.ui.showContext('person', v.answer ? { patron: v.answer.by, line, answer: v.answer, v } : { patron: v.patron, line, v, q: asks ?? tale ?? arc, tale: tale ? 'tale' : arc ? 'arc' : false });
+    this.ui.showContext('person', v.answer ? { patron: v.answer.by, line, answer: v.answer, v } : { patron: v.patron, line, v, q: asks ?? tale ?? arc, tale: tale ? 'tale' : arc ? 'arc' : false, hums });
   }
   // What you think, then. They answer, and something in the valley changes.
   say(i, v, tale = false) {

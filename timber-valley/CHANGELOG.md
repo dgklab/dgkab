@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.84.0 – Somebody is humming
+- Hang three chimes or more over the brook, and listen when you walk past your neighbours. A small note over their head shows who it is.
+- Stop and talk, and ask to hear it again.
+- “Tunes”, beside the chimes, keeps your own tune and those you have heard. Tap one to hang it over the water.
+
 ## 1.83.0 – What gathers by water
 - **Somebody has noticed the brook.** Who comes, and when, depends on how you led the water. There are more than one, and it is not the same ones for everybody.
 - Tap the brook to hear a word about whoever is there. Those you have met are in Journal › Wildlife, “By the brook”.

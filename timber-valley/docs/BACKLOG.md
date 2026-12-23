@@ -142,5 +142,5 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 84. **Light enough** – *begun (1.79)*: far off the shadows are drawn every other frame. Late valleys at the usual distance are close to the limit (376k of 380k triangles). Next: simpler crowns for trees far away, and neighbours outside the picture left out. Wants a real iPhone to tell whether it is needed.
 85. **The light goes out at “Put up a notice board”** – *done (1.81)*: two causes. Hemmed in by trees and own things no tree counted as reachable, so nothing was lit; and an empty way was taken for walking, for ever.
 86. **Which way should it go** – *done (1.81, 1.82)*: a spring, a brook led by hand, boats and chimes; and somebody downstream who sends your tune back, a little changed.
-87. **What gathers by water** – *done (1.83)*: seven who come depending on how the water was led. Left: neighbours who stop and hum your tune, kitchen beds that thrive beside it.
+87. **What gathers by water** – *done (1.83)*: seven who come depending on how the water was led. Neighbours who stop and hum your tune: *done (1.84)*. Left: kitchen beds that thrive beside it.
 88. **A tune in the post** – the brook and its tune go along in an invitation, and a guest can launch a boat in it.

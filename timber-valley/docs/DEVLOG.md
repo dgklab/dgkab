@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.84.0 · Somebody is humming
+**Why:** The tune over the brook was answered by one stranger, once a day. Those who live next door said nothing. What one makes should be met again in places where one was not looking for it.
+**Question:** “Is that mine? Who has changed it?” And for whoever hangs the changed one: “What will they do with that?” Step: *what has it become*. It changes what an older thing means: neighbours at work are now worth walking past slowly.
+**How:** Each of the five has one way of getting a tune wrong (`data/hums.js`): slow, everything twice, without its end, higher, or beginning again. They get it by the brook, or of a morning from each other, and then it has been changed twice. One at a time, within eight tiles, half a minute to a minute apart, and never at the feast. All versions can be hung; your own is kept.
+**After:** Measured with simulated players: first humming about a minute after the chimes, then 3–5 versions over the first hour. Ask: “Did you hear anybody? Whose was it?” If nobody notices that it is their tune, the changes are too large.
+**Tests:** 420/420 pass. New: `tests/hums.test.js`. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.83.0 · What gathers by water
 **Why:** The brook could be led again as often as one liked, but nothing answered if one did. Now the shape itself has an answer, and an odd shape a different one.
 **Question:** “Why did that one come here, and not over there?” Each line holds the reason; nobody says that there is a rule. Step: *what has it become*, and for whoever sees through it, *how does it work*.

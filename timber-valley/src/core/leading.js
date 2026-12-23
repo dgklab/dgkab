@@ -5,6 +5,7 @@ import { VESSEL, SPRING, CHIME_COLORS, MOST } from '../data/brook.js';
 import { mailNow, readIt, hangTheirs, answerMail, sendOn, letterOf } from '../systems/downstream.js';
 import { ARRIVES } from '../data/downstream.js';
 import { TILE } from './worldgen.js';
+import { tunesOf, hangTune, runOf } from '../systems/hums.js';
 
 const NAMES = ['longest and lowest', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'shortest and highest'];
 export const leading = {
@@ -63,13 +64,30 @@ export const leading = {
   },
   digEnd(stroke) { if (stroke.n) { this.renderDigBar([stroke.at, ...(bedOf(this.game.state.brook).get(stroke.at)?.outs ?? [])].some((i) => this.game.terrain.tiles[i] === TILE.WATER) ? 'And out into the lake it goes' : ''); this.save(); } },
   // ---------- Chimes
-  startChimes() { this.exitMode(); this.select(null); this.mode = 'chime'; this.note ??= 4; this.renderChimeBar(); },
+  startChimes() { this.exitMode(); this.select(null); this.mode = 'chime'; this.past = []; this.note ??= 4; this.renderChimeBar(); },
+  // Tunes to hang: what you had before, and what others have made of it.
+  renderTunes(msg = '') {
+    const list = tunesOf(this.game), row = (t) => `<button class="tune" data-m="hang" data-id="${t.id}" aria-label="${this.escape(`Hang ${t.id === 'own' ? 'your own tune' : `it as ${t.name} hums it`}, ${t.notes.length} notes`)}"><b>${this.escape(t.name)}</b>${t.notes.map(([d, n], k) => `<i style="height:${30 - n * 3}px;background:${CHIME_COLORS[n]};margin-left:${k ? Math.min(d, 4) * 4 - 2 : 0}px"></i>`).join('')}</button>`;
+    this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">As others have it</span><span class="modebar-h">${this.escape(msg || 'Tap one to hang it like that')}</span></div>
+      <div class="tunes pick">${list.map(row).join('')}</div>
+      <div class="modebar-row"><button class="pill" data-m="back" ${this.past.length ? '' : 'disabled'}>Undo</button><span class="spacer"></span><button class="pill" data-m="sail">${this.escape(VESSEL[this.game.season.id].verb)}</button><button class="pill go" data-m="done">Done</button></div>`, (m, el) => {
+      if (m === 'done') this.renderChimeBar();
+      if (m === 'back') { const was = this.past.pop(); if (was) { restore(this.game, was); this.audio.step('grass'); this.save(); } this.renderTunes(); }
+      if (m === 'sail') this.launch(false);
+      if (m === 'hang') {
+        const t = tunesOf(this.game).find((q) => q.id === el.dataset.id); if (!t) return; this.remember(); const n = hangTune(this.game, t.id); if (!n) { this.past.pop(); return; }
+        const b = this.game.state.brook; let g = 0; const notes = []; for (const i of runOf(this.game)) { g++; if (b.bells[i] !== undefined) { notes.push([g, i, b.bells[i]]); g = 0; } }
+        this.playTune(notes); this.haptic('light'); this.save(); this.renderTunes(n < t.notes.length ? 'The brook is too short for all of it' : '');
+      }
+    });
+  },
   renderChimeBar(msg = '', bad = false) {
     const sails = VESSEL[this.game.season.id];
     this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">Chimes</span><span class="modebar-h${bad ? ' bad' : ''}">${this.escape(msg || 'Tap the brook to hang one, and again to take it down')}</span></div>
       <div class="chimes" role="radiogroup" aria-label="Which chime">${CHIME_COLORS.map((c, i) => `<button data-m="note" data-n="${i}" role="radio" aria-checked="${i === this.note}" aria-label="Chime ${i + 1}, the ${NAMES[i]}"><i style="height:${36 - i * 3}px;background:${c}"></i></button>`).join('')}</div>
-      <div class="modebar-row"><button class="pill" data-m="sail">${this.escape(sails.verb)}</button><span class="spacer"></span><button class="pill go" data-m="done">Done</button></div>`, (m, el) => {
+      <div class="modebar-row"><button class="pill" data-m="sail">${this.escape(sails.verb)}</button>${tunesOf(this.game).length ? '<button class="pill" data-m="tunes">Tunes</button>' : ''}<span class="spacer"></span><button class="pill go" data-m="done">Done</button></div>`, (m, el) => {
       if (m === 'done') this.exitMode();
+      if (m === 'tunes') { this.past = []; this.renderTunes(); }
       if (m === 'note') { this.note = +el.dataset.n; this.audio.waterChime(this.note); this.renderChimeBar(); }
       if (m === 'sail') this.launch(false);
     });

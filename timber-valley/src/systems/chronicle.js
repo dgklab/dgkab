@@ -83,6 +83,7 @@ function tell(e, state) {
   if (e.spring_opened) out.push('A spring opened in the grass near the cabin.');
   if (e.brook_lake) out.push('The water from the spring was led all the way to the lake.');
   if (e.brook_mail) out.push('A boat that had sailed away came up again out of the spring, with writing on its sail.');
+  if (e.hummed) out.push('Somebody began to hum the tune of the brook, nearly right.');
   if (e.brook_round) out.push('And it turned out where the water in the spring comes from.');
   { const by = names('by', GATHER_BY_ID, (x) => x.name.replace(/^(A|An) /, (q) => q.toLowerCase())); if (by.length) out.push(`${and(by)[0].toUpperCase()}${and(by).slice(1)} came to the brook.`); }
   if (e.green_door) out.push('One morning there was a boat by the shore, with a house on it, and a green door.');

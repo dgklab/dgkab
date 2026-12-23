@@ -35,7 +35,7 @@ import { SITE_BY_ID } from '../src/data/restoration.js';
 
 const WALK = 2.7, TAP = 1.5, PANEL = 6;
 
-const TOLD = ['spring', 'mail', 'letters', 'asks', 'tale', 'arc', 'arcTold', 'taleTold', 'inUse', 'workPart', 'door', 'sky', 'omen', 'today', 'feast', 'movedIn', 'season', 'grew', 'doorstep', 'thinned'];
+const TOLD = ['spring', 'mail', 'hum', 'letters', 'asks', 'tale', 'arc', 'arcTold', 'taleTold', 'inUse', 'workPart', 'door', 'sky', 'omen', 'today', 'feast', 'movedIn', 'season', 'grew', 'doorstep', 'thinned'];
 export function play(seed, after = 0) {
   let g = new Game(createNewState({ seed }), { dayLength: 720 }); g.rnd = mulberry32(seed + 1);
   const rnd = mulberry32(seed + 2), news = [], goals = [], spent = { walking: 0, chopping: 0, waiting: 0, deciding: 0 };
@@ -173,6 +173,7 @@ export function play(seed, after = 0) {
       g.on('journal', (e) => first(`${e.kind}:${e.title}`, `${e.kind}: ${e.title}`)); g.on('goal', ({ goal }) => first(goal.id, `goal ${goal.title}`)); g.on('unlock', (e) => first(e.id, `new ${e.kind}: ${e.name}`)); g.on('levelup', (e) => first(`${e.skill}${e.level}`, `${e.skill} ${e.level}`));
       g.on('letters', () => first(`l${neighbours(g.state).length}`, 'letters')); g.on('movedIn', ({ id }) => first(id, `${id} moved in`)); g.on('grew', ({ id, touch }) => touch && first(`${id}:${touch.key}:${touch.opts?.form ?? ''}`, `${id}: ${touch.says}`));
       g.on('asks', ({ id }) => first(`ask ${id}${g.state.folk.feast?.n ?? ''}`, `question: ${id}`)); g.on('feast', ({ kind }) => first(`feast ${kind}`, `an evening: ${kind}`));
+      g.on('hum', ({ v }) => { const h = g.state.hums[v.patron]; first(`hum ${v.patron}${h.from ? ` from ${h.from}` : ''}`, `${v.patron} hums it${h.from ? `, as ${h.from} did` : ''}`); });
       g.on('mail', () => first(`mail ${g.state.brook.letters}`, `on the sail: ${g.state.brook.letters}`)); g.on('door', () => first('door', 'the green door')); g.on('swapped', ({ id, first: f }) => f && first(`swap ${id}`, `on the step: ${id}`)); g.on('doorOpen', () => first('dooropen', 'the green door is open')); g.on('called', ({ id }) => first(`call ${id}`, `at the green door: ${id}`)); g.on('sky', ({ id }) => first(`sky ${id}`, `a day unlike the others: ${id}`)); g.on('today', ({ id }) => first(`today ${id}`, `today: ${id}`)); g.on('workPart', ({ id, part }) => first(`${id} ${part.title}`, `large: ${part.title}`)); g.on('arc', ({ id, k }) => first(`arc ${id}${k}`, `story: ${id}, part ${k + 1}`)); g.on('tale', ({ id, k }) => first(`tale ${id}${k}`, `tale: ${id}, told for the ${['first', 'second', 'third'][k]} time`));
     };
     // How close together what is told comes, and how much waits for you at once.

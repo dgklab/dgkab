@@ -203,6 +203,11 @@ for (const [name, panel, tab] of views) {
         'a spring': () => { const a = window.__timberValley, s2 = a.game.state, at = a.game.terrain.start; s2.brook = { spring: (at.z + 2) * a.game.terrain.W + at.x + 3, day: 0, links: [], bells: {}, sent: 0, away: 0, met: false }; ui.showContext('brook', { i: s2.brook.spring }); },
         'the brook': () => { const a = window.__timberValley, b = a.game.state.brook, i = b.spring; b.links = [[i, i + 1, 0], [i + 1, i + 2, 0], [i + 2, i + 3, 0]]; b.bells = { [i + 1]: 2 }; b.away = 3; b.met = true; a.game.emit('brook', {}); ui.showContext('brook', { i }); },
         'leading the water': () => { const a = window.__timberValley; a.startLeading(); a.past = [{}]; a.renderDigBar(); },
+        'tunes': () => {
+          const a = window.__timberValley, s = a.game.state; a.startChimes();
+          for (const [id, n] of [['isa', 4], ['solve', 9]]) s.hums[id] = { notes: Array.from({ length: n }, (_, k) => [k ? 1 : 0, k % 8]), src: [], from: null, day: 1, heard: true, said: true };
+          a.renderChimeBar(); document.querySelector('[data-m=tunes]').click();
+        },
         'chimes': () => { const a = window.__timberValley; a.startChimes(); },
         'on the sail': () => { const a = window.__timberValley, b = a.game.state.brook, i = b.spring; b.letters = 1; b.mail = { k: 0, day: 1, mine: [[1, i + 1, 2], [1, i + 2, 5], [1, i + 3, 7]], theirs: [[1, i + 1, 2], [1, i + 2, 5], [1, i + 3, 5]], quiet: false, read: false, was: null, sent: false }; ui.showContext('brook', { i }); },
         'a question on the sail': () => { const b = window.__timberValley.game.state.brook; b.letters = 7; b.mail.k = 6; ui.showContext('brook', { i: b.spring }); },

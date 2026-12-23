@@ -49,6 +49,23 @@ export class VisitorView {
     this.bubble.visible = on; if (!on) return;
     this.clock = (this.clock ?? 0) + dt; const p = f.who.group.position; this.bubble.position.set(p.x, p.y + 2.05 + (reduced ? 0 : Math.sin(this.clock * 2) * 0.04), p.z);
   }
+  // And a small note over whoever hums.
+  note(dt, reduced) {
+    const v = this.game.humming?.v, f = v && this.folk.get(v.patron), on = !!f && v.humming > 0 && !!f.who?.group.visible;
+    if (on && !this.quaver) {
+      const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = c.height = 64;
+      q.fillStyle = '#fffaf0'; q.strokeStyle = 'rgba(70,52,34,.75)'; q.lineWidth = 9; q.lineCap = q.lineJoin = 'round';
+      const draw = (how) => { q.beginPath(); q.ellipse(22, 48, 9, 7, -0.4, 0, 7); q[how](); q.beginPath(); q.moveTo(30, 46); q.lineTo(30, 14); q.quadraticCurveTo(34, 24, 46, 30); q.stroke(); };
+      draw('stroke'); q.strokeStyle = '#fffaf0'; q.lineWidth = 5; draw('fill');
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+      this.quaver = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); this.quaver.renderOrder = 9; this.scene.add(this.quaver);
+    }
+    if (!this.quaver) return;
+    this.quaver.visible = on; if (!on) return;
+    const k = (this.lilt = (this.lilt ?? 0) + dt) / 1.5 % 1, p = f.who.group.position;
+    this.quaver.material.opacity = reduced ? 0.95 : Math.min(1, k * 5, (1 - k) * 3); this.quaver.scale.setScalar(0.5);
+    this.quaver.position.set(p.x + (reduced ? 0.3 : 0.25 + Math.sin(k * 5) * 0.1), p.y + 1.75 + (reduced ? 0.1 : k * 0.6), p.z);
+  }
   get shown() { return [...this.figures, ...this.folk.values()].filter((f) => f.v && f.who?.group.visible); }
 
   update(dt, reduced) {
@@ -59,7 +76,7 @@ export class VisitorView {
     // Those who live here each have a figure of their own.
     const list = this.game.folk?.list ?? []; for (const [id, f] of this.folk) if (!list.some((v) => v.patron === id)) f.update(null, dt, reduced);
     for (const v of list) { if (!this.folk.has(v.patron)) this.folk.set(v.patron, this.make()); this.folk.get(v.patron).update(v, dt, reduced); }
-    this.ask(dt, reduced);
+    this.ask(dt, reduced); this.note(dt, reduced);
   }
   // The visitor at a screen point, or null. `project` turns a world point into pixels.
   hit(x, y, project) {

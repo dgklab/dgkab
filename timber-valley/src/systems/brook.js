@@ -5,6 +5,7 @@
 import { TILE } from '../core/worldgen.js';
 import { STRINGS } from '../data/strings.js';
 import { readMail, carried } from './downstream.js';
+import { readTune } from './hums.js';
 import { MOST, RISE, LAPS, FLEET, LEAF_EVERY } from '../data/brook.js';
 
 const AROUND = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -15,7 +16,7 @@ export function readBrook(o) {
   const links = (Array.isArray(o.links) ? o.links : []).filter((l) => Array.isArray(l) && isTile(l[0]) && isTile(l[1]) && l[0] !== l[1]).slice(0, MOST).map(([a, b, d]) => (Number.isInteger(d) ? [a, b, d] : [a, b]));
   const bells = {};
   for (const [k, n] of Object.entries(o.bells && typeof o.bells === 'object' ? o.bells : {})) if (/^\d+$/.test(k) && Number.isInteger(n) && n >= 0 && n < STRINGS.length) bells[k] = n;
-  return { spring: o.spring, day: Number.isInteger(o.day) ? o.day : 0, links, bells, sent: Number.isInteger(o.sent) ? o.sent : 0, away: Number.isInteger(o.away) ? o.away : 0, met: !!o.met, ...readMail(o) };
+  return { spring: o.spring, day: Number.isInteger(o.day) ? o.day : 0, links, bells, sent: Number.isInteger(o.sent) ? o.sent : 0, away: Number.isInteger(o.away) ? o.away : 0, met: !!o.met, ...(readTune(o.own).length ? { own: readTune(o.own) } : {}), ...readMail(o) };
 }
 
 // Where the water lies: tile → { outs, ins }, with the spring in it.

@@ -76,6 +76,7 @@ import { GATHER_BY_ID } from '../data/gathers.js';
 import { metAll } from '../systems/gathers.js';
 import { VESSEL, CHIME_COLORS } from '../data/brook.js';
 import { lettersSoFar, knowsRound } from '../systems/downstream.js';
+import { hum } from '../systems/hums.js';
 import { reachesLake } from '../systems/brook.js';
 
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -439,7 +440,7 @@ export class UI {
         <div class="ctx-t">${esc(p.name)}</div><div class="ctx-s">${esc(p.role)}${PATRONS[obj.patron] ? ` · ${livesHere(g.state, obj.patron) ? 'lives here' : esc(TIER_NAMES[tierOf(g.state, obj.patron)].toLowerCase())}` : ''}</div>
         <p class="ctx-say">“${esc(obj.line)}”</p>${obj.q ? `<div class="says" role="group" aria-label="What do you say?">${obj.q.ways.map((w, i) => `<button class="pill" data-ctx="say" data-to="${i}">${esc(w.say)}</button>`).join('')}</div>` : ''}${obj.said?.at ? '<div class="ctx-actions"><button class="pill go" data-ctx="lookthere">Show me</button></div>' : ''}${this.mayDance(obj) ? '<div class="ctx-actions"><button class="pill go" data-ctx="dance">Join the ring</button></div>' : ''}${obj.answer ? `<p class="ctx-say"><b>${esc(PATRONS[obj.answer.patron].name)}:</b> “${esc(obj.answer.line)}”</p>` : ''}
         ${opts.offer ? `<div class="modebar-row offers">${[...(canOffer(g, obj.v) ? dishesIn(g.state).map((d) => d.id) : []), ...(canGive(g, obj.v) ? giftsFor(g.state, obj.patron).map((w) => whittledId(w.of)) : [])].map((id) => `<button class="mat-chip" data-ctx="offer" data-to="${id}" aria-label="${esc(itemName(id))}"><span class="mini">${itemIcon(id)}</span>${esc(itemName(id).replace('Whittled ', ''))}</button>`).join('')}</div>`
-          : !obj.q && !obj.said && !this.mayDance(obj) && (canOffer(g, obj.v) || canGive(g, obj.v) || this.canAsk(obj)) ? `<div class="ctx-actions">${canOffer(g, obj.v) || canGive(g, obj.v) ? '<button class="pill" data-ctx="offering">Offer something</button>' : ''}${this.canAsk(obj) ? '<button class="pill" data-ctx="askover">Ask over for an evening</button>' : ''}</div>` : ''}</div></div>`;
+          : !obj.q && !obj.said && !this.mayDance(obj) && (obj.hums || canOffer(g, obj.v) || canGive(g, obj.v) || this.canAsk(obj)) ? `<div class="ctx-actions">${obj.hums ? '<button class="pill" data-ctx="hum">Hum it again</button>' : ''}${canOffer(g, obj.v) || canGive(g, obj.v) ? '<button class="pill" data-ctx="offering">Offer something</button>' : ''}${this.canAsk(obj) ? '<button class="pill" data-ctx="askover">Ask over for an evening</button>' : ''}</div>` : ''}</div></div>`;
     } else if (kind === 'large') {
       const { t, part, use, word, line, next, up, done } = obj, cap = (q) => q[0].toUpperCase() + q.slice(1), n = g.state.folk.work?.n ?? 0;
       html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(part ? part.title : cap(t.says))}</div>${part || word ? `<div class="ctx-s">${n ? `${['', 'One part', 'Two parts', 'Three parts', 'Four parts'][n]} of five done` : 'About to begin'}</div>` : ''}
@@ -557,6 +558,7 @@ export class UI {
       if (a === 'mail') { this.app.mailDo(b.dataset.do, b.dataset.id); return; }
       if (a === 'lead') { this.app.startLeading(); return; }
       if (a === 'chimes') { this.app.startChimes(); return; }
+      if (a === 'hum') { hum(this.game, obj.v); obj.v.talk = Math.max(obj.v.talk, 14); return; }
       if (a === 'sleep') { this.app.sleep(kind === 'module' ? obj : null); return; }
       if (a === 'turn') { this.app.turnFurniture(obj); return; }
       if (a === 'freebuild') { this.hideContext(); this.app.startPlacement(obj.m, obj.mat); return; }

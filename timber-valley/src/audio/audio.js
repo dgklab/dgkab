@@ -311,6 +311,11 @@ export class AudioEngine {
       o.frequency.setValueAtTime(p, t); o.frequency.linearRampToValueAtTime(p * (small ? 1.25 : 0.78), t + 0.1); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * (small ? 0.025 : 0.06), t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + (small ? 0.09 : 0.15)); o.connect(f).connect(g).connect(this.sfx); g.connect(this.sfxVerb); o.start(t); o.stop(t + 0.2); }
   }
   // A chime over the brook: a wooden tube, brushed by a mast.
+  // Somebody hums the tune of the brook to themselves (systems/hums.js).
+  humTune(notes, low = false, vol = 1, step = this.eighth) {
+    if (!this.started) return; const key = (this.conductor.tune ? TUNES[this.conductor.tune].key : 62) - (low ? 12 : 0); let t = this.ctx.currentTime + 0.08;
+    notes.forEach(([g, n], k) => { t += k ? g * step : 0; const next = notes[k + 1]?.[0] ?? 2; this.hum(midi(key + STRINGS[n]), vol * (low ? 0.085 : 0.06), Math.min(next, 2.4) * step, t + Math.random() * 0.02); });
+  }
   waterChime(i, vol = 1) {
     if (!this.started) return;
     const ctx = this.ctx, t = ctx.currentTime + 0.004, f = midi((this.conductor.tune ? TUNES[this.conductor.tune].key : 62) + STRINGS[i] + 12), out = this.panTo((i - 3.5) * 0.08, this.sfx), wet = this.panTo((3.5 - i) * 0.08, this.sfxVerb);

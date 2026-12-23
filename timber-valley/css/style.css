@@ -646,4 +646,7 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 }
 .tune { display: flex; align-items: flex-start; min-height: 32px; overflow: hidden; }
 .tune b { flex: none; width: 46px; font: 600 calc(12px * var(--ts)) / 1.4 var(--sans); color: var(--ink-2); }
+.tunes.pick { max-height: 34vh; overflow-y: auto; margin: 4px 0 8px; }
+.tunes.pick .tune { min-height: 46px; padding: 7px 10px; border: 0; border-radius: 12px; background: var(--paper-2); text-align: left; }
+.tunes.pick .tune b { width: 64px; }
 .tune i { flex: none; width: 7px; border-radius: 0 0 4px 4px; }
