@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.98.0 – The building book
+- Every building can be seen from the start, long before you can raise it: its picture, what it is for, what it needs, how much of that you have, and what it opens up afterwards.
+- Each building has a page of its own. For every material it says how many you have, how many are missing and where they come from, and what you can make on the spot has a button right there.
+- Buildings that wait for something else say what: “Raise a forest cabin first”. A few of the valley's own surprises only give a hint.
+- Track a building and it stays at the top while you play, with the counts, and the light in the forest leads towards it.
+- When the last piece comes you are told, and one press lets you choose where it shall stand.
+
 ## 1.97.0 – Who is coming home?
 - Choose who walks into the valley: a female or a male forester, each with a build, a face, clothes and small habits of their own. The two stand beside each other, and the one you pick waves.
 - It changes nothing in what you can do. Everything they wear can be changed under Settings › Your forester, where there is a new choice of figure, and two new hairstyles for anybody: swept and plait.

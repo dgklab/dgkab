@@ -193,6 +193,8 @@ for (const [name, panel, tab] of views) {
         'a sawmill': () => ui.showContext('building', { ...bed, type: 'sawmill' }),
         'something to offer': () => ui.showContext('person', { patron: 'maren', line, v: { patron: 'maren', state: 'sit', evening: true } }, { offer: true }),
         'letters': () => { s.folk.offer = ['tobben', 'raskin', 'solve']; s.folk.next = null; ui.open('letters'); },
+        'about a building': () => { ui.open('build', 'sawmill'); },
+        'about one further on': () => { ui.open('build', 'notice_board'); },
         'whom you asked': () => { s.folk.offer = ['tobben']; s.folk.next = 'tobben'; ui.open('letters'); s.folk.next = null; s.folk.offer = []; },
         'a question': () => ui.showContext('person', { patron: 'halvard', line: 'Tobben and I have some timber over, and we have come as far as this: it is to stand by the water. No further.', v: { patron: 'halvard', state: 'home' }, q: { ways: [{ say: 'A smokehouse, for the nets that come up empty' }, { say: 'A long bench for everybody' }, { say: 'A fire on the shore' }] } }),
         'an answer': () => ui.showContext('person', { patron: 'halvard', line, v: { patron: 'halvard', state: 'home' }, said: { at: [30, 30] } }),

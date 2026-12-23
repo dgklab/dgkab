@@ -1,5 +1,6 @@
 // Game model: owns the state, the regenerated terrain, spatial indexes and the
 // systems. It has no DOM or WebGL dependencies, so it runs in Node for tests.
+import { trackGoal, watchTrack } from '../systems/buildbook.js';
 import { Emitter } from './events.js';
 import { mulberry32 } from './rng.js';
 import { generateTerrain, heightAt, poiTiles, TILE } from './worldgen.js';
@@ -240,6 +241,8 @@ export class Game extends Emitter {
   }
 
   // ---------- Goals
+  // What you are about just now: the building you chose yourself comes first.
+  aim() { return trackGoal(this.state) ?? this.currentGoal() ?? this.currentWish(); }
   currentGoal() { return GOALS.find((g) => !this.state.goalsDone[g.id]) ?? null; }
   // Once the goals are done: something one might like to do (data/wishes.js).
   // The player can ask for another idea, which is remembered in `state.wish`.
@@ -287,6 +290,7 @@ export class Game extends Emitter {
     }
   }
   checkGoals() {
+    watchTrack(this);
     this.checkWishes(!!this.currentGoal());
     for (const g of GOALS) {
       if (this.state.goalsDone[g.id]) continue;

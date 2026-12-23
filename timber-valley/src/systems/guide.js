@@ -59,7 +59,7 @@ const ASKED = {
   g_restore: { heal: true },
   g_commissions: { board: true },
 };
-export const canAsk = (goalId) => Object.hasOwn(ASKED, goalId) || Object.hasOwn(WAYS, goalId);
+export const canAsk = (goalId) => goalId.startsWith('build:') || Object.hasOwn(ASKED, goalId) || Object.hasOwn(WAYS, goalId);
 
 const inv = (s, id) => s.inventory[id] || 0;
 // Raw materials and the tree that gives them.
@@ -164,8 +164,10 @@ function heal(game, ctx, out, light) {
 export function guideFor(game, ctx = {}) {
   const none = { tree: null, dock: null, card: null, plan: null, recipe: null, seed: null, say: null };
   const s = game.state;
-  const goal = game.currentGoal() ?? game.currentWish(), asked = !!goal && ctx.ask === goal.id;
-  const targets = goal && (TARGETS[goal.id] ?? (asked ? ASKED[goal.id] ?? WAYS[goal.id]?.(game) : null));
+  const goal = game.aim(), asked = !!goal && ctx.ask === goal.id;
+  // A building of your own choosing is guided as the goals are: from the start
+  // while those are, and after that when asked.
+  const targets = goal && (goal.build ? (asked || GUIDED_GOALS.includes(game.currentGoal()?.id) ? { build: goal.build } : null) : TARGETS[goal.id] ?? (asked ? ASKED[goal.id] ?? WAYS[goal.id]?.(game) : null));
   if (!targets) return none;
   const out = { ...none };
   const busy = ctx.choppingId || ctx.panel || ctx.mode === 'place' || ctx.mode === 'plant';

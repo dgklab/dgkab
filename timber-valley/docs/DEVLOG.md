@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.98.0 · The building book
+**Why:** A tester had what a sawmill takes and could not find out how to build one. The sawmill was in the Build panel all along, but the panel said little: small pictures of materials without names, one grey button that named one missing thing, no way to keep the building in mind, and no word when it could be raised. Buildings that waited for something were only a number (“4 more designs are still out there”).
+**Question:** “Which one do I want next, and what will it give me?” It belongs to *how do I do this* and *how do I make it work well*. It changes what an older thing means: a log is now a third of a sawmill.
+**Against an earlier rule:** the design document says not to list what is to come. That still holds for what happens (people, the family's story, what the water does). It was wrong for buildings, which are what one works towards. The rule is now written so.
+**How:** `systems/buildbook.js` (pure): how one comes to know a building, where each material comes from, what a building opens up, and the one that is tracked (`state.track`). `ui/buildPage.js`: cards, later cards and the page. A tracked building has the shape of a goal (`game.aim()`), so the tag at the top, “Show me” and the light in the forest work for it without anything new. The announcement is made once for each time everything is there.
+**What the numbers do not say:** whether the tester would have found it now. Ask: “Build a sawmill”, say nothing else, and watch where the thumb goes first.
+**Tests:** 473/473 pass; new ones go through every building in a new world. **Playtests:** the tester's remark above, which this answers; the answer itself is not tested on anybody. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.97.0 · Who is coming home?
 **Why:** From the player's development iteration: begin as a female or a male forester, equally detailed, with no difference in play, and a choice one feels something for.
 **Question:** “Who am I here?” It changes what an older thing means: the letter from the family is now read by somebody you have picked. It belongs to *what do I want this place to become*, and comes before the first tree.

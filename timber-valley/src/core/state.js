@@ -25,6 +25,7 @@ import { PLACE_BY_ID } from '../data/places.js';
 import { DEFAULT_LOOK } from '../data/look.js';
 import { readGot } from '../systems/materials.js';
 import { readLooked } from '../systems/reading.js';
+import { readTrack } from '../systems/buildbook.js';
 import { generateTerrain, generateTrees } from './worldgen.js';
 
 export const SAVE_VERSION = 10;
@@ -94,6 +95,7 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     brook: null,      // the spring and where its water goes (systems/brook.js)
     grown: {},        // species -> { day, n }: timber you planted yourself (systems/grown.js)
     got: {},          // item -> how many you have had in all
+    track: null,      // the building you have set your mind on (systems/buildbook.js)
     looked: {},       // species -> close looks (systems/reading.js)
     graded: {},       // species -> [fine, exquisite] timber set aside
     modules: [],      // free-build pieces (systems/modules.js)
@@ -202,7 +204,7 @@ export function validate(s) {
   if (typeof s.wish !== 'string') s.wish = null;
   s.greetings = (Array.isArray(s.greetings) ? s.greetings : []).map(stoneFrom).filter(Boolean).slice(0, MAX_STONES);
   s.lately = (Array.isArray(s.lately) ? s.lately : []).filter((n) => n && typeof n.t === 'string' && typeof n.k === 'string').slice(0, 12)
-    .map((n) => ({ k: n.k.slice(0, 60), t: n.t.slice(0, 120), ...(Array.isArray(n.go) ? { go: n.go.slice(0, 2).map(String) } : {}) }));
+    .map((n) => ({ k: n.k.slice(0, 60), t: n.t.slice(0, 120), ...(Array.isArray(n.go) ? { go: n.go.slice(0, 3).map(String) } : {}) }));
   const frame = (f) => (f && typeof f.code === 'string' && [f.x, f.z].every(Number.isInteger) && Number.isFinite(f.y) ? { code: f.code, x: f.x, z: f.z, y: f.y } : null);
   s.frame = frame(s.frame);
   if (!PLACE_BY_ID[s.place]) s.place = 'vale';
@@ -231,7 +233,7 @@ export function validate(s) {
   if (!s.named && ['Everwood', 'Timber Valley'].includes(s.forestName)) s.forestName = 'Stillwood Valley';
   s.named = true;
   s.mastery = { forestry: 0, carpentry: 0, architecture: 0, cultivation: 0, exploration: 0, ...s.mastery };
-  readLooked(s); s.got = readGot(s);
+  readLooked(s); s.got = readGot(s); s.track = readTrack(s.track);
   return s;
 }
 

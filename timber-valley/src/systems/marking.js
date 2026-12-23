@@ -34,7 +34,7 @@ export function markStand(game, x, z, by, r = STAND, most = MOST) {
 export function unmarkAll(game) { for (const t of marked(game)) toggleMark(game, t); }
 export const markedKinds = (game) => { const n = {}; for (const t of marked(game)) n[t.sp] = (n[t.sp] || 0) + 1; return Object.entries(n).map(([sp, k]) => `${k} ${SPECIES_BY_ID[sp].short.toLowerCase()}`).join(', '); };
 // The timber that what you are doing now asks for, if it asks for any.
-export function wanted(game) { const goal = game.currentGoal() ?? game.currentWish(); return guideFor(game, { ask: goal?.id }).tree?.sp ?? null; }
+export function wanted(game) { const goal = game.aim(); return guideFor(game, { ask: goal?.id }).tree?.sp ?? null; }
 
 // The nearest marked tree one can walk to, but for those in `not`.
 export function nextMarked(game, not = new Set()) {

@@ -478,7 +478,7 @@ class App {
   }
   // “Show me”: the light of the first goals, for this one goal.
   askTheWay() {
-    const goal = this.game.currentGoal() ?? this.game.currentWish();
+    const goal = this.game.aim();
     this.asked = this.asked === goal?.id ? null : goal?.id;
     this.hintTimer = 0;
   }

@@ -51,6 +51,8 @@ import { drawPostcard } from './postcard.js';
 import { News, toolsReady } from '../systems/news.js';
 import { WISHES, wishKey } from '../data/wishes.js';
 import { GOALS } from '../data/goals.js';
+import { howKnown, inBook, track } from '../systems/buildbook.js';
+import { buildCard, buildPage, laterCard } from './buildPage.js';
 import { GRADES, bestStock } from '../systems/quality.js';
 import { TOOLS } from '../data/tools.js';
 import { itemIcon, glyph } from './icons.js';
@@ -157,7 +159,10 @@ export class UI {
     this.goalMore.addEventListener('click', (e) => { e.stopPropagation(); this.app.audio.ui(); this.game.anotherWish(); this.refreshGoal(); });
     this.showMe = h('<button class="pill goal-more hidden" aria-pressed="false">Show me</button>');
     this.showMe.addEventListener('click', (e) => { e.stopPropagation(); this.app.audio.ui(); this.app.askTheWay(); this.refreshGoal(); });
-    this.goal.querySelector('.goal-b').after(this.goalMore, this.showMe); // beside the card's own button, not inside it
+    this.goalNeeds = h('<div class="goal-needs hidden"></div>');
+    this.goalAbout = h('<button class="pill goal-more hidden"></button>');
+    this.goalAbout.addEventListener('click', (e) => { e.stopPropagation(); this.app.audio.ui(); const a = this.game.aim(); if (!a?.build) return; this.goal.classList.remove('open'); if (a.st.ready) { this.close(true); this.app.startPlacement(a.build, this.game.state.track.mat ?? a.st.mat); } else this.open('build', a.build); });
+    this.goal.querySelector('.goal-b').after(this.goalNeeds, this.goalMore, this.showMe, this.goalAbout); // beside the card's own button, not inside it
     this.dock = h(`<nav class="dock" aria-label="Actions">
       <button data-panel="bag">${glyph('bag')}<span>Bag</span></button>
       <button data-panel="craft">${glyph('hammer')}<span>Craft</span><span class="badge hidden"></span></button>
@@ -200,6 +205,10 @@ export class UI {
     const g = this.game;
     g.on('thinned', ({ by, logs, n }) => { if (logs && by && n === 1) this.toastNote(`${PATRONS[by.patron].name.replace('Old ', '')} has seen to a tree that stood in the way`); });
     g.on('item', (e) => { if (e.first) { const c = cardFor(g, e.id); if (c) this.harvest.wait(() => this.finds.show(c)); } if (e.source === 'thinned' || e.source === 'fell') { this.refreshDockBadges(); return; } if (e.source !== 'refund' || true) this.toastItem(e.id, e.n, e.source); if (this.panel) this.rerender(); this.refreshDockBadges(); });
+    const again = () => { if (g.state.track && !this.goalSoon) this.goalSoon = setTimeout(() => { this.goalSoon = 0; this.refreshGoal(); }, 60); };
+    for (const k of ['item', 'inventory', 'unlock', 'built', 'commission', 'track']) g.on(k, again);
+    g.on('built', ({ def }) => { if (g.state.track?.id === def.id) { track(g, null); this.refreshGoal(); } });
+    g.on('buildReady', ({ id }) => { const b = BUILDING_BY_ID[id]; this.harvest.wait(() => this.tell('answer', 'Everything is here', b.name, 'You have all it needs. Where shall it stand?', { go: ['build', b.category, id], sound: () => this.app.audio.success() })); this.app.haptic('success'); this.refreshGoal(); });
     g.on('inventory', () => { if (this.panel) this.rerender(); });
     const discoverSound = () => this.app.audio.discover(), successSound = () => this.app.audio.success();
     g.on('unlock', (e) => {
@@ -317,16 +326,19 @@ export class UI {
     this.hudTL.querySelector('.place-meta').innerHTML = `${glyph(wg, 15)}<span>${g.season.name} · Day ${s.time.day + 1} · ${fmtTime(s.time.t)}</span>`;
   }
   refreshGoal() {
-    const g = this.game, goal = g.guest ? null : g.currentGoal() ?? g.currentWish(), wish = goal && !!goal.of;
+    const g = this.game, goal = g.guest ? null : g.aim(), wish = goal && !!goal.of, own = goal?.build;
     const show = goal && this.app.settings.showGoals && !this.modebar;
     this.goal.classList.toggle('hidden', !show);
     if (!goal) return;
     const [n, of] = wish ? goal.of(g.state) : [0, 1];
-    this.goal.querySelector('.goal-k').textContent = wish ? 'Whenever you like' : 'Something to do';
+    this.goal.querySelector('.goal-k').textContent = own ? 'What you are building towards' : wish ? 'Whenever you like' : 'Something to do';
     this.goal.querySelector('.goal-t').textContent = goal.title;
     this.goal.querySelector('.goal-h').textContent = `${goal.hint}${of > 1 ? ` ${Math.min(n, of)} of ${of} so far.` : ''}${this.app.asked === goal.id && this.app.waiting ? ` ${this.app.waiting}` : ''}`;
+    this.goal.classList.toggle('own', !!own); this.goal.classList.toggle('ready', !!own && goal.st.ready);
+    this.goalNeeds.innerHTML = own ? goal.st.rows.map((r) => `<span class="req${r.have < r.need ? ' short' : ''}"><span class="mini">${itemIcon(r.id)}</span><b>${r.have}</b>/${r.need} ${esc(ITEM_BY_ID[r.id].name)}</span>`).join('') : '';
+    this.goalNeeds.classList.toggle('hidden', !own); this.goalAbout.classList.toggle('hidden', !own); if (own) this.goalAbout.textContent = goal.st.ready ? 'Build it' : 'About it';
     const asked = this.app.asked === goal.id;
-    this.showMe.classList.toggle('hidden', !canAsk(goal.id)); this.showMe.textContent = asked ? 'I’ll find it myself' : 'Show me'; this.showMe.setAttribute('aria-pressed', asked);
+    this.showMe.classList.toggle('hidden', !canAsk(goal.id) || !!(own && goal.st.ready)); this.showMe.textContent = asked ? 'I’ll find it myself' : 'Show me'; this.showMe.setAttribute('aria-pressed', asked);
     this.goalMore.classList.toggle('hidden', !wish || g.openWishes().length < 2);
   }
   refreshDockBadges() {
@@ -837,7 +849,7 @@ export class UI {
   }
 
   toggle(name) { if (this.panel === name) this.close(); else this.open(name); }
-  open(name) { this.finds.close(); this.harvest.end();
+  open(name, about = null) { this.aboutBuilding = name === 'build' ? about : null; this.finds.close(); this.harvest.end();
     if (this.game.guest !== (name === 'greet') && !(this.game.guest && name === 'near')) return;
     this.close(true);
     this.opener = document.activeElement;
@@ -922,7 +934,7 @@ export class UI {
   }
   onSheetClick(e) {
     const t = e.target.closest('[data-tab]');
-    if (t) { this.app.audio.ui(); this.tab[this.panel] = t.dataset.tab; this.selItem = null; this.rerender(); this.sheet.querySelector('.tab.on')?.focus({ preventScroll: true }); return; }
+    if (t) { this.aboutBuilding = null; this.app.audio.ui(); this.tab[this.panel] = t.dataset.tab; this.selItem = null; this.rerender(); this.sheet.querySelector('.tab.on')?.focus({ preventScroll: true }); return; }
     const b = e.target.closest('[data-a]');
     if (!b) return;
     const a = b.dataset.a, id = b.dataset.id;
@@ -935,9 +947,12 @@ export class UI {
       this.rerender();
     }
     if (a === 'cancel') { cancelJob(g, +id); this.rerender(); }
+    if (a === 'about') { const from = this.aboutBuilding; this.aboutBuilding = id || null; this.rerender(); this.sheet.querySelector('.sheet-b').scrollTop = id ? 0 : this.wasAt ?? 0; (id ? this.sheet.querySelector('.b-back') : this.sheet.querySelector(`[data-a=about][data-id="${from}"]`))?.focus({ preventScroll: true }); return; }
+    if (a === 'track') { const on = g.state.track?.id !== id; track(g, on ? id : null, b.dataset.mat || null); this.app.asked = null; this.app.save(); this.refreshGoal(); this.toastNote(on ? `${BUILDING_BY_ID[id].name}: kept in sight at the top` : 'No longer tracked'); this.rerender(); return; }
+    if (a === 'makeit') { const r = enqueue(g, id, Math.min(+b.dataset.n, maxCraftable(g.state, RECIPE_BY_ID[id]))); if (r.ok) { this.app.audio.chop(4, 'stone'); this.app.save(); } this.toastNote(r.ok ? 'At work on it' : 'Not enough for that yet'); this.rerender(); return; }
     if (a === 'place') { this.fresh.delete(id); this.close(true); this.app.startPlacement(id, b.dataset.mat); }
     if (a === 'fold') { this.tab[id] = !this.tab[id]; this.rerender(); }
-    if (a === 'mat') { this.tab.mat = { ...(this.tab.mat || {}), [id]: b.dataset.mat }; this.rerender(); }
+    if (a === 'mat') { if (g.state.track?.id === id) g.state.track.mat = b.dataset.mat; this.tab.mat = { ...(this.tab.mat || {}), [id]: b.dataset.mat }; this.rerender(); }
     if (a === 'play') { this.close(true); this.app.goPlay(); return; }
     if (a === 'invite') { invite(g, id); this.app.audio.success(); this.app.save(); this.rerender(); this.sheet.querySelector('.sheet-b').scrollTop = 0; return; }
     if (a === 'uninvite') { invite(g, null); this.app.audio.ui(); this.app.save(); this.rerender(); return; }
@@ -1016,7 +1031,7 @@ export class UI {
       this.sendOut(this.card.blob, fileName(this.app.album.get(this.card.id) ?? { name: 'Postcard', day: 1 }), this.invitation);
     }
     if (a === 'alllately') { this.allLately = !this.allLately; this.rerender(); }
-    if (a === 'lately') { const [panel, tab] = g.state.lately[+id]?.go ?? []; if (['craft', 'build', 'journal'].includes(panel)) { this.tab[panel] = tab; this.open(panel); } return; }
+    if (a === 'lately') { const [panel, tab] = g.state.lately[+id]?.go ?? []; if (['craft', 'build', 'journal'].includes(panel)) { this.tab[panel] = tab; this.open(panel, g.state.lately[+id].go[2]); } return; }
     if (a === 'site') { const c = this.game.state.sites[+id]; this.close(); this.app.walkTo(c.x, c.z); }
     if (a === 'askover') { if (askOver(this.game, id)) this.app.audio.success(); else this.app.audio.ui(); this.app.save(); this.rerender(); return; }
     if (a === 'bookmark') { this.app.addBookmark(); this.rerender(); }
@@ -1146,27 +1161,11 @@ export class UI {
     const tab = cats.some((c) => c.id === this.tab.build) ? this.tab.build : 'craft';
     const tabs = cats.map((c) => ({ id: c.id, name: c.name, on: c.id === tab }));
     if (tab === 'plans') return { title: 'Build', tabs, html: this.renderPlans() };
-    const list = BUILDINGS.filter((b) => b.category === tab);
-    const known = list.filter((b) => isKnown(s, b));
-    let html = `<div class="bcards">${known.map((b) => {
-      const { options, mat } = this.woodFor(b);
-      const cost = buildingCost(b, mat);
-      const ok = hasAll(s, cost);
-      const reqs = Object.entries(cost).map(([id, n]) => { const have = count(s, id); return `<span class="req${have < n ? ' short' : ''}"><span class="mini">${itemIcon(id)}</span><b>${have}</b>/${n}</span>`; }).join('');
-      const mats = b.slot ? `<div class="modebar-row scrollrow">${options.map((sp) => `<button class="mat-chip${sp === mat ? ' on' : ''}${hasAll(s, buildingCost(b, sp)) ? '' : ' short'}" data-a="mat" data-id="${b.id}" data-mat="${sp}" title="${esc(SPECIES_BY_ID[sp].short)}"><i style="background:${SPECIES_BY_ID[sp].wood}"></i>${esc(SPECIES_BY_ID[sp].short)}</button>`).join('')}</div>` : '';
-      const n = b.module ? s.modules.filter((x) => x.m === b.id).length : s.buildings.filter((x) => x.type === b.id).length;
-      // A greyed-out button says what is missing instead of just refusing.
-      const short = Object.entries(cost).find(([id, n]) => count(s, id) < n);
-      const label = ok ? 'Place' : `${itemName(short[0])}: ${short[1] - count(s, short[0])} more`;
-      const gr = mat && !b.module ? bestStock(s, mat) : 0;
-      const gnote = gr ? `<div class="grade-note g${gr}">${GRADES[gr]} ${esc(SPECIES_BY_ID[mat].short.toLowerCase())} will be used</div>` : '';
-      return `<div class="bcard${ok ? '' : ' cant'}"><div class="thumb"><img alt="" loading="lazy" src="${thumbnail('building', b.id, mat)}"></div><div class="bc">
-        <h4>${esc(b.name)}${this.fresh.has(b.id) && !b.module ? '<span class="new-tag">NEW</span>' : ''}</h4><p>${esc(b.desc)}</p>${mats}<div class="reqs">${reqs}</div>${this.growsNote(cost)}${gnote}
-        ${n ? `<div class="owned">${n} built</div>` : ''}<button class="pill go" data-a="place" data-id="${b.id}" data-mat="${mat || ''}" ${ok ? '' : 'disabled'}>${esc(label)}</button></div></div>`;
-    }).join('')}</div>`;
+    if (this.aboutBuilding) return { title: 'Build', tabs: [], html: buildPage(this, this.aboutBuilding) };
+    const list = BUILDINGS.filter((b) => b.category === tab), known = list.filter((b) => isKnown(s, b)), later = list.filter((b) => !isKnown(s, b) && inBook(s, b));
+    let html = `<div class="bcards">${known.map((b) => buildCard(this, b)).join('')}</div>`;
     if (tab === 'modular' && known.length) html = `<p class="jnote">Build a home piece by piece. Point at a tile edge for walls, at a tile for floors and roofs; walls stack into storeys as you add them. Doors let you in, walls don't.</p>` + html;
-    const hidden = list.length - known.length;
-    if (hidden) html += `<div class="empty">${hidden} more ${hidden === 1 ? 'design is' : 'designs are'} still out there, waiting to be discovered.</div>`;
+    if (later.length) html += `<h4 class="section-t">Further on</h4><div class="bcards laters">${later.sort((x, y) => !!howKnown(s, x).shy - !!howKnown(s, y).shy).map((b) => laterCard(this, b)).join('')}</div>`;
     return { title: 'Build', tabs, html };
   }
 

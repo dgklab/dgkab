@@ -21,6 +21,8 @@ What wears out is not the content but the questions. While the player wonders so
 
 New *relations* between old things come before new things.
 
+**What is shown beforehand and what is not.** Buildings are what one works towards, so every one of them is in the Build panel from the first minute, with what it needs, how one comes to know it and what it opens up (`systems/buildbook.js`). What *happens* is not listed: who moves in, the family's story, what the water carries. The few buildings that belong to such a surprise have a hint and no name.
+
 ### The game from the beginning, read this way (1.64)
 
 | Goals | Before | Now |
