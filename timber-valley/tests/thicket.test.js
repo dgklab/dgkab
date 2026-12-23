@@ -53,3 +53,27 @@ test('a place with trees on every side can still be reached', () => {
   const goals = g.roundabout(...at); assert.ok(goals.length >= 6); assert.ok(goals.every((q) => !g.walkable(...q)));
   assert.ok(g.squeeze(p.x, p.z, goals)?.length > 2);
 });
+
+test('a place shut in by your own things, or by a bit of everything, can still be reached', () => {
+  for (const mixed of [false, true]) {
+    const g = newGame(7), s = g.state, p = s.player, X = Math.floor(p.x), Z = Math.floor(p.z), at = [X + 6, Z];
+    for (const t of [...s.trees]) if (Math.hypot(t.x - at[0], t.z - at[1]) < 5) removeTree(g, t);
+    // A ring of lanterns two steps out, or right up against it.
+    const R = mixed ? 2 : 1; let id = s.nextId;
+    for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) if (Math.max(Math.abs(a), Math.abs(b)) === R) {
+      if (mixed && (a + b) % 2) addTree(g, makeTree(id++, 'silverwood', at[0] + a, at[1] + b, 3, () => 0.5));
+      else { const o = { id: id++, type: 'lantern', x: at[0] + a, z: at[1] + b, rot: 0 }; s.buildings.push(o); g.index.buildings.set(o.z * g.terrain.W + o.x, o); }
+    }
+    s.nextId = id; const goals = g.roundabout(...at); assert.ok(goals.length, 'somewhere to stand');
+    if (mixed) assert.equal(g.path(p.x, p.z, goals), null);
+    const way = g.path(p.x, p.z, goals) ?? g.squeeze(p.x, p.z, goals) ?? g.climb(p.x, p.z, goals); assert.ok(way?.length > 2); const [x, z] = way.at(-1); assert.ok(Math.max(Math.abs(x - at[0]), Math.abs(z - at[1])) === 1, `${mixed}: ${way.join(' ')}`);
+  }
+});
+
+test('a closed ring of lanterns round the goal, free ground inside: over it, and only then', () => {
+  const g = newGame(7), s = g.state, p = s.player, at = [Math.floor(p.x) + 6, Math.floor(p.z)]; let id = s.nextId;
+  for (const t of [...s.trees]) if (Math.hypot(t.x - at[0], t.z - at[1]) < 5) removeTree(g, t);
+  for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (Math.max(Math.abs(a), Math.abs(b)) === 2) { const o = { id: id++, type: 'lantern', x: at[0] + a, z: at[1] + b, rot: 0 }; s.buildings.push(o); g.index.buildings.set(o.z * g.terrain.W + o.x, o); }
+  s.nextId = id; const goals = g.roundabout(...at); assert.ok(goals.length && goals.every((q) => g.walkable(...q)));
+  assert.equal(g.path(p.x, p.z, goals), null); assert.equal(g.treeInTheWay(p.x, p.z, goals), null, 'no tree to blame'); assert.equal(g.squeeze(p.x, p.z, goals), null); assert.ok(g.climb(p.x, p.z, goals)?.length > 2);
+});

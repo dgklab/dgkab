@@ -729,6 +729,9 @@ class App {
       if (!p.lv && this.pointOut([[0, 1], [1, 0], [0, -1], [-1, 0]].map(([dx, dz]) => [x + dx, z + dz]))) return;
       const slip = !p.lv && goals.length ? this.game.squeeze(p.x, p.z, goals) : null;
       if (slip) { this.setPath(slip, action, null); this.ui.toastNote('You squeeze through between the trunks'); return; }
+      // Shut in by a bit of everything: over your own things, then.
+      const over = !p.lv && goals.length ? this.game.climb(p.x, p.z, goals) : null;
+      if (over) { this.setPath(over, action, null); this.ui.toastNote('You climb over what is in the way'); return; }
       if (action) this.ui.banner('', 'You can’t reach that from here', this.game.regionAt(x, z) === 1 ? 'It’s across the stream. A footbridge would help.' : '');
       return;
     }

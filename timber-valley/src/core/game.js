@@ -119,14 +119,17 @@ export class Game extends Emitter {
   }
   squeeze(fromX, fromZ, goals, over = null) {
     const t = this.terrain, sx = Math.floor(fromX), sz = Math.floor(fromZ);
-    const open = (x, z) => this.walkable(x, z) || (x === sx && z === sz) || this.index.trees.has(z * t.W + x) || !!this.folkTiles?.has(z * t.W + x) || !!(over && this.buildingAt(x, z) && over(this.buildingAt(x, z)));
+    const open = (x, z) => this.walkable(x, z) || (x === sx && z === sz) || this.index.trees.has(z * t.W + x) || !!this.folkTiles?.has(z * t.W + x) || !!(over && ((this.buildingAt(x, z) && over(this.buildingAt(x, z))) || this.modules.furnished(x, z, 0)));
     return findPath(t.W, t.H, open, sx, sz, goals, 6000, this.modules.slots.size ? (...e) => this.modules.blocked(...e) : null);
   }
   // Somewhere to stand by (x, z) when every tile round it is taken by trees or
   // by what the neighbours have put there: then between two of them.
   roundabout(x, z) {
     const W = this.terrain.W, all = [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, b]) => [x + a, z + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < W && b < this.terrain.H), free = all.filter((q) => this.walkable(...q));
-    return free.length ? free : all.filter(([a, b]) => { const i = b * W + a; return !this.index.buildings.has(i) && (this.index.trees.has(i) || this.folkTiles?.has(i)); });
+    if (free.length) return free;
+    const tight = all.filter(([a, b]) => { const i = b * W + a; return !this.index.buildings.has(i) && (this.index.trees.has(i) || this.folkTiles?.has(i)); });
+    // Nothing but your own things round it: then one stands on one of those.
+    return tight.length ? tight : all.filter(([a, b]) => { const o = this.index.buildings.get(b * W + a); return (o && o !== this.buildingAt(x, z)) || this.modules.furnished(a, b, 0); });
   }
   // No way through the woods? The first tree on the way with the fewest of
   // them, or null if it is water or walls that stop you.

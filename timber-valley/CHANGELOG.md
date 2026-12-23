@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.80.1 – Over the fence
+- A notice board, workbench or anything else that has been shut in by your own things, furniture and trees together can always be reached: one climbs over.
+
 ## 1.80.0 – Something glints
 - What came down in the night sends up a little light until you have found it, and lies closer to where you are.
 

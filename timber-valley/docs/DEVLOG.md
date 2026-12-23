@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.80.1 · Over the fence
+- **Why:** the check that plays the game from the start got stuck on GitHub’s machine for the second time (1.71 and 1.80), at the notice board. In 1.73 it was taken to be a ring of trees. That was one way for it to happen, but not the only one: this time there was no tree to blame.
+- **Question:** none; this is a repair.
+- **How:** one could already squeeze between trunks, and climb over one’s own things when shut in oneself. Now one can also climb when it is the goal that is shut in, over furniture too. `Game.roundabout`, `Game.climb`, `walkNear`. Water and walls still stop you.
+- **Honestly:** the very situation has not been repeated here; the same seed goes through on this machine. What is tested is a goal with buildings on all sides, one behind a closed ring of them, and one behind buildings and trees. If the check sticks again, the log says where.
+- **Tests:** 401/401 pass. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.80.0 · Something glints
 - **Why:** a look at the first morning the way a new player sees it. The star was there and could be touched, but by daylight it was a small grey dot in a wood full of small grey dots, and “behind the trees somewhere” was all one had to go by. A wonder that nobody finds is not one.
 - **Question:** what is that, over there? A little light rises between the trees. It is a hint and not a mark: nothing at the edge of the screen, nothing on the list of goals.
