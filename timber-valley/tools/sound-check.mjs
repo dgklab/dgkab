@@ -100,6 +100,7 @@ const checks = async ({ seed, part }) => {
   out['set down log'] = await takes(0.8, (e) => e.setDown());
   out['pick up'] = await takes(1, (e) => e.pickup(2));
   out['a fish bites'] = await takes(0.8, (e) => { e.plop(0.8); e.plop(0.6, 0.16); });
+  out['what the brook turns'] = await takes(2.4, (e) => { ['tok', 'tink', 'peep', 'honk'].forEach((q) => e.tick(q, 1)); });
   out['a kantele string'] = await takes(3, (e) => e.string(4));
   out['the highest string, quickly'] = await takes(3, (e) => { for (let i = 0; i < 6; i++) e.string(16 - i % 2 * 2, 0.16); });
   out['a bird answers'] = await takes(2, (e) => e.answer([12, 14, 16]));

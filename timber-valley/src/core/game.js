@@ -36,6 +36,7 @@ import { room } from '../systems/rhythm.js';
 import { VESSEL } from '../data/brook.js';
 import { arrive, mailNow } from '../systems/downstream.js';
 import { gathering } from '../systems/gathers.js';
+import { updateTurning } from '../systems/turning.js';
 import { updateHums } from '../systems/hums.js';
 import { updateCommissions } from '../systems/commissions.js';
 
@@ -70,7 +71,9 @@ export class Game extends Emitter {
     this.legendTimer = 6;
     new Folk(this); // sets this.folk
     this.fleet = new Fleet(this);
-    checkUnlocks(this);
+    for (const e of ['built', 'demolished', 'moved', 'lifted', 'rebuilt', 'brook', 'newDay']) this.on(e, () => { this.turnAgain = true; });
+    this.turnAgain = false; updateTurning(this);
+    checkUnlocks(this); this.on('newDay', () => checkUnlocks(this));
   }
 
   // ---------- Spatial queries
@@ -306,6 +309,8 @@ export class Game extends Emitter {
     if (s.brook) { updateHums(this, dt); this.sail(dt); }
   }
   sail(dt) {
+    if (this.turnMore && (this.turnIn = (this.turnIn ?? 5) - dt) <= 0) { this.turnIn = 5; this.turnAgain = true; }
+    if (this.turnAgain) { this.turnAgain = false; updateTurning(this); }
     const s = this.state, W = this.terrain.W, x = s.brook.spring % W, z = Math.floor(s.brook.spring / W); this.fleet.update(dt, { beat: this.beat, near: Math.hypot(x - s.player.x, z - s.player.z) < 18, vessel: VESSEL[this.season.id].id });
   }
   beat = 0.47; // seconds to a tile: the app keeps it to the tune in the air

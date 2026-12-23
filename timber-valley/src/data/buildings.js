@@ -73,6 +73,11 @@ export const BUILDINGS = [
     desc: 'A sturdy bench with a vice. Hand-saw planks and make your first tools.', cost: { pine_log: 4 } },
   { id: 'campfire', name: 'Campfire', category: 'garden', size: [1, 1], station: 'cooking', light: { color: '#ff9a4a', intensity: 9, height: 0.6, flicker: true }, xp: 6,
     desc: 'A ring of stones and a crackling fire. The forest gathers round it at night, and there is room for a pot.', cost: { branch: 6, pine_log: 2 } },
+  // What the water can do (data/turning.js).
+  { id: 'little_wheel', name: 'Little Wheel', category: 'garden', size: [1, 1], place: 'brookside', xp: 14, unlock: { flows: true },
+    desc: 'A wheel for the brook, no bigger than a barrel lid. It turns whatever stands beside it. What that is, is up to you.', cost: { pine_plank: 4, branch: 4, cord: 1 } },
+  { id: 'cog', name: 'Wooden Cog', category: 'garden', size: [1, 1], xp: 2, unlock: { built: 'little_wheel' },
+    desc: 'Carries the turning on: from the wheel, to the next cog, to anything at all.', cost: { pine_plank: 1, branch: 1 } },
   { id: 'log_rack', name: 'Log Rack', category: 'garden', size: [1, 1], xp: 4,
     desc: 'Neatly stacked logs. Stack whichever wood you are proudest of.', cost: {},
     slot: { tag: 'log', count: 4, label: 'Logs', options: TIMBER } },

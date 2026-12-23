@@ -7,7 +7,8 @@ import { offcuts } from './perks.js';
 import { takeBest, addGraded } from './quality.js';
 import { takeGrown } from './grown.js';
 import { noteNeighbours } from './neighbours.js';
-import { hasBrook } from './brook.js';
+import { hasBrook, bedOf } from './brook.js';
+import { frontOf } from './turning.js';
 
 export function visibleBuildings(state) { return BUILDINGS.filter((b) => isKnown(state, b)); }
 
@@ -46,6 +47,11 @@ export function canPlace(game, defId, x, z, rot = 0, ignoreId = null) {
     const a = -rot * Math.PI / 2, fx = Math.round(Math.sin(a)), fz = Math.round(Math.cos(a)), own = new Set(tiles.map(([tx, tz]) => tz * t.W + tx));
     const front = tiles.filter(([tx, tz]) => !own.has((tz + fz) * t.W + tx + fx)).filter(([tx, tz]) => t.tiles[(tz + fz) * t.W + tx + fx] === TILE.WATER);
     if (!front.length) return { ok: false, reason: def.effect === 'mill' ? 'Turn the wheel towards water' : 'Turn the front towards water' };
+  } else if (mode === 'brookside') {
+    if (water) return { ok: false, reason: 'Needs dry ground' };
+    const [fx, fz] = frontOf(rot), i = (z + fz) * t.W + x + fx;
+    if (!hasBrook(game, x + fx, z + fz)) return { ok: false, reason: 'Beside the brook, with the wheel in the water' };
+    if (i === game.state.brook.spring || !bedOf(game.state.brook).get(i).outs.length) return { ok: false, reason: 'The water stands still here' };
   } else if (mode === 'bridge') {
     const ends = [tiles[0], tiles[tiles.length - 1]];
     if (ends.some(([tx, tz]) => t.tiles[tz * t.W + tx] === TILE.WATER)) return { ok: false, reason: 'Both ends must rest on land' };

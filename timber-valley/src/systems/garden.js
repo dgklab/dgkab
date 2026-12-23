@@ -2,6 +2,7 @@
 // long it has grown; ripe is as far as it goes, for as long as you like.
 import { livesHere, homeOf } from './folk.js';
 import { CROP_BY_ID, GROW, PICK } from '../data/garden.js';
+import { waterHelp } from './turning.js';
 import { addItem, addXp } from './progress.js';
 import { neighboursOf } from './neighbours.js';
 
@@ -30,7 +31,7 @@ export function updateGarden(game, dt) {
   for (const b of game.state.buildings) {
     if (b.type !== 'garden_bed' || !b.crop || b.grown >= GROW) continue;
     const was = stageOf(b);
-    b.grown = Math.min(GROW, (Number.isFinite(b.grown) ? b.grown : 0) + dt);
+    b.grown = Math.min(GROW, (Number.isFinite(b.grown) ? b.grown : 0) + dt * waterHelp(game.state, b, game.terrain.W));
     if (stageOf(b) !== was) game.emit('rebuilt', { building: b });
   }
 }

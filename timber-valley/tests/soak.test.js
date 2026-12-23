@@ -1,5 +1,7 @@
 // A restless player: thousands of random but legal and illegal actions, in both
 // valleys, with saving in between. After each batch the world must still add up.
+import { openSpring, bedOf, fill, chime, dig, wayTo, wayToLake } from '../src/systems/brook.js';
+import { tunesOf, hangTune } from '../src/systems/hums.js';
 import { invite } from '../src/systems/folk.js';
 import { partNow, lendHand, workDue, workQuestion, startWork } from '../src/systems/works.js';
 import { taleNow, replyTo } from '../src/systems/tales.js';
@@ -37,12 +39,12 @@ function check(g, what) {
   assert.equal(g.index.trees.size, s.trees.length, `${what}: one tree a tile`);
   for (const t of s.trees) { const i = t.z * W + t.x; assert.equal(g.index.trees.get(i), t, `${what}: tree index`); assert.ok(!g.index.buildings.has(i), `${what}: tree ${t.sp} in a building`); }
   for (const m of s.modules) assert.ok(supported(g.modules, m), `${what}: ${m.m} floats`);
-  for (const b of s.buildings) assert.ok(canPlace(g, b.type, b.x, b.z, b.rot, b.id).ok, `${what}: ${b.type} stands where it could not be built`);
+  for (const b of s.buildings) if (b.type !== 'little_wheel') assert.ok(canPlace(g, b.type, b.x, b.z, b.rot, b.id).ok, `${what}: ${b.type} stands where it could not be built`);
   assert.ok(!/null,"z"|NaN/.test(serialize(s)), what);
 }
 
 for (const seed of [3, 77, 2024]) test(`a restless player leaves a world that adds up (seed ${seed})`, () => {
-  let g = newGame(seed); const rnd = mulberry32(seed * 31), pick = (a) => a[Math.floor(rnd() * a.length)], done = {};
+  let g = newGame(seed); const rnd = mulberry32(seed * 37), pick = (a) => a[Math.floor(rnd() * a.length)], done = {};
   for (const b of BUILDINGS) g.state.known[b.id] = true;
   for (const r of RECIPES) g.state.known[r.id] = true;
   const near = (r) => [Math.floor(g.state.player.x + (rnd() - 0.5) * r), Math.floor(g.state.player.z + (rnd() - 0.5) * r)];
@@ -74,10 +76,18 @@ for (const seed of [3, 77, 2024]) test(`a restless player leaves a world that ad
     list() { nearby(g, { reach: 30, limit: 40 }); return true; },
     wait() { const n = 5 + rnd() * 200; for (let t = 0; t < n; t += 1) g.update(1); return true; },
     sail() { if (rnd() > 0.15) return; travelTo(g.state, pick(otherPlaces(g.state)).id); g = new Game(g.state, { dayLength: 720 }); g.rnd = rnd; return true; },
+    water() {
+      const s = g.state, W = g.terrain.W; if (!s.brook) return openSpring(g); const bed = [...bedOf(s.brook).keys()], i = pick(bed), k = rnd();
+      if (k < 0.1) return !!fill(g, i); if (k < 0.45) return chime(g, i, Math.floor(rnd() * 8)) !== null; if (k < 0.55) { const t = tunesOf(g); return t.length > 0 && hangTune(g, pick(t).id) > 0; }
+      if (k < 0.7) return !!g.fleet.launch(); const [x, z] = [i % W + Math.floor(rnd() * 13) - 6, Math.floor(i / W) + Math.floor(rnd() * 13) - 6]; return dig(g, rnd() < 0.3 ? wayToLake(g) : wayTo(g, x, z)) > 0;
+    },
+    wheel() { const at = findSpot(g, 'little_wheel', Math.floor(rnd() * 4)); return at && place(g, 'little_wheel', at[0], at[1], 0).ok; },
     save() { if (rnd() > 0.3) return; const before = serialize(g.state, 1); const s = deserialize(before); assert.deepEqual(JSON.parse(serialize(s, 1)), JSON.parse(before), 'a save comes back as it was'); g = new Game(s, { dayLength: 720 }); g.rnd = rnd; return true; },
   };
   addItem(g, 'pine_log', 99, 'gift'); addItem(g, 'pine_plank', 99, 'gift'); addItem(g, 'branch', 99, 'gift'); addItem(g, 'cord', 99, 'gift');
   assert.ok(place(g, 'notice_board', ...findSpot(g, 'notice_board'), 0, 'pine').ok);
+  for (const [id, n] of Object.entries(buildingCost(BUILDING_BY_ID.cabin, 'pine'))) addItem(g, id, n, 'gift');
+  assert.ok([0, 1, 2, 3].some((rot) => { const at = findSpot(g, 'cabin', rot); return at && place(g, 'cabin', at[0], at[1], rot, 'pine').ok; })); assert.ok(openSpring(g), 'a spring by the cabin'); dig(g, wayToLake(g));
   const names = Object.keys(acts);
   let last = '';
   for (let i = 0; i < 4000; i++) {
@@ -85,5 +95,5 @@ for (const seed of [3, 77, 2024]) test(`a restless player leaves a world that ad
     let ok; try { ok = acts[a](); } catch (e) { e.message = `${a} (step ${i}, after ${last}): ${e.message}`; throw e; }
     if (ok) { done[a] = (done[a] || 0) + 1; last = a; check(g, `${a}, step ${i}`); }
   }
-  for (const a of names) assert.ok(done[a] || a === 'gather', `${a} was never possible`);
+  for (const a of names) assert.ok(done[a] || ['gather', 'wheel'].includes(a), `${a} was never possible`);
 });

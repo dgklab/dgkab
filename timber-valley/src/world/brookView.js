@@ -34,7 +34,7 @@ function frameGeo() { // two forked sticks and one across
   parts.push(tag(new THREE.CylinderGeometry(0.015, 0.018, 0.96, 4, 1, true).rotateZ(Math.PI / 2 + 0.03).translate(0, 0.72, 0), '#a07b52')); return mergeGeometries(parts);
 }
 const tubeGeo = () => mergeGeometries([tag(new THREE.CylinderGeometry(0.062, 0.062, 1, 6).translate(0, -0.5, 0), '#ffffff'), tag(new THREE.CylinderGeometry(0.004, 0.004, 0.1, 3).translate(0, 0.04, 0), '#6b5a44')]);
-function stoneGeo() { const g = new THREE.DodecahedronGeometry(0.1, 0); g.scale(1, 0.6, 0.85); return tag(g, '#a19d92'); }
+function stoneGeo() { const g = new THREE.IcosahedronGeometry(0.105, 0); g.scale(1, 0.6, 0.85); return tag(g, '#a19d92'); }
 function irisGeo() {
   const parts = []; for (let i = 0; i < 4; i++) { const g = new THREE.ConeGeometry(0.018, 0.34 + (i % 2) * 0.08, 3, 1, true).translate(0, 0.17, 0); g.rotateZ((i - 1.5) * 0.2); g.rotateY(i * 1.7); parts.push(tag(g, i % 2 ? '#6f9a4a' : '#5c8740', LEAF.DECIDUOUS, '#a8915a')); }
   for (let i = 0; i < 3; i++) { const g = new THREE.ConeGeometry(0.034, 0.09, 3, 1, true); g.rotateZ(1.15); g.translate(-0.035, 0.4, 0); g.rotateY(i * 2.1); parts.push(tag(g, i === 1 ? '#8f7bd0' : '#7461bd', LEAF.DECIDUOUS, '#a8915a')); }

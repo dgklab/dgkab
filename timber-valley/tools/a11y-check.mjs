@@ -153,7 +153,7 @@ const tabs = await page.evaluate(async () => {
 for (const p of ['near', 'bag', 'plant', 'journal', 'settings', 'menu', 'board']) views.push([p, p, null]);
 for (const t of ['species', 'timber', 'places', 'people', 'wildlife', 'seasons', 'mastery', 'stats', 'album', 'friends']) views.push([`journal › ${t}`, 'journal', t]);
 views.push(['talk to a visitor', 'card', null], ['a painted stone', 'stone', null], ['setting something out', 'setout', null], ['set sail', 'dock', null], ['a marked-out house', 'frame', null]);
-for (const c of ['cat', 'naming the cat', 'water', 'waiting for a bite', 'a bite', 'a catch', 'a note', 'the green door', 'a spring', 'the brook', 'leading the water', 'chimes', 'on the sail', 'a question on the sail', 'an answer to it', 'a letter', 'an empty bed', 'what to sow', 'a ripe bed', 'a sawmill', 'something to offer', 'asking over', 'playing', 'two by the fire', 'letters', 'whom you asked', 'a question', 'an answer', 'something that stands there', 'today', 'take one', 'a tale', 'something large', 'its colour', 'up in it', 'in use', 'dancing']) views.push([c, 'newer', c]);
+for (const c of ['cat', 'naming the cat', 'water', 'waiting for a bite', 'a bite', 'a catch', 'a note', 'the green door', 'a spring', 'the brook', 'leading the water', 'chimes', 'a little wheel', 'on the sail', 'a question on the sail', 'an answer to it', 'a letter', 'an empty bed', 'what to sow', 'a ripe bed', 'a sawmill', 'something to offer', 'asking over', 'playing', 'two by the fire', 'letters', 'whom you asked', 'a question', 'an answer', 'something that stands there', 'today', 'take one', 'a tale', 'something large', 'its colour', 'up in it', 'in use', 'dancing']) views.push([c, 'newer', c]);
 for (const t of tabs.craft) views.push([`craft › ${t}`, 'craft', t]);
 for (const t of [...tabs.build, 'plans']) views.push([`build › ${t}`, 'build', t]);
 views.push(['a wish', 'wish', null], ['journal › wishes', 'journal', 'goals']); // last: the goals are done from here on
@@ -209,6 +209,7 @@ for (const [name, panel, tab] of views) {
           a.renderChimeBar(); document.querySelector('[data-m=tunes]').click();
         },
         'chimes': () => { const a = window.__timberValley; a.startChimes(); },
+        'a little wheel': () => { const a = window.__timberValley, g = a.game, s = g.state, w = { id: s.nextId++, type: 'little_wheel', x: 3, z: 3, rot: 0, mat: 'pine', day: 0 }, b = { id: s.nextId++, type: 'cog', x: 3, z: 2, rot: 0, mat: 'pine', day: 0 }; const old = g.machine; g.machine = { wheels: [w], cogs: [b], things: [{ b: { type: 'wicker_goose' }, by: w, speed: 1 }], speed: new Map([[w.id, 1], [b.id, -1]]) }; ui.showContext('building', w); g.machine = old; },
         'on the sail': () => { const a = window.__timberValley, b = a.game.state.brook, i = b.spring; b.letters = 1; b.mail = { k: 0, day: 1, mine: [[1, i + 1, 2], [1, i + 2, 5], [1, i + 3, 7]], theirs: [[1, i + 1, 2], [1, i + 2, 5], [1, i + 3, 5]], quiet: false, read: false, was: null, sent: false }; ui.showContext('brook', { i }); },
         'a question on the sail': () => { const b = window.__timberValley.game.state.brook; b.letters = 7; b.mail.k = 6; ui.showContext('brook', { i: b.spring }); },
         'an answer to it': () => { window.__timberValley.mailDo('say', 'tell'); },

@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.86.0 · The little wheel
+**Why:** After an hour the valley is full of things that have been built and are finished. A new thing to build would be finished as well. A wheel makes the old ones worth another look.
+**Question:** “What happens if I put *that* beside it?” Step: *what has it become*. It changes what an older thing means: everything built so far is now something that might move.
+**How:** Nothing about the machine is saved; it is worked out from where things stand and how the water runs (`systems/turning.js`). Wheels and cogs are one draw call each (`world/turningView.js`). At most five things move at once, near the player, and none during the feast. A first sighting is told one at a time, with a few seconds between.
+The machines did not fit the drawing budget, so other things had to give: all flames are now one mesh for each kind (`world/flameView.js`), the shadows of buildings fall from one mesh for each patch, and what is outside the picture is skipped. A big town went from 234 draw calls to about 198 and the feast from 254 to about 220, wheels included.
+**After:** Watch what testers put beside the wheel first, and whether they rebuild anything to reach it. Listen for whether the sounds annoy anybody.
+**Tests:** 427/427 pass. New: `tests/turning.test.js`; the restless player now digs, hangs chimes and builds wheels, which found a crash in planting between two houses. The big town in the budget has three machines of ordinary size. Simulated players see the first thing turn after 15–16 minutes. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.85.0 · A tune in the post
 **Why:** The best reason to come back is another person, and all they could leave so far was one of ten lines on a stone. A tune is small, one's own, and cannot be unkind.
 **Question:** “What have they hung over theirs?” Afterwards: “What will Sölve make of a tune from another valley?” Step: *what has it become*. It changes what an older thing means: the greeting is now a gift too.

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.86.0 – The little wheel
+- The morning after your brook has reached the lake, there is a little wheel to build beside it. It turns to the water by itself.
+- Wooden cogs lead the force on, tile by tile, as far as you like. Each turns the other way from its neighbour.
+- Whatever stands beside them starts to move, each thing in a way of its own. The goose waddles. Try the rest.
+- Workshops the brook turns work faster, and kitchen beds it waters grow faster. A bed right beside the brook drinks by itself.
+- Everything keeps time with the music, very softly, and grows quieter when you have heard it for a while.
+- How the water runs matters: it pushes harder downhill, less after a fork, and half as hard under the ice.
+- A tune taken home from a friend's valley is saved at once.
+- Big towns are lighter to draw: about 15 % fewer draw calls.
+- Fixed: planting trees between two houses could stop the game if one of the houses was gone.
+
 ## 1.85.0 – A tune in the post
 - An invitation now takes your brook with it. Friends can launch a boat in it, listen, and take the tune home.
 - A greeting takes the tune of the guest's own brook back to you, with the painted stone.

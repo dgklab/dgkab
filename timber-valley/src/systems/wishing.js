@@ -98,6 +98,11 @@ export const WAYS = {
   friends: () => NOTES,
   old_friend: () => NOTES,
   watermill: () => [{ build: 'watermill' }],
+  turning: ({ state: s, terrain: { W } }) => {
+    if (here(s) !== 'vale') return [{ sail: 'vale' }]; if (!s.brook) return [{ say: 'First there has to be water. It will come up by itself, some morning.' }];
+    if (s.journal.brook_lake === undefined) return [{ at: { x: s.brook.spring % W, z: Math.floor(s.brook.spring / W), spring: true } }];
+    const wheel = s.buildings.find((b) => b.type === 'little_wheel'); return !s.known.little_wheel ? [{ say: 'The water runs. By tomorrow you will have thought of something for it to do.' }] : [wheel ? { at: wheel } : { build: 'little_wheel' }];
+  },
   lodge: () => [{ build: 'mountain_lodge' }],
   wildlife: animals,
   angler: fishing,

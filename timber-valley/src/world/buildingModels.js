@@ -10,6 +10,7 @@ import { treeMaterial } from './materials.js';
 import { mergeGeometries } from '../../vendor/addons/BufferGeometryUtils.js';
 import { vertexColorMaterial } from './merge.js';
 import { HOME_MODELS, TOUCH_MODELS } from './folkModels.js';
+import { TURNING_MODELS } from './turningModels.js';
 
 const shade = (hex, l, s = 0) => '#' + new THREE.Color(hex).offsetHSL(0, s, l).getHexString();
 const STONE = '#8d8a80', STONE_D = '#6e6b63', IRON = '#5d6266', MOSS = '#66804a', ROOF_DARK = '#5b4636';
@@ -31,6 +32,8 @@ class Kit {
   cone(rad, h, color, x, y, z, r = {}) { return this.add(new THREE.ConeGeometry(rad, h, r.seg || 6), typeof color === 'string' ? mat(color, r) : color, x, y + h / 2, z, r); }
   rock(s, x, y, z, color = STONE) { return this.add(new THREE.DodecahedronGeometry(s, 0), mat(color, { rough: 1 }), x, y + s * 0.4, z, { rx: x * 3, ry: z * 5 }); }
   // Mark meshes that animations move, so flatten() leaves them separate.
+  // Those that world/flameView.js draws.
+  flames() { const out = []; this.group.traverse((o) => { if (o.userData.flame) out.push(o); }); return out; }
   live(...meshes) { for (const m of meshes) m.userData.live = true; }
 
   // Merge every static part sharing a material into one mesh: a cabin of
@@ -197,7 +200,7 @@ const MODELS = {
     // An orange flame that one sees the yellow heart of the fire through.
     const f1 = k.glow(flame(0.17, 0.62), '#ff7a1e', 0, 0.06, 0), f2 = k.glow(flame(0.1, 0.36), '#ffc646', 0, 0.07, 0);
     f1.material.transparent = true; f1.material.opacity = 0.72; f1.material.depthWrite = false;
-    k.live(f1, f2);
+    k.live(f1, f2); f1.userData.flame = 'fire'; f2.userData.flame = 'heart';
     // A pot on its hook, while something is cooking.
     const pot = k.add(new THREE.SphereGeometry(0.17, 10, 6, 0, Math.PI * 2, Math.PI * 0.42, Math.PI * 0.58), mat('#33302e', { side: 'double' }), 0, 0.62, 0), hook = k.cyl(0.02, 0.025, 1.15, barkOf('pine'), 0.36, 0, -0.12, { rz: 0.32 }), soup = k.add(new THREE.CircleGeometry(0.155, 10), mat('#c98a3a'), 0, 0.655, 0, { rx: -Math.PI / 2, shadow: false });
     k.live(pot, hook, soup);
@@ -326,11 +329,11 @@ const MODELS = {
     // One flame (not two, as on the campfire): torches come in numbers, and
     // each animated part is a draw call of its own.
     const f1 = k.glow(flame(0.085, 0.34), '#ff8f26', 0, 1.06, 0);
-    k.live(f1);
+    k.live(f1); f1.userData.flame = 'torch';
     k.anim.push((t) => { const s = 1 + Math.sin(t * 11 + 1) * 0.12 + Math.sin(t * 6.1) * 0.07; f1.scale.set(1, s, 1); f1.rotation.y = -t; });
     k.fire = true;
     k.lightAt = [0, 1.15, 0];
-    for (let i = 0; i < 4; i++) k.rock(0.05, Math.cos(i * 1.6) * 0.12, -0.02, Math.sin(i * 1.6) * 0.12, i % 2 ? STONE : STONE_D);
+    for (let i = 0; i < 4; i++) k.add(new THREE.IcosahedronGeometry(0.055, 0), mat(i % 2 ? STONE : STONE_D, { rough: 1 }), Math.cos(i * 1.6) * 0.12, 0, Math.sin(i * 1.6) * 0.12, { rx: i, ry: i * 2, shadow: false });
   },
   woodpile(k) {
     const ends = shade(woodOf('birch'), -0.04), bark = barkOf('pine'), bark2 = barkOf('birch');
@@ -960,9 +963,9 @@ export const POI_MODELS = {
   wicker_goose(k) {
     const c = '#c99a5b', d = '#a87a42', w = '#d9b277';
     k.add(new THREE.SphereGeometry(0.27, 9, 7), mat(c), 0, 0.27, -0.04, { sx: 0.85, sy: 0.8, sz: 1.25 });
-    for (let i = 0; i < 4; i++) k.add(new THREE.TorusGeometry(0.235 - Math.abs(i - 1.5) * 0.03, 0.014, 4, 12), mat(i % 2 ? d : w), 0, 0.27, -0.22 + i * 0.12, { sy: 0.92 });
+    for (let i = 0; i < 4; i++) k.add(new THREE.TorusGeometry(0.235 - Math.abs(i - 1.5) * 0.03, 0.015, 3, 11), mat(i % 2 ? d : w), 0, 0.27, -0.22 + i * 0.12, { sy: 0.92, shadow: false });
     k.cyl(0.05, 0.08, 0.42, w, 0, 0.36, 0.27, { rx: 0.12 }); k.cyl(0.06, 0.06, 0.02, d, 0, 0.5, 0.28, {}); k.add(new THREE.SphereGeometry(0.075, 8, 6), mat(w), 0, 0.82, 0.32); k.cone(0.03, 0.12, '#d99a2b', 0, 0.75, 0.42, { rx: Math.PI / 2, seg: 5 });
-    for (const s of [-1, 1]) k.add(new THREE.SphereGeometry(0.012, 5, 4), mat('#2e2620'), s * 0.05, 0.84, 0.365);
+    for (const s of [-1, 1]) k.add(new THREE.SphereGeometry(0.012, 5, 4), mat('#2e2620'), s * 0.05, 0.84, 0.365, { shadow: false });
     k.cone(0.09, 0.22, c, 0, 0.24, -0.42, { rx: -1.9, seg: 5 });
     for (let i = 0; i < 9; i++) { const x = Math.cos(i * 2.4) * 0.13, z = -0.08 + Math.sin(i * 2.4) * 0.17, y = 0.52 + (i % 3) * 0.04; k.add(new THREE.IcosahedronGeometry(0.05, 0), mat('#6a9048'), x, y - 0.05, z); k.add(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 7), mat('#fbf7f2'), x, y + 0.01, z); k.add(new THREE.SphereGeometry(0.014, 5, 4), mat('#f2c53c'), x, y + 0.02, z); }
   },
@@ -1138,10 +1141,11 @@ function mergeWheel(group) {
   return m;
 }
 
+const TURNS = TURNING_MODELS(vertexColorMaterial);
 export function buildModel(type, material, grade = 0, opts = {}) {
   const k = new Kit();
   GRADE = grade; GRADE_SP = material || 'pine';
-  try { (MODELS[type] || HOME_MODELS[type] || TOUCH_MODELS[type] || POI_MODELS[type])(k, material || 'pine', opts); } finally { GRADE = 0; GRADE_SP = null; }
+  try { (MODELS[type] || TURNS[type] || HOME_MODELS[type] || TOUCH_MODELS[type] || POI_MODELS[type])(k, material || 'pine', opts); } finally { GRADE = 0; GRADE_SP = null; }
   if (grade === 2) k.lustre = true;
   return k.flatten();
 }

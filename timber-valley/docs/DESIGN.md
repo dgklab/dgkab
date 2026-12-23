@@ -182,6 +182,8 @@ A thing to play with (`data/brook.js`, `systems/brook.js`, `core/leading.js`), a
 - Who comes to the brook follows from its shape (`data/gathers.js`): where the water stops, goes round, parts, falls or is quiet. It is never explained. Each line says what the animal likes, and the rest is for the player to put together. The journal shows those one has met, and not that there are others.
 - Whoever hangs a tune hears it again from others (`data/hums.js`), wrong in a way that is each person's own, and wronger second-hand. It is a sound first and words second. Every version can be hung, and what the player made is never lost for it.
 - A tune is the only thing that can be carried between two valleys. It costs nothing, takes nothing from anyone, and cannot say anything unkind.
+- The wheel (`data/turning.js`) gives old things a second life: what one has built already answers when it is turned. We never list what can be turned, and the journal shows only what one has seen. Help for workshops and beds is small and never asked for.
+- What repeats must fade. Everything the wheel turns keeps to the beat of the music, is heard only near by, and is turned down after half a minute.
 - A boat waits as long as it likes. Nobody asks where one has been.
 
 ## The same view

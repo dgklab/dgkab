@@ -22,6 +22,8 @@ export const WISHES = [
     of: (s) => [friends(s, 3), 3] },
   { id: 'watermill', title: 'Put the river to work', hint: 'There is an old mill in the High Valley. Find it, and you will know how to build one.',
     of: (s) => [built(s, 'watermill'), 1] },
+  { id: 'turning', title: 'Give the brook something to do', hint: 'A little wheel by the water turns what stands beside it. Try it with three different things.',
+    of: (s) => [noted(s, 'turns'), 3] },
   { id: 'wildlife', title: 'Know your neighbours', hint: 'Meet the animals of every valley. Some come only at dusk, some only to places that have healed.',
     of: (s) => [noted(s, 'wildlife'), Math.min(12, WILDLIFE.length)] },
   { id: 'angler', title: 'A line in the water', hint: 'Make a fishing rod at the workbench, then tap any water. Some fish keep to one lake, some to the night. You let them all go.',

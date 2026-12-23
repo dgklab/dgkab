@@ -298,6 +298,20 @@ export class AudioEngine {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05 + size * 0.09, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14 + size * 0.12);
     o.connect(g).connect(this.sfx); o.start(t); o.stop(t + 0.3 + size * 0.12);
   }
+  // What the brook turns, each thing with a small voice of its own.
+  tick(tone, vol = 1) {
+    if (!this.started) return; const c = this.ctx, t = c.currentTime + 0.005, v = vol * 0.5;
+    const ping = (type, a, b, dur, k) => { const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * k, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(this.sfx); g.connect(this.sfxVerb); o.start(t); o.stop(t + dur + 0.03); };
+    if (tone === 'tok') { ping('sine', 560, 380, 0.07, 0.13); this.puff(1100, 2, v * 0.12, 0.02, t, this.sfx); }
+    else if (tone === 'tink') ping('sine', 1568, 1560, 0.5, 0.035);
+    else if (tone === 'peep') ping('sine', 1900, 2300, 0.09, 0.035);
+    else if (tone === 'honk') ping('triangle', 262, 330, 0.12, 0.05);
+    else if (tone === 'creak') ping('triangle', 150, 185, 0.22, 0.05);
+    else if (tone === 'drip') this.plop(0.12);
+    else if (tone === 'saw') this.puff(1500, 1.2, v * 0.16, 0.16, t, this.sfx);
+    else if (tone === 'puff') this.puff(260, 0.8, v * 0.4, 0.3, t, this.sfx);
+    else this.puff(700, 0.9, v * 0.18, 0.13, t, this.sfx);
+  }
   // Somebody small and green, who has the last word.
   croak(vol = 1) {
     if (!this.started) return; const c = this.ctx, t = c.currentTime + 0.01, f = c.createBiquadFilter(), g = c.createGain(), o = c.createOscillator(); o.type = 'triangle'; f.type = 'bandpass'; f.frequency.value = 620; f.Q.value = 2.2;

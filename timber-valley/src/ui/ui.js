@@ -77,6 +77,8 @@ import { metAll } from '../systems/gathers.js';
 import { VESSEL, CHIME_COLORS } from '../data/brook.js';
 import { lettersSoFar, knowsRound } from '../systems/downstream.js';
 import { hum } from '../systems/hums.js';
+import { isWheel, isCog, drinks, turned, paceOf, turnedSoFar } from '../systems/turning.js';
+import { PACE as PACE_WORDS } from '../data/turning.js';
 import { LEAST } from '../data/hums.js';
 import { reachesLake } from '../systems/brook.js';
 
@@ -204,11 +206,11 @@ export class UI {
     g.on('journal', (e) => {
       if (['building', 'season'].includes(e.kind)) return;
       if (['fish', 'letter', 'favourite', 'keeps', 'cat'].includes(e.kind)) { this.hudTR.querySelector('.dot').classList.remove('hidden'); return; } // the card by the water says it
-      const k = { species: 'New species', figured: 'Rare timber', grade: 'Exquisite timber', ancient: 'Ancient tree', poi: 'Landmark discovered', wildlife: 'Wildlife spotted', site: 'A worn place', plant: 'In season', fish: 'A fish you had not met', letter: 'In the reeds', neighbour: 'Side by side', by: 'By the brook' }[e.kind] || 'Journal';
+      const k = { species: 'New species', figured: 'Rare timber', grade: 'Exquisite timber', ancient: 'Ancient tree', poi: 'Landmark discovered', wildlife: 'Wildlife spotted', site: 'A worn place', plant: 'In season', fish: 'A fish you had not met', letter: 'In the reeds', neighbour: 'Side by side', by: 'By the brook', turns: 'The brook turns something' }[e.kind] || 'Journal';
       this.hudTR.querySelector('.dot').classList.remove('hidden');
       if (e.kind === 'glory' || (e.kind === 'figured' && this.game.state.forage?.met && this.game.state.journal[`glory:${this.game.season.id}`] === e.day)) return;
-      const sub = e.kind === 'figured' ? 'A rare grain. A masterwork awaits in a carving studio.' : e.kind === 'grade' ? 'Set aside for your next build in this wood.' : e.kind === 'poi' ? POIS.find((p) => `poi:${p.id}` === e.key)?.found : e.kind === 'species' ? SPECIES_BY_ID[e.key.split(':')[1]]?.epithet : e.kind === 'neighbour' ? e.text : e.kind === 'by' ? GATHER_BY_ID[e.key.split(':')[1]]?.line : e.kind === 'site' ? 'Nothing seeds itself here. What you plant will take.' : '';
-      const tab = { species: 'species', figured: 'timber', grade: 'timber', ancient: 'species', poi: 'places', wildlife: 'wildlife', site: 'places', plant: 'seasons', fish: 'wildlife', letter: 'wildlife', by: 'wildlife', neighbour: 'goals' }[e.kind];
+      const sub = e.kind === 'figured' ? 'A rare grain. A masterwork awaits in a carving studio.' : e.kind === 'grade' ? 'Set aside for your next build in this wood.' : e.kind === 'poi' ? POIS.find((p) => `poi:${p.id}` === e.key)?.found : e.kind === 'species' ? SPECIES_BY_ID[e.key.split(':')[1]]?.epithet : e.kind === 'neighbour' || e.kind === 'turns' ? e.text : e.kind === 'by' ? GATHER_BY_ID[e.key.split(':')[1]]?.line : e.kind === 'site' ? 'Nothing seeds itself here. What you plant will take.' : '';
+      const tab = { species: 'species', figured: 'timber', grade: 'timber', ancient: 'species', poi: 'places', wildlife: 'wildlife', site: 'places', plant: 'seasons', fish: 'wildlife', letter: 'wildlife', by: 'wildlife', neighbour: 'goals', turns: 'goals' }[e.kind];
       this.tell(e.kind, k, e.kind === 'plant' ? itemName(e.title) : e.title, e.kind === 'plant' ? 'They grow back overnight, and return every year.' : sub, tab ? { go: ['journal', tab] } : {});
     });
     g.on('version', () => this.hudTR.querySelector('.dot').classList.remove('hidden'));
@@ -1160,8 +1162,15 @@ export class UI {
   neighbourLine(b) {
     const s = this.game.state, near = neighboursOf(s, b).filter(({ pair }) => isFound(s, pair.id));
     const own = b.sown !== undefined ? `<div class="ctx-s own">Of ${esc(SPECIES_BY_ID[b.mat].short.toLowerCase())} you planted on day ${b.sown + 1}</div>` : '';
-    return own + (near.length ? `<div class="ctx-s near">${near.map(({ pair, other }) => `${esc(pair.name)} · ${esc(BUILDING_BY_ID[other.type].name.toLowerCase())}`).join('<br>')}</div>` : '');
+    return own + this.turnLine(b) + (near.length ? `<div class="ctx-s near">${near.map(({ pair, other }) => `${esc(pair.name)} · ${esc(BUILDING_BY_ID[other.type].name.toLowerCase())}`).join('<br>')}</div>` : '');
   }
+  // How the wheel goes, and what it does to this.
+  turnLine(b) {
+    const m = this.game.machine, v = m?.speed.get(b.id) ?? 0; if (!isWheel(b) && !isCog(b)) return v ? `<div class="ctx-s near">${esc(turned(b.type).says)}</div>` : b.type === 'garden_bed' && drinks(this.game.state, b, this.game.terrain.W) ? '<div class="ctx-s near">It drinks from the brook by itself.</div>' : '';
+    const with_ = m.things.filter((t) => t.by === b).map((t) => BUILDING_BY_ID[t.b.type].name.toLowerCase());
+    return `<div class="ctx-s near">${PACE_WORDS[paceOf(v)]}${v ? '' : isWheel(b) ? '. It needs running water' : '. It needs a wheel, or a cog that turns'}${with_.length ? ` · ${esc([...new Set(with_)].join(', '))}` : v && isWheel(b) && !this.game.machine.cogs.length ? '. Put something beside it' : ''}</div>`;
+  }
+  renderTurned() { const l = turnedSoFar(this.game.state); return l.length ? `<div class="section-t">What the brook has turned</div><div class="goal-list">${l.map((q) => `<div class="goal-row"><span class="g-c">✓</span><div style="flex:1;min-width:0"><div>${esc(q.name)}</div><div class="wish-h">${esc(q.says)}</div></div></div>`).join('')}</div>` : ''; }
   // Pairs found, and questions about the others once you have one half of them.
   renderNeighbours() {
     const s = this.game.state, has = (kinds) => kinds.some((t) => s.buildings.some((b) => b.type === t));
@@ -1190,7 +1199,7 @@ export class UI {
     if (tab === 'goals') {
       const cur = g.currentGoal();
       const row = (x) => `<div class="goal-row${s.goalsDone[x.id] ? ' done' : ''}${cur === x ? ' cur' : ''}"><span class="g-c">${s.goalsDone[x.id] ? '✓' : cur === x ? '›' : '·'}</span><div><div>${esc(x.title)}</div>${cur === x ? `<div style="color:var(--ink-2);font-size:calc(12.5px * var(--ts));margin-top:3px">${esc(x.hint)}</div>` : ''}</div></div>`;
-      html = `${this.renderLately()}${cur ? `<div class="goal-list">${row(cur)}</div><p class="jnote">What comes after that shows itself when you get there.</p>` : ''}${this.fold('doneGoals', GOALS.filter((x) => s.goalsDone[x.id]).map(row))}${this.renderNeighbours()}${cur ? '' : this.renderWishes()}
+      html = `${this.renderLately()}${cur ? `<div class="goal-list">${row(cur)}</div><p class="jnote">What comes after that shows itself when you get there.</p>` : ''}${this.fold('doneGoals', GOALS.filter((x) => s.goalsDone[x.id]).map(row))}${this.renderNeighbours()}${this.renderTurned()}${cur ? '' : this.renderWishes()}
         <p class="empty" style="padding:20px">Goals are only suggestions. The vale has no clock and no ending.</p>`;
     } else if (tab === 'species') {
       html = `<div class="jgrid">${SPECIES.map((sp) => {

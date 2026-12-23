@@ -1,6 +1,7 @@
 // The story so far: what the journal remembers, told season by season. Pure.
 // Nothing is stored for it. Every "first" already has its day, so a game that
 // was started long before this page existed has its story too.
+import { BUILDING_BY_ID } from '../data/buildings.js';
 import { DAYS_PER_SEASON, POI_BY_ID, SEASONS, WILDLIFE_BY_ID } from '../data/world.js';
 import { SPECIES_BY_ID } from '../data/species.js';
 import { SITE_BY_ID } from '../data/restoration.js';
@@ -84,6 +85,7 @@ function tell(e, state) {
   if (e.brook_lake) out.push('The water from the spring was led all the way to the lake.');
   if (e.brook_mail) out.push('A boat that had sailed away came up again out of the spring, with writing on its sail.');
   if (e.hummed) out.push('Somebody began to hum the tune of the brook, nearly right.');
+  { const by = names('turns', BUILDING_BY_ID, (x) => `the ${x.name.toLowerCase()}`); if (by.length) out.push(`The brook was set to turn ${and(by.slice(0, 4))}${by.length > 4 ? ' and more besides' : ''}.`); }
   if (e.brook_round) out.push('And it turned out where the water in the spring comes from.');
   { const by = names('by', GATHER_BY_ID, (x) => x.name.replace(/^(A|An) /, (q) => q.toLowerCase())); if (by.length) out.push(`${and(by)[0].toUpperCase()}${and(by).slice(1)} came to the brook.`); }
   if (e.green_door) out.push('One morning there was a boat by the shore, with a house on it, and a green door.');

@@ -47,6 +47,11 @@ const port = server.address().port;
 // far fades and animations have got; this keeps scenes alike on any machine.
 const settle = (page, n = 30) => page.evaluate((n) => new Promise((res) => { let i = 0; const f = () => { if (++i < n) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }), n);
 
+const who = async (page, name) => { if (process.env.WHO) console.log(name, await page.evaluate(async () => {
+  const w = window.__timberValley.world, R = w.renderer, old = R.renderBufferDirect, n = {}, items = new Map(); for (const it of w.buildings.items.values()) items.set(it.group, it.building.type);
+  R.renderBufferDirect = function (c, s, g, m, o, gr) { let k = o.name || o.type, p = o; for (; p; p = p.parent) { if (items.has(p)) { k = 'b:' + items.get(p); break; } if (p.name && p !== o && !o.name) { k = p.name + '>' + o.type; break; } } if (m.isMeshDepthMaterial || m.isMeshDistanceMaterial) k += ' S'; const t = Math.min(g.index?.count ?? g.attributes.position.count, g.drawRange.count) / 3 * (o.isInstancedMesh ? o.count : 1); (n[k] ??= [0, 0])[0]++; n[k][1] += Math.round(t); return old.apply(this, arguments); };
+  R.render(w.scene, w.camera); R.renderBufferDirect = old; return Object.entries(n).sort((a, b) => b[1][1] - a[1][1]).slice(0, 40).map(([k, [c, t]]) => `${k} ${c}/${t}`).join(' | ');
+})); };
 const measure = (page) => page.evaluate(async () => {
   const a = window.__timberValley, w = a.world, R = w.renderer;
   const living = [...w.wildlife.animals.map((x) => x.model), ...Object.values(w.particles).filter((p) => p?.mesh?.isInstancedMesh).map((p) => p.mesh)];
@@ -146,12 +151,20 @@ try {
     // And all that was ever made for others, in use.
     { const { USES } = await import('/src/data/uses.js'); for (const [who, u] of Object.entries(USES)) s.folk.uses[who] = Object.fromEntries(u.parts.map((p) => [p.id, { day: -1, seen: true }])); g.folk.layout(); }
     // And a brook through it all, with chimes and boats.
-    { const { openSpring, wayTo, dig, chime } = await import('/src/systems/brook.js'); s.brook = null; if (openSpring(g)) { const W = g.terrain.W; for (let k = 0; k < 6; k++) { const lakes = [...g.terrain.tiles.keys()].filter((i) => g.terrain.tiles[i] === 1 && Math.hypot(i % W - st.x, Math.floor(i / W) - st.z) < 22), i = lakes[(k * 37) % lakes.length], w = wayTo(g, i % W, Math.floor(i / W)); if (w) dig(g, w); } s.brook.links.forEach((l, k) => { if (k % 2) chime(g, l[1], k % 8); }); for (let k = 0; k < 4; k++) g.fleet.launch(); s.brook.links = s.brook.links.map(([a, b]) => [a, b, -5]); g.emit('brook', {}); window.brookLength = s.brook.links.length; } }
+    { const { openSpring, wayTo, dig, chime } = await import('/src/systems/brook.js'); s.brook = null; if (openSpring(g)) { const W = g.terrain.W; for (let k = 0; k < 6; k++) { const lakes = [...g.terrain.tiles.keys()].filter((i) => g.terrain.tiles[i] === 1 && Math.hypot(i % W - st.x, Math.floor(i / W) - st.z) < 22), i = lakes[(k * 37) % lakes.length], w = wayTo(g, i % W, Math.floor(i / W)); if (w) dig(g, w); } s.brook.links.forEach((l, k) => { if (k % 2) chime(g, l[1], k % 8); }); for (let k = 0; k < 4; k++) g.fleet.launch(); s.brook.links = s.brook.links.map(([a, b]) => [a, b, -5]); g.emit('brook', {}); window.brookLength = s.brook.links.length;
+      // And as many wheels, cogs and driven things as there is room for beside it.
+      const { canPlace, place } = await import('/src/systems/construction.js'), { facing, frontOf } = await import('/src/systems/turning.js'), { bedOf } = await import('/src/systems/brook.js'), { BUILDING_BY_ID } = await import('/src/data/buildings.js'); let wheels = 0;
+      const put = (type, x, z, rot = 0) => { if (!canPlace(g, type, x, z, rot).ok) return false; const b = { id: s.nextId++, type, x, z, rot, mat: 'pine', day: 0 }; s.buildings.push(b); g.indexBuilding(b); g.emit('built', { building: b, def: BUILDING_BY_ID[type] }); return true; };
+      for (const i of bedOf(s.brook).keys()) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const x = i % W + dx, z = Math.floor(i / W) + dz, rot = facing(BUILDING_BY_ID.little_wheel, x, z, 0, (...q) => canPlace(g, 'little_wheel', ...q).ok); if (wheels >= 3 || rot === null || !put('little_wheel', x, z, rot)) continue;
+        wheels++; const [fx, fz] = frontOf(rot); for (let k = 1; k < 4; k++) { put('cog', x - fx * k, z - fz * k); for (const d of [k % 2 ? 1 : -1]) put(['birdhouse', 'planter', 'wicker_goose', 'bench', 'owl_shelf'][(k + d + wheels + 5) % 5], x - fx * k + fz * d, z - fz * k + fx * d); }
+      }
+      window.wheels = `${wheels} wheels`; } }
     return s.buildings.length;
   });
-  console.log(`      (${await page.evaluate(() => window.brookLength ?? 'no')} tiles of brook)`);
+  console.log(`      (${await page.evaluate(() => window.brookLength ?? 'no')} tiles of brook, ${await page.evaluate(() => window.wheels ?? 'no wheel')})`);
   await settle(page, 40);
-  report('town', await measure(page));
+  report('town', await measure(page)); await who(page, 'town');
   const again = await page.evaluate(() => { const v = window.__timberValley.world.buildings; for (const b of window.__timberValley.game.state.buildings) v.yard.touch(b); const t = performance.now(); v.yard.update(v.items.values()); return Math.round(performance.now() - t); });
   console.log(`      (${town} buildings; drawn together anew in ${again} ms)`);
   // As far off as one can get.
@@ -162,7 +175,7 @@ try {
   // The evening everybody comes, in the middle of all that.
   await page.evaluate(() => { const g = window.__timberValley.game, s = g.state; s.folk.feast = { kind: 'dance', day: s.time.day, n: 1, held: false }; s.time.t = 0.76; for (let i = 0; i < 300; i++) g.folk.update(0.1); });
   await settle(page, 20);
-  report('feast', await measure(page));
+  report('feast', await measure(page)); await who(page, 'feast');
   // And from the balloon, with everything in view.
   await page.evaluate(() => { const a = window.__timberValley, s = a.game.state; s.folk.feast = null; s.time.t = 0.4; s.folk.works = Object.fromEntries(['balloon', 'mill', 'ship'].map((id) => [id, { day: 0, pick: [0, 1], at: null, used: 0 }])); a.game.folk.layout(); a.useLarge('balloon'); a.world.zoom = a.world.zoomTarget; a.world.folk.up = 5.5; });
   await settle(page, 20);

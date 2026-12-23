@@ -22,6 +22,8 @@ import { gather } from '../src/systems/seasonal.js';
 import { sleep } from '../src/systems/sleep.js';
 import { offer } from '../src/systems/table.js';
 import { boardOf, fulfil, canFulfil } from '../src/systems/commissions.js';
+import { dig, wayToLake } from '../src/systems/brook.js';
+import { frontOf } from '../src/systems/turning.js';
 import { fishHere, waterAt } from '../src/systems/fishing.js';
 import { discover, checkUnlocks } from '../src/systems/progress.js';
 import { markOut, buildOn } from '../src/systems/outline.js';
@@ -61,6 +63,11 @@ function follow(g0, w, steps) {
   const near = (o) => { s.player.x = o.x + 0.5; s.player.z = o.z + 0.5; };
   for (let i = 0; i < steps && !wishDone(s, w); i++) {
     const h = guideFor(g, { ask: w.id, prevTree: prev }), q = h.tree; prev = q;
+    if (w.id === 'turning' && (q?.spring || q?.type === 'little_wheel')) {
+      near(q); if (q.spring) { assert.ok(dig(g, wayToLake(g)) > 1); log.push('lead the water'); s.time.day++; run(g, 2); continue; }
+      const [fx, fz] = frontOf(q.rot), at = [q.x - fx, q.z - fz], old = g.buildingAt(...at); if (old) demolish(g, old.id);
+      const next = ['planter', 'bench', 'log_rack'].find((id) => s.journal[`turns:${id}`] === undefined); s.known[next] = true; assert.ok(place(g, next, ...at, 0, 'pine').ok, `beside the wheel: ${next}`); log.push(`beside ${next}`); run(g, 2); continue;
+    }
     if (q?.sp) { near(q); for (let k = 0; k < 200 && !strike(g, q, k % 2 === 0).felled; k++); log.push(`fell ${q.sp}`); }
     else if (q?.patron) { g.visitors.greet(q); const d = Object.keys(s.inventory).find((id) => s.inventory[id] > 0 && offer(g, q, id)); log.push(d ? `offer ${d}` : 'sit'); near(q); for (let k = 0; k < 20; k++) g.visitors.update(1); }
     else if (q && q === g.cat) { g.cat.stroke(); g.cat.call('Moss'); log.push('cat'); }

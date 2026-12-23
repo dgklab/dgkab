@@ -12,6 +12,8 @@ import { mergeRigid } from './merge.js';
 import { Character } from './character.js';
 import { LEVEL_H, FLOOR_T } from '../systems/modules.js';
 import { BrookView } from './brookView.js';
+import { FlameView } from './flameView.js';
+import { TurningView } from './turningView.js';
 import { GatherView } from './gatherView.js';
 import { GreetingView } from './greetingView.js';
 import { hasBrook } from '../systems/brook.js';
@@ -136,7 +138,7 @@ export class World {
     this.modules = new ModuleView(game, scene, this.particles, this.decor);
     this.character = new Character(settings);
     scene.add(this.character.group);
-    this.brook = new BrookView(game, scene, this.particles, heightAt, this.decor, this.terrainMesh); this.gather = new GatherView(game, scene, this.particles, heightAt);
+    this.brook = new BrookView(game, scene, this.particles, heightAt, this.decor, this.terrainMesh); this.flames = new FlameView(scene, this.buildings); this.turning = new TurningView(game, scene, this.buildings, this.particles, heightAt); this.gather = new GatherView(game, scene, this.particles, heightAt);
     this.greetings = new GreetingView(game, scene, heightAt);
     this.seasonal = new SeasonalView(game, scene, this.particles, heightAt);
     this.fishing = new FishingView(scene);
@@ -521,7 +523,7 @@ export class World {
     c.update(dt, reduced);
     this.fishing.update(ctx.realDt ?? dt, ctx.fishing ?? null, c.tool, reduced);
     const playerPos = c.group.position;
-    this.sites.update(dt); this.brook.update(dt, this.clock, reduced); this.gather.update(dt, this.game.state.player, reduced);
+    this.sites.update(dt); this.brook.update(dt, this.clock, reduced); this.gather.update(dt, this.game.state.player, reduced); this.turning.update(dt, this.game.state.player, reduced, this.camera); this.flames.update(this.camera);
     this.seasonal.update(dt, playerPos, reduced);
     this.visitors.update(dt, reduced); this.folk.update(dt, this.clock, night, reduced);
     this.cat.update(dt, this.clock, reduced);

@@ -319,7 +319,7 @@ export class Folk {
     if (shape === 'ring') {
       const ring = (x, z) => Array.from({ length: n }, (_, i) => [Math.round(x + Math.cos(i / n * 2 * Math.PI) * 3), Math.round(z + Math.sin(i / n * 2 * Math.PI) * 3)]).filter((o) => ok(...o));
       for (let dz = -12; dz <= 12; dz++) for (let dx = -12; dx <= 12; dx++) { const d = Math.hypot(dx, dz); if (d < 5 || d > 12) continue; const r = ring(Math.floor(a.at[0] + dx), Math.floor(a.at[1] + dz)); if (r.length > spots.length) spots = r; }
-    } else if (shape === 'rows' && own) {
+    } else if (shape === 'rows' && own && homeOf(s, q.by)) {
       const way = g.path(...besides(g, homeOf(s, q.by))[0], besides(g, own).slice(0, 2)) ?? [];
       for (let i = 1; i < way.length; i++) { const [x0, z0] = way[i - 1], [x1, z1] = way[i], d = Math.hypot(x1 - x0, z1 - z0), nx = -(z1 - z0) / d, nz = (x1 - x0) / d; for (let k = 1.5; k < d; k += 2) for (const side of [-2, 2]) spots.push([Math.round(x0 + (x1 - x0) * k / d + nx * side), Math.round(z0 + (z1 - z0) * k / d + nz * side)]); }
       const on = new Set(); spots = spots.filter((o) => ok(...o) && !on.has(o.join()) && on.add(o.join())).slice(0, n);

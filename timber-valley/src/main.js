@@ -1,4 +1,5 @@
 // Stillwood Valley – application controller: boot, input, player actions and the loop.
+import { facing, middle } from './systems/turning.js';
 import { hum, humWord, tuneOf } from './systems/hums.js';
 import { FIRST as FIRST_HUM } from './data/hums.js';
 import * as THREE from 'three';
@@ -364,7 +365,8 @@ class App {
     g.on('poi', ({ def }) => { w.character.cheer = 1.2; this.save(); if (PAGE_AT[def.id]) setTimeout(() => this.ui.toastNote('A page of somebody’s notebook'), 2600); });
     g.on('weather', () => this.ui.refreshHud());
     g.on('croak', ({ vol }) => a.croak(vol)); g.on('quack', ({ vol, small }) => a.quack(vol, small)); g.on('splash', ({ size }) => a.plop(size));
-    g.on('mail', (e) => this.mailCame(e));
+    g.on('mail', (e) => this.mailCame(e)); g.on('tick', ({ tone, vol }) => a.tick(tone, vol));
+    g.on('turns', ({ b }) => { const [x, z] = middle(b), V = w.character.group.position.constructor; w.particles.sparkle(new V(x, g.heightAt(x, z) + 0.9, z), '#cfeef0', 16); a.pickup(1); this.save(); });
     g.on('hum', ({ v, notes, low, first }) => { const p = g.state.player, d = Math.hypot(v.x - p.x, v.z - p.z); a.humTune(notes, low, Math.max(0.25, 1 - d / 11)); if (first) this.ui.tell('friends', FIRST_HUM.kicker, FIRST_HUM.title, FIRST_HUM.line, { still: () => !g.state.hums[v.patron]?.said }); });
     g.on('spring', () => { this.toldSpring(); this.save(); });
     g.on('chime', ({ n, soft, boat }) => { a.waterChime(n, soft ? 0.45 : 1); if (!soft && this.world.riding === boat) this.haptic('light'); });
@@ -1201,6 +1203,8 @@ class App {
     const [w, d] = footprint(def, this.placing.rot);
     this.placing.x = Math.round(hit.point.x - w / 2);
     this.placing.z = Math.round(hit.point.z - d / 2);
+    // What belongs by the water turns to it by itself.
+    if (def.place === 'brookside') this.placing.rot = facing(def, this.placing.x, this.placing.z, this.placing.rot, (x, z, rot) => canPlace(this.game, def.id, x, z, rot, this.placing.moving?.id).ok) ?? this.placing.rot;
     this.updateGhost();
   }
   faceIt() { const pl = this.placing; pl.side = wayToFace(this.game, pl.type, pl.x, pl.z) ?? pl.side; }

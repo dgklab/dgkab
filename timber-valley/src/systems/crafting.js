@@ -3,6 +3,7 @@
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { RECIPES, RECIPE_BY_ID } from '../data/recipes.js';
 import { ITEM_BY_ID } from '../data/items.js';
+import { craftHelp } from './turning.js';
 import { stationPaired } from './neighbours.js';
 import { hasAll, removeItems, addItem, addXp, level, isKnown } from './progress.js';
 
@@ -62,7 +63,7 @@ export const scaled = (cost, times) => Object.fromEntries(Object.entries(cost).m
 export function jobSeconds(state, r, times = 1) {
   const mill = r.station === 'sawmill' && state.buildings.some((b) => b.type === 'watermill') ? 0.5 : 1; // the river helps
   const hand = ['workbench', 'sawmill'].includes(r.station) && stationPaired(state, 'at_hand', r.station) ? 0.75 : 1; // the logs are at hand
-  return r.time * (1 + (times - 1) * 0.5) * speedMultiplier(state) * mill * hand;
+  return r.time * (1 + (times - 1) * 0.5) * speedMultiplier(state) * mill * hand * craftHelp(state, r.station);
 }
 
 export function enqueue(game, recipeId, times = 1) {

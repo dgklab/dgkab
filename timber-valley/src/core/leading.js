@@ -1,5 +1,6 @@
 // Leading the water: what the finger does in the two modes of the brook,
 // “dig” and “chime”. A mixin for App, so that main.js stays readable.
+import { saveGame } from './storage.js';
 import { wayTo, wayToLake, whyNot, dig, fill, chime, bedOf, hasBrook, snapshot, restore, reachesLake, lengthOf } from '../systems/brook.js';
 import { VESSEL, SPRING, CHIME_COLORS, MOST } from '../data/brook.js';
 import { mailNow, readIt, hangTheirs, answerMail, sendOn, letterOf } from '../systems/downstream.js';
@@ -122,7 +123,7 @@ export const leading = {
   mailCard() { const g = this.game, m = mailNow(g.state); if (!m) return null; if (readIt(g)) { this.playTune(m.theirs); this.save(); this.ui.refreshGoal(); } return { m, l: letterOf(m, g.state.brook.told), told: g.state.brook.told }; },
   // ---------- Their tune, your brook (a visit, or a greeting)
   theirTune() { const t = tuneOf(this.game), n = this.game.state.forestName; return { notes: t, had: this.home?.state.tunes?.some((q) => q.name === n && sameTune(q.notes, t)) }; },
-  takeTune() { if (!this.home) return; const t = tuneOf(this.game); if (keepTune(this.home.state, this.game.state.forestName, t)) { this.hearTune(t); this.haptic('success'); } this.ui.showContext('brook', { i: this.game.state.brook.spring }); },
+  takeTune() { if (!this.home) return; const t = tuneOf(this.game); if (keepTune(this.home.state, this.game.state.forestName, t)) { saveGame(this.home.state); this.hearTune(t); this.haptic('success'); } this.ui.showContext('brook', { i: this.game.state.brook.spring }); },
   hearTune(notes) { this.playTune(notes.map(([g, n]) => [g, -1, n])); },
   // ---------- Boats
   launch(ride = true, kind = null) {
