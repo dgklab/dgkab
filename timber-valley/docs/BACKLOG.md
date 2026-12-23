@@ -148,3 +148,4 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 90. **What is it for?** – *done (1.87)*: a neighbour guesses from what is fastened to the wheel; your answer goes up on a sign, and they take you at your word.
 91. **The lathe** – *done (1.88)*: shape a spinning log with a finger; whoever gets it uses it the next morning as what they took it for. Left: things from the lathe in houses and on shelves.
 92. **Something between two** – *done (1.89)*: a turned part goes down the brook and is back the next morning with another on top. Left: the same with a real other player's valley (needs 69, accounts); a third ending in winter.
+93. **Colour** – *done (1.90)*: a dye pot, eighteen things to boil, a brush, and neighbours who answer. Left: roofs and doors; the notice board, the sawmill and the dock do not take paint yet; bunting, boats and Halvard's hulls in the colours of the valley; a pattern (stripes, a border).

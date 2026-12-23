@@ -10,7 +10,7 @@ import { USE_MODELS } from './useModels.js';
 import { WORK_MODELS } from './workModels.js';
 
 const tint = (hex, l, s = 0) => '#' + new THREE.Color(hex).offsetHSL(0, s, l).getHexString();
-const wood = (sp) => tint(SPECIES_BY_ID[sp]?.wood ?? '#d9b98a', -0.06, -0.04), bark = (sp) => SPECIES_BY_ID[sp]?.bark ?? '#6b5137';
+const wood = (sp) => (sp?.[0] === '~' ? tint(sp.slice(1), 0.07) : null) ?? tint(SPECIES_BY_ID[sp]?.wood ?? '#d9b98a', -0.06, -0.04), bark = (sp) => SPECIES_BY_ID[sp]?.bark ?? '#6b5137';
 const STONE = '#8d8a80', DARK = '#5b4636', ROPE = '#c9b183', STRAW = '#d7ab55';
 export const HULLS = ['#5f8fae', '#c65b45', '#e0b24a'], HIVES = [['#7fa6bd', '#e4b84f', '#ece4d2'], ['#c9705a', '#8fae74', '#ece4d2']];
 const BLOOMS = ['#e9a7b8', '#f3e6b0', '#b9a3dc', '#ffffff', '#f0b25a'];

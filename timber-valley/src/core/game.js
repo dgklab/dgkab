@@ -304,7 +304,7 @@ export class Game extends Emitter {
       this.springIn = 5; const home = homeOf(s);
       if (home && s.time.day > (home.day ?? 0) && this.springTried !== s.time.day && t > 0.29 && t < 0.8 && (s.place ?? 'vale') === 'vale' && room(this)) { this.springTried = s.time.day; if (openSpring(this)) this.folk.toldAt = s.playTime; }
     }
-    if (s.brook?.song && (this.mailIn = (this.mailIn ?? 2) - dt) <= 0) { this.mailIn = 4; if (arrive(this)) this.later.delete('mail'); }
+    if (s.brook?.song && (this.mailIn = (this.mailIn ?? 2) - dt) <= 0) { this.mailIn = 4; if (!(this.folk?.dawn > 0) && arrive(this)) { this.later.delete('mail'); if (this.folk) this.folk.dawn = 40; } }
     if ((this.gatherIn = (this.gatherIn ?? 0) - dt) <= 0) { this.gatherIn = 3; this.gathered = s.brook ? gathering(this) : []; }
     if (s.brook) { updateHums(this, dt); this.sail(dt); }
   }

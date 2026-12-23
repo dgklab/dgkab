@@ -43,6 +43,14 @@ export const LATHE_TOUCHES = (vertexColorMaterial) => ({
   },
 });
 export const LATHE_MODEL = (vertexColorMaterial) => ({
+  dye_pot(k) {
+    for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; k.cyl(0.022, 0.03, 1.22, DARK, Math.cos(a) * 0.2, 0, Math.sin(a) * 0.2, { rz: Math.cos(a) * 0.32, rx: -Math.sin(a) * 0.32, seg: 5 }); }
+    k.cyl(0.01, 0.01, 0.5, IRON, 0, 0.62, 0, { seg: 4, shadow: false }); k.cyl(0.25, 0.18, 0.26, '#3a3835', 0, 0.22, 0, { seg: 11 }); k.add(new THREE.TorusGeometry(0.25, 0.022, 5, 14), k.plainMat('#4a4742'), 0, 0.48, 0, { rx: Math.PI / 2 }); k.cyl(0.225, 0.225, 0.02, '#7d9fb0', 0, 0.455, 0, { seg: 12, shadow: false });
+    for (let i = 0; i < 5; i++) { const a = i * 1.257; k.cyl(0.03, 0.03, 0.26, DARK, Math.cos(a) * 0.13, 0.02, Math.sin(a) * 0.13, { rz: Math.PI / 2, ry: -a, seg: 5, shadow: false }); } k.glow(new THREE.IcosahedronGeometry(0.09, 0), '#ff7a1e', 0, 0.09, 0, { sy: 0.7 });
+    k.cyl(0.015, 0.018, 0.5, MID, 0.12, 0.42, 0.02, { rz: -0.5, seg: 5 });
+    // What has been tried on a board, and jars.
+    k.box(0.05, 0.42, 0.34, LIGHT, 0.42, 0, -0.16, { rz: 0.18 }); ['#93352a', '#e2a02c', '#3f5f9e', '#6f9a52'].forEach((c, i) => k.box(0.012, 0.06, 0.26, c, 0.385 - i * 0.014, 0.07 + i * 0.085, -0.16, { rz: 0.18, shadow: false }));
+  },
   lathe(k) {
     for (const s of [-1, 1]) { for (const z of [-0.2, 0.2]) k.box(0.08, 0.62, 0.08, DARK, s * 0.36, 0, z, { rx: z * 0.5 }); k.box(0.13, 0.36, 0.2, MID, s * 0.38, 0.62, 0); k.cone(0.045, 0.1, IRON, s * 0.27, 0.8, 0, { rz: s * Math.PI / 2, seg: 6 }); }
     k.box(0.94, 0.07, 0.15, LIGHT, 0, 0.58, -0.13); k.box(0.94, 0.07, 0.15, LIGHT, 0, 0.58, 0.13); k.box(0.56, 0.035, 0.05, IRON, 0, 0.8, 0.24); k.box(0.05, 0.2, 0.05, DARK, 0, 0.62, 0.24);

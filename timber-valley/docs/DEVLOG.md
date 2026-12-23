@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.90.0 · Colour
+**Why:** After an hour every valley had the same shades: those of its timber. Nothing one did could be *seen* from the far end of the lake. Colour is the largest change a player can make with one finger, and the pot is nice in itself.
+**Question:** “What will the others make of it?” and, at the pot, “what happens if I put in this as well?” Step: *how → what has it become*. It changes what an older thing means: bark, acorns and blueberries, picked up for something else, all turn out to be colours.
+**How:** `systems/paint.js` mixes in OKLab (`data/paint.js`: 18 dyes). A painted thing asks its model for the timber `~#rrggbb`, so painting costs no extra draw calls. Each morning one neighbour answers, 45 % of the way from yours to theirs. Paint on the wall looked darker than in the pot in the first pictures, so it is laid on a little lighter. Five models that do not use their own timber were on the list; found by comparing models with and without paint, and taken off. Simulated long sessions showed two or three morning surprises in the same second: they now wait for one another. In one simulated world the lathe never came, because the third thing by the wheel stood one square out of reach; two are enough now.
+**After:** Which colour do testers begin with? Do they notice the neighbours before they are told? Do they go back for a second pot?
+**Tests:** 448/448 pass. New: `tests/paint.test.js`. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.89.0 · Something between two
 **Why:** What is missing most in the second and third hour is a reason to wonder about *tomorrow*. A thing that is being made by two, one part a day, has that built in.
 **Question:** “What will be on top of it in the morning, and what is it going to be?” Step: *what shall it become → what has it become*. It changes what an older thing means: the brook carried tunes, and now carries things; the lathe made something finished, and now half of something.

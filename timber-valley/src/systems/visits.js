@@ -47,6 +47,8 @@ function brookIn(o, dry) {
 }
 
 // --- Out
+const painted = (l) => l.flatMap((b, i) => (b.paint ? [i, parseInt(b.paint.slice(1), 16)] : []));
+const paintIn = (a, max) => { const q = list(a, max * 2) ?? [], out = new Map(); for (let k = 0; k + 1 < q.length; k += 2) if (int(q[k + 1], 0, 0xffffff)) out.set(q[k], { paint: `#${q[k + 1].toString(16).padStart(6, '0')}` }); return out; };
 export function pictureOf(state, settings) {
   const r2 = (n) => Math.round(n * 100) / 100, look = lookOf(settings);
   return {
@@ -56,6 +58,8 @@ export function pictureOf(state, settings) {
     sp: SPECIES.map((sp) => sp.id),
     tr: state.trees.flatMap((t) => [t.z * W + t.x, SPECIES.findIndex((sp) => sp.id === t.sp) * 32 + t.stage * 4 + (t.stump ? 2 : 0) + (t.golden ? 1 : 0)]),
     b: state.buildings.map((b) => [b.type, b.x, b.z, b.rot, b.mat ?? 0, b.grade ?? 0, ...(stageOf(b) >= 0 ? [CROPS.findIndex((c) => c.id === b.crop) * 4 + stageOf(b)] : [])]),
+    // Painted things, as pairs: which one in the list, and its colour.
+    ...(state.buildings.some((b) => b.paint) ? { pb: painted(state.buildings) } : {}), ...(state.modules.some((b) => b.paint) ? { pm: painted(state.modules) } : {}),
     m: state.modules.map((m) => [m.m, m.x, m.z, m.lv, m.side ?? m.dir ?? 0, m.mat, m.y, ...(m.on ? [m.on] : [])]),
     si: (state.sites ?? []).map((c) => [c.id, c.x, c.z, r2(c.heal), c.done ? 1 : 0]),
     ...(state.cat && placeOf(state).id === 'vale' ? { c: [state.cat.coat, state.cat.name] } : {}),
@@ -103,14 +107,15 @@ export function stateFrom(pic) {
   s.place = pic.p; s.playTime = 1; s.nextId = 1;
   s.time = { day: int(pic.d, 0, 1e6) ? pic.d : 0, t: pic.t >= 0 && pic.t < 1 ? +pic.t : 0.4 };
   s.weather = { type: ['clear', 'cloudy', 'rain', 'snow'].includes(pic.w) ? pic.w : 'clear', left: 240 };
-  const taken = new Set();
-  for (const [type, x, z, rot, mat, grade, bed] of b.filter(Array.isArray)) {
+  const taken = new Set(), pb = paintIn(pic.pb, MAX.buildings), pm = paintIn(pic.pm, MAX.modules);
+  for (const [k, q] of b.entries()) {
+    if (!Array.isArray(q)) continue; const [type, x, z, rot, mat, grade, bed] = q;
     const def = typeof type === 'string' && Object.hasOwn(BUILDING_BY_ID, type) ? BUILDING_BY_ID[type] : null;
     if (!def || def.module || !int(x, 0, W - 1) || !int(z, 0, H - 1) || !int(rot, 0, 3)) continue;
     const on = tilesOf(def, x, z, rot);
     if (on.some(([a, c]) => a >= W || c >= H || taken.has(c * W + a))) continue;
     for (const [a, c] of on) taken.add(c * W + a);
-    s.buildings.push({ id: s.nextId++, type, x, z, rot, mat: def.slot ? (def.slot.options.includes(mat) ? mat : def.slot.options[0]) : null, day: 0, ...(int(grade, 1, 2) ? { grade } : {}), ...(type === 'garden_bed' && int(bed, 0, CROPS.length * 4 - 1) ? { crop: CROPS[bed >> 2].id, grown: (bed % 4) * GROW / 3 } : {}) });
+    s.buildings.push({ id: s.nextId++, type, x, z, rot, mat: def.slot ? (def.slot.options.includes(mat) ? mat : def.slot.options[0]) : null, day: 0, ...pb.get(k), ...(int(grade, 1, 2) ? { grade } : {}), ...(type === 'garden_bed' && int(bed, 0, CROPS.length * 4 - 1) ? { crop: CROPS[bed >> 2].id, grown: (bed % 4) * GROW / 3 } : {}) });
   }
   for (let i = 0; i + 1 < tr.length; i += 2) {
     const at = tr[i], v = tr[i + 1], sp = kinds[v >> 5], stage = (v >> 2) & 7;
@@ -122,10 +127,11 @@ export function stateFrom(pic) {
     s.trees.push(t);
   }
   const slots = new Set();
-  for (const [id, x, z, lv, r, mat, y, on] of m.filter(Array.isArray)) {
+  for (const [k, q] of m.entries()) {
+    if (!Array.isArray(q)) continue; const [id, x, z, lv, r, mat, y, on] = q;
     const def = typeof id === 'string' && Object.hasOwn(BUILDING_BY_ID, id) ? BUILDING_BY_ID[id] : null;
     if (!def?.module || !int(x, 0, W - 1) || !int(z, 0, H - 1) || !int(lv, 0, 5) || !int(r, 0, 3) || !def.slot.options.includes(mat) || !(y > -5 && y < 30)) continue;
-    const p = { id: s.nextId++, m: id, x, z, lv, mat, y: +y, day: 0 };
+    const p = { id: s.nextId++, m: id, x, z, lv, mat, y: +y, day: 0, ...pm.get(k) };
     if (def.module === 'edge') { if (r !== 0 && r !== 3) continue; p.side = r; } else p.dir = r;
     if (holds(p) && canStandOut(on)) p.on = on;
     if (slots.has(keyOf(p))) continue;

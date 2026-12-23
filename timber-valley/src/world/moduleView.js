@@ -5,13 +5,14 @@ import * as THREE from 'three';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { moduleTransform, roofShape, DIRS, LEVEL_H } from '../systems/modules.js';
 import { framePieces, piecesLeft } from '../systems/outline.js';
+import { matOf } from '../systems/paint.js';
 import { buildModel, ROOF_RISE } from './buildingModels.js';
 import { mergeGeometries } from '../../vendor/addons/BufferGeometryUtils.js';
 
 const finder = (list) => { const tiles = new Map(list.filter((m) => m.m === 'm_roof').map((m) => [`${m.x},${m.z},${m.lv}`, m])); return (x, z, lv) => tiles.get(`${x},${z},${lv}`); };
 
 function pieceGroup(m, at) {
-  const kit = buildModel(m.m, m.mat, 0, m.m === 'm_roof' ? roofShape(m, at) : { upper: m.lv > 0, on: m.on });
+  const kit = buildModel(m.m, matOf(m), 0, m.m === 'm_roof' ? roofShape(m, at) : { upper: m.lv > 0, on: m.on });
   const t = moduleTransform(m);
   kit.group.position.set(t.x, t.y, t.z);
   kit.group.rotation.y = t.ry;

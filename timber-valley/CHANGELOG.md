@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.90.0 – Colour
+- With two neighbours in the valley there is a dye pot to build. Put in up to three handfuls of what grows here, and stir with your finger: pale at first, stronger for every turn, and in the end dark.
+- Paint with it: your cabin, houses you have built yourself, fences, benches, bridges, and your neighbours' houses. One pot does for as much as you like. Undo, and back to bare wood, whenever you wish.
+- The mornings after, your neighbours have painted too, each in something between your colour and their own. Out on the lake they soon have a name for the place.
+- Painted houses are seen by those who visit your valley.
+- What the night has brought is now told one thing at a time, and not three at once.
+- The lathe comes a little earlier: when the brook has turned two different things.
+
 ## 1.89.0 – Something between two
 - When you have heard from whoever lives downstream, a part from the lathe can go down the brook. The next morning it stands by the spring with another part on top, turned by them, and a few words about yours. Then it is your turn.
 - Go on for up to six parts, or let it stand whenever you like. The morning after that, something has become of it. What it is depends on how you ended up.

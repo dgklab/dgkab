@@ -298,6 +298,9 @@ export class AudioEngine {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05 + size * 0.09, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14 + size * 0.12);
     o.connect(g).connect(this.sfx); o.start(t); o.stop(t + 0.3 + size * 0.12);
   }
+  // A ladle going round, and a wide brush over boards.
+  slosh() { if (!this.started) return; const t = this.ctx.currentTime + 0.004; this.puff(420 + Math.random() * 160, 1.3, 0.34, 0.1, t, this.sfx); if (Math.random() < 0.4) this.plop(0.15, 0.1); }
+  brush() { if (!this.started) return; const t = this.ctx.currentTime + 0.004; this.puff(1300, 0.8, 0.26, 0.09, t, this.sfx); this.puff(1050, 0.8, 0.3, 0.08, t + 0.24, this.sfx); }
   // A curl coming off the lathe: higher and finer towards the heart.
   shave(deep = 0) { if (!this.started) return; const t = this.ctx.currentTime + 0.004; this.puff(900 + deep * 1500 + Math.random() * 220, 1.1 + deep, 0.16, 0.13 + Math.random() * 0.05, t, this.sfx); this.puff(240, 0.8, 0.1, 0.12, t, this.sfx); }
   // What the brook turns, each thing with a small voice of its own.

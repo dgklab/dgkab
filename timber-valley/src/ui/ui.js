@@ -79,6 +79,8 @@ import { lettersSoFar, knowsRound } from '../systems/downstream.js';
 import { hum } from '../systems/hums.js';
 import { logsFor, begun, inUseNow, wordOf } from '../systems/lathe.js';
 import { LATHE, TAKERS } from '../data/lathe.js';
+import { dyesFor, stirred, nameOf } from '../systems/paint.js';
+import { POT, HANDFULS } from '../data/paint.js';
 import { maySend, noteOf, became } from '../systems/pair.js';
 import { PAIR, MOST_PARTS } from '../data/pair.js';
 import { drawPair } from './latheDraw.js';
@@ -244,6 +246,7 @@ export class UI {
     g.on('cup', () => this.tell('gift', 'From Aunt Hedvig', 'The second cup', 'Set it out on a table or a bookshelf, if you like.'));
     g.on('letters', ({ from }) => { const first = !folkHere(g.state).length; this.tell('friends', 'By the door', first ? 'Letters for you' : 'More letters', `${from.map((id) => PATRONS[id].name.replace('Old ', '')).join(', ').replace(/, ([^,]*)$/, ' and $1')} would like to live here.`, { go: ['letters'] }); });
     g.on('asks', ({ id, by }) => { this.tell('friends', 'Somebody to talk to', `${PATRONS[by].name} has something to ask you`, id === 'feast' ? 'It is about an evening for everybody.' : id === 'work' ? 'It is about something large.' : id === 'clear' ? 'It is about the wood by the houses.' : id === 'what' ? 'It is about what the brook turns.' : 'Go and hear what it is, when you like. Any answer will do.'); this.refreshGoal(); });
+    g.on('paintedToo', (e) => this.app.paintedToo(e)); g.on('knownBy', (e) => this.app.knownBy(e));
     g.on('pairBack', () => this.app.pairBack()); g.on('pairBecame', (e) => this.app.pairBecame(e));
     g.on('turnedUsed', ({ who, took, line }) => this.tell('friends', `${PATRONS[who].name.replace('Old ', '')} has found out what it is`, `It is ${took}`, `“${line}”`));
     g.on('whatNext', ({ name, line }) => { this.tell('friends', 'They took you at your word', name, line); this.refreshGoal(); });
@@ -431,7 +434,7 @@ export class UI {
       const sp = obj.mat ? SPECIES_BY_ID[obj.mat] : null;
       html = `<div class="ctx"><div class="ctx-ico"><img alt="" src="${thumbnail('building', obj.type, obj.mat)}"></div><div class="ctx-body">
         <div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${sp && stageOf(obj) < 0 ? `${obj.grade ? `${GRADES[obj.grade]} ` : ''}${esc(sp.short.toLowerCase())} · ` : ''}${stageOf(obj) >= 0 ? `${CROP_BY_ID[obj.crop].name}, ${STAGE_WORDS[stageOf(obj)]}` : `built on day ${obj.day + 1}`}</div>${this.neighbourLine(obj)}</div>
-        <div class="ctx-actions">${obj.type === 'lathe' && !g.guest ? '<button class="pill go" data-ctx="golathe">Turn something</button>' : ''}${obj.type === 'cabin' && (g.state.folk.offer.length || g.state.folk.next) ? '<button class="pill go" data-ctx="letters">Letters</button>' : ''}${obj.type === 'cabin' && !g.guest && mayWrite(g.state) ? '<button class="pill" data-ctx="note">A note on the door</button>' : ''}${stageOf(obj) === 3 ? '<button class="pill go" data-ctx="pickbed">Pick</button>' : ''}${stageOf(obj) >= 0 ? '<button class="pill" data-ctx="sowing">Sow</button>' : ''}${def.bed && bedtime(g.state) ? '<button class="pill go" data-ctx="sleep">Sleep</button>' : ''}${def.station ? `<button class="pill go" data-ctx="craft">${def.station === 'cooking' ? 'Cook' : 'Craft'}</button>` : ''}${canPlay(g) && (obj.type === 'campfire' || obj.type === 'bench' || def.seat) ? '<button class="pill" data-ctx="play">Play</button>' : ''}${obj.type === 'dock' ? this.sailButtons() : ''}${obj.type === 'notice_board' ? `<button class="pill go" data-ctx="board">Read${boardOf(g.state).open.length ? ` · ${boardOf(g.state).open.length}` : ''}</button>` : ''}
+        <div class="ctx-actions">${obj.type === 'dye_pot' && !g.guest ? `<button class="pill go" data-ctx="gopot">Make a colour</button>${g.state.paint.pots.length ? '<button class="pill" data-ctx="painting">Paint</button>' : ''}` : ''}${obj.type === 'lathe' && !g.guest ? '<button class="pill go" data-ctx="golathe">Turn something</button>' : ''}${obj.type === 'cabin' && (g.state.folk.offer.length || g.state.folk.next) ? '<button class="pill go" data-ctx="letters">Letters</button>' : ''}${obj.type === 'cabin' && !g.guest && mayWrite(g.state) ? '<button class="pill" data-ctx="note">A note on the door</button>' : ''}${stageOf(obj) === 3 ? '<button class="pill go" data-ctx="pickbed">Pick</button>' : ''}${stageOf(obj) >= 0 ? '<button class="pill" data-ctx="sowing">Sow</button>' : ''}${def.bed && bedtime(g.state) ? '<button class="pill go" data-ctx="sleep">Sleep</button>' : ''}${def.station ? `<button class="pill go" data-ctx="craft">${def.station === 'cooking' ? 'Cook' : 'Craft'}</button>` : ''}${canPlay(g) && (obj.type === 'campfire' || obj.type === 'bench' || def.seat) ? '<button class="pill" data-ctx="play">Play</button>' : ''}${obj.type === 'dock' ? this.sailButtons() : ''}${obj.type === 'notice_board' ? `<button class="pill go" data-ctx="board">Read${boardOf(g.state).open.length ? ` · ${boardOf(g.state).open.length}` : ''}</button>` : ''}
         ${canMove(def) ? '<button class="pill" data-ctx="move">Move</button>' : ''}<button class="pill" data-ctx="rotate" aria-label="Rotate">${glyph('rotate', 16)}</button>
         ${def.settler ? '' : `<button class="pill warn" data-ctx="demolish" aria-label="Take down">${glyph('trash', 16)}</button>`}</div></div>`;
     } else if (kind === 'module') {
@@ -492,6 +495,11 @@ export class UI {
     } else if (kind === 'playing') {
       html = `<div class="ctx tall playing"><div class="ctx-body"><div class="strings" role="group" aria-label="Strings">${STRINGS.map((_, i) => `<button data-string="${i}" aria-label="String ${i + 1}"><i></i></button>`).join('')}</div>
         <div class="ctx-actions"><span class="ctx-s">Any string, in any order</span><span class="spacer"></span><button class="pill" data-ctx="byitself" aria-pressed="false">Just listen</button><button class="pill" data-ctx="putaway2">Get up</button></div></div></div>`;
+    } else if (kind === 'pot') {
+      const { pot } = obj, own = dyesFor(g.state), full = pot.of.length >= HANDFULS;
+      html = `<div class="ctx tall turnery"><div class="ctx-body"><div class="ctx-t">${POT.title}</div><canvas class="pot" tabindex="0" role="img" aria-label="The pot, with ${pot.of.length ? esc(nameOf(pot)) : 'only water'} in it. The arrow keys stir"></canvas>
+        <p class="ctx-s">${!pot.of.length ? (own.length ? POT.empty : POT.none) : full ? POT.hint : `${POT.hint} ${POT.more}`}</p>${full ? '' : `<div class="modebar-row scrollrow dyes">${own.map((d) => `<button class="mat-chip" data-ctx="pot" data-do="put" data-to="${d.id}"><span class="mini">${itemIcon(d.id)}</span>${esc(d.name[0].toUpperCase() + d.name.slice(1))}</button>`).join('')}</div>`}
+        <div class="ctx-actions">${pot.of.length ? '<button class="pill" data-ctx="pot" data-do="pour">Pour it out</button>' : g.state.paint.pots.length ? '<button class="pill" data-ctx="painting">Paint</button>' : ''}<span class="spacer"></span>${pot.of.length ? `<button class="pill go" data-ctx="pot" data-do="ready" ${stirred(pot) ? '' : 'disabled'}>That is the one</button>` : ''}</div></div></div>`;
     } else if (kind === 'lathe') {
       const l = obj, s = g.state, logs = logsFor(s), who = Object.keys(s.folk.who).filter((id) => TAKERS[id]);
       const body = !l.piece ? `<p class="ctx-say">${logs.length ? LATHE.choose : LATHE.none}</p><div class="modebar-row offers">${logs.map((id) => `<button class="mat-chip" data-ctx="lathe" data-do="wood" data-to="${id}"><span class="mini">${itemIcon(`${id}_log`)}</span>${esc(SPECIES_BY_ID[id].short)}</button>`).join('')}</div>`
@@ -552,6 +560,9 @@ export class UI {
       if (a === 'offer') { this.app.offer(obj.v, b.dataset.to); return; }
     if (a === 'play') { this.hideContext(); this.app.goPlay(obj); return; }
     if (a === 'pair') { this.app.pairDo(b.dataset.do, obj); return; }
+    if (a === 'gopot') { this.hideContext(); this.app.goPot(obj); return; }
+    if (a === 'painting') { this.hideContext(); this.app.startPainting(); return; }
+    if (a === 'pot') { this.app.potDo(b.dataset.do, b.dataset.to); return; }
     if (a === 'golathe') { this.hideContext(); this.app.goLathe(obj); return; }
     if (a === 'lathe') { this.app.latheDo(b.dataset.do, b.dataset.to); return; }
       if (a === 'byitself') { const on = obj.toggle(); b.setAttribute('aria-pressed', on); b.classList.toggle('go', on); return; }
@@ -596,6 +607,7 @@ export class UI {
       if (a === 'demolish') { if (b.dataset.sure) this.app.demolish(obj); else { b.dataset.sure = 1; b.innerHTML = 'Take down?'; } }
     });
     if (kind === 'touch' && obj.pair) drawPair(this.ctx.querySelector('canvas'), obj.pair.parts);
+    if (kind === 'pot') this.wirePot(this.ctx.querySelector('canvas.pot'));
     if (kind === 'lathe') this.wireLathe(this.ctx.querySelector('canvas.lathe'));
     if (kind === 'playing') this.wireStrings(this.ctx.querySelector('.strings'), obj);
     // Something to read rather than to do: it can be put away.
@@ -734,6 +746,12 @@ export class UI {
     for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, () => { last = -1; });
     // The keyboard, and screen readers, press a button without a pointer.
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-string]'); if (b && e.detail === 0) playing.pluck(+b.dataset.string); });
+  }
+  wirePot(el) {
+    let on = false; const app = this.app, stop = () => { on = false; if (app.pot) app.pot.ladle = null; };
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); on = true; app.potTouch(el, e, true); try { el.setPointerCapture(e.pointerId); } catch { /* not a real pointer */ } });
+    el.addEventListener('pointermove', (e) => { if (on) app.potTouch(el, e, false); }); for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, stop);
+    el.addEventListener('keydown', (e) => { if (/^Arrow| /.test(e.key) && app.pot) { e.preventDefault(); app.stir(e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1.5 : 1.5); } });
   }
   wireLathe(el) {
     if (this.app.lathe) this.app.lathe.shown = false; if (!el) return; let on = false; const l = this.app.lathe, stop = () => { on = false; l.tool = null; };

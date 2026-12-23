@@ -114,10 +114,13 @@ class Kit {
 // is a little richer, Exquisite noticeably so. Set while a model is built.
 let GRADE = 0, GRADE_SP = null;
 const graded = (hex, sp) => GRADE && sp === GRADE_SP ? shade(hex, GRADE === 2 ? -0.05 : -0.025, GRADE === 2 ? 0.16 : 0.08) : hex;
-const woodOf = (sp) => graded(SPECIES_BY_ID[sp]?.wood ?? '#d9b98a', sp);
-const plankOf = (sp) => shade(woodOf(sp), -0.06, -0.05);
+// Painted wood is asked for as “~#rrggbb” (systems/paint.js).
+const inPaint = (sp) => (typeof sp === 'string' && sp[0] === '~' ? sp.slice(1) : null);
+const woodOf = (sp) => inPaint(sp) ?? graded(SPECIES_BY_ID[sp]?.wood ?? '#d9b98a', sp);
+// The light of the valley is deeper than that of a card: paint is laid on a little lighter, to look the same.
+const plankOf = (sp) => (inPaint(sp) ? shade(inPaint(sp), 0.07) : shade(woodOf(sp), -0.06, -0.05));
 export const TOWER_LEG = () => shade(woodOf('pine'), -0.1);
-const barkOf = (sp) => graded(SPECIES_BY_ID[sp]?.bark ?? '#6b5137', sp);
+const barkOf = (sp) => (inPaint(sp) ? shade(inPaint(sp), -0.12) : null) ?? graded(SPECIES_BY_ID[sp]?.bark ?? '#6b5137', sp);
 
 // One tile of free-build wall, optionally with a window or a door opening.
 function modWall(k, m, opening) {

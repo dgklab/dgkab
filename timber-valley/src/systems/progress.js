@@ -81,6 +81,7 @@ export function conditionMet(state, u) {
   if (u.notebook) return wholeNotebook(state);
   if (u.cook) return !!state.seen[u.cook] && (state.buildings.some((b) => b.type === 'campfire') || state.modules.some((m) => m.m === 'f_stove'));
   if (u.built) return state.buildings.some((b) => b.type === u.built);
+  if (u.neighbours) return Object.keys(state.folk?.who ?? {}).length >= u.neighbours;
   if (u.turns) return Object.keys(state.journal).filter((k) => k.startsWith('turns:')).length >= u.turns;
   if (u.flows) return state.journal.brook_lake !== undefined && state.time.day > state.journal.brook_lake;
   return false;
