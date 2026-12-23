@@ -51,7 +51,7 @@ footer{padding:26px 0 50px;color:var(--mut);font-size:14px}
 </head>
 <body>
 <header><div class="wrap">
- <h1>Speltest av Stillwood Valley 0.5 på iPhone</h1>
+ <h1>Speltest av Stillwood Valley 1.79 på iPhone</h1>
  <p>För moderatorn. En testperson spelar, du observerar, stämplar tider och fyller i. Räkna med 45 minuter för session 1, 10 minuter för intervjun och 15–20 minuter för ett frivilligt återbesök dag 2.</p>
  <p>Skriv inga namn här: använd ett ID som T1, T2. Fälten sparas bara i den här webbläsaren tills du trycker på <i>Ny testperson</i>.</p>
 </div></header>
@@ -73,7 +73,7 @@ footer{padding:26px 0 50px;color:var(--mut);font-size:14px}
   <ul>
    <li>Be personen tänka högt: säga vad de tror, vill och väntar sig.</li>
    <li>Hjälp inte. Om de sitter fast i över 2 minuter, ställ en öppen fråga ("Vad letar du efter?"), och bocka i <i>behövde hjälp</i> om det inte räcker.</li>
-   <li>Säg inget om beställningar, natt eller mästerverk i förväg.</li>
+   <li>Säg inget om natten, stjärnor, grannar, beställningar eller en grön dörr i förväg. Det är just det som ska överraska.</li>
    <li>Avbryt när personen vill sluta, och skriv ned när och varför. Det är data, inget misslyckande.</li>
   </ul>
  </div>
@@ -116,6 +116,7 @@ footer{padding:26px 0 50px;color:var(--mut);font-size:14px}
   <li><b>Onboarding:</b> 4 av 5 når stugan (Forest Cabin) utan hjälp.</li>
   <li><b>Engagemang:</b> session 1 är minst 25 minuter i median, och 4 av 5 ger betyg 4–5 på "vill fortsätta".</li>
   <li><b>Stabilitet:</b> 0 krascher, och ingen ger 1–2 på flyt.</li>
+  <li><b>Lust efter tjugo minuter:</b> högst 1 av 5 säger att de visste hur resten skulle bli innan session 1 var slut, och 3 av 5 kan nämna något de undrar över.</li>
   <li><b>Återkomst:</b> minst 3 av 5 öppnar spelet självmant dag 2.</li>
   <li><b>Beställningar:</b> den som når tavlan förstår Deliver och Set aside utan förklaring.</li>
  </ul></div>
@@ -152,7 +153,7 @@ const META = [
 const PREP = [
   ['p_batt', 'Telefonen är laddad till minst 50 % och inte i strömsparläge'],
   ['p_ljud', 'Ljudet är på och tyst läge är av'],
-  ['p_ny', 'Nytt spel: ingen tidigare sparfil (annars Settings › New world)'],
+  ['p_ny', 'Nytt spel: ingen tidigare sparfil (annars Menu › Your worlds)'],
   ['p_sett', 'Testpersonen har inte sett spelet tidigare'],
   ['p_lank', 'Länken till spelet är öppen och spelet har laddat klart'],
 ];
@@ -166,7 +167,9 @@ const MS2 = [
   ['t_saw', 'Sawmill byggd', ''],
   ['t_carp', 'Carpenter’s Workshop byggd', ''],
   ['t_stuga', 'Forest Cabin byggd', 'Det viktigaste målet i session 1'],
-  ['t_natt', 'Första natten började', ''],
+  ['t_natt', 'Första natten började', 'Tittade de upp?'],
+  ['t_stjarna', 'Gick och letade efter det som föll', 'Morgonen efter. Säg inget om den missas'],
+  ['t_granne', 'Första grannen flyttade in', ''],
   ['t_slut', 'Sessionen slutade', 'Tryck när personen slutar spela'],
 ];
 const F1 = [
@@ -174,7 +177,7 @@ const F1 = [
   ['o_hint', 'Märkte de den pulserande knappen och markeringarna?', 'sel', opts(['Ja, direkt', 'Efter en stund', 'Nej'])],
 ];
 const F2 = [
-  ['mal', 'Antal klarade mål vid slutet', 'num', { min: 0, max: 21 }],
+  ['mal', 'Antal klarade mål vid slutet', 'num', { min: 0, max: 23 }],
   ['varfor', 'Varför slutade de?', 'sel', opts(['Tiden tog slut', 'Ville sluta själv', 'Fastnade', 'Tekniskt problem'])],
   ['tvekan', 'Längsta tvekan: var, och hur länge?', 'area'],
   ['trist', 'Tecken på tristess eller frustration', 'area', { ph: 'Suckar, tittar bort, frågar hur länge det är kvar…' }],
@@ -196,6 +199,10 @@ const F4 = [
   ['r_mer', 'Hur gärna vill du fortsätta spela?', 'sel', scale('inte alls', 'mycket gärna')],
   ['q_bast', 'Vilken stund var bäst?', 'area'],
   ['q_samst', 'Vad var mest irriterande eller förvirrande?', 'area'],
+  ['q_visste', 'När visste du hur resten av spelet skulle bli?', 'area', { ph: 'Den viktigaste frågan. Skriv ungefär vilken minut, och vad som gjorde det' }],
+  ['q_harnast', 'Vad tänkte du göra härnäst när du slutade?', 'area'],
+  ['q_vantade', 'Var det något du väntade på att få veta?', 'area'],
+  ['q_forsta', 'Hände det något den första natten?', 'area'],
   ['q_imorgon', 'Vad skulle få dig att öppna spelet igen imorgon?', 'area'],
   ['q_pris', 'Skulle du köpa spelet för ett engångspris? Ungefär hur mycket?', 'area'],
 ];
@@ -205,6 +212,9 @@ const F5 = [
   ['d2_board', 'Notice Board och beställningar', 'sel', opts(['Levererade minst en', 'Såg tavlan men levererade inte', 'Nådde inte tavlan'])],
   ['d2_forstod', 'Förstod de Deliver och Set aside utan hjälp?', 'sel', opts(['Ja', 'Delvis', 'Nej', 'Ej aktuellt'])],
   ['d2_mw', 'Märkte de mästerverken i paviljongen?', 'sel', opts(['Ja', 'Nej', 'Ej aktuellt'])],
+  ['d2_lapp', 'Skrev de en lapp på dörren innan de slutade?', 'sel', opts(['Ja', 'Såg den men skrev inget', 'Hittade den inte', 'Ej aktuellt'])],
+  ['d2_dag', 'Vilken dag eller händelse i spelet har de berättat om för någon?', 'area'],
+  ['d2_dorr', 'Vem tror de bor bakom den gröna dörren?', 'area', { ph: 'Bara om de har sett den. Svara inte på frågan' }],
   ['d2_note', 'Övrigt från dag 2', 'area'],
 ];
 
@@ -258,7 +268,7 @@ const load = () => {
 
 const sections = [['Före start', [...META, ...PREP.map(([i, l]) => [i, l, 'chk'])]], ['De första minuterna', [...MS1, ...F1]], ['Vägen till stugan', [...MS2, ...F2]], ['Teknik', F3], ['Efterintervju', F4], ['Dag 2', F5]];
 const text = () => {
-  const lines = ['Stillwood Valley 0.5 – speltest på iPhone', ''];
+  const lines = ['Stillwood Valley 1.79 – speltest på iPhone', ''];
   for (const [name, list] of sections) {
     lines.push(`## ${name}`);
     for (const [id, label, type] of list) {
