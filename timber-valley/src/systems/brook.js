@@ -4,6 +4,7 @@
 // Pure: the picture of it is world/brookView.js.
 import { TILE } from '../core/worldgen.js';
 import { STRINGS } from '../data/strings.js';
+import { readMail, carried } from './downstream.js';
 import { MOST, RISE, LAPS, FLEET, LEAF_EVERY } from '../data/brook.js';
 
 const AROUND = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -14,7 +15,7 @@ export function readBrook(o) {
   const links = (Array.isArray(o.links) ? o.links : []).filter((l) => Array.isArray(l) && isTile(l[0]) && isTile(l[1]) && l[0] !== l[1]).slice(0, MOST).map(([a, b, d]) => (Number.isInteger(d) ? [a, b, d] : [a, b]));
   const bells = {};
   for (const [k, n] of Object.entries(o.bells && typeof o.bells === 'object' ? o.bells : {})) if (/^\d+$/.test(k) && Number.isInteger(n) && n >= 0 && n < STRINGS.length) bells[k] = n;
-  return { spring: o.spring, day: Number.isInteger(o.day) ? o.day : 0, links, bells, sent: Number.isInteger(o.sent) ? o.sent : 0, away: Number.isInteger(o.away) ? o.away : 0, met: !!o.met };
+  return { spring: o.spring, day: Number.isInteger(o.day) ? o.day : 0, links, bells, sent: Number.isInteger(o.sent) ? o.sent : 0, away: Number.isInteger(o.away) ? o.away : 0, met: !!o.met, ...readMail(o) };
 }
 
 // Where the water lies: tile → { outs, ins }, with the spring in it.
@@ -147,7 +148,7 @@ export function springSpot(game) {
 export function openSpring(game) {
   const s = game.state; if (s.brook || game.guest || (s.place ?? 'vale') !== 'vale') return false;
   const at = springSpot(game); if (at === null) return false;
-  s.brook = { spring: at, day: s.time.day, links: [], bells: {}, sent: 0, away: 0, met: false };
+  s.brook = { spring: at, day: s.time.day, links: [], bells: {}, sent: 0, away: 0, met: false, ...readMail({}) };
   s.journal.spring_opened ??= s.time.day; changed(game); game.emit('spring', { x: at % game.terrain.W, z: Math.floor(at / game.terrain.W) });
   return true;
 }
@@ -161,7 +162,7 @@ export class Fleet {
   launch(kind = 'bark', soft = false) {
     const b = this.brook; if (!b || !bedOf(b).get(b.spring).outs.length) return null;
     if (this.list.filter((o) => o.kind !== 'leaf').length >= FLEET) { const old = this.list.findIndex((o) => o.kind !== 'leaf' && o.state === 'rest'); if (old >= 0) this.list.splice(old, 1); else if (!soft) return null; }
-    const o = { id: ++this.seq, kind, soft, from: null, at: b.spring, to: null, k: 0.5, state: 'sail', t: 0, seen: new Map(), rung: true };
+    const o = { id: ++this.seq, kind, soft, from: null, at: b.spring, to: null, k: 0.5, state: 'sail', t: 0, seen: new Map(), rung: true, song: [], gap: 0 };
     o.to = this.next(o); Object.assign(o, Fleet.placeOf(this.game, o)); this.list.push(o); if (!soft) b.sent++;
     return o;
   }
@@ -184,8 +185,9 @@ export class Fleet {
         if (o.k < goal - 1e-9) break;
         if (!o.rung) {
           o.rung = true;
-          const n = b.bells[o.at]; if (n !== undefined) this.game.emit('chime', { i: o.at, n, soft: o.soft, boat: o });
-          if (isLake(this.game, o.at)) { o.state = 'out'; o.t = 0; if (!o.soft) { b.away++; this.game.emit('boatAway', { boat: o }); } break; }
+          const n = b.bells[o.at]; o.gap++; if (n !== undefined && !o.seen.has(o.at)) { o.song.push([o.gap, o.at, n]); o.gap = 0; }
+          if (n !== undefined) this.game.emit('chime', { i: o.at, n, soft: o.soft, boat: o });
+          if (isLake(this.game, o.at)) { o.state = 'out'; o.t = 0; if (!o.soft) { b.away++; carried(this.game, o.song); this.game.emit('boatAway', { boat: o }); } break; }
           const laps = (o.seen.get(o.at) ?? 0) + 1; o.seen.set(o.at, laps);
           o.to = laps > LAPS ? null : this.next(o);
           if (o.to === null) { o.state = 'rest'; o.t = 0; if (!o.soft) this.game.emit('boatRest', { boat: o, tired: laps > LAPS }); }

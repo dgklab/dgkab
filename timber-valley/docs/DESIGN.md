@@ -177,6 +177,9 @@ A thing to play with (`data/brook.js`, `systems/brook.js`, `core/leading.js`), a
 - It answers at once. The water follows the finger; the chime sounds as it is hung.
 - No goal, no counter, no reward. If the brook ever asks for something, it has become a chore.
 - What comes after must be an answer to what the player made, not a larger brook.
+- Somebody downstream (`data/downstream.js`) is exactly that. They never judge the tune; they misunderstand it, turn it upside down and write on. Theirs can be hung with one tap and taken back with one.
+- The question is planted before it is asked: a boat that sails *away* comes back *up out of the ground*. Whoever wonders has understood it before the letter says so. The answer changes what the spring has been all along.
+- A boat waits as long as it likes. Nobody asks where one has been.
 
 ## The same view
 What has it become? The answer is shown, not told: the valley takes a picture of itself from the same spot every season (`core/views.js`), and the player drags between then and now. Nothing to do for it and nothing to collect, no gaps to feel bad about.

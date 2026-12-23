@@ -72,7 +72,8 @@ import { SKINS, HAIR_COLORS, HAIR, BEARDS, HATS, HAT_COLORS, JACKET_COLORS, TROU
 import { FOLEY } from '../data/foley.js';
 import { listSnapshots } from '../core/storage.js';
 import { VERSION } from '../data/version.js';
-import { VESSEL } from '../data/brook.js';
+import { VESSEL, CHIME_COLORS } from '../data/brook.js';
+import { lettersSoFar, knowsRound } from '../systems/downstream.js';
 import { reachesLake } from '../systems/brook.js';
 
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -481,9 +482,14 @@ export class UI {
         : c ? [`${c.fish.name}, ${c.cm} cm`, c.first ? c.fish.desc : c.longest ? 'The longest of its kind you have met.' : `You have met ${rec[0]}. The longest was ${rec[1]} cm.`]
           : bite ? ['A bite!', 'Tap anywhere to lift, or let it find its own way up.'] : [WATERS[obj.water], 'The line is out. There is no hurry.'];
       html = `<div class="ctx${bite ? ' bite' : ''}"><div class="ctx-body"><div class="ctx-t">${esc(t)}</div><div class="ctx-s">${esc(line)}</div></div><div class="ctx-actions">${bite ? '<button class="pill go" data-ctx="lift">Lift</button>' : c ? '' : '<button class="pill" data-ctx="packup">Get up</button>'}</div></div>`;
+    } else if (kind === 'brook' && obj.i === g.state.brook.spring && this.app.mailCard?.()) {
+      const { m, l, told } = this.app.mailCard(), row = (q, who, cls) => `<div class="tune ${cls}" role="img" aria-label="${who}: ${q.length} ${q.length === 1 ? 'note' : 'notes'}"><b>${who}</b>${q.map(([d, , n], k) => `<i style="height:${30 - n * 3}px;background:${CHIME_COLORS[n]};margin-left:${k ? Math.min(d, 3) * 5 - 3 : 0}px"></i>`).join('')}</div>`;
+      html = `<div class="ctx tall mail"><div class="ctx-body"><div class="ctx-t">On the sail</div><p class="ctx-say">“${esc(l.text)}”</p>${obj.line ? `<p class="ctx-s">${esc(obj.line)}</p>` : ''}
+        <div class="tunes">${m.mine.length ? row(m.mine, 'You', 'mine') : ''}${row(m.theirs, 'They', 'theirs')}</div>
+        ${l.ways && !told ? `<div class="ctx-actions brook">${l.ways.map((w) => `<button class="pill" data-ctx="mail" data-do="say" data-id="${w.id}">${esc(w.say)}</button>`).join('')}</div></div></div>` : `<div class="ctx-actions brook"><button class="pill" data-ctx="mail" data-do="hear">Listen</button><button class="pill" data-ctx="mail" data-do="hang">${m.was ? 'As it was before' : 'Hang it like that'}</button><button class="pill go" data-ctx="mail" data-do="send">Send it on</button></div></div></div>`}`;
     } else if (kind === 'brook') {
       const b = g.state.brook, n = b.links.length, chimes = Object.keys(b.bells).length, spring = obj.i === b.spring && !b.met;
-      const line = spring ? 'Clear, cold water, straight up out of the grass. It is waiting to hear where it should go.' : !n ? 'The spring wells up and stays where it is.' : b.away ? `${b.away === 1 ? 'One boat has' : `${b.away} boats have`} sailed out on the lake${chimes ? '' : '. Something hung over the water would sound when they pass'}.` : reachesLake(g) ? 'It runs all the way to the lake.' : 'It ends in a little pool. A boat would stay there.';
+      const line = spring ? 'Clear, cold water, straight up out of the grass. It is waiting to hear where it should go.' : !n ? 'The spring wells up and stays where it is.' : knowsRound(g.state) && obj.i === b.spring ? 'It comes from under a flat stone, in somebody’s garden.' : b.away ? `${b.away === 1 ? 'One boat has' : `${b.away} boats have`} sailed out on the lake${chimes ? '' : '. Something hung over the water would sound when they pass'}.` : reachesLake(g) ? 'It runs all the way to the lake.' : 'It ends in a little pool. A boat would stay there.';
       html = `<div class="ctx tall"><div class="ctx-body"><div class="ctx-t">${n ? 'The brook' : 'The spring'}</div><p class="ctx-say">${line}</p><div class="ctx-actions brook">${n ? `<button class="pill go" data-ctx="launch">${VESSEL[g.season.id].verb}</button><button class="pill" data-ctx="chimes">${chimes ? 'Chimes' : 'Hang chimes'}</button>` : ''}<button class="pill${n ? '' : ' go'}" data-ctx="lead">Lead the water</button></div></div></div>`;
     } else if (kind === 'stone') {
       html = `<div class="ctx person"><div class="ctx-ico"><img alt="" src="${portraitOf(obj.look)}"></div><div class="ctx-body"><div class="ctx-t">A painted stone</div><div class="ctx-s">Left by the forester of ${esc(obj.name)}</div>
@@ -546,6 +552,7 @@ export class UI {
       if (a === 'puton' || a === 'putaway') { if (setOut(this.game, obj, a === 'puton' ? b.dataset.to : null)) { this.app.haptic('light'); this.app.save(); } this.showContext('module', obj); return; }
       if (a === 'note') { this.hideContext(); this.open('menu'); return; }
       if (a === 'launch') { this.app.launch(); return; }
+      if (a === 'mail') { this.app.mailDo(b.dataset.do, b.dataset.id); return; }
       if (a === 'lead') { this.app.startLeading(); return; }
       if (a === 'chimes') { this.app.startChimes(); return; }
       if (a === 'sleep') { this.app.sleep(kind === 'module' ? obj : null); return; }
@@ -626,6 +633,11 @@ export class UI {
       ${list.length > 2 ? `<div class="chips-row wipes" role="group" aria-label="Compare with">${list.slice(1).reverse().map((v) => `<button class="pill" data-a="then" data-id="${v.id}" aria-pressed="${v === then}">${esc(viewName(v))}</button>`).join('')}</div>` : ''}`;
   }
   // Stories from the valley (data/arcs.js), as far as they have come.
+  // What has come up out of the spring (data/downstream.js).
+  downstream() {
+    const list = lettersSoFar(this.game.state); if (!list.length) return '';
+    return `<details class="book"><summary>On the sails · ${list.length} ${list.length === 1 ? 'letter' : 'letters'}</summary>${list.map((l) => `<div class="jentry"><div><p class="q">“${esc(l.text)}”</p>${l.told ? `<p>${esc(l.told)}</p>` : ''}</div></div>`).join('')}</details>`;
+  }
   stories() {
     const s = this.game.state, list = Object.entries(s.folk.arcs ?? {}).filter(([, r]) => r.said.length).sort((a, b) => b[1].day - a[1].day); if (!list.length) return '';
     return `<details class="book"${list.length > 2 ? '' : ' open'}><summary>Stories from the valley · ${list.length}</summary>${list.map(([id, r]) => `<div class="jentry"><div><p class="q">${esc(ARC_BY_ID[id].title)}${r.said.length < 4 ? ' · to be continued' : ''}</p>${r.said.map((i, k) => `<p><i>${esc(PATRONS[r.who[ARC_BY_ID[id].turn?.[k] ?? 0]].name.replace('Old ', ''))}: “${esc(part(id, r, k))}”</i></p>${k < 3 ? `<p>You said: ${esc(ARC_BY_ID[id].ways[k][i].say.replaceAll('{b}', PATRONS[r.who[1]].name.replace('Old ', '')))}.</p>` : ''}`).join('')}</div></div>`).join('')}</details>`;
@@ -1229,7 +1241,7 @@ export class UI {
     } else if (tab === 'stats') {
       const felled = Object.values(s.stats.felled).reduce((a, b) => a + b, 0);
       const rows = [['Days in the vale', s.time.day + 1], ['Time spent', `${Math.floor(s.playTime / 3600)}h ${Math.floor(s.playTime / 60) % 60}m`], ['Trees felled', felled], ['Trees planted', s.stats.planted], ['Trees standing', s.trees.filter((t) => !t.stump).length], ['Clean strikes', s.stats.cleanStrikes], ['Figured timber found', s.stats.figured], ['Things crafted', s.stats.craftedTotal], ['Buildings standing', s.buildings.length], ['Journal entries', Object.keys(J).length]];
-      html = `${this.thenAndNow()}${this.legend()}${this.notebook()}${this.stories()}${this.tales()}<div class="section-t">Your own story</div><article class="story">${chronicle(s).map((c) => (c.title ? `<h4>${c.title}</h4><p>${esc(c.lines.join(' '))}</p>` : `<p class="q">${esc(c.lines[0])}</p>`)).join('')}</article><div class="row-btns"><button class="pill" data-a="storycopy">Copy the story</button></div><div class="section-t">In numbers</div><div class="stats">${rows.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div>`;
+      html = `${this.thenAndNow()}${this.legend()}${this.notebook()}${this.stories()}${this.tales()}${this.downstream()}<div class="section-t">Your own story</div><article class="story">${chronicle(s).map((c) => (c.title ? `<h4>${c.title}</h4><p>${esc(c.lines.join(' '))}</p>` : `<p class="q">${esc(c.lines[0])}</p>`)).join('')}</article><div class="row-btns"><button class="pill" data-a="storycopy">Copy the story</button></div><div class="section-t">In numbers</div><div class="stats">${rows.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div>`;
     }
     return { title: 'Journal', tabs, html };
   }

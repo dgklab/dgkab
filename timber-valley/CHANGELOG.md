@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.82.0 – Somebody downstream
+- **A boat that sails out on the lake has your tune with it.** The morning after there is a boat in the spring. It has come up out of the ground, it has a sail of paper, and somebody has written on it.
+- They have heard your tune, and changed it: missed a note, turned the paper upside down, written on where it stopped. See both side by side, listen, and hang it their way if you like it. One tap takes it back.
+- Send the boat on, and there will be an answer to that too. It is a conversation, and it is going somewhere.
+- What they have written is kept in Journal › Story, “On the sails”.
+- The boat waits for as long as you like.
+
 ## 1.81.0 – Which way should it go
 - **Water.** The morning after your cabin stands, a spring opens in the grass near it, and does not know where to go. Lead it with a finger: straight to the lake, the long way round the house, into a ring, or in two directions at once. The water runs after your finger.
 - **Boats of bark** to send down it (a leaf in autumn, a cone in winter). Tap one to follow it.

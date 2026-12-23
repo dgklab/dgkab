@@ -81,6 +81,8 @@ function tell(e, state) {
   for (const id of e.sky ?? []) if (skyWas(id)) out.push(`One day ${skyWas(id)}.`);
   if (e.spring_opened) out.push('A spring opened in the grass near the cabin.');
   if (e.brook_lake) out.push('The water from the spring was led all the way to the lake.');
+  if (e.brook_mail) out.push('A boat that had sailed away came up again out of the spring, with writing on its sail.');
+  if (e.brook_round) out.push('And it turned out where the water in the spring comes from.');
   if (e.green_door) out.push('One morning there was a boat by the shore, with a house on it, and a green door.');
   if (e.door_star) out.push('The star that had come down by the cabin was given back, and hangs on the roof of the boat.');
   if (e.door_open) out.push('The green door stood open, and nobody was in.');

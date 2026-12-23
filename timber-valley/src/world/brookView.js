@@ -8,18 +8,24 @@ import { waterSky } from './terrainView.js';
 import { bedOf, Fleet } from '../systems/brook.js';
 import { TILE } from '../core/worldgen.js';
 import { MOST, CHIME_COLORS } from '../data/brook.js';
+import { mailNow } from '../systems/downstream.js';
 
 const BED = 0.41, WATER = 0.29, STEPS = 4, RUN = 0.075; // seconds for the water to run one tile further
 const hash = (n, k = 0) => { const x = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
 
-function boatGeo() {
+// `paper`: one that has come back, with a larger sail that has writing on it.
+const sailGeo = () => boatGeo(true);
+const lit = (g) => { const c = g.attributes.color; for (let i = 0; i < c.array.length; i++) c.array[i] *= 1.9; return g; }; // light through paper
+function boatGeo(paper = false) {
   const hull = new THREE.CylinderGeometry(0.15, 0.09, 0.09, 8); hull.scale(0.62, 1, 1.35);
   const p = hull.attributes.position; for (let i = 0; i < p.count; i++) if (p.getZ(i) > 0.1) p.setX(i, p.getX(i) * 0.45); // a bow
   hull.translate(0, 0.05, 0);
   const mast = new THREE.CylinderGeometry(0.009, 0.011, 0.34, 4).translate(0, 0.24, 0.02);
   const sail = new THREE.BufferGeometry(); sail.setAttribute('position', new THREE.Float32BufferAttribute([0.012, 0.4, 0.01, 0.012, 0.13, 0.01, 0.075, 0.15, -0.21, 0.012, 0.4, 0.01, 0.075, 0.15, -0.21, 0.012, 0.13, 0.01], 3)); sail.computeVertexNormals();
   sail.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(12), 2));
-  return mergeGeometries([tag(hull, '#8a5a3a'), tag(mast, '#d8c49a'), tag(sail, '#f3e6c4')]);
+  if (!paper) return mergeGeometries([tag(hull, '#8a5a3a'), tag(mast, '#d8c49a'), tag(sail, '#f3e6c4')]);
+  sail.dispose(); const line = (y, w) => tag(new THREE.PlaneGeometry(w, 0.012).translate(-0.005, y, 0.035), '#5d6f8c'), sheet = new THREE.PlaneGeometry(0.24, 0.24).translate(0, 0.27, 0.03), back = sheet.clone().rotateY(Math.PI).translate(0, 0, 0.056);
+  return mergeGeometries([tag(hull, '#8a5a3a'), tag(mast, '#d8c49a'), lit(tag(sheet, '#fffaf0')), lit(tag(back, '#fffaf0')), line(0.33, 0.17), line(0.285, 0.15), line(0.24, 0.17), line(0.195, 0.08)]);
 }
 function coneGeo() { const g = new THREE.IcosahedronGeometry(0.1, 1); g.scale(0.85, 0.75, 1.35); g.translate(0, 0.07, 0); return mergeGeometries([tag(g, '#7a5236'), tag(new THREE.ConeGeometry(0.03, 0.06, 5).rotateX(-Math.PI / 2).translate(0, 0.07, -0.15), '#5b3b28')]); }
 function leafGeo() { const g = new THREE.CircleGeometry(0.11, 6); g.rotateX(-Math.PI / 2); g.scale(0.6, 1, 1.3); g.translate(0, 0.02, 0); return tag(g, '#c9a24a'); }
@@ -76,7 +82,7 @@ export class BrookView {
   show(fresh = null) {
     const g = this.game, b = g.state.brook, W = g.terrain.W, now = new Set();
     for (const m of [this.bank, this.water]) if (m) { m.removeFromParent(); m.geometry.dispose(); } this.bank = this.water = null;
-    if (!b) { for (const k of ['irises', 'tubes', 'boats', 'cones', 'leaves']) if (this[k]) this.done(this[k], 0); this.clear(now); return; }
+    if (!b) { for (const k of ['irises', 'tubes', 'boats', 'cones', 'leaves', 'sails']) if (this[k]) this.done(this[k], 0); this.clear(now); return; }
     const bed = bedOf(b), late = new Map((fresh ?? []).map((i, k) => [i, k + 1])), lake = (i) => g.terrain.tiles[i] === TILE.WATER, c = (i) => [i % W + 0.5, Math.floor(i / W) + 0.5];
     // How far from the spring, so that the ripples run on from tile to tile.
     const far = new Map([[b.spring, 0]]), q = [b.spring]; for (let k = 0; k < q.length; k++) for (const n of bed.get(q[k]).outs) if (!far.has(n)) { far.set(n, far.get(q[k]) + 1); q.push(n); }
@@ -151,8 +157,9 @@ export class BrookView {
     const g = this.game, b = g.state.brook; if (!b) return;
     this.run += dt * (reduced ? 6 : 1); flow.run.value = this.run;
     if (this.rings.size) { for (const [k, r] of this.rings) { const n = r - dt * 0.7; if (n <= 0) this.rings.delete(k); else this.rings.set(k, reduced ? Math.min(n, 0.2) : n); } this.hang(); }
-    const list = g.fleet?.list ?? [], kinds = { bark: this.inst('boats', boatGeo, staticMaterialInstanced, 12), cone: this.inst('cones', coneGeo, staticMaterialInstanced, 12), leaf: this.inst('leaves', leafGeo, staticMaterialInstanced, 4) }, n = { bark: 0, cone: 0, leaf: 0 };
-    for (const o of list) {
+    const list = g.fleet?.list ?? [], kinds = { bark: this.inst('boats', boatGeo, staticMaterialInstanced, 12), cone: this.inst('cones', coneGeo, staticMaterialInstanced, 12), leaf: this.inst('leaves', leafGeo, staticMaterialInstanced, 4), sail: this.inst('sails', sailGeo, staticMaterialInstanced, 4) }, n = { bark: 0, cone: 0, leaf: 0, sail: 0 };
+    const mail = mailNow(g.state); this.guest = mail ? this.guest?.at === b.spring ? this.guest : { id: 0, kind: 'sail', at: b.spring, from: null, to: null, k: 0.5, state: 'rest', t: 0 } : null;
+    for (const o of this.guest ? [...list, this.guest] : list) {
       if (n[o.kind] >= kinds[o.kind].instanceMatrix.count) continue;
       const p = Fleet.placeOf(g, o), goal = Math.atan2(p.dx, p.dz), turn = Math.atan2(Math.sin(goal - (o.ry ?? goal)), Math.cos(goal - (o.ry ?? goal)));
       o.ry = (o.ry ?? goal) + turn * Math.min(1, dt * 9); o.x = p.x; o.z = p.z;
@@ -161,6 +168,6 @@ export class BrookView {
     }
     for (const k of Object.keys(kinds)) this.done(kinds[k], n[k]);
     // A glint where the spring wells up, until somebody has led it somewhere.
-    if (!b.met && (this.glim = (this.glim ?? 0) + dt) > 0.35) { this.glim = 0; const W = g.terrain.W, x = b.spring % W + 0.5, z = Math.floor(b.spring / W) + 0.5; this.particles.glint(new THREE.Vector3(x, this.heightAt(x, z) + 0.15, z), reduced); }
+    if ((!b.met || mail?.read === false) && (this.glim = (this.glim ?? 0) + dt) > 0.35) { this.glim = 0; const W = g.terrain.W, x = b.spring % W + 0.5, z = Math.floor(b.spring / W) + 0.5; this.particles.glint(new THREE.Vector3(x, this.heightAt(x, z) + 0.15, z), reduced); }
   }
 }

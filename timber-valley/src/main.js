@@ -361,6 +361,7 @@ class App {
     g.on('item', ({ id }) => { if (/axe|saw/.test(id) && ['felling_axe', 'bow_saw'].includes(id)) { w.character.setTool(bestTool(g.state).id); w.character.cheer = 1.2; } });
     g.on('poi', ({ def }) => { w.character.cheer = 1.2; this.save(); if (PAGE_AT[def.id]) setTimeout(() => this.ui.toastNote('A page of somebody’s notebook'), 2600); });
     g.on('weather', () => this.ui.refreshHud());
+    g.on('mail', (e) => this.mailCame(e));
     g.on('spring', () => { this.toldSpring(); this.save(); });
     g.on('chime', ({ n, soft, boat }) => { a.waterChime(n, soft ? 0.45 : 1); if (!soft && this.world.riding === boat) this.haptic('light'); });
     g.on('boatAway', ({ boat }) => { a.plop(0.5); if (this.world.riding === boat) setTimeout(() => { if (this.world.riding === boat) this.world.riding = null; }, 3500); });

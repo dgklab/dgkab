@@ -2,6 +2,8 @@
 // “dig” and “chime”. A mixin for App, so that main.js stays readable.
 import { wayTo, whyNot, dig, fill, chime, bedOf, hasBrook, snapshot, restore, reachesLake, lengthOf } from '../systems/brook.js';
 import { VESSEL, SPRING, CHIME_COLORS, MOST } from '../data/brook.js';
+import { mailNow, readIt, hangTheirs, answerMail, sendOn, letterOf } from '../systems/downstream.js';
+import { ARRIVES } from '../data/downstream.js';
 import { TILE } from './worldgen.js';
 
 const NAMES = ['longest and lowest', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'shortest and highest'];
@@ -82,9 +84,29 @@ export const leading = {
     const n = chime(this.game, at, this.note); if (n !== null) { this.audio.waterChime(n); this.haptic('light'); } else this.audio.step('grass');
     this.save();
   },
+  // ---------- What comes back (systems/downstream.js)
+  mailCame({ first }) {
+    const w = first ? ARRIVES.first : ARRIVES.again, b = this.game.state.brook, W = this.game.terrain.W;
+    this.ui.tell('friends', w.kicker, w.title, w.line, { still: () => mailNow(this.game.state)?.read === false });
+    this.world.particles.sparkle(this.world.spot(b.spring % W + 0.5, Math.floor(b.spring / W) + 0.5, 0.3), '#cfeef0', 16); this.audio.plop(0.8); this.ui.refreshGoal(); this.save();
+  },
+  mailDo(did, id = null) {
+    const g = this.game, m = mailNow(g.state), i = g.state.brook.spring; if (!m) return; let line = null;
+    if (did === 'hear') { this.playTune(m.theirs); return; }
+    if (did === 'hang') { hangTheirs(g); this.playTune(m.was ? m.theirs : m.mine); }
+    if (did === 'say') { line = answerMail(g, id); this.audio.pickup(1); }
+    if (did === 'send') { if (!sendOn(g)) return; this.stopTune(); this.launch(true, 'sail'); return; }
+    this.save(); this.ui.showContext('brook', { i, line });
+  },
+  stopTune() { for (const t of this.tuneT ?? []) clearTimeout(t); this.tuneT = []; },
+  playTune(notes) {
+    this.stopTune(); let at = 80; const step = this.audio.eighth * 1000 || 470;
+    notes.forEach(([gap, i, n], k) => { if (k) at += Math.min(gap, 3) * step; this.tuneT.push(setTimeout(() => { this.audio.waterChime(n); if (this.game.state.brook?.bells[i] !== undefined) this.world.brook?.rings.set(i, 1); this.ui.ctx?.querySelectorAll?.('.tune.theirs i')[k]?.animate?.([{ transform: 'translateY(0)' }, { transform: 'translateY(4px)' }, { transform: 'translateY(0)' }], 260); }, at)); });
+  },
+  mailCard() { const g = this.game, m = mailNow(g.state); if (!m) return null; if (readIt(g)) { this.playTune(m.theirs); this.save(); this.ui.refreshGoal(); } return { m, l: letterOf(m, g.state.brook.told), told: g.state.brook.told }; },
   // ---------- Boats
-  launch(ride = true) {
-    const g = this.game, o = g.fleet.launch(VESSEL[g.season.id].id);
+  launch(ride = true, kind = null) {
+    const g = this.game, o = g.fleet.launch(kind ?? VESSEL[g.season.id].id);
     if (!o) { this.ui.toastNote(lengthOf(g.state.brook) ? 'There is hardly room for one more just now' : 'The water has nowhere to go yet'); return; }
     this.audio.plop(0.7); this.haptic('light'); if (ride) { this.ui.hideContext(); this.world.riding = o; } this.save();
   },

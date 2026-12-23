@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.82.0 · Somebody downstream
+**Why:** A toy is fun once more if somebody else picks it up. There should be a reason to look out in the morning that is about what *you* made yesterday, not about what is ready to collect.
+**Question:** “How can it come up out of the ground?” It is planted in the first letter and asked aloud in the seventh, by the other one. The answer means that the spring which opened the day after the cabin was somebody’s doing. Step: *what has it become*.
+**How:** The tune is what the boat really passed under: steps, tiles, notes. Eight ways to change one (`systems/downstream.js`), each always gives something different from what was sent. Eight letters in order, then eight that go round with two days between. Kept in `state.brook`; old saves are untouched.
+**After:** Ask testers what they thought when the boat came up. Watch for whether they hang the other tune, and whether they send a second boat without being told.
+**Tests:** 413/413 pass. New: `tests/downstream.test.js` (the whole correspondence in three ways, every change on seven tunes, odd saves), three new views in `a11y`, both ways round. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.81.0 · Which way should it go
 **Why:** Everything one could do after the first evening was still fell, make, build. What was missing was a thing to play *with*, one that has no right answer and sounds different for everybody. Also, valleys 23 and 12345 stopped being playable at all for some, because the guide fell silent.
 **Question:** “Which way should it go?”, and a moment later “What would it sound like if I moved that one?” The spring is told as a thing that wonders, not as a task. It changes what the lake, the cabin and the garden mean: they are now places a brook can go past. Step: *what shall it become*.

@@ -34,6 +34,7 @@ import { tread, overgrow } from '../systems/trodden.js';
 import { hasBrook, openSpring, homeOf, Fleet } from '../systems/brook.js';
 import { room } from '../systems/rhythm.js';
 import { VESSEL } from '../data/brook.js';
+import { arrive, mailNow } from '../systems/downstream.js';
 import { updateCommissions } from '../systems/commissions.js';
 
 export class Game extends Emitter {
@@ -252,6 +253,8 @@ export class Game extends Emitter {
     const step = this.guest ? null : doorNews(this.state); if (step && !this.later.has('door')) return { id: 'door', title: step === 'new' ? 'There is a green door by the shore' : step === 'back' ? 'See what is on the step of the green door' : 'Somebody has been at the green door', hint: step === 'new' ? 'Somebody is humming behind it.' : step === 'back' ? 'What you left there is gone. Something else is not.' : 'Nobody is in. So it is you.', of: () => [0, 1] };
     // Or water that does not know where to go (systems/brook.js).
     if (!this.guest && this.state.brook && !this.state.brook.met && !this.later.has('spring')) return { id: 'spring', title: 'See to the spring', hint: 'Water has come up out of the grass near your cabin. Tap it, and lead it wherever you like.', of: () => [0, 1] };
+    // Or something has come up out of it (systems/downstream.js).
+    if (!this.guest && mailNow(this.state)?.read === false && !this.later.has('mail')) return { id: 'mail', title: 'There is a boat in the spring', hint: 'Somebody has written on the sail.', of: () => [0, 1] };
     // Then whatever is going on today (systems/days.js).
     // The star after the first night is for finding, not an errand.
     const now = this.guest || !Object.keys(this.state.folk.who).length ? null : this.state.folk.today, day = now && !now.done && !this.later.has(now.id) ? DAY_BY_ID[now.id] : null;
@@ -264,6 +267,7 @@ export class Game extends Emitter {
     if (this.currentWish()?.id === 'tale') { this.later.add('tale'); return this.currentWish(); }
     if (this.currentWish()?.id === 'door') { this.later.add('door'); return this.currentWish(); }
     if (this.currentWish()?.id === 'spring') { this.later.add('spring'); return this.currentWish(); }
+    if (this.currentWish()?.id === 'mail') { this.later.add('mail'); return this.currentWish(); }
     if (this.currentWish()?.id === 'arc') { this.later.add('arc'); return this.currentWish(); }
     if (this.currentWish()?.id === 'today') { this.later.add(this.state.folk.today.id); return this.currentWish(); }
     const open = this.openWishes(), i = open.indexOf(this.currentWish()); if (i === open.length - 1) this.later.clear(); this.state.wish = open.length ? open[(i + 1) % open.length].id : null; return this.currentWish(); }
@@ -295,6 +299,7 @@ export class Game extends Emitter {
       this.springIn = 5; const home = homeOf(s);
       if (home && s.time.day > (home.day ?? 0) && this.springTried !== s.time.day && t > 0.29 && t < 0.8 && (s.place ?? 'vale') === 'vale' && room(this)) { this.springTried = s.time.day; if (openSpring(this)) this.folk.toldAt = s.playTime; }
     }
+    if (s.brook?.song && (this.mailIn = (this.mailIn ?? 2) - dt) <= 0) { this.mailIn = 4; if (arrive(this)) this.later.delete('mail'); }
     if (s.brook) { const W = this.terrain.W, x = s.brook.spring % W, z = Math.floor(s.brook.spring / W); this.fleet.update(dt, { beat: this.beat, near: Math.hypot(x - s.player.x, z - s.player.z) < 18, vessel: VESSEL[this.season.id].id }); }
   }
   beat = 0.47; // seconds to a tile: the app keeps it to the tune in the air
