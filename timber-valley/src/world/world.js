@@ -1,5 +1,6 @@
 // The rendered world: renderer, camera rig, atmosphere (sun, sky, fog,
 // seasons, weather) and the views that mirror the simulation.
+import { SkyView } from './skyView.js';
 import { fitWithin, PICTURE_SIDE } from '../core/album.js';
 import * as THREE from 'three';
 import { FishingView } from './fishingView.js';
@@ -176,6 +177,7 @@ export class World {
     this.clock = 0;
     this.seasonVals = { autumn: 0, snow: 0 };
     this.weatherFx = { dim: 0, wet: 0 };
+    this.sky = new SkyView(this.game, this.scene, this.particles, this.heightAt);
     this.photoTime = null;
     this.resize();
     this.onResize = () => this.resize();
@@ -409,6 +411,7 @@ export class World {
     // Night factor for windows, lanterns and glow.
     const night = t < 0.2 ? 1 : t < 0.27 ? 1 - (t - 0.2) / 0.07 : t > 0.86 ? 1 : t > 0.76 ? (t - 0.76) / 0.1 : 0;
     this.night = Math.min(1, night + dim * 0.35);
+    const special = this.sky.now(this.plain); this.sky.light(this);
     uniforms.uGlow.value = this.night;
     uniforms.uWet.value = this.weatherFx.wet;
     this.renderer.toneMappingExposure = 0.95 + this.night * 0.25;
@@ -417,7 +420,7 @@ export class World {
     const season = g.season.id, sp = g.seasonProgress;
     const first = g.state.time.day < DAYS_PER_SEASON; // no winter came before the first spring: it is green
     const autumnT = season === 'autumn' ? Math.min(1, sp * 2.5) : season === 'winter' ? 0.7 : season === 'spring' && !first ? Math.max(0, 0.7 - sp * 4) : 0;
-    const snowT = season === 'winter' ? Math.min(0.85, sp * 3) : season === 'spring' && !first ? Math.max(0, 0.85 - sp * 6) : 0;
+    const snowT = season === 'winter' ? Math.min(0.85, sp * 3) + (this.sky.id === 'snow' ? special * 0.3 : 0) : season === 'spring' && !first ? Math.max(0, 0.85 - sp * 6) : 0;
     this.seasonVals.autumn += (autumnT - this.seasonVals.autumn) * Math.min(1, dt * 0.5);
     this.seasonVals.snow += (snowT - this.seasonVals.snow) * Math.min(1, dt * 0.5);
     uniforms.uAutumn.value = this.seasonVals.autumn;
@@ -425,7 +428,7 @@ export class World {
     const bloomT = season === 'spring' ? (first ? 1 : Math.min(1, sp * 6)) * Math.min(1, Math.max(0, (1 - sp) * 6)) : 0;
     this.seasonVals.bloom = (this.seasonVals.bloom ?? bloomT) + (bloomT - (this.seasonVals.bloom ?? bloomT)) * Math.min(1, dt * 0.5);
     uniforms.uBloom.value = this.seasonVals.bloom;
-    const windT = weather === 'rain' ? 1.8 : weather === 'cloudy' ? 1.3 : 1;
+    const windT = this.sky.id === 'wind' ? 1 + 2.4 * special : weather === 'rain' ? 1.8 : weather === 'cloudy' ? 1.3 : 1;
     uniforms.uWind.value += (windT * (this.settings.reducedMotion ? 0.4 : 1) - uniforms.uWind.value) * Math.min(1, dt * 0.3);
     this.particles.wind = uniforms.uWind.value;
     return { daylight: this.night < 0.5 ? 1 - this.night : 0, night: this.night };
@@ -525,6 +528,7 @@ export class World {
       const m = trees[Math.floor(Math.random() * trees.length)];
       if (m && m.position.distanceTo(this.target) < 14) this.particles.fallingLeaf(m.position.clone().add(new THREE.Vector3(0, 2 * m.scale.y, 0)), '#d08a3a');
     }
+    this.sky.update(dt, this, reduced);
     this.particles.update(dt, this.heightAt);
     this.makeWay();
     // Selection ring & marker
@@ -551,10 +555,10 @@ export class World {
   view({ x, z }, hour, side, tiles = 21) {
     const { target, azimuth, azimuthTarget, zoom, zoomTarget, photoTime, lift, follow, nudgeV } = this, was = target.clone(), dim = this.weatherFx.dim, a = this.aspect;
     const zoomed = (a < 0.9 ? 19 : 15) / (a < 1 ? tiles / a : tiles);
-    Object.assign(this, { azimuth: Math.PI / 4, azimuthTarget: Math.PI / 4, zoom: zoomed, zoomTarget: zoomed, photoTime: hour, lift: 0, follow: false, nudgeV: null }); target.set(x, 0, z); const goal = this.targetGoal.clone(); this.targetGoal.set(x, 0, z); this.weatherFx.dim = 0;
+    Object.assign(this, { azimuth: Math.PI / 4, azimuthTarget: Math.PI / 4, zoom: zoomed, zoomTarget: zoomed, photoTime: hour, plain: true, lift: 0, follow: false, nudgeV: null }); target.set(x, 0, z); const goal = this.targetGoal.clone(); this.targetGoal.set(x, 0, z); this.weatherFx.dim = 0;
     const c = document.createElement('canvas'); c.width = c.height = side;
     try { this.update(0, { photo: true, activeStations: new Set() }); const from = this.renderer.domElement, q = Math.min(from.width, from.height); c.getContext('2d').drawImage(from, (from.width - q) / 2, (from.height - q) / 2, q, q, 0, 0, side, side); }
-    finally { Object.assign(this, { azimuth, azimuthTarget, zoom, zoomTarget, photoTime, lift, follow, nudgeV }); target.copy(was); this.targetGoal.copy(goal); this.weatherFx.dim = dim; }
+    finally { this.plain = false; Object.assign(this, { azimuth, azimuthTarget, zoom, zoomTarget, photoTime, lift, follow, nudgeV }); target.copy(was); this.targetGoal.copy(goal); this.weatherFx.dim = dim; }
     return c.toDataURL('image/jpeg', 0.8);
   }
   // Capture the current frame (for photo mode).

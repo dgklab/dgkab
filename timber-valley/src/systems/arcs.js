@@ -7,6 +7,7 @@
 import { ARCS, ARC_BY_ID, ENDING } from '../data/arcs.js';
 import { PATRONS } from '../data/commissions.js';
 import { mulberry32, hashString } from '../core/rng.js';
+import { skyDay } from './skies.js';
 
 export const ARC_PARTS = 4;
 const AT_ONCE = 2;     // stories under way at the same time
@@ -31,6 +32,7 @@ export function updateArcs(game) {
   const s = game.state, f = s.folk, who = Object.keys(f.who), day = s.time.day;
   if (f.arc || f.ask || who.length < 2 || s.time.t < 0.32 || s.time.t > 0.78) return false;
   if (f.feast && !f.feast.held && day >= f.feast.day) return false;
+  if (skyDay(s)) return false; // the day has something else to tell
   const last = Math.max(-9, ...Object.values(f.arcs).map((r) => r.day)); if (last >= day) return false;
   const r = mulberry32(hashString(`${s.seed}:arc:${day}`)), on = running(s), goes = on.filter((a) => f.arcs[a.id].day < day), pick = (l) => l[Math.floor(r() * l.length)];
   const fresh = ARCS.filter((a) => !f.arcs[a.id] && (!a.by || (f.who[a.by]?.n ?? 0) >= 2)), open = on.length < AT_ONCE && fresh.length;

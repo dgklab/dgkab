@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.74.0 · Not like other days
+- **Why:** four hours after the goals there was still something new every day, but it always came in the same shape: one happening, one part of a story, one tale. Recognizing the shape is what testers have described as the moment the pull goes. New things in the same shape do not help; the shape has to break.
+- **Question:** the evening before: what did they mean by that? Meanwhile: what can one do today that one cannot tomorrow? Afterwards: what else can this place turn into?
+- **How:** `data/skies.js` (eight: fog, wind, fluff, geese, falling stars, northern lights, deep snow, a near moon), `systems/skies.js` (when, a sign the evening before, what people say), `world/skyView.js` (light, fog, flock, curtains of light, falling stars; one or two draw calls while they last, none otherwise). What there is to do uses the days of 1.66 (`sky: true`). Stories and tales rest on such a day. None on a day with a feast. Whoever sleeps through one has missed nothing: it comes back first of all.
+- **After:** the number of new things in each half hour is about the same (53/37/25/15/17, 45/37/23/17/15, 47/37/23/14/14): this was never about more. In three simulated valleys the first such day came 4–6 minutes after the goals, and the next ones 30–50 minutes apart.
+- **Tests:** 384/384 pass. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.73.0 · The same view
 - **Why:** a valley changes so slowly while one is in it that nobody sees it happen. The saved games from minute 20 to hour 4 were a revelation to look at side by side, and only the developer got to see them.
 - **Question:** what did it look like when you came? And, the first time one drags the line: what will it look like next year? It gives all earlier work a new meaning without adding one more thing to do. Step four, what has it become.

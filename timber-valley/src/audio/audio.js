@@ -123,7 +123,7 @@ export class AudioEngine {
     }
     this.gust += (this.gustGoal - this.gust) * Math.min(1, dt * 0.6);
     const weatherK = ctx.weather === 'rain' ? 1.5 : ctx.weather === 'cloudy' ? 1.2 : 1;
-    const g = this.gust * weatherK;
+    const g = this.gust * weatherK * ({ wind: 2.4, fog: 0.25, snow: 0.2, aurora: 0.3 }[ctx.sky] ?? 1);
     set(a.wind, 0.06 + 0.16 * g, 1.2);
     a.wind.f.frequency.setTargetAtTime(220 + 300 * g, now, 1.2);
     set(a.leaves, (ctx.season === 'winter' ? 0.01 : 0.05) * g * g * (s.asmr ? 1.5 : 1), 0.9);
@@ -141,9 +141,12 @@ export class AudioEngine {
     this.birdTimer -= dt;
     if (this.birdTimer <= 0) {
       this.birdTimer = ctx.night > 0.5 ? 999 : 1.5 + Math.random() * 5 / (1 + ctx.birds);
-      if (ctx.night < 0.5 && ctx.weather !== 'rain' && ctx.season !== 'winter') this.bird();
+      if (ctx.night < 0.5 && ctx.weather !== 'rain' && ctx.season !== 'winter' && ctx.sky !== 'wind') this.bird();
       else if (ctx.season === 'winter' && Math.random() < 0.3) this.bird(true);
     }
+    // Geese, far up: two soft notes, answered.
+    this.gooseTimer = (this.gooseTimer ?? 0) - dt;
+    if (ctx.sky === 'geese' && this.gooseTimer <= 0) { this.gooseTimer = 0.5 + Math.random() * 1.8; const f = 300 + Math.random() * 90; this.pluck(f, 0.02, this.ambience, 0.25); this.pluck(f * 1.32, 0.026, this.ambience, 0.3, 0.13); }
     if (ctx.night > 0.5) this.birdTimer = Math.min(this.birdTimer, 5);
     this.cricketTimer -= dt;
     if (ctx.night > 0.5 && ctx.season !== 'winter' && this.cricketTimer <= 0) { this.cricketTimer = 0.4 + Math.random() * 0.6; this.cricket(); }

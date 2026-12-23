@@ -7,6 +7,7 @@
 //   told  – the day the last one was heard
 import { TALES, TALE_BY_ID, OPENERS, REPLIES, DONE } from '../data/tales.js';
 import { mulberry32, hashString } from '../core/rng.js';
+import { skyDay } from './skies.js';
 
 const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
 const num = (v, d = 0) => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : d);
@@ -27,6 +28,7 @@ export function updateTales(game) {
   const s = game.state, f = s.folk, who = Object.keys(f.who);
   if (f.tale || f.ask || !who.length || s.time.day <= f.told || s.time.t < 0.5 || s.time.t > 0.8) return false;
   if (f.feast && !f.feast.held && s.time.day >= f.feast.day) return false;
+  if (skyDay(s)) return false;
   const r = mulberry32(hashString(`${s.seed}:tale:${s.time.day}`)), left = TALES.filter((t) => (f.tales[t.id]?.said.length ?? 0) < 3);
   // One that is going round first, if it has had time to; then a new one.
   const going = left.filter((t) => f.tales[t.id] && s.time.day - f.tales[t.id].day >= 2), fresh = left.filter((t) => !f.tales[t.id] && t.check(s) > 0), pick = (l) => l[Math.floor(r() * l.length)];

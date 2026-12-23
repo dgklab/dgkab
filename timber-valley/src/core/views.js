@@ -2,6 +2,7 @@
 // spot, by itself, so that one day you can see what it was like then. Kept
 // like the album (core/album.js), beside the save. Pure, but for the store.
 import { Album, openStore } from './album.js';
+import { skyNow } from '../systems/skies.js';
 import { SEASONS, DAYS_PER_SEASON } from '../data/world.js';
 
 export const VIEW_HOUR = 0.42, VIEW_SIDE = 640, VIEWS = 14; // the same hour, pixels, and how many of a valley
@@ -11,7 +12,7 @@ export const viewKey = (s) => `${s.seed}:${s.forestName}`;
 // Is it time for another? { x, z } to look at, or null. The first when there is
 // a cabin, or the very first thing that was built; then when a season has got its colours; never in the rain.
 export function viewDue(s, list) {
-  if ((s.place ?? 'vale') !== 'vale' || s.weather.type === 'rain') return null;
+  if ((s.place ?? 'vale') !== 'vale' || s.weather.type === 'rain' || skyNow(s)) return null;
   const first = list.at(-1), last = list[0], b = s.buildings.find((q) => q.type === 'cabin') ?? s.buildings[0];
   if (!first) return b ? { x: b.x + 1, z: b.z + 1 } : null;
   const into = (s.time.day % DAYS_PER_SEASON + s.time.t) / DAYS_PER_SEASON;

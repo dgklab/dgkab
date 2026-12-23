@@ -143,6 +143,13 @@ The forest grows by itself, and so it hides what has been built. The answer is n
 ## To be continued
 Some things take several days (`data/arcs.js`). A neighbour tells a part, asks what you would do, and does it; the next part, tomorrow at the earliest, begins with what came of it. Rules: something small and a little odd, never a danger or a loss; never more than one part a day; always a choice between two good things; the end leaves something standing. A story may stop at a question, but never at something that hurts to leave: it waits as long as you like, nothing is missed, and nobody is disappointed. That is the difference between a cliffhanger and a hook in somebody's back.
 
+## Days unlike the others
+A steady stream of new things turns into a pattern of its own. So the pattern is broken: every third or fourth day the whole valley is something else for a few hours (`data/skies.js`).
+- The evening before there is a sign, never an announcement. Nobody says “fog”.
+- It changes the whole picture, not a corner of it. One should see it before one has read anything.
+- What there is to do can only be done then, but missing it costs nothing: it comes back, first in the queue.
+- Other news keeps quiet. A day should have one thing that it is about.
+
 ## The same view
 What has it become? The answer is shown, not told: the valley takes a picture of itself from the same spot every season (`core/views.js`), and the player drags between then and now. Nothing to do for it and nothing to collect, no gaps to feel bad about.
 

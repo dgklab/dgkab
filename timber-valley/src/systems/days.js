@@ -9,6 +9,7 @@ import { ITEM_BY_ID } from '../data/items.js';
 import { SEASONS, DAYS_PER_SEASON } from '../data/world.js';
 import { mulberry32, hashString } from '../core/rng.js';
 import { addItem } from './progress.js';
+import { skyToday, skyYesterday } from './skies.js';
 
 export const MORNING = 0.27, AGAIN = 8; // when it begins; days before the same thing comes back
 const spot = (p) => Array.isArray(p) && p.length === 2 && p.every(Number.isInteger);
@@ -26,18 +27,31 @@ const season = (s) => SEASONS[Math.floor(s.time.day / DAYS_PER_SEASON) % 4].id;
 const homes = (s) => Object.keys(s.folk.who);
 // What could happen today, new things first.
 export function couldBe(s) {
-  const f = s.folk, here = homes(s), list = DAYS.filter((d) => (!d.who || here.includes(d.who)) && (!d.two || here.length > 1) && (!d.seasons || d.seasons.includes(season(s))) && !f.kept[d.id]);
+  const f = s.folk, here = homes(s), list = DAYS.filter((d) => !d.sky && (!d.who || here.includes(d.who)) && (!d.two || here.length > 1) && (!d.seasons || d.seasons.includes(season(s))) && !f.kept[d.id]);
   const r = mulberry32(hashString(`${s.seed}:day:${s.time.day}`)), mix = list.map((d) => [r(), d]).sort((a, b) => a[0] - b[0]).map((e) => e[1]);
   return [...mix.filter((d) => f.days[d.id] === undefined), ...mix.filter((d) => s.time.day - f.days[d.id] >= AGAIN).sort((a, b) => f.days[a.id] - f.days[b.id])];
+}
+// On a day unlike the others there is something that belongs to it, when it has
+// begun; what is left of a night lies there in the morning. Null: a usual day.
+function ofSky(s) {
+  const now = skyToday(s), last = skyYesterday(s), f = s.folk;
+  if (last?.next && !f.kept[last.day]) return s.time.t < MORNING ? [] : [DAY_BY_ID[last.day]];
+  if (!now) return null;
+  const on = !now.next && s.time.t >= now.from + 0.03 && s.time.t <= now.to - 0.05;
+  return on ? [DAY_BY_ID[now.day]] : now.from > 0.7 ? null : []; // before a night like that, a day like any other
 }
 // In the morning. `folk` finds the places (systems/folk.js).
 export function begin(game, folk) {
   const s = game.state, f = s.folk;
   if (f.today && f.today.day !== s.time.day) { f.today = null; folk.stale = true; }
-  if (f.today || !homes(s).length || s.time.t < MORNING || s.time.t > 0.7 || folk.quiet === s.time.day) return false;
-  folk.quiet = s.time.day; // once a day, whether anything comes of it or not
+  if (!homes(s).length) return false;
+  const special = ofSky(s), night = s.time.t > 0.72 && special?.length, key = s.time.day + (night ? 0.5 : 0);
+  if (folk.quiet === key || (f.today && !(night && f.today.id !== special[0].id))) return false;
+  if (night) f.today = null;
+  if (special ? !special.length : s.time.t < MORNING || s.time.t > 0.7) return false;
+  folk.quiet = key; // once a day, whether anything comes of it or not
   if (f.feast && !f.feast.held && s.time.day >= f.feast.day) return false; // the evening is enough
-  for (const d of couldBe(s).slice(0, 4)) {
+  for (const d of special ?? couldBe(s).slice(0, 4)) {
     f.today = { day: s.time.day, id: d.id, n: 0, got: [], done: false, at: [] };
     if (d.kind === 'trail') { f.today.at = folk.trail(d.spots[0].n, `${s.time.day}`); if (f.today.at.length < 6) { f.today = null; continue; } }
     folk.layout();

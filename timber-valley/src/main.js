@@ -357,6 +357,7 @@ class App {
     g.on('item', ({ id }) => { if (/axe|saw/.test(id) && ['felling_axe', 'bow_saw'].includes(id)) { w.character.setTool(bestTool(g.state).id); w.character.cheer = 1.2; } });
     g.on('poi', ({ def }) => { w.character.cheer = 1.2; this.save(); if (PAGE_AT[def.id]) setTimeout(() => this.ui.toastNote('A page of somebody’s notebook'), 2600); });
     g.on('weather', () => this.ui.refreshHud());
+    g.on('sky', () => { for (const v of g.folk.list) v.wave = 1.6; a.discover?.(); this.haptic('light'); this.save(); });
     g.on('levelup', () => { w.character.cheer = 1.0; w.particles.sparkle(w.character.group.position.clone().setY(w.character.group.position.y + 0.9), '#e9f7c8', 18); });
   }
 
@@ -1459,7 +1460,7 @@ class App {
       const wf = this.game.terrain.pois.waterfall;
       const dfall = wf ? Math.hypot(wf.x - p.x, wf.z - p.z) : 99;
       this.audio.update(dt, {
-        night: this.world.night, weather: this.game.state.weather.type, season: this.game.season.id, place: this.game.terrain.place, company,
+        sky: this.world.sky.id, night: this.world.night, weather: this.game.state.weather.type, season: this.game.season.id, place: this.game.terrain.place, company,
         waterNear: Math.max(Math.max(0, 1 - wd / 6), Math.max(0, 1.6 - dfall / 6)), fireNear: Math.max(0, fire), chimesNear: Math.max(0, chimes),
         birds: this.game.state.buildings.filter((b) => b.type === 'birdhouse').length,
         onOwl: () => { if (Math.random() < 0.5) this.game.seeWildlife('owl'); },

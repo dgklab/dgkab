@@ -17,6 +17,7 @@ import { ARC_BY_ID } from '../data/arcs.js';
 import { endOf } from './arcs.js';
 import { CLEAR_BY_ID } from '../data/clearing.js';
 import { DAY_BY_ID } from '../data/days.js';
+import { skyWas } from './skies.js';
 import { MOMENT_BY_ID, FEAST } from '../data/moments.js';
 
 const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
@@ -77,6 +78,7 @@ function tell(e, state) {
   if (used.length) out.push(`You came upon ${and(used.slice(0, 3))}.`);
   for (const id of e.tale ?? []) { const t = TALE_BY_ID[id], r = state?.folk?.tales?.[id]; if (t && r) out.push(telling(id, r, 2)); }
   for (const k of e.feast ?? []) { const w = FEAST.ways.find((q) => q.key === k); if (w) out.push(`${w.says} came, and so did everybody.`); }
+  for (const id of e.sky ?? []) if (skyWas(id)) out.push(`One day ${skyWas(id)}.`);
   const days = (e.day ?? []).filter((id) => DAY_BY_ID[id]).length;
   if (days) out.push(days === 1 ? 'One morning was not like the others.' : `There were ${number(days)} mornings that were not like the others.`);
   const glory = (e.glory ?? []).map((q) => SEASONAL.find((d) => d.season === q)).filter(Boolean);

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.74.0 – Not like other days
+- Every third or fourth day the whole valley is something else for a few hours: gone in fog, full of geese, green all over at night. There are eight, each in its own season.
+- Somebody has a feeling about it the evening before. They do not say what it is.
+- On such a day there is something to do that can only be done then. Stories and tales wait until the day after.
+- People talk of it while it lasts, and remember it the next day. It is in the story of your year.
+
 ## 1.73.0 – The same view
 - Once every season the valley is photographed from the same spot, by itself. In Journal › Story you can drag between then and now, and choose which “then”.
 - The first picture is taken when the first thing has been built. In a world from before, it is taken today.
