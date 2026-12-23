@@ -8,7 +8,7 @@ import { removeItems, addXp } from './progress.js';
 const DIGITS = '0123456789a';
 export const codeOf = (r) => r.map((v) => DIGITS[Math.max(THIN, Math.min(THICK, Math.round(v)))]).join('');
 export const shapeFrom = (p) => [...p].map((c) => DIGITS.indexOf(c));
-const good = (p) => typeof p === 'string' && p.length === PLACES && [...p].every((c) => DIGITS.indexOf(c) >= THIN);
+export const good = (p) => typeof p === 'string' && p.length === PLACES && [...p].every((c) => DIGITS.indexOf(c) >= THIN);
 export const readTurned = (l) => trim((Array.isArray(l) ? l : []).filter((q) => q && good(q.p) && Object.hasOwn(SPECIES_BY_ID, q.w)).map((q) => ({ w: q.w, p: q.p, who: Object.hasOwn(TAKERS, String(q.who)) ? q.who : null, day: Number.isFinite(q.day) && q.day >= 0 ? Math.floor(q.day) : 0, seen: q.seen === true })));
 // The newest stay out; the older ones have found a place indoors.
 function trim(l) { const n = {}; return l.toReversed().filter((q) => (n[q.who] = (n[q.who] ?? 0) + 1) <= (q.who ? EACH : KEPT)).reverse(); }

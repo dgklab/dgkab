@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.92.0 – On tour
+- When the play about your valley is over, you can send it to somebody. They need no valley of their own: they open the link, play the leading part and say the last line themselves. Then they see what you said.
+- A play from a friend can also be pasted where invitations are opened, under Friends.
+- A new stage is put up where the audience can walk to it, not on the other side of the water.
+
 ## 1.91.0 – The leading part
 - Once enough has happened, there is a little stage by your cabin one morning. Your neighbours have made a puppet play about somebody who came to a valley, and one part is still free.
 - You move the forester with a finger, or with the arrow keys. If you have turned something on the lathe, that is what plays you.

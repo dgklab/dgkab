@@ -39,6 +39,7 @@ src/
   systems/outline.js   a house marked out and filled in over time: `state.frame` holds the plan, what is built is read from the modules themselves
   systems/spots.js     the nearest place where something can stand, for any `fits(x, z, rot)`
   tests/soak.test.js   a bot that does everything in random order and checks the world after every step
+  systems/play.js      the puppet play: which scenes are true here, the evening on the stage, and the play as a text (`TVP1…`), checked value by value on the way in; as a link it stands after `#`, which is never sent to a server
   systems/visits.js    a valley as text (`TVV1…`), checked value by value on the way in; opened as a Game with `guest: true`, which never grows, finds or saves anything
   core/pace.js         sharpness that gives way when frames come late, and the frame meter behind the speed report
   tools/pacing.mjs     plays through every goal in real time and prints when each was reached (`npm run pacing`)

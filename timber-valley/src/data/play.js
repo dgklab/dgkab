@@ -9,6 +9,13 @@ export const PLAY = {
   none: 'A stick with a hat on', begin: 'Up with the curtain', hint: 'Move the forester with a finger', next: 'Go on', more: 'Once more', asks: 'What does the forester say?',
   after: 'They have left it standing. One never knows when there will be more.',
 };
+// When a play is sent to somebody (systems/play.js: On tour).
+export const TOUR = {
+  send: 'Send it to somebody', copied: 'Copied · send it to somebody who likes the theatre', text: (name, link) => `A very small play about ${name}. The leading part is free. ${link}`,
+  kicker: 'A play on tour', title: (n) => `From ${n}`, part: 'The forester of that valley could not come. Would you mind? It is the leading part, but there is hardly anything to learn.',
+  there: (n, say) => `In ${n}, the forester said this instead: ${say}`, same: (n) => `That is what the forester in ${n} said, too. Word for word.`, unsaid: (n) => `In ${n}, nobody has said the last line yet.`, silent: (n) => `In ${n}, the forester said nothing at all.`,
+  own: 'What would a play about you be about?', go: 'Find out', back: 'Back to your valley', bad: 'That play could not be opened. Has all of it come along?',
+};
 export const LEAST = 6, SCENES = 4, AGAIN = 4; // scenes to choose from before the first; in each play; days between
 // prop – what is on the stage (ui/stageDraw.js). a – before the forester has
 // got there, b – after. {…} is filled in with what is true here.

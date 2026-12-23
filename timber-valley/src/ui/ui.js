@@ -79,7 +79,9 @@ import { lettersSoFar, knowsRound } from '../systems/downstream.js';
 import { hum } from '../systems/hums.js';
 import { logsFor, begun, inUseNow, wordOf } from '../systems/lathe.js';
 import { LATHE, TAKERS } from '../data/lathe.js';
-import { PLAY, END } from '../data/play.js';
+import { PLAY, END, TOUR } from '../data/play.js';
+import { isPlay, openPlay } from '../systems/play.js';
+import { showTour } from './tour.js';
 import { dyesFor, stirred, nameOf } from '../systems/paint.js';
 import { POT, HANDFULS } from '../data/paint.js';
 import { maySend, noteOf, became } from '../systems/pair.js';
@@ -501,7 +503,7 @@ export class UI {
       const l = obj, end = l.i >= l.list.length, btn = (did, text, to = '', go = false) => `<button class="pill${go ? ' go' : ''}" data-ctx="stage" data-do="${did}" data-to="${to}">${esc(text)}</button>`;
       const say = l.i < 0 ? PLAY.part : l.said ?? (l.done && !end ? l.scene.b : l.scene.a);
       const acts = l.i < 0 ? `${l.own.length > 1 ? `<div class="modebar-row offers" role="radiogroup" aria-label="Who plays the forester">${l.own.map((q, i) => `<button class="mat-chip name" role="radio" aria-checked="${q === l.me}" data-ctx="stage" data-do="part" data-to="${i}">${esc(`${q.who ? `${PATRONS[q.who].name.replace('Old ', '')}’s` : 'The one'} of ${SPECIES_BY_ID[q.w].short.toLowerCase()}`)}</button>`).join('')}</div>` : ''}<div class="ctx-actions"><span class="spacer"></span>${btn('begin', PLAY.begin, '', true)}</div>`
-        : l.said ? `<p class="ctx-s">${PLAY.after}</p><div class="ctx-actions"><span class="spacer"></span>${btn('more', PLAY.more)}</div>` : end ? `<div class="says" role="group" aria-label="${PLAY.asks}">${END.ways.map((w) => btn('end', w.say, w.id)).join('')}</div>`
+        : l.said ? `<p class="ctx-s">${PLAY.after}</p><div class="ctx-actions"><span class="spacer"></span>${btn('more', PLAY.more)}${btn('send', TOUR.send)}</div>` : end ? `<div class="says" role="group" aria-label="${PLAY.asks}">${END.ways.map((w) => btn('end', w.say, w.id)).join('')}</div>`
           : `<div class="ctx-actions"><span class="ctx-s stagehint"${l.i || l.done ? ' hidden' : ''}>${PLAY.hint}</span><span class="spacer"></span><button class="pill go" data-ctx="stage" data-do="next" ${l.done ? '' : 'disabled'}>${PLAY.next}</button></div>`;
       html = `<div class="ctx tall turnery staged"><div class="ctx-body"><canvas class="stage" tabindex="0" role="img" aria-label="The stage. Left and right move the forester"></canvas><p class="ctx-say stageline" aria-live="polite">${esc(say)}</p>${acts}</div></div>`;
     } else if (kind === 'pot') {
@@ -759,7 +761,7 @@ export class UI {
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-string]'); if (b && e.detail === 0) playing.pluck(+b.dataset.string); });
   }
   wireStage(el) {
-    let on = false; const app = this.app, stop = () => { on = false; if (app.stage) app.stage.held = false; };
+    let on = false; const app = this.app, stop = () => { on = false; if (app.puppets) app.puppets.held = false; };
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); on = true; app.stageTouch(el, e, true); try { el.setPointerCapture(e.pointerId); } catch { /* not a real pointer */ } });
     el.addEventListener('pointermove', (e) => { if (on) app.stageTouch(el, e); }); for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, stop); el.addEventListener('keydown', (e) => app.stageKey(e));
   }
@@ -969,6 +971,7 @@ export class UI {
       if (!r.ok) { this.toastNote(r.reason); return; }
       box.value = ''; this.app.save(); this.close(); this.app.goNear({ kind: 'stone', ref: r.stone }); return;
     }
+    if (a === 'visit' && isPlay(this.sheet.querySelector('.save-box').value)) { const play = openPlay(this.sheet.querySelector('.save-box').value); if (!play) { this.toastNote(TOUR.bad); return; } this.close(); showTour(this.app, play, true); return; }
     if (a === 'visit') readInvitation(this.sheet.querySelector('.save-box').value).then((r) => { if (r.ok) this.app.visit(r.state); else this.toastNote(r.reason); });
     if (a === 'wood') { this.tab.wood = id; this.rerender(); }
     if (a === 'plancopy') { const box = this.sheet.querySelector('.save-box'); box.value = g.state.plans[+id].code; box.focus(); box.select(); navigator.clipboard?.writeText(box.value).catch(() => {}); this.toastNote('Code copied · send it to a friend'); }
@@ -1300,7 +1303,7 @@ export class UI {
       html = this.renderAlbum();
     } else if (tab === 'friends') {
       html = `<div class="section-t">Come and see</div><p class="jnote">Send a friend an invitation to ${esc(placeOf(s).id === 'vale' ? s.forestName : placeOf(s).name)} as it is now, or open one of theirs. Guests can walk about and take pictures, and leave everything as it is.</p>
-        <textarea class="save-box" aria-label="Invitation" placeholder="Paste a friend’s invitation or greeting here"></textarea><div class="row-btns"><button class="pill" data-a="invite">Copy invitation</button><span style="flex:1"></span><button class="pill go" data-a="visit">Open</button></div>${this.renderCard()}`;
+        <textarea class="save-box" aria-label="Invitation" placeholder="Paste a friend’s invitation, greeting or play here"></textarea><div class="row-btns"><button class="pill" data-a="invite">Copy invitation</button><span style="flex:1"></span><button class="pill go" data-a="visit">Open</button></div>${this.renderCard()}`;
       // Made ready now, since some browsers only copy in the moment of the tap.
       this.invitation = null; writeInvitation(s, this.app.settings).then((c) => { this.invitation = c; }, () => {});
     } else if (tab === 'people') {

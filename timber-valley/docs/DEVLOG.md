@@ -11,6 +11,15 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.92.0 · On tour
+**Why:** The play is the first thing here that is worth showing to somebody. Until now there was nothing one could send that worked without already having the game.
+**Question:** For whoever receives it: “What would a play about me be about?” For whoever sent it: “What did they answer?” Step: *what has it become*, seen by somebody else.
+**How:** `writePlay` keeps only which scenes and the few facts in them (about 300 characters); `openPlay` checks every value and knows only lines that are in the game, apart from the names of the forest and the cat, which are shown as text. The link has it after `#`, so no server ever sees it, and it is taken out of the address at once. `curtainUp`, `setScene` and `act` are now shared by the stage in the valley and the one on tour. Where the page is shown inside another one, the text itself is copied instead of a link.
+**Found on the way:** The stage used the same field as the title screen does for getting a world ready. It had not collided, but it could have; it has its own name now. In one simulated valley the stage stood across the creek behind the trees; it now takes the nearest place on foot.
+**Honest limits:** Links lead to the page they were made on, so testers can only send them once this version is uploaded there. Real phones have not tried it.
+**After:** Does anybody send one without being asked to?
+**Tests:** 455/455 pass. New in `tests/play.test.js` and `npm run title`. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.91.0 · The leading part
 **Why:** Two things showed in the simulated long sessions: three toys within five minutes around minute 15, and little that was new after an hour. And everything a player has done lay in the journal, where few look.
 **Question:** “What have they put in about me, and who is to say the last line?” Step: *what has it become* – for the whole valley at once. It changes what an older thing means: a felled tree, a cat's name, a colour, an answer given days ago, all come back as somebody else's story.

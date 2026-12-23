@@ -65,6 +65,8 @@ import { leading } from './core/leading.js';
 import { turnery } from './core/turnery.js';
 import { dyeing } from './core/dyeing.js';
 import { staging } from './core/staging.js';
+import { isPlay, openPlay } from './systems/play.js';
+import { showTour } from './ui/tour.js';
 
 const $ = (s) => document.querySelector(s);
 const WALK_SPEED = 2.7;
@@ -103,6 +105,8 @@ class App {
     let view = null; try { view = sessionStorage.getItem('timbervalley.title'); sessionStorage.removeItem('timbervalley.title'); } catch { /* no matter */ }
     title.show(['list', 'new'].includes(view) ? view : 'home', false);
     title.picture();
+    // Somebody has sent a play (systems/play.js: On tour).
+    if (isPlay(location.hash)) { const play = openPlay(location.hash); history.replaceState(null, '', location.pathname + location.search); if (play) showTour(this, play, listWorlds().length > 0); }
   }
   // Browsers only let sound begin while a tap is being handled.
   wakeAudio() { if (this.audio) return; this.audio = new AudioEngine(this.settings); try { this.audio.start(); } catch (e) { console.warn('audio', e); } }
@@ -789,7 +793,7 @@ class App {
   updateLife(dt) {
     const p = this.game.state.player, c = this.world.character, s = this.game.state;
     this.updateWork(c, s, dt);
-    const busy = !!(this.working || this.lathe || this.pot || this.stage || this.path || this.action || this.chopping || this.fishing || c.swing >= 0 || c.cheer > 0 || this.mode !== 'normal');
+    const busy = !!(this.working || this.lathe || this.pot || this.puppets || this.path || this.action || this.chopping || this.fishing || c.swing >= 0 || c.cheer > 0 || this.mode !== 'normal');
     if (this.carry) {
       this.carry.t += dt;
       if (this.chopping || this.carry.t > CARRY_FOR || (!this.path && inYard(s, p.x, p.z)) || this.resting) this.setDownLog();

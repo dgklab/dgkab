@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newGame } from './helpers.js';
 import { SCENE, END, LEAST, SCENES, AGAIN } from '../src/data/play.js';
-import { playDue, updatePlay, script, endPlay, playWord, playTouches, canPlayNow, readPlay } from '../src/systems/play.js';
+import { playDue, updatePlay, script, endPlay, playWord, playTouches, canPlayNow, readPlay, writePlay, openPlay, isPlay, curtainUp, setScene, act, moveBy, STICK } from '../src/systems/play.js';
 import { serialize, deserialize } from '../src/core/state.js';
 
 function valley(rich = true) {
@@ -27,4 +27,21 @@ test('every scene can be played, and none is too long to read', () => {
 });
 test('what is missing is left out rather than made up', () => {
   const g = valley(), s = g.state; updatePlay(g); s.cat = null; s.brook = null; s.turned = []; s.pairs = []; s.folk.what = null; for (const q of script(s)) assert.ok(!/[{}]|undefined/.test(q.a + q.b)); assert.equal(readPlay({ play: 'x' }).play, null); assert.deepEqual(readPlay({ play: { on: ['cat', 'dragon'], end: 'dragon', n: -1 } }).play, { n: 0, day: 0, seen: [], end: null, up: false, on: ['cat'] });
+});
+test('a play can be sent to somebody, and says the same there', () => {
+  const g = valley(), s = g.state; s.forestName = 'Åsas <b>dal</b>'; s.folk.play = { n: 1, day: 0, seen: [], end: 'quiet', up: false, on: ['cat', 'tune', 'given', 'colour'] }; s.cat.name = 'Överste Ö';
+  const code = writePlay(s, { me: s.turned[0], hat: '#b5563f', crowd: ['#112233', '#445566'] }); assert.ok(code.length < 700, `${code.length}`); const o = openPlay(`A very small play about it. https://example.org/#play=${code} `);
+  assert.deepEqual(o.list, script(s)); assert.equal(o.name, 'Åsas <b>dal</b>'); assert.equal(o.end.id, 'quiet'); assert.deepEqual(o.me, { w: 'birch', p: '8'.repeat(16) }); assert.deepEqual(o.tune, [1, 2, 3]); assert.equal(o.crowd.length, 2);
+  const inside = Buffer.from(code.slice(5), 'base64url').toString(); assert.deepEqual(Object.keys(JSON.parse(inside)).sort(), ['c', 'e', 'h', 'k', 'm', 'n', 's', 't'], 'no more than it needs');
+});
+test('nothing in a play from elsewhere is trusted', () => {
+  const pack = (o) => 'TVP1.' + Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
+  for (const bad of ['', null, 'hello', 'TVP1.', 'TVP1.%%%%%%%%%%', pack('not json at all'), pack([]), pack({}), pack({ s: 'x' }), pack({ s: [['dragon'], ['__proto__'], 7, null] }), pack('null'.repeat(3))]) assert.equal(openPlay(bad), null, String(bad)); assert.ok(!isPlay('TVV1z.abcdefghijk'));
+  const o = openPlay(pack({ n: { a: 1 }, m: ['__proto__', 9], h: 'red;}', c: ['url(x)', '#aabbcc'], k: 'javascript:1', t: [1, -4, 9e9, 'x'], e: 'constructor', s: [['night'], ['night'], ['cat', { x: 1 }], ['wheel', '__proto__'], ['given', 'toString'], ['advice', 'constructor', 0], ['trees', 1e99, 2], ['colour', 'red']] }));
+  assert.deepEqual(o.list.map((q) => q.id), ['door', 'night']); assert.equal(o.name, 'another valley'); assert.deepEqual(o.me, STICK); assert.equal(o.hat, '#b5563f'); assert.deepEqual(o.crowd, ['#aabbcc']); assert.equal(o.paint, null); assert.deepEqual(o.tune, [1]); assert.equal(o.end, null);
+});
+test('a scene answers when the forester gets there, with a finger or with keys', () => {
+  const g = valley(); updatePlay(g); const l = curtainUp({ list: script(g.state), me: STICK }); assert.ok(!moveBy(l, 'ArrowRight'), 'the curtain is down');
+  for (l.i = 0; l.i < l.list.length; l.i++) { setScene(l); for (let i = 0; i < 40; i++) assert.ok(!act(l, 0.03)); let n = 0; for (let k = 0; k < 8 && !l.done; k++) { moveBy(l, l.scene.x > l.x ? 'ArrowRight' : 'ArrowLeft'); for (let i = 0; i < 20; i++) n += act(l, 0.03); } assert.equal(n, 1, l.scene.id); }
+  setScene(l); assert.equal(l.scene.id, 'end'); assert.ok(l.done);
 });

@@ -168,7 +168,7 @@ export class Folk {
     const had = s.folk.marks, kept = {};
     // What came of your note is to stand by your door, however full the yard is.
     const tight = () => new Set([...solid, ...all.map((q) => q.z * W + q.x)]);
-    for (let t of [...workTouches(s), ...marksOf(s), ...feastTouches(s), ...posts(s), ...useTouches(s), ...clearTouches(s), ...whatTouches(s), ...turnedTouches(s), ...pairTouches(s), ...playTouches(s), ...arcTouches(s), ...doorTouches(s), ...noteTouches(s), ...todayTouches(s)]) {
+    for (let t of [...playTouches(s), ...workTouches(s), ...marksOf(s), ...feastTouches(s), ...posts(s), ...useTouches(s), ...clearTouches(s), ...whatTouches(s), ...turnedTouches(s), ...pairTouches(s), ...arcTouches(s), ...doorTouches(s), ...noteTouches(s), ...todayTouches(s)]) {
       const was = had[t.key] ?? t.at, door = [-9, -9]; let at = t.fixed ?? (was && (t.big ? this.stands(t, was) : this.fits(t, was, door, t.note ? tight() : taken)) ? was : this.seek(t, t.note ? tight() : taken));
       // No room by the water: then a little further off. And no water deep enough: then it stays on its blocks.
       if (!at && t.big) { if (t.kind === 'water') t = { ...t, kind: 'solid' }; at = this.seek({ ...t, where: 'open' }, taken); }
@@ -312,6 +312,8 @@ export class Folk {
       out.push([d + r() * loose + (t.door ? this.hidden(x, z) * 12 : t.model === 't_star' ? this.hidden(x, z) * 6 : t.note ? this.behind(x, z) * 2 + this.hidden(x, z) + d * 0.5 : this.behind(x, z)) + bushy, x, z]);
     }
     out.sort((q, w) => q[0] - w[0]);
+    // The audience comes on foot: not over on the other side of the water.
+    if (t.stage) { const own = s.buildings.find((b) => b.type === 'cabin'), door = own && besides(g, own)[0]; if (door) for (const q of out.slice(0, 90)) { if (!this.fits(t, [q[1], q[2]], [-9, -9], taken)) continue; const way = g.path(...door, [[0, 1], [1, 0], [0, -1], [-1, 0]].map(([x, z]) => [q[1] + x, q[2] + z]).filter((a) => g.walkable(...a))); if (way && way.length < q[0] * 1.5 + 4) return [q[1], q[2]]; } }
     // In a dense wood something large may have a few trees for neighbours.
     const at = out.find((q) => this.fits(t, [q[1], q[2]], [-9, -9], taken)) ?? (t.big ? out.find((q) => this.fits({ ...t, snug: true }, [q[1], q[2]], [-9, -9], taken)) : null);
     return at ? [at[1], at[2]] : null;
