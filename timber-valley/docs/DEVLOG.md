@@ -15,7 +15,7 @@ Scores may only go up when there is new evidence.
 **Why:** Every new thing of the last days was given a morning of its own, and they had all been given the same one. Around minute 28–31 the simulated player got six or seven messages in three minutes. That is not a rich morning, it is a queue.
 **Question:** “What will it be tomorrow?” is only a question if today does not answer everything.
 **How:** In `systems/folk.js`: 95 seconds between two things that wait in the morning (it was 40), and at the most three in a day (`A_DAY`). Nothing is lost: each of them keeps until it has been told.
-**Result (simulated, seeds 7, 77, 2024):** The most in three minutes after minute 25 went from 7, 7 and 5 to 4, 4 and 4 (5 in one late morning). Things never seen before are almost as many: 78/49/19, 78/40/17 and 71/48/14 for each half hour after the goals.
+**Result (simulated, seeds 7, 77, 2024):** The most in three minutes after minute 25 went from 7 to 4 in two valleys. In the third it was 5 and still is, late, from things that do not go through this queue. Things never seen before are almost as many: 78/49/19, 78/40/17 and 71/48/14 for each half hour after the goals.
 **What the numbers do not say:** Whether it is still too much. A person reads slower than the simulated player, and that question is now the most important one in the new part of the test guide.
 **Tests:** 462/462 pass. New in `tests/folk.test.js`. **Playtests:** simulated only. **GQI:** unchanged.
 
