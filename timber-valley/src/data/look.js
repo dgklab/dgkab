@@ -21,20 +21,21 @@ export const COATS = [['plain', 'Plain'], ['checked', 'Checked'], ['knitted', 'K
 export const PACKS = [['knapsack', 'Knapsack'], ['basket', 'Basket'], ['frame', 'Pack frame'], ['none', 'None']];
 export const PAINTS = ['#d9583b', '#e8b23f', '#5d8fb8', '#7d9b5b', '#efe6d2']; // bedroll straps and tools
 
-export const FIGURES = [['woman', 'Female'], ['man', 'Male'], ['plain', 'Neither']];
+export const FIGURES = [['woman', 'As Tuva'], ['man', 'As Birk'], ['plain', 'Plain']];
 
 export const DEFAULT_LOOK = {
   skin: SKINS[1], hairColor: HAIR_COLORS[1], hair: 'short', beard: 'none', hatStyle: 'beanie',
   hat: HAT_COLORS[0], jacket: JACKET_COLORS[0], trousers: TROUSER_COLORS[0], face: 'plain', neck: 'collar', scarf: SCARF_COLORS[0],
   coat: 'plain', pack: 'knapsack', paint: PAINTS[0], figure: 'plain',
 };
-// The two you can begin as. A figure is a build, a face and a way of standing;
+// The two you can begin as. Tuva and Birk are what they are called until the
+// player gives the forester a name of their own. A figure is a build, a face and a way of standing;
 // it changes nothing in what the forester can do, and every kind of hair,
 // beard and clothes goes with either (Settings › Your forester).
 export const FORESTERS = [
-  { id: 'woman', name: 'Female', line: 'A long plait, a knitted coat, and a basket for whatever turns up.',
+  { id: 'woman', name: 'Tuva', line: 'A long plait, a knitted coat, and a basket for whatever turns up.',
     look: { figure: 'woman', skin: SKINS[0], hairColor: HAIR_COLORS[2], hair: 'plait', beard: 'none', hatStyle: 'brim', hat: HAT_COLORS[1], jacket: JACKET_COLORS[2], trousers: TROUSER_COLORS[0], face: 'freckles', neck: 'scarf', scarf: SCARF_COLORS[0], coat: 'knitted', pack: 'basket', paint: PAINTS[1] } },
-  { id: 'man', name: 'Male', line: 'A short beard, a checked coat, and a bedroll tied with care.',
+  { id: 'man', name: 'Birk', line: 'A short beard, a checked coat, and a bedroll tied with care.',
     look: { figure: 'man', skin: SKINS[1], hairColor: HAIR_COLORS[0], hair: 'swept', beard: 'short', hatStyle: 'beanie', hat: HAT_COLORS[0], jacket: JACKET_COLORS[0], trousers: TROUSER_COLORS[1], face: 'plain', neck: 'collar', scarf: SCARF_COLORS[2], coat: 'checked', pack: 'knapsack', paint: PAINTS[0] } },
 ];
 // Has this player made the forester their own already?

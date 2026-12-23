@@ -1420,7 +1420,7 @@ export class UI {
       <div class="section-t">Your forester</div>
       <div class="portrait"><img alt="Your forester as they look now" src="${portraitOf(st)}"></div>
       <div class="setting"><label>${s.forester ? esc(s.forester) : 'No name yet'}<small>What people call your forester</small></label><button class="pill" data-a="callme">${s.forester ? 'Rename' : 'Give a name'}</button></div>
-      ${styles('figure', 'Figure', FIGURES)}${colors('skin', 'Skin', SKINS)}${styles('hair', 'Hair', HAIR)}${colors('hairColor', 'Hair colour', HAIR_COLORS)}${styles('beard', 'Beard', BEARDS)}${styles('face', 'Face', FACES)}
+      ${styles('figure', 'Build', FIGURES)}${colors('skin', 'Skin', SKINS)}${styles('hair', 'Hair', HAIR)}${colors('hairColor', 'Hair colour', HAIR_COLORS)}${styles('beard', 'Beard', BEARDS)}${styles('face', 'Face', FACES)}
       ${styles('hatStyle', 'Hat', HATS)}${look.hatStyle === 'none' ? '' : colors('hat', 'Hat colour', HAT_COLORS)}${styles('coat', 'Coat', COATS)}${colors('jacket', 'Coat colour', JACKET_COLORS)}${colors('trousers', 'Trousers', TROUSER_COLORS)}
       ${styles('neck', 'Neck', NECKS)}${look.neck === 'scarf' || look.hair === 'braids' || look.hair === 'plait' ? colors('scarf', look.neck === 'scarf' ? 'Scarf colour' : 'Ribbon colour', SCARF_COLORS) : ''}
       ${styles('pack', 'On your back', PACKS)}${colors('paint', 'Painted tools', PAINTS)}

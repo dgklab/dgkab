@@ -106,6 +106,10 @@ export class Title {
     this.picked = this.sorts()[i]; this.people?.choose(i);
     this.menu.querySelectorAll('[data-go=pick]').forEach((b, j) => { b.setAttribute('aria-pressed', j === i); b.classList.toggle('on', j === i); });
     this.menu.querySelector('.who-line').textContent = this.picked.line;
+    // Their name is what one gets if one writes nothing. A name of one's own is left alone.
+    const own = this.picked.id === 'own', field = this.menu.querySelector('#forester-name');
+    field.placeholder = own ? 'Anything you like' : this.picked.name;
+    if (!own && FORESTERS.some((f) => f.name === field.value && f !== this.picked)) field.value = '';
   }
   new() {
     const full = !roomForWorld();
@@ -152,7 +156,7 @@ const ready = openWorld(id) ? await this.app.prepare(...this.present()) : null;
     }, b);
     if (what === 'begin') return this.leave(async () => {
       const name = (this.forest || FIRST).trim().slice(0, 40) || FIRST;
-      const forester = cleanName(this.menu.querySelector('#forester-name')?.value);
+      const forester = cleanName(this.menu.querySelector('#forester-name')?.value) || (this.picked && this.picked.id !== 'own' ? this.picked.name : '');
       if (!makeWay()) return this.show('new');
       const ready = await this.app.prepare(...this.fresh()), s = ready.state;
       s.forestName = name; s.forester = forester; s.createdAt = s.savedAt = Date.now();

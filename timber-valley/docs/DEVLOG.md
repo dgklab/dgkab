@@ -11,6 +11,12 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 2.02.2 · Tuva and Birk
+**Why:** From the player: Nordic names instead of “Female” and “Male”.
+**Question:** “Who is coming home?” is now answered with somebody, not with a box in a form.
+**How:** `FORESTERS` in `data/look.js`. Whoever writes no name gets the one they see, so the letter from Hedvig always has somebody to greet. A name of one's own is never changed. The ids (`woman`, `man`) are kept, so saves and codes are read as before.
+**Tests:** 508/508 pass. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-23 · 2.02.1 · A slim card for every tree
 **Why:** GitHub's run of the checks failed on the tree card for 2.01.0 (86 px instead of at most 76), though it passed here. Testers have said that this card was too large.
 **Question:** none new. The card is to say “what is special about this one?” at a glance.

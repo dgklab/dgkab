@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.02.2 – Tuva and Birk
+- The two foresters you choose between are now called **Tuva** and **Birk**. Write a name of your own, or leave the field empty and keep theirs.
+- In Settings, the choice of figure is now called Build: As Tuva, As Birk or Plain.
+
 ## 2.02.1 – A slim card for every tree
 - The card of a tree you know stays slim when there is something special about it. It could take three lines of text, four for an ancient tree.
 

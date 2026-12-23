@@ -42,7 +42,8 @@ async function story() {
   await page.click('[data-go=name]'); check('another name is suggested', (await page.inputValue('#forest-name')) !== 'Stillwood Valley');
   await page.waitForFunction(() => document.querySelector('#world canvas'), null, { timeout: 90000 }); check('the forest grows while the title screen is up', true); await page.fill('#forest-name', 'First <b>wood'); await page.click('[data-go=who]');
   await page.waitForSelector('.who-stage canvas'); check('two to choose between, and one of them stands in front', await page.evaluate(() => document.querySelectorAll('[data-go=pick]').length === 2 && document.querySelectorAll('[data-go=pick][aria-pressed=true]').length === 1));
-  await page.click('[data-go=back]'); await page.click('[data-go=who]'); await page.click('[data-go=pick]:has(b:text-is("Male"))'); await page.click('[data-go=pick]:has(b:text-is("Female"))'); check('the choice is seen', await page.evaluate(() => /plait/.test(document.querySelector('.who-line').textContent)));
+  await page.click('[data-go=back]'); await page.click('[data-go=who]'); await page.click('[data-go=pick]:has(b:text-is("Birk"))'); await page.click('[data-go=pick]:has(b:text-is("Tuva"))'); check('the choice is seen', await page.evaluate(() => /plait/.test(document.querySelector('.who-line').textContent)));
+  check('and has a name to begin with', await page.getAttribute('#forester-name', 'placeholder') === 'Tuva');
   await page.fill('#forester-name', 'Al<i>ma'); await page.click('[data-go=begin]'); await playing(page);
   check('the one chosen walks in, and is remembered', await page.evaluate(() => { const a = window.__timberValley; return a.world.character.look.figure === 'woman' && JSON.parse(localStorage.getItem('timbervalley.settings')).figure === 'woman'; }));
   check('the first world has begun', (await name(page)) === 'First <b>wood');
