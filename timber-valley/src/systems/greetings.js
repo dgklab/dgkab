@@ -7,6 +7,8 @@
 import { W, H } from '../core/worldgen.js';
 import { lookOf, LOOK_KEYS } from '../data/look.js';
 import { PLACE_BY_ID } from '../data/places.js';
+import { LEAST } from '../data/hums.js';
+import { readTune, keepTune } from './hums.js';
 
 export const GREETINGS = [
   'I sat here for a while. It was just right.',
@@ -28,15 +30,17 @@ const fromText = (t) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob
 
 export const isGreeting = (code) => /^\s*TVG\d/.test(String(code ?? ''));
 
-export function writeGreeting(there, line, home, settings) {
+// `tune`: what hangs over the guest's own brook, if anything does.
+export function writeGreeting(there, line, home, settings, tune = []) {
   const look = lookOf(settings), p = there.player;
-  return `TVG1.${toText([there.seed, there.place ?? 'vale', Math.floor(p.x), Math.floor(p.z), line, home, LOOK_KEYS.map((k) => look[k])])}`;
+  return `TVG1.${toText([there.seed, there.place ?? 'vale', Math.floor(p.x), Math.floor(p.z), line, home, LOOK_KEYS.map((k) => look[k]), ...(tune.length >= LEAST ? [tune.flat()] : [])])}`;
 }
 
 // A stone from a save or a code, or null if it is not one.
 export function stoneFrom(o) {
   if (!o || typeof o !== 'object' || !Object.hasOwn(PLACE_BY_ID, String(o.p)) || !Number.isInteger(o.x) || !Number.isInteger(o.z) || o.x < 1 || o.z < 1 || o.x > W - 2 || o.z > H - 2 || !GREETINGS[o.line] || !Number.isInteger(o.line)) return null;
-  return { p: o.p, x: o.x, z: o.z, line: o.line, name: clean(o.name), look: lookOf(o.look && typeof o.look === 'object' ? o.look : {}), day: Number.isInteger(o.day) ? o.day : 0 };
+  const tune = readTune(o.tune);
+  return { p: o.p, x: o.x, z: o.z, line: o.line, name: clean(o.name), look: lookOf(o.look && typeof o.look === 'object' ? o.look : {}), day: Number.isInteger(o.day) ? o.day : 0, ...(tune.length >= LEAST ? { tune } : {}) };
 }
 
 // The open tile nearest to where the guest stood.
@@ -57,9 +61,9 @@ export function layGreeting(game, code) {
   if (!m) return no(/^TVG[2-9]/.test(text) ? 'This greeting is from a newer version' : 'Part of the greeting is missing');
   let a; try { a = fromText(m[1]); } catch { return no('Part of the greeting is missing'); }
   if (!Array.isArray(a) || a.length < 7) return no('Part of the greeting is missing');
-  const [seed, p, x, z, line, name, look] = a;
+  const [seed, p, x, z, line, name, look, notes] = a, tune = Array.isArray(notes) && notes.length <= 60 ? notes.flatMap((g, k) => (k % 2 ? [] : [[g, notes[k + 1]]])) : [];
   if (seed !== s.seed) return no('That greeting was left in another valley');
-  const stone = stoneFrom({ p, x, z, line, name, look: Object.fromEntries(LOOK_KEYS.map((k, i) => [k, Array.isArray(look) ? look[i] : undefined])), day: s.time.day });
+  const stone = stoneFrom({ p, x, z, line, name, look: Object.fromEntries(LOOK_KEYS.map((k, i) => [k, Array.isArray(look) ? look[i] : undefined])), day: s.time.day, tune });
   if (!stone) return no('Part of the greeting is missing');
   if (stone.p !== (s.place ?? 'vale')) return no(`It was left in ${PLACE_BY_ID[stone.p].name.replace(/^The /, 'the ')}. Open it there`);
   if (s.greetings.some((c) => c.p === stone.p && c.name === stone.name && c.line === stone.line)) return no('You have that greeting already');
@@ -67,7 +71,7 @@ export function layGreeting(game, code) {
   const at = restingPlace(game, x, z);
   if (!at) return no('There is no open ground where they stood');
   [stone.x, stone.z] = at;
-  s.greetings.push(stone); game.emit('greetings', { stone });
+  s.greetings.push(stone); if (stone.tune) keepTune(s, stone.name, stone.tune); game.emit('greetings', { stone });
   return { ok: true, stone };
 }
 // Something was built or planted on a stone: it is set beside it.

@@ -5,7 +5,7 @@ import { VESSEL, SPRING, CHIME_COLORS, MOST } from '../data/brook.js';
 import { mailNow, readIt, hangTheirs, answerMail, sendOn, letterOf } from '../systems/downstream.js';
 import { ARRIVES } from '../data/downstream.js';
 import { TILE } from './worldgen.js';
-import { tunesOf, hangTune, runOf } from '../systems/hums.js';
+import { tunesOf, hangTune, runOf, tuneOf, keepTune, sameTune } from '../systems/hums.js';
 
 const NAMES = ['longest and lowest', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'shortest and highest'];
 export const leading = {
@@ -67,7 +67,7 @@ export const leading = {
   startChimes() { this.exitMode(); this.select(null); this.mode = 'chime'; this.past = []; this.note ??= 4; this.renderChimeBar(); },
   // Tunes to hang: what you had before, and what others have made of it.
   renderTunes(msg = '') {
-    const list = tunesOf(this.game), row = (t) => `<button class="tune" data-m="hang" data-id="${t.id}" aria-label="${this.escape(`Hang ${t.id === 'own' ? 'your own tune' : `it as ${t.name} hums it`}, ${t.notes.length} notes`)}"><b>${this.escape(t.name)}</b>${t.notes.map(([d, n], k) => `<i style="height:${30 - n * 3}px;background:${CHIME_COLORS[n]};margin-left:${k ? Math.min(d, 4) * 4 - 2 : 0}px"></i>`).join('')}</button>`;
+    const list = tunesOf(this.game), row = (t) => `<button class="tune${t.far ? ' far' : ''}" data-m="hang" data-id="${t.id}" aria-label="${this.escape(`Hang ${t.id === 'own' ? 'your own tune' : t.far ? `the tune from ${t.name}` : `it as ${t.name} hums it`}, ${t.notes.length} notes`)}"><b>${this.escape(t.name)}</b>${t.notes.map(([d, n], k) => `<i style="height:${30 - n * 3}px;background:${CHIME_COLORS[n]};margin-left:${k ? Math.min(d, 4) * 4 - 2 : 0}px"></i>`).join('')}</button>`;
     this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">As others have it</span><span class="modebar-h">${this.escape(msg || 'Tap one to hang it like that')}</span></div>
       <div class="tunes pick">${list.map(row).join('')}</div>
       <div class="modebar-row"><button class="pill" data-m="back" ${this.past.length ? '' : 'disabled'}>Undo</button><span class="spacer"></span><button class="pill" data-m="sail">${this.escape(VESSEL[this.game.season.id].verb)}</button><button class="pill go" data-m="done">Done</button></div>`, (m, el) => {
@@ -120,6 +120,10 @@ export const leading = {
     notes.forEach(([gap, i, n], k) => { if (k) at += Math.min(gap, 3) * step; this.tuneT.push(setTimeout(() => { this.audio.waterChime(n); if (this.game.state.brook?.bells[i] !== undefined) this.world.brook?.rings.set(i, 1); this.ui.ctx?.querySelectorAll?.('.tune.theirs i')[k]?.animate?.([{ transform: 'translateY(0)' }, { transform: 'translateY(4px)' }, { transform: 'translateY(0)' }], 260); }, at)); });
   },
   mailCard() { const g = this.game, m = mailNow(g.state); if (!m) return null; if (readIt(g)) { this.playTune(m.theirs); this.save(); this.ui.refreshGoal(); } return { m, l: letterOf(m, g.state.brook.told), told: g.state.brook.told }; },
+  // ---------- Their tune, your brook (a visit, or a greeting)
+  theirTune() { const t = tuneOf(this.game), n = this.game.state.forestName; return { notes: t, had: this.home?.state.tunes?.some((q) => q.name === n && sameTune(q.notes, t)) }; },
+  takeTune() { if (!this.home) return; const t = tuneOf(this.game); if (keepTune(this.home.state, this.game.state.forestName, t)) { this.hearTune(t); this.haptic('success'); } this.ui.showContext('brook', { i: this.game.state.brook.spring }); },
+  hearTune(notes) { this.playTune(notes.map(([g, n]) => [g, -1, n])); },
   // ---------- Boats
   launch(ride = true, kind = null) {
     const g = this.game, o = g.fleet.launch(kind ?? VESSEL[g.season.id].id);

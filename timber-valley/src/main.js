@@ -1,5 +1,5 @@
 // Stillwood Valley – application controller: boot, input, player actions and the loop.
-import { hum, humWord } from './systems/hums.js';
+import { hum, humWord, tuneOf } from './systems/hums.js';
 import { FIRST as FIRST_HUM } from './data/hums.js';
 import * as THREE from 'three';
 import { lookNote } from './systems/note.js';
@@ -188,7 +188,7 @@ class App {
   visit(there) {
     if (this.sailing || this.home) return;
     return this.cross(there.forestName, () => {
-      this.home = { state: this.game.state, left: performance.now() };
+      this.home = { state: this.game.state, left: performance.now(), tune: tuneOf(this.game) };
       return { state: there, guest: true, words: ['A visit', there.forestName, 'Walk about as you like. Nothing you do here changes anything.'] };
     });
   }
@@ -450,6 +450,7 @@ class App {
   // A guest's tap: a word with the host, or a walk to what was tapped.
   stroll(hit) {
     if (hit.kind === 'person') return this.talk(hit.person);
+    this.world.riding = null; if (hit.kind === 'brook') return this.goNear({ kind: 'brook', ref: { i: hit.i } });
     this.ui.hideContext();
     const m = hit.module, role = m && BUILDING_BY_ID[m.m].role;
     if (role === 'floor' || role === 'stairs') return this.walkTo(m.x, m.z, null, m.lv);
@@ -656,7 +657,7 @@ class App {
   // A guest leaves a painted stone where they stand; the code goes to the host.
   leaveGreeting(line) {
     if (!this.home) return null;
-    const there = this.game.state, code = writeGreeting(there, line, this.home.state.forestName, this.settings);
+    const there = this.game.state, code = writeGreeting(there, line, this.home.state.forestName, this.settings, this.home.tune);
     there.greetings.length = 0; layGreeting(this.game, code);
     return code;
   }
@@ -664,7 +665,7 @@ class App {
   goNear({ kind, ref }) {
     if (kind === 'person') return this.talk(ref);
     if (kind === 'cat') return this.petCat();
-    if (this.home) { const at = kind === 'poi' ? this.game.terrain.pois[ref] : ref; this.walkNear(at.x, at.z, null); return; }
+    if (this.home && kind !== 'brook') { const at = kind === 'poi' ? this.game.terrain.pois[ref] : ref; this.walkNear(at.x, at.z, null); return; }
     if (kind === 'tree') return this.onTreeTap(ref);
     if (kind === 'today') return this.goToday(ref);
     if (kind === 'use') return this.goUse(ref);

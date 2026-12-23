@@ -45,7 +45,7 @@ export function nearby(game, { reach = 14, limit = 24 } = {}) {
   // What is going on today; of a trail, the end you have come to.
   { const now = (game.folk?.touches ?? []).filter((t) => game.folk.fresh(t) && !s.folk.today.got.includes(t.i)), trail = now.some((t) => t.model === 't_step'); for (const t of trail ? now.slice(-1) : now) add('today', t.says, trail && !t.end ? 'Follow' : 'Look', t.x + 0.5, t.z + 0.5, t, 'Today', 40); }
   if (!game.guest && mailNow(s)) { const W = game.terrain.W, i = s.brook.spring; add('brook', 'A boat in the spring', 'Read', i % W + 0.5, Math.floor(i / W) + 0.5, { i }, 'There is something on the sail', 30); }
-  if (s.brook && !game.guest) { const W = game.terrain.W, i = closest([...bedOf(s.brook).keys()].filter((k) => hasBrook(game, k % W, Math.floor(k / W))), 1, (k) => k % W + 0.5, (k) => Math.floor(k / W) + 0.5)[0]; if (i !== undefined) add('brook', s.brook.links.length ? 'The brook' : 'A spring', 'Look', i % W + 0.5, Math.floor(i / W) + 0.5, { i }, s.brook.met ? '' : 'It is not led anywhere yet', 30); }
+  if (s.brook) { const W = game.terrain.W, i = closest([...bedOf(s.brook).keys()].filter((k) => hasBrook(game, k % W, Math.floor(k / W))), 1, (k) => k % W + 0.5, (k) => Math.floor(k / W) + 0.5)[0]; if (i !== undefined) add('brook', s.brook.links.length ? 'The brook' : 'A spring', 'Look', i % W + 0.5, Math.floor(i / W) + 0.5, { i }, s.brook.met ? '' : 'It is not led anywhere yet', 30); }
   if (game.cat?.here && s.cat) add('cat', s.cat.name ?? 'A cat', 'Stroke', game.cat.x, game.cat.z, game.cat, game.cat.pose === 'curl' ? 'Asleep' : '', 20);
   // Trees: the two nearest of every kind that are ready.
   for (const sp of SPECIES) {

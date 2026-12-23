@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.85.0 · A tune in the post
+**Why:** The best reason to come back is another person, and all they could leave so far was one of ten lines on a stone. A tune is small, one's own, and cannot be unkind.
+**Question:** “What have they hung over theirs?” Afterwards: “What will Sölve make of a tune from another valley?” Step: *what has it become*. It changes what an older thing means: the greeting is now a gift too.
+**How:** The invitation has the spring, the links and the chimes (`systems/visits.js`), and every link is checked on the way in: it has to hang together from the spring, on dry land, once. The code of a greeting has the guest's tune last, so older versions simply do not see it. At most eight tunes are kept, one from each valley.
+**After:** Try it between two people. Ask the one who was visited: “Did you hang it?”
+**Tests:** 422/422 pass. New in `tests/hums.test.js`: there and back, and made-up codes. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.84.0 · Somebody is humming
 **Why:** The tune over the brook was answered by one stranger, once a day. Those who live next door said nothing. What one makes should be met again in places where one was not looking for it.
 **Question:** “Is that mine? Who has changed it?” And for whoever hangs the changed one: “What will they do with that?” Step: *what has it become*. It changes what an older thing means: neighbours at work are now worth walking past slowly.

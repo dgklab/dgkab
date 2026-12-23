@@ -303,7 +303,10 @@ export class Game extends Emitter {
     }
     if (s.brook?.song && (this.mailIn = (this.mailIn ?? 2) - dt) <= 0) { this.mailIn = 4; if (arrive(this)) this.later.delete('mail'); }
     if ((this.gatherIn = (this.gatherIn ?? 0) - dt) <= 0) { this.gatherIn = 3; this.gathered = s.brook ? gathering(this) : []; }
-    if (s.brook) { const W = this.terrain.W, x = s.brook.spring % W, z = Math.floor(s.brook.spring / W); updateHums(this, dt); this.fleet.update(dt, { beat: this.beat, near: Math.hypot(x - s.player.x, z - s.player.z) < 18, vessel: VESSEL[this.season.id].id }); }
+    if (s.brook) { updateHums(this, dt); this.sail(dt); }
+  }
+  sail(dt) {
+    const s = this.state, W = this.terrain.W, x = s.brook.spring % W, z = Math.floor(s.brook.spring / W); this.fleet.update(dt, { beat: this.beat, near: Math.hypot(x - s.player.x, z - s.player.z) < 18, vessel: VESSEL[this.season.id].id });
   }
   beat = 0.47; // seconds to a tile: the app keeps it to the tune in the air
 
@@ -311,7 +314,7 @@ export class Game extends Emitter {
   update(dt) {
     this.state.playTime += dt; const s0 = this.state;
     this.updateTime(dt);
-    if (this.guest) { this.visitors?.update(dt); return; }
+    if (this.guest) { this.visitors?.update(dt); if (this.state.brook) this.sail(dt); return; }
     this.state.diary.t += dt;
     updateForest(this, dt);
     updateCrafting(this, dt);

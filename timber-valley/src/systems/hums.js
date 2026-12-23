@@ -88,12 +88,23 @@ export function humWord(game, id) {
   return h.mine ? w.mine : h.from ? w.from.replaceAll('{who}', PATRONS[h.from].name.replace('Old ', '')) : w.own;
 }
 
+// ---------- Tunes from other valleys: state.tunes – [{ name, notes }], the latest last
+export const MAX_TUNES = 8;
+const plain = (n) => String(n ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069]/g, '').trim().slice(0, 40) || 'Stillwood Valley';
+export const readTunes = (o) => (Array.isArray(o) ? o.map((t) => ({ name: plain(t?.name), notes: readTune(t?.notes) })).filter((t) => t.notes.length >= LEAST).slice(-MAX_TUNES) : []);
+// One tune from each valley: the one you heard last.
+export function keepTune(state, name, notes) {
+  const [t] = readTunes([{ name, notes }]); if (!t) return false; const had = (state.tunes ?? []).find((q) => q.name === t.name); if (had && sameTune(had.notes, t.notes)) return false;
+  state.tunes = [...(state.tunes ?? []).filter((q) => q !== had), t].slice(-MAX_TUNES); return true;
+}
+
 // ---------- Tunes you can hang
 // Yours from before, and everybody's you have heard: [{ id, name, notes }].
 export function tunesOf(game) {
   const s = game.state, b = s.brook, now = tuneOf(game), out = [];
   if (b?.own?.length && !sameTune(b.own, now)) out.push({ id: 'own', name: 'Yours', notes: b.own });
   for (const [id, h] of Object.entries(s.hums)) if (h.heard) out.push({ id, name: PATRONS[id].name.replace('Old ', ''), notes: h.notes });
+  (s.tunes ?? []).forEach((t, k) => out.push({ id: `far${k}`, name: t.name, far: true, notes: t.notes }));
   return out;
 }
 // Hangs it along the brook, from the top. Returns how many notes found room.

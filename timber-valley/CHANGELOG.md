@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.85.0 – A tune in the post
+- An invitation now takes your brook with it. Friends can launch a boat in it, listen, and take the tune home.
+- A greeting takes the tune of the guest's own brook back to you, with the painted stone.
+- Tunes from other valleys are under Chimes › Tunes, with the name of the valley.
+
 ## 1.84.0 – Somebody is humming
 - Hang three chimes or more over the brook, and listen when you walk past your neighbours. A small note over their head shows who it is.
 - Stop and talk, and ask to hear it again.

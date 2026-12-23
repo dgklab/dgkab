@@ -77,6 +77,7 @@ import { metAll } from '../systems/gathers.js';
 import { VESSEL, CHIME_COLORS } from '../data/brook.js';
 import { lettersSoFar, knowsRound } from '../systems/downstream.js';
 import { hum } from '../systems/hums.js';
+import { LEAST } from '../data/hums.js';
 import { reachesLake } from '../systems/brook.js';
 
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -490,13 +491,16 @@ export class UI {
       html = `<div class="ctx tall mail"><div class="ctx-body"><div class="ctx-t">On the sail</div><p class="ctx-say">“${esc(l.text)}”</p>${obj.line ? `<p class="ctx-s">${esc(obj.line)}</p>` : ''}
         <div class="tunes">${m.mine.length ? row(m.mine, 'You', 'mine') : ''}${row(m.theirs, 'They', 'theirs')}</div>
         ${l.ways && !told ? `<div class="ctx-actions brook">${l.ways.map((w) => `<button class="pill" data-ctx="mail" data-do="say" data-id="${w.id}">${esc(w.say)}</button>`).join('')}</div></div></div>` : `<div class="ctx-actions brook"><button class="pill" data-ctx="mail" data-do="hear">Listen</button><button class="pill" data-ctx="mail" data-do="hang">${m.was ? 'As it was before' : 'Hang it like that'}</button><button class="pill go" data-ctx="mail" data-do="send">Send it on</button></div></div></div>`}`;
+    } else if (kind === 'brook' && g.guest) {
+      const b = g.state.brook, n = b.links.length, { notes, had } = this.app.theirTune(), tune = notes.length >= LEAST;
+      html = `<div class="ctx tall"><div class="ctx-body"><div class="ctx-t">${n ? 'Their brook' : 'Their spring'}</div><p class="ctx-say">${!n ? 'The spring wells up and stays where it is.' : had ? 'You have their tune with you. At home it is under Chimes, Tunes.' : tune ? 'Something hangs over the water. A boat would let you hear it.' : 'It runs here as well. One could sit by it for a while.'}</p><div class="ctx-actions brook">${n ? `<button class="pill go" data-ctx="launch">${VESSEL[g.season.id].verb}</button>` : ''}${tune && !had ? '<button class="pill" data-ctx="taketune">Take the tune home</button>' : ''}</div></div></div>`;
     } else if (kind === 'brook') {
       const b = g.state.brook, n = b.links.length, chimes = Object.keys(b.bells).length, spring = obj.i === b.spring && !b.met;
       const line = spring ? 'Clear, cold water, straight up out of the grass. It is waiting to hear where it should go.' : !n ? 'The spring wells up and stays where it is.' : knowsRound(g.state) && obj.i === b.spring ? 'It comes from under a flat stone, in somebody’s garden.' : b.away ? `${b.away === 1 ? 'One boat has' : `${b.away} boats have`} sailed out on the lake${chimes ? '' : '. Something hung over the water would sound when they pass'}.` : reachesLake(g) ? 'It runs all the way to the lake.' : 'It ends in a little pool. A boat would stay there.';
       html = `<div class="ctx tall"><div class="ctx-body"><div class="ctx-t">${n ? 'The brook' : 'The spring'}</div><p class="ctx-say">${line}</p>${g.gathered?.length ? `<p class="ctx-s">${g.gathered.map((q) => `${GATHER_BY_ID[q.id].name}: ${GATHER_BY_ID[q.id].line[0].toLowerCase()}${GATHER_BY_ID[q.id].line.slice(1)}`).map(esc).join('<br>')}</p>` : ''}<div class="ctx-actions brook">${n ? `<button class="pill go" data-ctx="launch">${VESSEL[g.season.id].verb}</button><button class="pill" data-ctx="chimes">${chimes ? 'Chimes' : 'Hang chimes'}</button>` : ''}<button class="pill${n ? '' : ' go'}" data-ctx="lead">Lead the water</button></div></div></div>`;
     } else if (kind === 'stone') {
       html = `<div class="ctx person"><div class="ctx-ico"><img alt="" src="${portraitOf(obj.look)}"></div><div class="ctx-body"><div class="ctx-t">A painted stone</div><div class="ctx-s">Left by the forester of ${esc(obj.name)}</div>
-        <p class="ctx-say">“${esc(GREETINGS[obj.line])}”</p><div class="ctx-actions"><button class="pill" data-ctx="unstone">Let go</button></div></div></div>`;
+        <p class="ctx-say">“${esc(GREETINGS[obj.line])}”</p><div class="ctx-actions">${obj.tune ? '<button class="pill go" data-ctx="heartune">Hear their tune</button>' : ''}<button class="pill" data-ctx="unstone">Let go</button></div></div></div>`;
     } else if (kind === 'frame') {
       const f = frameStatus(g);
       html = `<div class="ctx tall"><div class="ctx-body"><div class="ctx-t">${esc(f.name)}</div><div class="ctx-s">${opts.said ? `${esc(opts.said)} ` : ''}${f.left} of ${f.total} pieces to go</div><div class="ctx-bar"><i style="width:${Math.round((1 - f.left / f.total) * 100)}%"></i></div>
@@ -558,6 +562,8 @@ export class UI {
       if (a === 'mail') { this.app.mailDo(b.dataset.do, b.dataset.id); return; }
       if (a === 'lead') { this.app.startLeading(); return; }
       if (a === 'chimes') { this.app.startChimes(); return; }
+      if (a === 'taketune') { this.app.takeTune(); return; }
+      if (a === 'heartune') { this.app.hearTune(obj.tune); return; }
       if (a === 'hum') { hum(this.game, obj.v); obj.v.talk = Math.max(obj.v.talk, 14); return; }
       if (a === 'sleep') { this.app.sleep(kind === 'module' ? obj : null); return; }
       if (a === 'turn') { this.app.turnFurniture(obj); return; }
@@ -926,7 +932,7 @@ export class UI {
 
   // --- A guest's greeting
   renderGreet() {
-    const html = `<p class="jnote">Leave a painted stone where you are standing. Choose a line for it, and send the greeting back to your friend: when they open it, the stone lies there.</p>
+    const html = `<p class="jnote">Leave a painted stone where you are standing. Choose a line for it, and send the greeting back to your friend: when they open it, the stone lies there.${this.app.home?.tune?.length >= LEAST ? ' The tune of your brook goes with it.' : ''}</p>
       <div class="goal-list">${GREETINGS.map((t, i) => `<div class="goal-row"><div style="flex:1">“${esc(t)}”</div><button class="pill" data-a="greet" data-id="${i}" aria-label="${esc(`Leave: ${t}`)}">Leave</button></div>`).join('')}</div>`;
     return { title: 'A greeting', tabs: [], html };
   }

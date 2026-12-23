@@ -181,6 +181,7 @@ A thing to play with (`data/brook.js`, `systems/brook.js`, `core/leading.js`), a
 - The question is planted before it is asked: a boat that sails *away* comes back *up out of the ground*. Whoever wonders has understood it before the letter says so. The answer changes what the spring has been all along.
 - Who comes to the brook follows from its shape (`data/gathers.js`): where the water stops, goes round, parts, falls or is quiet. It is never explained. Each line says what the animal likes, and the rest is for the player to put together. The journal shows those one has met, and not that there are others.
 - Whoever hangs a tune hears it again from others (`data/hums.js`), wrong in a way that is each person's own, and wronger second-hand. It is a sound first and words second. Every version can be hung, and what the player made is never lost for it.
+- A tune is the only thing that can be carried between two valleys. It costs nothing, takes nothing from anyone, and cannot say anything unkind.
 - A boat waits as long as it likes. Nobody asks where one has been.
 
 ## The same view

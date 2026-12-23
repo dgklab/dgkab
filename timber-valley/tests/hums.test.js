@@ -2,11 +2,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newGame, run } from './helpers.js';
+import { Game } from '../src/core/game.js';
+import { serialize, deserialize } from '../src/core/state.js';
+import { writeInvitation, readInvitation, pictureOf, stateFrom } from '../src/systems/visits.js';
+import { writeGreeting, layGreeting } from '../src/systems/greetings.js';
 import { TILE } from '../src/core/worldgen.js';
 import { openSpring, readBrook, wayToLake, dig, chime } from '../src/systems/brook.js';
 import { HUMMERS, LEAST, LONGEST } from '../src/data/hums.js';
 import { STRINGS } from '../src/data/strings.js';
-import { tuneOf, runOf, twist, hears, pass, curious, humWord, hum, tunesOf, hangTune, readHums, sameTune } from '../src/systems/hums.js';
+import { tuneOf, runOf, twist, hears, pass, curious, humWord, hum, tunesOf, hangTune, readHums, sameTune, keepTune, MAX_TUNES } from '../src/systems/hums.js';
 
 function brook(seed = 7, notes = [4, 2, 5, 3]) {
   const g = newGame(seed), s = g.state, p = s.player, o = { id: s.nextId++, type: 'cabin', x: Math.floor(p.x) - 4, z: Math.floor(p.z), rot: 0, mat: 'pine', day: 0 }; s.buildings.push(o); g.index.buildings.set(o.z * g.terrain.W + o.x, o);
@@ -49,4 +53,25 @@ test('their way of it can be hung, and they hear that it is theirs', () => {
 test('two notes are not a tune, and without a brook nobody hums', () => {
   const g = brook(7, [1, 2]); assert.equal(hears(g, 'isa'), null); assert.equal(curious(g, 'isa'), 0);
   const h = newGame(77); assert.deepEqual(tuneOf(h), []); run(h, 60, 1); assert.deepEqual(h.state.hums, {});
+});
+
+test('a brook and its tune go along with an invitation, and a tune comes back with the greeting', async () => {
+  const host = brook(7, [4, 2, 5, 3]), b = host.state.brook, code = await writeInvitation(host.state, {}), { state: there } = await readInvitation(code);
+  const pairs = (q) => q.links.map(([a, c]) => `${a}-${c}`).sort(); assert.deepEqual(pairs(there.brook), pairs(b)); assert.deepEqual(there.brook.bells, b.bells); assert.equal(there.brook.spring, b.spring);
+  const visit = new Game(there, {}, { guest: true }); assert.deepEqual(tuneOf(visit), tuneOf(host));
+  let rung = 0; visit.on('chime', ({ soft }) => { if (!soft) rung++; }); assert.ok(visit.fleet.launch()); for (let i = 0; i < 1500; i++) visit.update(0.05); assert.equal(rung, 4, 'a guest hears it from a boat'); assert.deepEqual(there.hums, {}); assert.equal(there.brook.mail, null);
+  // Home with it, and once is enough.
+  const home = newGame(77); assert.ok(keepTune(home.state, there.forestName, tuneOf(visit))); assert.ok(!keepTune(home.state, there.forestName, tuneOf(visit))); assert.ok(!keepTune(home.state, 'X', [[0, 1]]));
+  assert.equal(tunesOf(home)[0].id, 'far0'); assert.deepEqual(deserialize(serialize(home.state)).tunes, home.state.tunes);
+  for (let k = 0; k < 20; k++) keepTune(home.state, `V${k}`, [[0, k % 8], [1, 2], [2, 3]]); assert.equal(home.state.tunes.length, MAX_TUNES);
+  Object.assign(there.player, { x: 30.5, z: 40.5 }); const r = layGreeting(host, writeGreeting(there, 1, 'Ängby', {}, [[0, 1], [2, 3], [1, 7]])); assert.ok(r.ok, r.reason);
+  assert.deepEqual(r.stone.tune, [[0, 1], [2, 3], [1, 7]]); assert.equal(tunesOf(host).at(-1).name, 'Ängby'); assert.deepEqual(deserialize(serialize(host.state)).greetings, host.state.greetings);
+  assert.ok(hangTune(host, tunesOf(host).at(-1).id)); assert.deepEqual(tuneOf(host).map((q) => q[1]), [1, 3, 7]);
+});
+
+test('a made-up brook in an invitation is left out, or as much of it as cannot be', () => {
+  const g = brook(7), pic = JSON.parse(JSON.stringify(pictureOf(g.state, {}))), at = (br) => stateFrom({ ...pic, br }).brook, [sp, links, bells] = pic.br;
+  for (const br of [5, [], ['a'], [-4, [], []], [1e9, [], []], [sp + 0.5, [], []], [0, links, bells]]) assert.equal(at(br), null, JSON.stringify(br).slice(0, 40));
+  assert.deepEqual(at([sp, 'x', {}]).links, []); assert.deepEqual(at([sp, [NaN, -1, 1e12, 'q', links[3]], [sp, 2, 7, 99]]), { ...at([sp, [], []]) }, 'nothing hangs loose');
+  assert.equal(at([sp, [...links, ...links, ...links], bells]).links.length, links.length, 'and nothing twice'); const more = Array.from({ length: 4000 }, (_, k) => k); assert.equal(at([sp, more, more]).links.length, 0);
 });

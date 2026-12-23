@@ -6,7 +6,10 @@
 // tells who or where the player is, other than the name they gave the forest.
 // Text from elsewhere is never trusted: every value is checked on the way in.
 import { createNewState } from '../core/state.js';
-import { makeTree, W, H } from '../core/worldgen.js';
+import { makeTree, generateTerrain, TILE, W, H } from '../core/worldgen.js';
+import { STRINGS } from '../data/strings.js';
+import { MOST } from '../data/brook.js';
+import { readBrook } from './brook.js';
 import { mulberry32 } from '../core/rng.js';
 import { SPECIES } from '../data/species.js';
 import { CROPS, GROW } from '../data/garden.js';
@@ -24,6 +27,25 @@ import { OF_THE_PLACE, placeOf } from './travel.js';
 
 const MAX_TEXT = 200_000, MAX_JSON = 1_500_000, MAX = { trees: W * H, buildings: 2000, modules: 8000 };
 
+// --- The brook: the spring, then each link as tile × 4 + direction, then the chimes.
+const STEP = [1, W, -1, -W];
+const brookOut = (b) => [b.spring, b.links.filter(([a, c]) => STEP.includes(c - a)).map(([a, c]) => a * 4 + STEP.indexOf(c - a)), Object.entries(b.bells).flatMap(([i, n]) => [+i, n])];
+// `dry`: may there be water in this tile?
+function brookIn(o, dry) {
+  if (!Array.isArray(o) || !int(o[0], W, W * (H - 1)) || !dry(o[0])) return null;
+  const spring = o[0], links = [], on = new Set([spring]), seen = new Set(); let left = (list(o[1], MOST) ?? []).filter((n) => int(n, 0, W * H * 4 - 1)).map((n) => [n >> 2, (n >> 2) + STEP[n & 3]]);
+  for (let more = true; more;) {
+    more = false;
+    left = left.filter(([a, c]) => {
+      if (!on.has(a)) return true;
+      const x = c % W, key = a < c ? `${a}-${c}` : `${c}-${a}`; if (seen.has(key) || x < 1 || x > W - 2 || c < W || c >= W * (H - 1) || Math.abs(x - a % W) > 1 || !dry(c, true)) return false;
+      seen.add(key); links.push([a, c, 0]); if (dry(c)) on.add(c); more = true; return false;
+    });
+  }
+  const bells = {}, q = list(o[2], MOST * 2) ?? []; for (let k = 0; k + 1 < q.length; k += 2) if (on.has(q[k]) && q[k] !== spring && int(q[k + 1], 0, STRINGS.length - 1)) bells[q[k]] = q[k + 1];
+  return readBrook({ spring, links, bells, met: true });
+}
+
 // --- Out
 export function pictureOf(state, settings) {
   const r2 = (n) => Math.round(n * 100) / 100, look = lookOf(settings);
@@ -37,6 +59,7 @@ export function pictureOf(state, settings) {
     m: state.modules.map((m) => [m.m, m.x, m.z, m.lv, m.side ?? m.dir ?? 0, m.mat, m.y, ...(m.on ? [m.on] : [])]),
     si: (state.sites ?? []).map((c) => [c.id, c.x, c.z, r2(c.heal), c.done ? 1 : 0]),
     ...(state.cat && placeOf(state).id === 'vale' ? { c: [state.cat.coat, state.cat.name] } : {}),
+    ...(state.brook ? { br: brookOut(state.brook) } : {}),
     mw: Object.keys(state.inventory).filter((k) => state.inventory[k] > 0 && ITEM_BY_ID[k]?.tags.includes('masterwork')),
   };
 }
@@ -115,6 +138,7 @@ export function stateFrom(pic) {
   if (Array.isArray(pic.c) && pic.p === 'vale') s.cat = readCat({ coat: pic.c[0], day: 0, name: typeof pic.c[1] === 'string' ? plain(pic.c[1]) : null });
   const at = Array.isArray(pic.at) && pic.at.length === 2 && pic.at.every((n) => n >= 1 && n <= W - 2) ? pic.at.map(Number) : null;
   const look = Array.isArray(pic.look) ? pic.look : [];
+  if (pic.br) { const { tiles } = generateTerrain(s.seed, s.place); s.brook = brookIn(pic.br, (i, lake = false) => (lake || tiles[i] !== TILE.WATER) && !taken.has(i)); }
   // Who lives here, and where they were standing.
   s.host = { at, look: lookOf(Object.fromEntries(LOOK_KEYS.map((k, i) => [k, look[i]]))) };
   return s;
