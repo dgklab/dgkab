@@ -288,7 +288,7 @@ export class Folk {
   tapToday(t, way = null) { return touchToday(this.game, t, way); }
   seek(t, taken) {
     const g = this.game, s = g.state, p = s.player, { at: [cx, cz], from, reach } = this.around(t), r = mulberry32(hashString(`${s.seed}:${t.key}`)), out = [];
-    const loose = t.loose ? t.loose : t.where === 'far' ? 9 : t.where === 'tree' ? 7 : t.kind === 'flat' ? 3 : 1.6;
+    const loose = t.loose ? t.loose : t.model === 't_star' ? 2 : t.where === 'far' ? 9 : t.where === 'tree' ? 7 : t.kind === 'flat' ? 3 : 1.6;
     for (let dz = -reach; dz <= reach; dz++) for (let dx = -reach; dx <= reach; dx++) {
       const x = Math.floor(cx + dx), z = Math.floor(cz + dz), d = Math.hypot(dx, dz);
       if (d > reach || d < from || (t.kind !== 'tree' && Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z) < 1.6) || this.list.some((v) => Math.hypot(x + 0.5 - v.x, z + 0.5 - v.z) < 1.2)) continue;

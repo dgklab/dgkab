@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.80.0 – Something glints
+- What came down in the night sends up a little light until you have found it, and lies closer to where you are.
+
 ## 1.79.0 – Where the star belongs
 - If you have found the star that came down in the night, somebody behind the green door asks for it, once. Give it back or keep it; both are right, and both have an answer.
 - Large valleys seen from far off are a fifth lighter to draw.

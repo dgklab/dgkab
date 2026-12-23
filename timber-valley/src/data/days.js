@@ -79,7 +79,7 @@ export const DAYS = [
   { id: 'one_goose', sky: true, kind: 'one', title: 'One of them came down', hint: 'It is standing by the water, looking as if that had been the plan.', spots: [at('t_goose', 'shore')], take: true, fx: 'sparkle',
     done: 'It eats out of your hand, looks you over, and tells you something long and important. Then it runs, and flies, and up there the others make room.' },
   { id: 'fallen_star', sky: true, kind: 'find', lasts: true, title: 'Something came down in the night', hint: 'Behind the trees somewhere. The grass round it is still warm.', spots: [at('t_star', 'far')], fx: 'glow',
-    done: 'It is no bigger than a fist, and it brightens when you come near, as if it had been waiting to be found. You let it lie where it fell. That was its own choice, after all.' },
+    done: 'It is hardly bigger than a hat, and it brightens when you come near, as if it had been waiting to be found. You let it lie where it fell. That was its own choice, after all.' },
   { id: 'lie_down', sky: true, kind: 'one', title: 'A place to lie down', hint: 'Somebody has put out furs in the snow, and a pot of something hot with a lid on.', spots: [at('t_furs', 'cabin')], sit: true,
     done: 'You lie on your back. After a while there is somebody beside you, and then one more. Nobody says anything for as long as it lasts. It is the longest conversation you have had here.' },
   { id: 'snow_room', sky: true, kind: 'steps', n: 3, title: 'Something is humming in the snow', hint: 'There is a round drift by your cabin, which was not there yesterday.', spots: [at('t_drift', 'cabin')], fx: 'snow',

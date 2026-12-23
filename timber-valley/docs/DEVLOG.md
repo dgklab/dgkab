@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.80.0 · Something glints
+- **Why:** a look at the first morning the way a new player sees it. The star was there and could be touched, but by daylight it was a small grey dot in a wood full of small grey dots, and “behind the trees somewhere” was all one had to go by. A wonder that nobody finds is not one.
+- **Question:** what is that, over there? A little light rises between the trees. It is a hint and not a mark: nothing at the edge of the screen, nothing on the list of goals.
+- **How:** `Particles.glint`, slower with reduced motion, until the find has been touched. The star now lies six to nine steps away rather than up to fifteen.
+- **Playtest guide:** brought up from 0.5 to 1.79: when testers knew how the rest of the game would be, what they were going to do next, what they were waiting to find out, the first night, the note on the door, and who lives behind the green one.
+- **Tests:** 399/399 pass; walked to the star by the game's own path in three new valleys. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.79.0 · Where the star belongs
 - **Why:** the last releases each opened something new. This one closes a ring instead: what happened the first night, before one knew anybody, turns out to have been meant for one.
 - **Question:** do I give it back? It has lain by the cabin since the second day. It is also the kind of answer that changes what an older thing means, which is what the rule about open questions asks for.

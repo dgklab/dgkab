@@ -141,7 +141,8 @@ export class FolkView {
   }
 
   update(dt, clock, night, reduced) {
-    if ((this.timer += dt) > 2) { this.timer = 0; this.wear(); }
+    if ((this.timer += dt) > 2) { this.timer = 0; this.wear(); this.star = this.game.folk?.touches.find((t) => t.model === 't_star' && this.game.folk.fresh(t)) ?? null; }
+    if (this.star && (this.gleam = (this.gleam ?? 0) + dt) > (reduced ? 1 : 0.28)) { this.gleam = 0; const p = this.placeOf(this.star); this.particles.glint(new THREE.Vector3(p.x, p.y + 0.3, p.z), reduced); if (!this.game.folk.fresh(this.star)) this.star = null; }
     for (const b of this.boats) { b.group.position.y = b.y + (reduced ? 0 : Math.sin(clock * 1.1 + b.k) * 0.02); b.group.rotation.z = reduced ? 0 : Math.sin(clock * 0.8 + b.k) * 0.035; }
     for (const b of this.boats) if (b.way) {
       // A while at each side, and slowly in between. It turns round like a boat: in no hurry.

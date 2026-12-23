@@ -76,6 +76,8 @@ export class Particles {
       this.glow.spawn({ pos: at.clone().add(v(rand(-0.3, 0.3), rand(0, 0.6), rand(-0.3, 0.3))), vel: v(rand(-0.6, 0.6), rand(0.6, 1.8), rand(-0.6, 0.6)), size: rand(0.025, 0.05), age: 0, life: rand(0.8, 1.6), fade: 0.6, color, drag: 1.5, ry: rand(0, 6) });
     }
   }
+  // Light that rises above the trees, for something that wants to be found.
+  glint(at, slow = false) { this.glow.spawn({ pos: at.clone().add(v(rand(-0.12, 0.12), 0, rand(-0.12, 0.12))), vel: v(rand(-0.04, 0.04), slow ? 0.5 : rand(1.1, 1.6), rand(-0.04, 0.04)), size: rand(0.05, 0.085), age: 0, life: slow ? 4 : rand(2.4, 3.6), fade: 1.6, color: '#fff0b0', ry: rand(0, 6) }); }
   ember(at) { this.glow.spawn({ pos: at.clone().add(v(rand(-0.08, 0.08), 0, rand(-0.08, 0.08))), vel: v(rand(-0.1, 0.1), rand(0.6, 1.1), rand(-0.1, 0.1)), size: rand(0.015, 0.03), age: 0, life: rand(0.8, 1.6), fade: 0.5, color: '#ffae4a', wobble: 1 }); }
   smoke(at) { this.dust.spawn({ pos: at.clone(), vel: v(rand(0.05, 0.2), rand(0.3, 0.5), rand(-0.05, 0.05)), size: rand(0.06, 0.1), grow: 0.55, age: 0, life: 3.5, fade: 2, color: '#d9d6d0' }); }
   firefly(at) { this.glow.spawn({ pos: at.clone(), vel: v(0, 0, 0), size: 0.03, age: 0, life: rand(4, 8), fade: 1.5, color: '#e9ff9a', wander: rand(0, 100), base: at.clone() }); }
