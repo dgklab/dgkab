@@ -50,6 +50,15 @@ export const SWAPS = [
   { id: 'chime', of: ['silver_chime'], note: '“It played all night. In the end I got up and danced, with the broom. Do not tell anybody. The broom is shy.”', gift: { silverwood_seed: 2 } },
 ];
 // The same kind of thing once more.
+// The star that came down the first night (data/days.js, fallen_star). Whoever
+// lives here asks for it once. Give it back or keep it: both are right.
+export const STAR = {
+  ask: '“You have not by any chance found a star?” asks the voice. “A small one. It is not important. It is only that I had just got it up.”',
+  first: '“It was I who dropped it. You had just come, and I wanted to say welcome, and I had got it all the way up on the roof when it went where it liked. Now it hangs where it was meant to. Welcome.”',
+  later: '“It was I who dropped it. I polish them, and one always gets away. Now it hangs on the roof. Look up when it gets dark, and it will know you.”',
+  keep: '“P.S. Keep the star. I have seen it from here in the evenings. It never shone like that for me.”',
+  gift: { varnish: 2, resin: 3 },
+};
 export const AGAIN_NOTES = [
   '“One more! Now they are two, and have started talking to each other.”', '“I gave the last one to somebody who looked as if it was needed. You would have liked the face.”', '“You have a good hand. This one is even better, or else it is the weather.”',
   '“I dreamed that this would come. In the dream it was larger, and could sing.”', '“I am running out of shelf. It is the best thing I have ever run out of.”',

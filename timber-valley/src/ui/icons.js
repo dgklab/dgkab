@@ -162,6 +162,7 @@ export function itemIcon(id) {
 
 // Small UI glyphs (stroke icons) for buttons.
 export const GLYPH = {
+  star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/>',
   bag: '<path d="M7 9h10l1 11H6z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/>',
   hammer: '<path d="M14 6l4 4-3 3-4-4z"/><path d="M12 10l-7 7 2 2 7-7"/><path d="M14 6l1-2 4 1-1 3"/>',
   house: '<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/>',

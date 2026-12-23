@@ -11,6 +11,15 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.79.0 · Where the star belongs
+- **Why:** the last releases each opened something new. This one closes a ring instead: what happened the first night, before one knew anybody, turns out to have been meant for one.
+- **Question:** do I give it back? It has lain by the cabin since the second day. It is also the kind of answer that changes what an older thing means, which is what the rule about open questions asks for.
+- **How:** `STAR` in `data/door.js`. Asked for once, from the second knock; the star can then be left on the step, and hangs lit on the roof of the boat from the day after. Whoever keeps it gets a postscript when the door opens. Saves where the star was found later get other words.
+- **Lighter:** measured on simulated valleys after two and four hours, zoomed out: at most 422k triangles a frame, above our own limit of 380k, which the test scenes had not shown. The shadows were almost half of it, and are now drawn every other frame from further off than one usually plays: at most 335k on average. At the usual distance it is as before, at most 376k. `npm run budget` has a scene for it (`wide`).
+- **Eight hours:** simulated for the first time (seeds 7 and 77): something never seen before in every half hour, 58/31/23/19/16/14/12/13/8/11/11/5/5/12/5/9 and 50/22/27/16/19/10/16/9/11/14/14/4/13/6/6/8; longest without 12 and 16 minutes.
+- **Not measured:** the simulated player does not pick up the star, so how often real players will have it with them is unknown.
+- **Tests:** 399/399 pass. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.78.0 · A note on the door
 - **Why:** coming back was a list: so many trees have grown, and a line about what somebody has done. The line was good, but nothing in the valley showed it, and one had no part in it. The last thing one does before leaving ought to be something one is curious about.
 - **Question:** what will they make of it? One writes four words and somebody else decides what they mean. And what would the other notes have led to?

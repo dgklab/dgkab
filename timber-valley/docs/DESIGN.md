@@ -168,6 +168,7 @@ Something that starts with you and is answered tomorrow (`data/door.js`).
 - What you get follows from what you left. The same thing always gets the same answer: a conversation, not a lottery. No rare versions, no price, no clock.
 - We never say who it was, in the game or outside it.
 - The roles change in the end. A mystery that is solved is over; one that is handed on is yours.
+- Threads meet: the star of the first night belongs on this roof. New things should rather answer something old than open one more.
 
 ## The same view
 What has it become? The answer is shown, not told: the valley takes a picture of itself from the same spot every season (`core/views.js`), and the player drags between then and now. Nothing to do for it and nothing to collect, no gaps to feel bad about.

@@ -72,6 +72,7 @@ function trimShadows(root, minRadius) {
   });
 }
 
+const WIDE = 0.66; // further off than one usually plays (0.7); closer than this a late shadow would show on whoever walks
 export class World {
   // `lent`: a renderer from a world that was got ready and not used. It keeps
   // the programs it has made, which is most of the work.
@@ -544,8 +545,9 @@ export class World {
       this.marker.position.set(ctx.walkTarget[0], this.heightAt(ctx.walkTarget[0], ctx.walkTarget[1]) + 0.05, ctx.walkTarget[1]);
       this.marker.material.opacity = 0.5 + Math.sin(this.clock * 5) * 0.2;
     } else this.marker.material.opacity *= 0.9;
-    // From the balloon everything is in view at once; the shadows can take it a little slower.
-    { const m = this.renderer.shadowMap, high = this.folk?.aloft === 'balloon'; m.autoUpdate = !high; if (high && (this.shadowTick = ((this.shadowTick ?? 0) + 1) % 4) === 0) m.needsUpdate = true; }
+    // From the balloon, or far off, everything is in view at once; the shadows can
+    // take it a little slower. They are half of what is drawn.
+    { const m = this.renderer.shadowMap, every = ctx.photo ? 1 : this.folk?.aloft === 'balloon' ? 4 : this.zoom < WIDE ? 2 : 1; m.autoUpdate = false; if ((this.shadowTick = (this.shadowTick ?? 0) - 1) <= 0) { this.shadowTick = every; m.needsUpdate = true; } }
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -558,7 +560,7 @@ export class World {
     Object.assign(this, { azimuth: Math.PI / 4, azimuthTarget: Math.PI / 4, zoom: zoomed, zoomTarget: zoomed, photoTime: hour, plain: true, lift: 0, follow: false, nudgeV: null }); target.set(x, 0, z); const goal = this.targetGoal.clone(); this.targetGoal.set(x, 0, z); this.weatherFx.dim = 0;
     const c = document.createElement('canvas'); c.width = c.height = side;
     try { this.update(0, { photo: true, activeStations: new Set() }); const from = this.renderer.domElement, q = Math.min(from.width, from.height); c.getContext('2d').drawImage(from, (from.width - q) / 2, (from.height - q) / 2, q, q, 0, 0, side, side); }
-    finally { this.plain = false; Object.assign(this, { azimuth, azimuthTarget, zoom, zoomTarget, photoTime, lift, follow, nudgeV }); target.copy(was); this.targetGoal.copy(goal); this.weatherFx.dim = dim; }
+    finally { this.plain = false; this.shadowTick = 0; Object.assign(this, { azimuth, azimuthTarget, zoom, zoomTarget, photoTime, lift, follow, nudgeV }); target.copy(was); this.targetGoal.copy(goal); this.weatherFx.dim = dim; }
     return c.toDataURL('image/jpeg', 0.8);
   }
   // Capture the current frame (for photo mode).

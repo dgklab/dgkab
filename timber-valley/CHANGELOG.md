@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.79.0 – Where the star belongs
+- If you have found the star that came down in the night, somebody behind the green door asks for it, once. Give it back or keep it; both are right, and both have an answer.
+- Large valleys seen from far off are a fifth lighter to draw.
+
 ## 1.78.0 – A note on the door
 - Before you go you can hang up a note on your door: “Look in now and then, please”, “Take what you like”, “Back soon. Guess when!” or “Surprise me”. Tap the cabin, or open the menu.
 - When you have been gone for some hours, a neighbour has done something about it, and it stands by your cabin. Twelve different things can come of the four notes.

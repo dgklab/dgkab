@@ -110,7 +110,7 @@ export const DAY_MODELS = {
   },
   t_moonpail(k) { k.cyl(0.27, 0.2, 0.34, wood('oak'), 0, 0, 0, { seg: 11 }); for (const y of [0.06, 0.24]) k.cyl(0.215 + y * 0.21, 0.205 + y * 0.21, 0.035, '#6a665f', 0, y, 0, { seg: 11 }); k.cyl(0.235, 0.235, 0.02, '#24405f', 0, 0.33, 0, { seg: 11 }); k.glow(new THREE.CylinderGeometry(0.15, 0.15, 0.02, 14), '#fff6cf', 0.03, 0.355, 0.02); ring(k, 0.25, 0.014, '#6a665f', 0, 0.36, 0, { rx: 0.5 }); },
   // A house on a boat, with a green door (data/door.js).
-  t_door(k, m, { open = false, step = null } = {}) {
+  t_door(k, m, { open = false, step = null, star = false } = {}) {
     const H = '#6d4a3a', W = '#d9c9a6', G = '#4f8a58', R = '#8f4a34';
     k.box(1.5, 0.24, 1.5, H, -0.2, -0.05, 0); for (const s of [-1, 1]) k.box(0.42, 0.22, 1.34, H, -0.2 + s * 0.86, 0.02, 0, { rz: s * 0.45 }); k.box(1.9, 0.05, 1.4, wood('pine'), -0.2, 0.19, 0); for (const s of [-1, 1]) k.box(2.0, 0.05, 0.05, tint(H, -0.05), -0.2, 0.24, s * 0.7);
     k.box(1.2, 0.86, 0.8, W, -0.25, 0.22, -0.18); for (let i = 0; i < 4; i++) k.box(1.21, 0.012, 0.81, tint(W, -0.09), -0.25, 0.4 + i * 0.18, -0.18);
@@ -120,6 +120,7 @@ export const DAY_MODELS = {
     k.glow(new THREE.BoxGeometry(0.24, 0.26, 0.04), '#ffc777', -0.5, 0.72, 0.235); k.box(0.02, 0.28, 0.06, CREAM, -0.5, 0.58, 0.24); k.box(0.28, 0.02, 0.06, CREAM, -0.5, 0.71, 0.24); k.box(0.32, 0.07, 0.1, H, -0.5, 0.48, 0.29); for (let i = 0; i < 4; i++) ball(k, 0.045, [RED, YELLOW, CREAM, '#b98bc0'][i], -0.61 + i * 0.075, 0.6, 0.3);
     k.box(0.5, 0.07, 0.24, wood('oak'), 0.05, 0.22, 0.42); k.box(0.03, 0.03, 0.2, DARK, 0.4, 0.98, 0.3); k.glow(new THREE.BoxGeometry(0.1, 0.13, 0.1), '#ffcf86', 0.4, 0.88, 0.38);
     if (step === 'out') { k.box(0.16, 0.13, 0.13, wood('pine'), 0.08, 0.29, 0.44); } else if (step) { k.box(0.2, 0.16, 0.16, '#c79a63', 0.08, 0.29, 0.44); k.box(0.205, 0.165, 0.035, RED, 0.08, 0.29, 0.44); ball(k, 0.04, RED, 0.08, 0.47, 0.44); k.box(0.12, 0.09, 0.01, '#fbf6e8', 0.22, 0.29, 0.5, { rx: -0.2 }); }
+    if (star) { k.cyl(0.018, 0.022, 0.5, DARK, 0.18, 1.3, -0.18, { seg: 5 }); k.glow(new THREE.IcosahedronGeometry(0.15, 0), '#fffbe6', 0.18, 1.95, -0.18); for (let i = 0; i < 5; i++) { const a = i * Math.PI * 0.4; k.glow(new THREE.ConeGeometry(0.075, 0.23, 4), '#ffee9c', 0.18 + Math.sin(a) * 0.19, 1.97 + Math.cos(a) * 0.19, -0.18, { rz: -a }); } }
     k.cyl(0.035, 0.045, 0.6, bark('pine'), 0.86, 0.0, 0.55); k.box(0.02, 0.02, 0.3, ROPE, 0.72, 0.42, 0.5, { ry: 1.2 });
   },
 };

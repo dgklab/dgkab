@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DOOR, KNOCKS, KNOCK_SKY, SWAPS, AGAIN_NOTES, AGAIN_GIFTS, OPEN, INSIDE, CALLERS } from '../src/data/door.js';
+import { DOOR, KNOCKS, KNOCK_SKY, SWAPS, AGAIN_NOTES, AGAIN_GIFTS, OPEN, STAR, INSIDE, CALLERS } from '../src/data/door.js';
 import { SKIES } from '../src/data/skies.js';
 import { ITEM_BY_ID } from '../src/data/items.js';
-import { readDoor, updateDoor, couldLeave, leave, takeBack, knock, mayKnock, onStep, callNow, answerCall, OPEN_AFTER } from '../src/systems/door.js';
+import { readDoor, updateDoor, doorTouches, couldLeave, leave, takeBack, knock, mayKnock, onStep, callNow, answerCall, OPEN_AFTER } from '../src/systems/door.js';
 import { underway } from '../src/systems/underway.js';
 import { newGame } from './helpers.js';
 
@@ -43,4 +43,13 @@ test('nonsense in a save does no harm, and a real one survives', () => {
   assert.deepEqual(readDoor({}), { door: null }); assert.deepEqual(readDoor({ door: { day: 'x' } }), { door: null });
   const d = readDoor({ door: { day: 3, out: { id: 'constructor', day: 1 }, had: ['branch', 'branch', 'x'], n: -2 } }).door; assert.equal(d.out, null); assert.deepEqual(d.had, ['branch']); assert.equal(d.n, 0); assert.equal(d.open, null);
   const g = arrived(); g.state.inventory.bark = 1; leave(g, 'bark'); assert.deepEqual(readDoor(JSON.parse(JSON.stringify(g.state.folk))).door, g.state.folk.door);
+});
+
+test('the star from the first night: asked for once, given back or kept, and both are right', () => {
+  const g = valley(), s = g.state; s.folk.door = { day: 1, n: 0, last: -1, out: null, had: [], more: 0, open: null, call: 0, called: 1, mine: false, star: 0 }; s.time.day = 3; s.journal['sky:stars'] = 0;
+  s.folk.sky = null; knock(g); s.time.day++; assert.doesNotMatch(knock(g).line, /star/, 'not if you have none'); s.folk.kept.fallen_star = [20, 20]; assert.ok(!couldLeave(s).some((o) => o.id === 'star'), 'not before you have been asked');
+  s.time.day++; assert.equal(knock(g).line, STAR.ask); assert.equal(couldLeave(s)[0].id, 'star'); const held = JSON.parse(JSON.stringify(s.folk));
+  assert.ok(leave(g, 'star')); assert.equal(s.folk.kept.fallen_star, undefined); assert.deepEqual(readDoor(JSON.parse(JSON.stringify(s.folk))).door, s.folk.door); s.time.day++; const r = takeBack(g); assert.equal(r.note, STAR.first); assert.equal(s.folk.door.star, 3); assert.equal(doorTouches(s)[0].opts.star, true); assert.deepEqual(s.folk.door.had, []);
+  s.folk.kept.fallen_star = [20, 20]; assert.ok(!couldLeave(s).some((o) => o.id === 'star'), 'the next star is yours');
+  s.folk = held; Object.assign(s.folk.door, { n: 9, had: ['branch', 'bark', 'resin', 'cord', 'log', 'plank'] }); s.time.day++; const o = knock(g); assert.ok(o.open); assert.match(o.note, /Keep the star/); assert.ok(s.folk.kept.fallen_star);
 });
