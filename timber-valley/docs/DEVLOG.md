@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 2.02.1 · A slim card for every tree
+**Why:** GitHub's run of the checks failed on the tree card for 2.01.0 (86 px instead of at most 76), though it passed here. Testers have said that this card was too large.
+**Question:** none new. The card is to say “what is special about this one?” at a glance.
+**How:** What is special takes the place of the age. An ancient tree is called so once. The check measured whichever pine stood first; it now measures the largest card of all pines and birches.
+**Result:** all 736 trees in a valley: at most 55 px, and 68 px with the largest text.
+**Tests:** 508/508 pass. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-23 · 2.02.0 · What am I working towards?
 **Why:** From the player: we need guidance so that players know what to focus on next. The label said *what* (“Square some beams”) but not *why*, gave no choice, and showed no way travelled. Testers had also found it too dominant, so it was not to grow.
 **Question:** “What am I doing this for, and where do I want to go from here?” It changes what an older thing means: a beam is not the tenth goal but a piece of the way to somebody. It belongs to every step, and the choice to *what do I want this place to become*.

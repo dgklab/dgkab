@@ -17,7 +17,7 @@ const markIt = (game, tree) => (canMark(game.state) && canFell(game.state, tree)
 export function treeCard(game, tree, { near = false, chosen = false, picture = '' } = {}) {
   const s = game.state, sp = SPECIES_BY_ID[tree.sp], chop = game.chop.get(tree.id), may = canFell(s, tree), grown = tree.stage >= STAGE_MATURE;
   const ico = `<div class="ctx-ico"><img alt="" src="${picture}"></div>`, title = `<div class="ctx-t">${esc(titleOf(game, tree))}</div>`;
-  const slim = (sub, more = '', acts = '', name = 'mini') => `<div class="ctx ${name}">${ico}<div class="ctx-body">${title}<div class="ctx-s">${esc(sub)}</div>${more}</div><div class="ctx-actions">${acts}</div></div>`;
+  const slim = (sub, more = '', acts = '', name = 'mini', head = title) => `<div class="ctx ${name}">${ico}<div class="ctx-body">${head}<div class="ctx-s">${esc(sub)}</div>${more}</div><div class="ctx-actions">${acts}</div></div>`;
   if (tree.stump) return slim('Stump · rots back into the soil', '', '<button class="pill" data-ctx="clear">Clear</button>');
   const age = ageName(tree), logs = logWords(logsOf(tree));
   if (chop || chosen) return slim(`${age} · ${logs}`, chop ? '<div class="ctx-bar"><i style="width:0%"></i></div>' : '');
@@ -31,7 +31,11 @@ export function treeCard(game, tree, { near = false, chosen = false, picture = '
       <div class="ctx-actions">${need ? `<span class="ctx-s">${esc(need)}</span>` : ''}<button class="pill" data-ctx="keep">${left}</button>${fell}</div></div></div>`;
   }
   const small = `<button class="pill ico-pill" data-ctx="closer" aria-label="Look closer">${glyph('zoomIn', 18)}</button><button class="pill ico-pill${tree.kept ? ' on' : ''}" data-ctx="keep" aria-label="${left}">${glyph('ribbon', 18)}</button>${markIt(game, tree)}`;
-  if (known) return slim([need || age, grown ? logs : `${Math.round(tree.g * 100)}% on its way`, health.id === 'crowded' ? 'crowded' : sign && sign !== 'plain' ? signWord[sign].toLowerCase() : ''].filter(Boolean).join(' · '), '', small + fell, 'mini known');
+  // Two short lines at the most: what is special about this one takes the place of its age.
+  const note = health.id === 'crowded' ? 'crowded' : sign && sign !== 'plain' ? { sure: 'rare grain', care: 'maybe rare', later: 'unripe grain' }[sign] : '';
+  // An ancient one is called so once: before its name if there is room, else in the line below.
+  const old = tree.stage === STAGE_ANCIENT && may.ok && game.glory?.tree !== tree;
+  if (known) return slim([need || (note && grown && !old ? '' : age), old && note ? '' : grown ? logs : `${Math.round(tree.g * 100)}% on its way`, note].filter(Boolean).join(' · '), '', small + fell, 'mini known', old ? `<div class="ctx-t">${esc(sp.name)}</div>` : title);
   const row = (k, v, c = '') => `<div${c}><dt>${k}</dt><dd>${v}</dd></div>`, wait = ifLeft(game, tree);
   return `<div class="ctx tall treecard"><div class="ctx-body"><div class="tree-h">${ico}<div>${title}<div class="ctx-s">${esc(sp.epithet ?? '')}</div></div></div>
     <dl>${row('Age', esc(age))}${row('Health', health.name)}${grown ? row('Gives', esc(`${logs}${givesOf(s, tree.sp)}`)) : ''}${grown ? row('May hide', esc(sign ? signWord[sign] : sp.figured.name), sign && sign !== 'plain' ? ' class="rare"' : '') : ''}${wait ? row('If left', esc(wait), ' class="wide"') : ''}</dl>

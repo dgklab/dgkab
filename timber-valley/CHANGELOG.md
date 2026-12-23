@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.02.1 – A slim card for every tree
+- The card of a tree you know stays slim when there is something special about it. It could take three lines of text, four for an ancient tree.
+
 ## 2.02.0 – What am I working towards?
 - The goals are now steps in **six chapters**, each with a purpose: reach the smoke across the stream, get a roof of your own, find out what the misty grove is hiding.
 - The small label shows the next step and how far you have come. Tap it to see what it is for, what you have done and what is left of the chapter.
