@@ -153,7 +153,7 @@ const tabs = await page.evaluate(async () => {
 for (const p of ['near', 'bag', 'plant', 'journal', 'settings', 'menu', 'board']) views.push([p, p, null]);
 for (const t of ['species', 'timber', 'places', 'people', 'wildlife', 'seasons', 'mastery', 'stats', 'album', 'friends']) views.push([`journal › ${t}`, 'journal', t]);
 views.push(['talk to a visitor', 'card', null], ['a painted stone', 'stone', null], ['setting something out', 'setout', null], ['set sail', 'dock', null], ['a marked-out house', 'frame', null]);
-for (const c of ['cat', 'naming the cat', 'water', 'waiting for a bite', 'a bite', 'a catch', 'a note', 'the green door', 'a spring', 'the brook', 'leading the water', 'chimes', 'a little wheel', 'a lathe', 'on the lathe', 'for whom', 'between two', 'the dye pot', 'with the brush', 'on the stage', 'the last line', 'on the sail', 'a question on the sail', 'an answer to it', 'a letter', 'an empty bed', 'what to sow', 'a ripe bed', 'a sawmill', 'something to offer', 'asking over', 'playing', 'two by the fire', 'letters', 'whom you asked', 'a question', 'an answer', 'something that stands there', 'today', 'take one', 'a tale', 'something large', 'its colour', 'up in it', 'in use', 'dancing']) views.push([c, 'newer', c]);
+for (const c of ['cat', 'naming the cat', 'water', 'waiting for a bite', 'a bite', 'a catch', 'a note', 'the green door', 'a spring', 'the brook', 'leading the water', 'chimes', 'a little wheel', 'a lathe', 'on the lathe', 'for whom', 'between two', 'the dye pot', 'with the brush', 'on the stage', 'the last line', 'somebody has been here', 'was it you', 'on the sail', 'a question on the sail', 'an answer to it', 'a letter', 'an empty bed', 'what to sow', 'a ripe bed', 'a sawmill', 'something to offer', 'asking over', 'playing', 'two by the fire', 'letters', 'whom you asked', 'a question', 'an answer', 'something that stands there', 'today', 'take one', 'a tale', 'something large', 'its colour', 'up in it', 'in use', 'dancing']) views.push([c, 'newer', c]);
 for (const t of tabs.craft) views.push([`craft › ${t}`, 'craft', t]);
 for (const t of [...tabs.build, 'plans']) views.push([`build › ${t}`, 'build', t]);
 views.push(['a wish', 'wish', null], ['journal › wishes', 'journal', 'goals']); // last: the goals are done from here on
@@ -218,6 +218,8 @@ for (const [name, panel, tab] of views) {
         'with the brush': () => { const a = window.__timberValley, p = a.game.state.paint; a.stopPot(); p.pots = ['#93352a', '#85a3b2', '#e2a02c', '#4f7a4b', '#f6f1e4', '#3b3d44'].map((c) => ({ c, of: ['bark'] })); a.startPainting('#93352a'); a.renderPaintBar('Tobben: “I went to work, and when I came back I walked past my own house. Twice. It is beautiful.”'); },
         'on the stage': () => { const a = window.__timberValley, s = a.game.state; a.exitMode(); s.stats.felled = { pine: 40 }; s.stats.planted = 9; s.folk.play = { n: 0, day: 1, seen: [], end: null, up: true, on: ['trees', 'night'] }; a.openStage({ x: 3, z: 3 }); a.stageDo('begin'); a.puppets.want = a.puppets.scene.x; for (let i = 0; i < 40; i++) a.updateStage(0.03); },
         'the last line': () => { const a = window.__timberValley, s = a.game.state; s.folk.play ??= { n: 0, day: 1, seen: [], end: null, up: true, on: ['trees', 'night'] }; if (!a.puppets) a.openStage({ x: 3, z: 3 }); a.puppets.i = a.puppets.list.length - 1; a.stageDo('next'); for (let i = 0; i < 9; i++) a.updateStage(0.03); },
+        'somebody has been here': () => { const a = window.__timberValley, s = a.game.state; a.stopStage(); s.folk.trace = { id: 'picnic', by: 'halvard', day: s.time.day, seen: true, heard: ['isa', 'solve', 'tobben'], done: false, had: ['picnic'], n: 1 }; ui.showContext('trace', { q: s.folk.trace }); },
+        'was it you': () => { const a = window.__timberValley, s = a.game.state; s.folk.trace = { id: 'picnic', by: 'halvard', day: s.time.day, seen: true, heard: [], done: false, had: ['picnic'], n: 1 }; s.folk.who.isa ??= { day: 0, b: 0, n: 1, g: 0, spots: {} }; ui.showContext('person', { patron: 'isa', line: 'Walk slowly and they never mind you.', v: { patron: 'isa', talk: 5, x: 0, z: 0 } }); },
         'on the sail': () => { const a = window.__timberValley, b = a.game.state.brook, i = b.spring; b.letters = 1; b.mail = { k: 0, day: 1, mine: [[1, i + 1, 2], [1, i + 2, 5], [1, i + 3, 7]], theirs: [[1, i + 1, 2], [1, i + 2, 5], [1, i + 3, 5]], quiet: false, read: false, was: null, sent: false }; ui.showContext('brook', { i }); },
         'a question on the sail': () => { const b = window.__timberValley.game.state.brook; b.letters = 7; b.mail.k = 6; ui.showContext('brook', { i: b.spring }); },
         'an answer to it': () => { window.__timberValley.mailDo('say', 'tell'); },
@@ -337,12 +339,14 @@ const reach = await page.evaluate(async () => {
   for (let i = 0; i < 2000 && s.jobs.length; i++) g.update(0.05);
   a.updateLife(0.05);
   out['work goes on without them'] = !c.work && !s.jobs.length;
-  // Small things stay small.
+  // Small things stay small. (Nothing left over from the views above; a long title in large letters may take two lines.)
+  s.folk.today = null; s.folk.trace = null; delete s.folk.who.isa; ui.refreshGoal();
   a.path = null; ui.showContext('tree', s.trees.find((t) => t.sp === 'pine' && t.stage === 3 && !t.stump));
   const card = ui.ctx.getBoundingClientRect(); ui.goal.classList.remove('open', 'hidden');
   const goal = ui.goal.getBoundingClientRect();
+
   out[`a tree's card is slim (${Math.round(card.width)} × ${Math.round(card.height)})`] = card.height <= 76 && card.width <= 330;
-  out[`the goal is a small tag (${Math.round(goal.width)} × ${Math.round(goal.height)})`] = goal.height <= 44 && goal.width <= 300;
+  out[`the goal is a small tag (${Math.round(goal.width)} × ${Math.round(goal.height)}): ${ui.goal.querySelector(".goal-t").textContent}`] = goal.height <= 44 && goal.width <= 300;
   return out;
 });
 for (const [what, ok] of Object.entries(reach)) { failed ||= !ok; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); }

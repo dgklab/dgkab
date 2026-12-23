@@ -64,6 +64,8 @@ import { keepForOffline } from './core/home.js';
 import { leading } from './core/leading.js';
 import { turnery } from './core/turnery.js';
 import { dyeing } from './core/dyeing.js';
+import { TRACE } from './data/traces.js';
+import { lookAtTrace, accuse, traceWord } from './systems/traces.js';
 import { staging } from './core/staging.js';
 import { isPlay, openPlay } from './systems/play.js';
 import { showTour } from './ui/tour.js';
@@ -279,6 +281,7 @@ class App {
     for (const { id, says } of s.settled ?? []) lines.unshift(`At ${PATRONS[id].name.replace('Old ', '')}’s: ${says}.`);
     if (s.did) lines.unshift(`${s.did.wrote ? `<i>“${this.escape(s.did.wrote)}”, said the note on your door.</i><br>` : ''}${this.escape(s.did.line)}`);
     const next = underway(this.game.state); if (next && !/ at home$/.test(next)) lines.push(`<b>${this.escape(next)}.</b>`);
+    if (traceWord(this.game.state) && !(next ?? '').startsWith(TRACE.under)) lines.push(this.escape(TRACE.back));
     if (!lines.length) lines.push('Everything is just as you left it.');
     const el = document.createElement('div');
     el.className = 'modal';
@@ -520,6 +523,7 @@ class App {
     if (hit.kind === 'touch' && hit.touch.work) return this.goLarge(hit.touch);
     if (hit.kind === 'touch' && hit.touch.use) return this.goUse(hit.touch);
     if (hit.kind === 'touch' && hit.touch.door) return this.goDoor(hit.touch);
+    if (hit.kind === 'touch' && hit.touch.trace && !this.game.guest) return this.goTrace(hit.touch);
     if (hit.kind === 'touch' && hit.touch.stage && !this.game.guest) return this.goStage(hit.touch);
     if (hit.kind === 'touch' && hit.touch.note) return this.goNote(hit.touch);
     if (hit.kind === 'touch' && (hit.touch.today || hit.touch.keep)) return this.goToday(hit.touch);
@@ -613,6 +617,12 @@ class App {
     this.ui.showContext('door', { t, r, step: onStep(s), choosing: did === 'choose' });
   }
   // What came of the note on your door (systems/note.js).
+  goTrace(t) { this.select(null); this.ui.hideContext(); this.walkNear(t.x, t.z, { type: 'trace' }); if (!this.path && !this.action) this.openTrace(); }
+  openTrace() { const q = lookAtTrace(this.game); if (!q) return; this.audio.pickup(1); this.save(); this.ui.showContext('trace', { q }); }
+  accuse(id) {
+    const r = accuse(this.game, id); if (!r) return null;
+    if (r.yes) { this.audio.success(); this.haptic('success'); this.world.character.nod?.(); } else { this.audio.ui(); this.haptic('light'); } this.save(); return r;
+  }
   goNote(t) { this.select(null); this.ui.hideContext(); this.walkNear(t.x, t.z, { type: 'note' }); }
   atNote() {
     const g = this.game, t = g.folk.touches.find((q) => q.note), r = t && lookNote(g); if (!r) return; this.stopChopping(); this.face(t);
@@ -679,6 +689,7 @@ class App {
     if (this.home && kind !== 'brook') { const at = kind === 'poi' ? this.game.terrain.pois[ref] : ref; this.walkNear(at.x, at.z, null); return; }
     if (kind === 'tree') return this.onTreeTap(ref);
     if (kind === 'today') return this.goToday(ref);
+    if (kind === 'touch') { if (ref.trace) return this.goTrace(ref); if (ref.stage) return this.goStage(ref); this.select(null); this.ui.showContext('touch', ref); this.walkNear(ref.x, ref.z, null); return; }
     if (kind === 'use') return this.goUse(ref);
     if (kind === 'door') return this.goDoor(ref);
     if (kind === 'note') return this.goNote(ref);
@@ -980,6 +991,7 @@ class App {
       if (a.type === 'fish') this.startFishing(a.float);
       if (a.type === 'play') this.startPlaying();
       if (a.type === 'lathe') this.startLathe(a.b);
+      if (a.type === 'trace') this.openTrace();
       if (a.type === 'stage') this.openStage(a.t);
       if (a.type === 'pot') this.startPot(a.b);
       if (a.type === 'work') this.working = { station: a.station, at: a.at, t: 0 };

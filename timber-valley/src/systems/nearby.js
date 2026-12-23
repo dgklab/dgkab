@@ -42,6 +42,7 @@ export function nearby(game, { reach = 14, limit = 24 } = {}) {
   for (const t of (game.folk?.touches ?? []).filter((q) => q.door)) add('door', 'The green door', onStep(s) ? 'Look' : 'Go', t.x + 0.5, t.z + 0.5, t, onStep(s) ? 'Something on the step' : '', 40);
   for (const t of (game.folk?.touches ?? []).filter((q) => q.use)) add('use', USES[t.use].name, 'Look', t.x + 0.5, t.z + 0.5, t, 'Something of yours', 30);
   for (const t of (game.folk?.touches ?? []).filter((q) => q.note)) add('note', 'What came of your note', 'Look', t.x + 0.5, t.z + 0.5, t, noteNews(s) ? 'New' : '', 38);
+  for (const t of game.guest ? [] : (game.folk?.touches ?? []).filter((q) => q.trace || q.stage || q.pair)) add('touch', t.says[0].toUpperCase() + t.says.slice(1), 'Look', t.x + 0.5, t.z + 0.5, t, t.trace && !s.folk.trace.seen ? 'Not here yesterday' : t.stage && s.folk.play.up ? 'There is a play' : '', 38);
   // What is going on today; of a trail, the end you have come to.
   { const now = (game.folk?.touches ?? []).filter((t) => game.folk.fresh(t) && !s.folk.today.got.includes(t.i)), trail = now.some((t) => t.model === 't_step'); for (const t of trail ? now.slice(-1) : now) add('today', t.says, trail && !t.end ? 'Follow' : 'Look', t.x + 0.5, t.z + 0.5, t, 'Today', 40); }
   if (!game.guest && mailNow(s)) { const W = game.terrain.W, i = s.brook.spring; add('brook', 'A boat in the spring', 'Read', i % W + 0.5, Math.floor(i / W) + 0.5, { i }, 'There is something on the sail', 30); }

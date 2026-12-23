@@ -11,6 +11,15 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.93.0 · Somebody has been here
+**Why:** The words that greet somebody who comes back were the driest in the game: how many trees had grown. And the neighbours could be talked to, helped and given things, but there was never a reason to *look* at them.
+**Question:** “Who was it?” It is the first question in the game that one can work out. Step: *what has happened*. It changes what an older thing means: a red cap or a basket on somebody's back has been decoration until now.
+**How:** `systems/traces.js`: a thing outside the cabin, one of eight; a mark beside it that is true of two; then four things seen, from vague to plain, told by those who are asked in vain. The third settles it. A test compares what is said with how they look, so the two cannot drift apart. Never the same person twice running, and never the cat the first time.
+**Changed on the way:** In the first version there was nothing to go on before the first question, so it was only guessing. The mark beside it is there for that.
+**Found on the way:** The stage and the piece made by two could only be reached by tapping them. They are in “Around you” now, for those who play with a keyboard or a screen reader.
+**After:** Do players look at the neighbours before they ask, or do they ask everybody in turn? Both are allowed, but the first is what I hope for.
+**Tests:** 460/460 pass. New: `tests/traces.test.js`. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.92.0 · On tour
 **Why:** The play is the first thing here that is worth showing to somebody. Until now there was nothing one could send that worked without already having the game.
 **Question:** For whoever receives it: “What would a play about me be about?” For whoever sent it: “What did they answer?” Step: *what has it become*, seen by somebody else.

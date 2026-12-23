@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.93.0 – Somebody has been here
+- When you come back after some hours, or on a morning later on, something may stand outside your cabin that was not there before. Nobody says whose doing it was.
+- Have a look at it, and ask your neighbours: “Was it you?” Whoever it was will tell you why. The others have seen something, each a little more than the last, and all of it is true of somebody you know.
+- There are more who can have done it than those who can answer.
+- The welcome when you come back mentions it, after the trees that have grown.
+- The stage, and the piece made by two, are now in the list “Around you”.
+
 ## 1.92.0 – On tour
 - When the play about your valley is over, you can send it to somebody. They need no valley of their own: they open the link, play the leading part and say the last line themselves. Then they see what you said.
 - A play from a friend can also be pasted where invitations are opened, under Friends.

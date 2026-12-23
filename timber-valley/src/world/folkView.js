@@ -91,7 +91,7 @@ export class FolkView {
   // Seats by the water look out over it; what has a front turns it to you.
   facing(t) {
     if (t.model === 't_step') return t.opts.a;
-    if (t.door || t.stage || t.turned) return Math.PI / 4; // they look at whoever looks at them
+    if (t.door || t.stage || t.trace || t.turned) return Math.PI / 4; // they look at whoever looks at them
     if (t.work === 'ship') return Math.PI / 4 + (t.kind === 'water' ? 0.75 : 1.0);
     if (t.work) return Math.PI / 4 - 0.2;
     if (t.model === 't_initial') return Math.PI / 4; // it is to be read

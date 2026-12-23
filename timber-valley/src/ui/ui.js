@@ -80,6 +80,8 @@ import { hum } from '../systems/hums.js';
 import { logsFor, begun, inUseNow, wordOf } from '../systems/lathe.js';
 import { LATHE, TAKERS } from '../data/lathe.js';
 import { PLAY, END, TOUR } from '../data/play.js';
+import { TRACE } from '../data/traces.js';
+import { mayAccuse, cluesOf, besideOf, traceLine } from '../systems/traces.js';
 import { isPlay, openPlay } from '../systems/play.js';
 import { showTour } from './tour.js';
 import { dyesFor, stirred, nameOf } from '../systems/paint.js';
@@ -249,6 +251,7 @@ export class UI {
     g.on('cup', () => this.tell('gift', 'From Aunt Hedvig', 'The second cup', 'Set it out on a table or a bookshelf, if you like.'));
     g.on('letters', ({ from }) => { const first = !folkHere(g.state).length; this.tell('friends', 'By the door', first ? 'Letters for you' : 'More letters', `${from.map((id) => PATRONS[id].name.replace('Old ', '')).join(', ').replace(/, ([^,]*)$/, ' and $1')} would like to live here.`, { go: ['letters'] }); });
     g.on('asks', ({ id, by }) => { this.tell('friends', 'Somebody to talk to', `${PATRONS[by].name} has something to ask you`, id === 'feast' ? 'It is about an evening for everybody.' : id === 'work' ? 'It is about something large.' : id === 'clear' ? 'It is about the wood by the houses.' : id === 'what' ? 'It is about what the brook turns.' : 'Go and hear what it is, when you like. Any answer will do.'); this.refreshGoal(); });
+    g.on('traceUp', (e) => { const w = TRACE.up; this.tell('friends', w.kicker, w.title, `${e.says[0].toUpperCase()}${e.says.slice(1)}. Nobody says whose doing it is.`, { still: () => !!g.state.folk.trace && !g.state.folk.trace.seen }); this.app.save(); });
     g.on('stageUp', (e) => this.app.stageUp(e));
     g.on('paintedToo', (e) => this.app.paintedToo(e)); g.on('knownBy', (e) => this.app.knownBy(e));
     g.on('pairBack', () => this.app.pairBack()); g.on('pairBecame', (e) => this.app.pairBecame(e));
@@ -456,9 +459,9 @@ export class UI {
       const p = whoIs(obj.patron) ?? { name: 'Your host', role: `forester of ${g.state.forestName}` };
       html = `<div class="ctx person"><div class="ctx-ico"><img alt="" src="${portraitOf(lookOfPerson(obj.patron) ?? g.state.host.look)}"></div><div class="ctx-body">
         <div class="ctx-t">${esc(p.name)}</div><div class="ctx-s">${esc(p.role)}${PATRONS[obj.patron] ? ` · ${livesHere(g.state, obj.patron) ? 'lives here' : esc(TIER_NAMES[tierOf(g.state, obj.patron)].toLowerCase())}` : ''}</div>
-        <p class="ctx-say">“${esc(obj.line)}”</p>${obj.q ? `<div class="says" role="group" aria-label="What do you say?">${obj.q.ways.map((w, i) => `<button class="pill" data-ctx="say" data-to="${i}">${esc(w.say)}</button>`).join('')}</div>` : ''}${obj.said?.at ? '<div class="ctx-actions"><button class="pill go" data-ctx="lookthere">Show me</button></div>' : ''}${this.mayDance(obj) ? '<div class="ctx-actions"><button class="pill go" data-ctx="dance">Join the ring</button></div>' : ''}${obj.answer ? `<p class="ctx-say"><b>${esc(PATRONS[obj.answer.patron].name)}:</b> “${esc(obj.answer.line)}”</p>` : ''}
+        <p class="ctx-say">“${esc(obj.line)}”</p>${obj.saw ? `<p class="ctx-say">“${esc(obj.saw)}”</p>` : ''}${obj.q ? `<div class="says" role="group" aria-label="What do you say?">${obj.q.ways.map((w, i) => `<button class="pill" data-ctx="say" data-to="${i}">${esc(w.say)}</button>`).join('')}</div>` : ''}${obj.said?.at ? '<div class="ctx-actions"><button class="pill go" data-ctx="lookthere">Show me</button></div>' : ''}${this.mayDance(obj) ? '<div class="ctx-actions"><button class="pill go" data-ctx="dance">Join the ring</button></div>' : ''}${obj.answer ? `<p class="ctx-say"><b>${esc(PATRONS[obj.answer.patron].name)}:</b> “${esc(obj.answer.line)}”</p>` : ''}
         ${opts.offer ? `<div class="modebar-row offers">${[...(canOffer(g, obj.v) ? dishesIn(g.state).map((d) => d.id) : []), ...(canGive(g, obj.v) ? giftsFor(g.state, obj.patron).map((w) => whittledId(w.of)) : [])].map((id) => `<button class="mat-chip" data-ctx="offer" data-to="${id}" aria-label="${esc(itemName(id))}"><span class="mini">${itemIcon(id)}</span>${esc(itemName(id).replace('Whittled ', ''))}</button>`).join('')}</div>`
-          : !obj.q && !obj.said && !this.mayDance(obj) && (obj.hums || canOffer(g, obj.v) || canGive(g, obj.v) || this.canAsk(obj)) ? `<div class="ctx-actions">${obj.hums ? '<button class="pill" data-ctx="hum">Hum it again</button>' : ''}${canOffer(g, obj.v) || canGive(g, obj.v) ? '<button class="pill" data-ctx="offering">Offer something</button>' : ''}${this.canAsk(obj) ? '<button class="pill" data-ctx="askover">Ask over for an evening</button>' : ''}</div>` : ''}</div></div>`;
+          : !obj.q && !obj.said && !this.mayDance(obj) && (obj.hums || mayAccuse(g, obj.patron) || canOffer(g, obj.v) || canGive(g, obj.v) || this.canAsk(obj)) ? `<div class="ctx-actions">${mayAccuse(g, obj.patron) ? `<button class="pill go" data-ctx="wasit">${TRACE.ask}</button>` : ''}${obj.hums ? '<button class="pill" data-ctx="hum">Hum it again</button>' : ''}${canOffer(g, obj.v) || canGive(g, obj.v) ? '<button class="pill" data-ctx="offering">Offer something</button>' : ''}${this.canAsk(obj) ? '<button class="pill" data-ctx="askover">Ask over for an evening</button>' : ''}</div>` : ''}</div></div>`;
     } else if (kind === 'large') {
       const { t, part, use, word, line, next, up, done } = obj, cap = (q) => q[0].toUpperCase() + q.slice(1), n = g.state.folk.work?.n ?? 0;
       html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(part ? part.title : cap(t.says))}</div>${part || word ? `<div class="ctx-s">${n ? `${['', 'One part', 'Two parts', 'Three parts', 'Four parts'][n]} of five done` : 'About to begin'}</div>` : ''}
@@ -495,10 +498,14 @@ export class UI {
       const c = g.state.cat;
       html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(c.name ?? 'A cat')}</div><div class="ctx-s">${g.guest ? 'Lives here, and has seen visitors before' : c.name ? `Moved in on day ${c.day + 1}` : 'Nobody knows where it came from. It seems to live here now.'}</div>
         ${opts.naming ? `<div class="modebar-row offers">${CAT_NAMES.map((n) => `<button class="mat-chip name" data-ctx="catname" data-to="${n}">${n}</button>`).join('')}<button class="mat-chip name" data-ctx="catname">Another name…</button></div>`
-          : `<p class="ctx-say cat">${esc(obj.line)}</p>${c.name || g.guest ? '' : '<div class="ctx-actions"><button class="pill go" data-ctx="naming">Give it a name</button></div>'}`}</div></div>`;
+          : `<p class="ctx-say cat">${esc(obj.line)}</p>${c.name || g.guest ? '' : '<div class="ctx-actions"><button class="pill go" data-ctx="naming">Give it a name</button></div>'}${mayAccuse(g, 'cat') ? `<div class="ctx-actions"><button class="pill" data-ctx="wasitcat">${TRACE.ask}</button></div>` : ''}`}</div></div>`;
     } else if (kind === 'playing') {
       html = `<div class="ctx tall playing"><div class="ctx-body"><div class="strings" role="group" aria-label="Strings">${STRINGS.map((_, i) => `<button data-string="${i}" aria-label="String ${i + 1}"><i></i></button>`).join('')}</div>
         <div class="ctx-actions"><span class="ctx-s">Any string, in any order</span><span class="spacer"></span><button class="pill" data-ctx="byitself" aria-pressed="false">Just listen</button><button class="pill" data-ctx="putaway2">Get up</button></div></div></div>`;
+    } else if (kind === 'trace') {
+      const { q } = obj, t = traceLine(q), seen = cluesOf(q), who = (id) => PATRONS[id].name.replace('Old ', '');
+      html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(t.says[0].toUpperCase() + t.says.slice(1))}</div><p class="ctx-say">${esc(t.line)} ${esc(besideOf(q))}</p>
+        ${seen.length ? `<div class="ctx-s">${TRACE.heard}</div><ul class="clues">${seen.map(([id, l]) => `<li><b>${esc(who(id))}:</b> “${esc(l)}”</li>`).join('')}</ul>` : ''}<p class="ctx-s">${q.done ? esc(TRACE.done(q.by === 'cat' ? g.state.cat?.name ?? 'the cat' : who(q.by))) : seen.length ? '' : TRACE.hint}</p></div></div>`;
     } else if (kind === 'stage') {
       const l = obj, end = l.i >= l.list.length, btn = (did, text, to = '', go = false) => `<button class="pill${go ? ' go' : ''}" data-ctx="stage" data-do="${did}" data-to="${to}">${esc(text)}</button>`;
       const say = l.i < 0 ? PLAY.part : l.said ?? (l.done && !end ? l.scene.b : l.scene.a);
@@ -566,11 +573,13 @@ export class UI {
       if (a === 'pickbed') { if (pickAround(this.game, obj)) { this.app.audio.pickup(3); this.app.haptic('light'); this.app.save(); } this.showContext('building', obj); return; }
       if (a === 'naming') { this.showContext('cat', obj, { naming: true }); return; }
       if (a === 'catname') { const n = b.dataset.to ?? prompt('What is it called?', ''); if (n && this.game.cat.call(n)) { this.app.audio.purr(2.8); this.app.save(); this.showContext('cat', { line: `${this.game.state.cat.name}. It turns one ear. That will do.` }); } return; }
+      if (a === 'wasit') { const r = this.app.accuse(obj.patron); if (r) { obj.v.talk = Math.max(obj.v.talk, 14); this.showContext('person', { ...obj, line: r.line, saw: r.saw, answer: null }); } return; }
       if (a === 'askover') { if (askOver(this.game, obj.patron)) { this.app.audio.success(); this.app.save(); this.showContext('person', { ...obj, line: YES[obj.patron], answer: null }); } return; }
       if (a === 'offering') { this.showContext('person', obj, { offer: true }); return; }
       if (a === 'offer') { this.app.offer(obj.v, b.dataset.to); return; }
     if (a === 'play') { this.hideContext(); this.app.goPlay(obj); return; }
     if (a === 'pair') { this.app.pairDo(b.dataset.do, obj); return; }
+    if (a === 'wasitcat') { const r = this.app.accuse('cat'); if (r) this.showContext('cat', { line: r.line }); return; }
     if (a === 'stage') { this.app.stageDo(b.dataset.do, b.dataset.to); return; }
     if (a === 'gopot') { this.hideContext(); this.app.goPot(obj); return; }
     if (a === 'painting') { this.hideContext(); this.app.startPainting(); return; }

@@ -516,6 +516,9 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 .ctx.playing .ctx-actions { align-items: center; }
 @media (max-height: 480px) { .ctx.playing .ctx-actions .ctx-s { display: none; } }
 
+/* What they have seen. */
+.clues { margin: 4px 0 8px; padding: 0; list-style: none; font-family: var(--serif); font-size: calc(15px * var(--ts)); line-height: 1.4; } .clues li + li { margin-top: 5px; }
+
 /* The little stage. */
 .turnery canvas.stage { height: 216px; margin-top: 0; touch-action: none; cursor: grab; } .turnery canvas.stage:focus-visible { outline: 3px solid #2f4a34; outline-offset: 2px; } .stageline { min-height: 4.2em; margin-top: 10px; } .staged .mat-chip[aria-checked=true] { background: var(--moss); color: #fbf6ea; }
 .staged .says { margin-top: 0; }
