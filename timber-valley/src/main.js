@@ -62,6 +62,7 @@ import { TILE } from './core/worldgen.js';
 import { give } from './systems/gifts.js';
 import { keepForOffline } from './core/home.js';
 import { leading } from './core/leading.js';
+import { turnery } from './core/turnery.js';
 
 const $ = (s) => document.querySelector(s);
 const WALK_SPEED = 2.7;
@@ -784,7 +785,7 @@ class App {
   updateLife(dt) {
     const p = this.game.state.player, c = this.world.character, s = this.game.state;
     this.updateWork(c, s, dt);
-    const busy = !!(this.working || this.path || this.action || this.chopping || this.fishing || c.swing >= 0 || c.cheer > 0 || this.mode !== 'normal');
+    const busy = !!(this.working || this.lathe || this.path || this.action || this.chopping || this.fishing || c.swing >= 0 || c.cheer > 0 || this.mode !== 'normal');
     if (this.carry) {
       this.carry.t += dt;
       if (this.chopping || this.carry.t > CARRY_FOR || (!this.path && inYard(s, p.x, p.z)) || this.resting) this.setDownLog();
@@ -970,6 +971,7 @@ class App {
       if (a.type === 'gather' && gather(this.game, a.patch)) { this.audio.step('grass'); this.haptic('light'); this.save(); }
       if (a.type === 'fish') this.startFishing(a.float);
       if (a.type === 'play') this.startPlaying();
+      if (a.type === 'lathe') this.startLathe(a.b);
       if (a.type === 'work') this.working = { station: a.station, at: a.at, t: 0 };
       if (a.type === 'fetch') { this.face(a.rack); this.carry = { t: 0 }; c.setCarry(SPECIES_BY_ID[a.rack.mat]?.bark ?? '#7c5238'); this.audio.pickup(1); this.goWork(a.station, true); }
       if (a.type === 'use') this.atUse(a.use);
@@ -1482,7 +1484,7 @@ class App {
       this.updateLife(dt);
       // Somebody plays all through the evening, loudest by the fire.
       if (this.revels) { const [hx, hz] = this.game.folk.hearth(), q = this.game.state.player; if (this.game.folk.party !== 'on') this.revels = null; else if (Math.hypot(hx - q.x, hz - q.z) < 13) this.revels.update(dt, 0.34); }
-      this.updateFishing(dt); this.updatePlaying(dt);
+      this.updateFishing(dt); this.updatePlaying(dt); this.updateLathe(dt);
       this.updateChopping(dt);
       this.hintTimer = (this.hintTimer || 0) - dt;
       if (this.hintTimer <= 0) {
@@ -1503,6 +1505,7 @@ class App {
       const active = new Set();
       const slots = {};
       for (const j of this.game.state.jobs) { const st = RECIPE_BY_ID[j.recipe]?.station; slots[st] = (slots[st] || 0) + 1; active.add(st); }
+      if (this.lathe?.piece && !this.lathe.done) active.add('lathe');
       const onBridge = this.world.groundLift(p.x, p.z, p.lv);
       this.world.update(dt, { realDt: dt, photo: this.mode === 'photo', fishing: this.fishing, shimmer: this.shimmer, selected: this.selected && !this.selected.stump ? this.selected : this.selected, walkTarget: this.walkTarget, activeStations: active, onBridge, hintTree: this.wayOut ?? this.hint?.tree });
       // Audio context
@@ -1541,6 +1544,6 @@ class App {
   }
 }
 
-Object.assign(App.prototype, leading);
+Object.assign(App.prototype, leading, turnery);
 const app = new App();
 app.boot();

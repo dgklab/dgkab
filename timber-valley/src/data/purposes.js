@@ -33,7 +33,7 @@ export const PURPOSES = [
   { id: 'round', of: ['birdhouse', 'planter', 'lantern', 'snow_lantern', 'year_pole'], say: 'It is a merry-go-round', name: 'The Merry-go-round', reply: 'For whom? …Oh, for them. I looked in through the little door, and there was somebody in there with their eyes shut, smiling.',
     then: [{ line: 'There is bunting up, and a stool for whoever sells the tickets. A ticket costs one leaf. It is a different leaf every day.', put: [put('t_bunting'), put('t_stool')] },
       { line: 'So many leaves have been paid that somebody has had to rake the till. Two snails have gone round since yesterday, and refuse to get off.', put: [put('t_bunting'), put('t_potatoes', 2)] }] },
-  { id: 'band', of: ['log_rack', 'woodpile', 'cairn', 'sawmill', 'carpentry'], say: 'It is an orchestra', name: 'The Brook Orchestra', reply: 'I wondered why my foot was going. Is it allowed to join in, or is that for later?',
+  { id: 'band', of: ['log_rack', 'woodpile', 'cairn', 'sawmill', 'carpentry', 'lathe'], say: 'It is an orchestra', name: 'The Brook Orchestra', reply: 'I wondered why my foot was going. Is it allowed to join in, or is that for later?',
     then: [{ line: 'There were three drums here this morning. By lunch there was one. The other two have been asked to practise at home.', put: [put('t_drum'), put('t_stool', 2)] },
       { line: 'They held a concert. It had one note, but a very good one, and it was played for as long as anybody wanted.', put: [put('t_drum'), put('t_stool', 2), put('t_lantern')] }] },
   { id: 'ship', of: ['ship_vane', 'rowboat'], say: 'It is a ship', name: 'The Ship That Stays', reply: 'Then she has the best harbour I have seen. She has not left it once. When do we cast off?',

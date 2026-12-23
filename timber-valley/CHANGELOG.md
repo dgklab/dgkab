@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.88.0 – The lathe
+- Once the brook has turned three different things, there is a lathe to build. Put a log in, and shape it with your finger while it spins. Nothing breaks, and no two are alike.
+- The wood changes colour on the way in: bark, pale wood, a ring, and the heart. Every kind of wood has its own.
+- Keep it by your cabin, or give it to a neighbour. The next morning it is in use, as whatever they took it for. Everybody takes it for something else, and the shape matters.
+- By the brook the lathe goes by itself.
+- Works with the keyboard as well: left and right along the log, down to cut.
+
 ## 1.87.0 – What is it for?
 - When the brook turns three different things, a neighbour stops and asks what it is for. They guess from what you have fastened to it. Or it is for nothing at all.
 - Your answer goes up on a sign beside the wheel. The morning after, the neighbours have taken you at your word, and a few days later it has gone further than anybody meant.

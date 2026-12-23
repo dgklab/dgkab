@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.88.0 · The lathe
+**Why:** Almost everything one makes here is chosen from a list. After an hour that shows. This is the first thing whose form is the player's own, and it is nice for the finger from the first second.
+**Question:** “What will Tobben think this is?” Step: *how → what has it become*. It changes what an older thing means: a log, the first thing one ever picked up, turns out to have had something in it.
+**How:** I had first meant to let the player lend a hand at the workbench, because the simulated player waits 36–46 % of the time. A look at the recipes showed that most take 2–5 seconds; the waiting is the bot's own idling and not the player's. So that idea was dropped. A shape is sixteen thicknesses (`systems/lathe.js`), drawn on a canvas while it spins (`ui/latheDraw.js`) and as a turned solid in the valley (`world/latheModels.js`). Five kinds of shape and five neighbours make 25 answers. The two newest with each neighbour stand out, and four by the cabin.
+**After:** Let testers find it by themselves. How long do they stay at it, and do they make a second one?
+**Tests:** 435/435 pass. New: `tests/lathe.test.js`. **Playtests:** simulated only, and a bot cannot tell whether it is nice to cut. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.87.0 · What is it for?
 **Why:** The wheel lets one build something odd, but an odd thing nobody mentions is soon forgotten. Being asked about it, and taken seriously, is what makes it yours.
 **Question:** “What will they have done with it by tomorrow?” Step: *what has it become*. It changes what an older thing means: the machine was a heap of parts, and is now a school for owls.

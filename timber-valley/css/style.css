@@ -516,6 +516,12 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 .ctx.playing .ctx-actions { align-items: center; }
 @media (max-height: 480px) { .ctx.playing .ctx-actions .ctx-s { display: none; } }
 
+/* The lathe. */
+.ctx.turnery .ctx-body { width: 100%; } .turnery canvas { display: block; width: 100%; height: 168px; margin-top: 8px; border-radius: 14px; }
+.turnery canvas.lathe { background: linear-gradient(180deg, #efe4cc, #e2d2b2); box-shadow: inset 0 0 0 1px rgba(74, 50, 34, .12); touch-action: none; cursor: crosshair; }
+.turnery canvas.lathe:focus-visible { outline: 3px solid #2f4a34; outline-offset: 2px; } .turnery .ctx-actions { align-items: center; flex-wrap: wrap; } .turnery .pill:disabled { opacity: .45; }
+@media (max-height: 480px) { .turnery canvas { height: 118px; margin-top: 4px; } .turnery p.ctx-s { display: none; } }
+
 /* The story so far. */
 .story { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 18px 20px; font-family: var(--serif); }
 .story h4 { margin: 18px 0 4px; font-weight: 500; font-size: calc(18px * var(--ts)); }

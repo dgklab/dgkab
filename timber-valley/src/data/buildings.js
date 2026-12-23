@@ -78,6 +78,8 @@ export const BUILDINGS = [
     desc: 'A wheel for the brook, no bigger than a barrel lid. It turns whatever stands beside it. What that is, is up to you.', cost: { pine_plank: 4, branch: 4, cord: 1 } },
   { id: 'cog', name: 'Wooden Cog', category: 'garden', size: [1, 1], xp: 2, unlock: { built: 'little_wheel' },
     desc: 'Carries the turning on: from the wheel, to the next cog, to anything at all.', cost: { pine_plank: 1, branch: 1 } },
+  { id: 'lathe', name: 'Lathe', category: 'garden', size: [1, 1], xp: 8, unlock: { turns: 3 },
+    desc: 'It goes round, and you take away what should not be there. By foot, or by brook if one runs past.', cost: { pine_plank: 6, branch: 3, cord: 2 } },
   { id: 'log_rack', name: 'Log Rack', category: 'garden', size: [1, 1], xp: 4,
     desc: 'Neatly stacked logs. Stack whichever wood you are proudest of.', cost: {},
     slot: { tag: 'log', count: 4, label: 'Logs', options: TIMBER } },

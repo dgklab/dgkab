@@ -6,6 +6,7 @@
 // What it assumes: half the strikes are clean, 1.5 s to decide on a tap, 6 s to
 // find something in a panel. Real people wander more and hurry less.
 import { doorNews, onStep, mayKnock, knock, leave, takeBack, couldLeave, answerCall, callNow } from '../src/systems/door.js';
+import { begin as beginPiece, cut as cutPiece, finish } from '../src/systems/lathe.js';
 import { wayToLake, dig, chime } from '../src/systems/brook.js';
 import { mailNow, readIt, hangTheirs, answerMail, sendOn } from '../src/systems/downstream.js';
 import { invite, neighbours } from '../src/systems/folk.js';
@@ -35,7 +36,7 @@ import { SITE_BY_ID } from '../src/data/restoration.js';
 
 const WALK = 2.7, TAP = 1.5, PANEL = 6;
 
-const TOLD = ['spring', 'mail', 'hum', 'turns', 'whatNext', 'letters', 'asks', 'tale', 'arc', 'arcTold', 'taleTold', 'inUse', 'workPart', 'door', 'sky', 'omen', 'today', 'feast', 'movedIn', 'season', 'grew', 'doorstep', 'thinned'];
+const TOLD = ['spring', 'mail', 'hum', 'turns', 'whatNext', 'turnedOut', 'turnedUsed', 'letters', 'asks', 'tale', 'arc', 'arcTold', 'taleTold', 'inUse', 'workPart', 'door', 'sky', 'omen', 'today', 'feast', 'movedIn', 'season', 'grew', 'doorstep', 'thinned'];
 export function play(seed, after = 0) {
   let g = new Game(createNewState({ seed }), { dayLength: 720 }); g.rnd = mulberry32(seed + 1);
   const rnd = mulberry32(seed + 2), news = [], goals = [], spent = { walking: 0, chopping: 0, waiting: 0, deciding: 0 };
@@ -174,7 +175,7 @@ export function play(seed, after = 0) {
       g.on('letters', () => first(`l${neighbours(g.state).length}`, 'letters')); g.on('movedIn', ({ id }) => first(id, `${id} moved in`)); g.on('grew', ({ id, touch }) => touch && first(`${id}:${touch.key}:${touch.opts?.form ?? ''}`, `${id}: ${touch.says}`));
       g.on('asks', ({ id }) => first(`ask ${id}${g.state.folk.feast?.n ?? ''}`, `question: ${id}`)); g.on('feast', ({ kind }) => first(`feast ${kind}`, `an evening: ${kind}`));
       g.on('hum', ({ v }) => { const h = g.state.hums[v.patron]; first(`hum ${v.patron}${h.from ? ` from ${h.from}` : ''}`, `${v.patron} hums it${h.from ? `, as ${h.from} did` : ''}`); });
-      g.on('whatNext', ({ id, k }) => first(`what ${id} ${k}`, `they took you at your word: ${id}, ${k}`)); g.on('turns', ({ b }) => first(`turns ${b.type}`, `the brook turns: ${b.type}`)); g.on('mail', () => first(`mail ${g.state.brook.letters}`, `on the sail: ${g.state.brook.letters}`)); g.on('door', () => first('door', 'the green door')); g.on('swapped', ({ id, first: f }) => f && first(`swap ${id}`, `on the step: ${id}`)); g.on('doorOpen', () => first('dooropen', 'the green door is open')); g.on('called', ({ id }) => first(`call ${id}`, `at the green door: ${id}`)); g.on('sky', ({ id }) => first(`sky ${id}`, `a day unlike the others: ${id}`)); g.on('today', ({ id }) => first(`today ${id}`, `today: ${id}`)); g.on('workPart', ({ id, part }) => first(`${id} ${part.title}`, `large: ${part.title}`)); g.on('arc', ({ id, k }) => first(`arc ${id}${k}`, `story: ${id}, part ${k + 1}`)); g.on('tale', ({ id, k }) => first(`tale ${id}${k}`, `tale: ${id}, told for the ${['first', 'second', 'third'][k]} time`));
+      g.on('turnedUsed', ({ who, took }) => first(`used ${who}`, `${who} has found out what it is: ${took}`)); g.on('whatNext', ({ id, k }) => first(`what ${id} ${k}`, `they took you at your word: ${id}, ${k}`)); g.on('turns', ({ b }) => first(`turns ${b.type}`, `the brook turns: ${b.type}`)); g.on('mail', () => first(`mail ${g.state.brook.letters}`, `on the sail: ${g.state.brook.letters}`)); g.on('door', () => first('door', 'the green door')); g.on('swapped', ({ id, first: f }) => f && first(`swap ${id}`, `on the step: ${id}`)); g.on('doorOpen', () => first('dooropen', 'the green door is open')); g.on('called', ({ id }) => first(`call ${id}`, `at the green door: ${id}`)); g.on('sky', ({ id }) => first(`sky ${id}`, `a day unlike the others: ${id}`)); g.on('today', ({ id }) => first(`today ${id}`, `today: ${id}`)); g.on('workPart', ({ id, part }) => first(`${id} ${part.title}`, `large: ${part.title}`)); g.on('arc', ({ id, k }) => first(`arc ${id}${k}`, `story: ${id}, part ${k + 1}`)); g.on('tale', ({ id, k }) => first(`tale ${id}${k}`, `tale: ${id}, told for the ${['first', 'second', 'third'][k]} time`));
     };
     // How close together what is told comes, and how much waits for you at once.
     const told = () => { for (const k of TOLD) g.on(k, (e) => { if (!(k === 'thinned' && e.n !== 1) && !(['workPart', 'arcTold', 'taleTold'].includes(k) && !e.done) && !(k === 'thinned' && !e.logs)) tells.push([g.state.playTime, k, g.state.time.day, g.state.time.t]); }); }, hears = () => { heard = g; told(); hear(); }; let heard = null;
@@ -189,7 +190,9 @@ export function play(seed, after = 0) {
       if (arcNow(s)) { pass(8, 'deciding'); goOn(g, i % 2); }
       { const t = g.folk.touches.find((o) => o.door); if (t && (onStep(s) || mayKnock(s))) { walk(t.x, t.z); pass(6, 'deciding'); if (callNow(s)) answerCall(g, i % 2); takeBack(g); knock(g); const o = couldLeave(s)[0]; if (o) leave(g, o.id); } }
       // Leads the water to the lake once, hangs a few chimes, and answers whatever comes back.
-      // The day after, a wheel with a cog and something beside it; later a few more things.
+      // Something on the lathe, for whoever lives here.
+      if (s.known.lathe && !s.turned.length) { try { if (!s.buildings.some((o) => o.type === 'lathe')) build('lathe', 'pine'); get('birch_log', 1); const p = beginPiece('birch'); for (let k = 0; k < 14; k++) cutPiece(p, 3 + k % 10, 3 + rnd() * 5, 0.5); pass(40, 'deciding'); finish(g, p, Object.keys(s.folk.who)[0] ?? null); first('lathe', 'something from the lathe'); } catch { /* later */ } }
+    // The day after, a wheel with a cog and something beside it; later a few more things.
       if (s.known.little_wheel && (g.state.wheeled ?? 0) < 5) { const n = s.wheeled ?? 0, w = s.buildings.find((o) => o.type === 'little_wheel'); try { if (!w) build('little_wheel', 'pine'); else build(['cog', 'planter', 'birdhouse', 'bench'][n - 1] ?? 'cog', 'pine', false, { x: w.x, z: w.z }); } catch { /* no room */ } Object.defineProperty(s, 'wheeled', { value: n + 1, writable: true, configurable: true, enumerable: false }); pass(6, 'deciding'); }
       if (s.brook) { const b = s.brook, W = g.terrain.W, go = () => { walk(b.spring % W, Math.floor(b.spring / W)); }; if (!b.links.length) { go(); const w = wayToLake(g); if (w) { dig(g, w); for (let k = 0; k < 4; k++) if (w[k * 2 + 1]) chime(g, w[k * 2 + 1], Math.floor(rnd() * 8)); pass(40, 'deciding'); g.fleet.launch(); first('brook', 'the brook runs to the lake'); } } else if (mailNow(s)) { go(); readIt(g); pass(15, 'deciding'); if (i % 2) hangTheirs(g); answerMail(g, i % 2 ? 'tell' : 'keep'); sendOn(g); g.fleet.launch(); } }
       const q = question(s); if (q) answer(g, i % q.ways.length);

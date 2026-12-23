@@ -146,3 +146,4 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 88. **A tune in the post** – *done (1.85)*: brook and tune travel with invitations, a guest can launch a boat and take the tune home, and a greeting brings the guest's own tune back.
 89. **The little wheel** – *done (1.86)*: a wheel in the brook, wooden cogs, and what each thing does when it is turned. Left: more things with an answer of their own; to be chosen after seeing what testers put beside it.
 90. **What is it for?** – *done (1.87)*: a neighbour guesses from what is fastened to the wheel; your answer goes up on a sign, and they take you at your word.
+91. **The lathe** – *done (1.88)*: shape a spinning log with a finger; whoever gets it uses it the next morning as what they took it for. Left: things from the lathe in houses and on shelves; two turned parts put together; one that travels to another valley, like a tune.

@@ -226,7 +226,7 @@ export class BuildingView {
         it.kit.group.scale.set(1, Math.max(0.01, e), 1);
         if (t === 1) { it.kit.group.scale.y = 1; this.yard.touch(it.building); }
       }
-      const active = activeStations.has(it.def.station);
+      const active = activeStations.has(it.def.station) || activeStations.has(it.def.id);
       for (const f of it.kit.anim) f(time, active);
       if (it.light) {
         const flick = it.kit.fire ? 0.85 + Math.sin(time * 13) * 0.1 + Math.sin(time * 5.3) * 0.08 : 1;

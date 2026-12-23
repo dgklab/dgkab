@@ -2,6 +2,7 @@
 // (data/settlers.js). Each takes a Kit (buildingModels.js): plain colours, so
 // that everything around a home can be drawn as one mesh.
 import * as THREE from 'three';
+import { LATHE_TOUCHES } from './latheModels.js';
 import { SPECIES_BY_ID } from '../data/species.js';
 import { DAY_MODELS } from './dayModels.js';
 import { ARC_MODELS } from './arcModels.js';

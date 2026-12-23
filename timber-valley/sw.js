@@ -4,7 +4,7 @@
 // never mixed. A new build is fetched in the background while the old one is
 // being played, and takes over the next time the game is opened.
 // BUILD and FILES are written by tools/offline.mjs.
-const BUILD = 106;
+const BUILD = 107;
 const FILES = [
   'css/fonts/chelsea-market.woff2',
   'css/style.css',
@@ -26,6 +26,7 @@ const FILES = [
   'src/core/state.js',
   'src/core/storage.js',
   'src/core/summary.js',
+  'src/core/turnery.js',
   'src/core/views.js',
   'src/core/worldgen.js',
   'src/data/arcs.js',
@@ -47,6 +48,7 @@ const FILES = [
   'src/data/hedvig.js',
   'src/data/hums.js',
   'src/data/items.js',
+  'src/data/lathe.js',
   'src/data/legend.js',
   'src/data/look.js',
   'src/data/moments.js',
@@ -98,6 +100,7 @@ const FILES = [
   'src/systems/grown.js',
   'src/systems/guide.js',
   'src/systems/hums.js',
+  'src/systems/lathe.js',
   'src/systems/modules.js',
   'src/systems/moments.js',
   'src/systems/nearby.js',
@@ -131,6 +134,7 @@ const FILES = [
   'src/systems/wishing.js',
   'src/systems/works.js',
   'src/ui/icons.js',
+  'src/ui/latheDraw.js',
   'src/ui/postcard.js',
   'src/ui/title.js',
   'src/ui/ui.js',
@@ -150,6 +154,7 @@ const FILES = [
   'src/world/foresterModel.js',
   'src/world/gatherView.js',
   'src/world/greetingView.js',
+  'src/world/latheModels.js',
   'src/world/materials.js',
   'src/world/merge.js',
   'src/world/moduleView.js',

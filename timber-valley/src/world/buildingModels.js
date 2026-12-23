@@ -10,6 +10,7 @@ import { treeMaterial } from './materials.js';
 import { mergeGeometries } from '../../vendor/addons/BufferGeometryUtils.js';
 import { vertexColorMaterial } from './merge.js';
 import { HOME_MODELS, TOUCH_MODELS } from './folkModels.js';
+import { LATHE_MODEL, LATHE_TOUCHES } from './latheModels.js';
 import { TURNING_MODELS } from './turningModels.js';
 
 const shade = (hex, l, s = 0) => '#' + new THREE.Color(hex).offsetHSL(0, s, l).getHexString();
@@ -1141,7 +1142,7 @@ function mergeWheel(group) {
   return m;
 }
 
-const TURNS = TURNING_MODELS(vertexColorMaterial);
+const TURNS = { ...TURNING_MODELS(vertexColorMaterial), ...LATHE_MODEL(vertexColorMaterial), ...LATHE_TOUCHES(vertexColorMaterial) };
 export function buildModel(type, material, grade = 0, opts = {}) {
   const k = new Kit();
   GRADE = grade; GRADE_SP = material || 'pine';

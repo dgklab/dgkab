@@ -32,6 +32,7 @@ export const TURNED = {
   workbench: { move: null, tone: 'saw', beat: [0, 2, 4, 6], does: 'craft', says: 'The bench has a saw that goes by water. You only need to hold the other end.' },
   sawmill: { move: null, tone: 'saw', beat: [0, 4], does: 'craft', says: 'The brook saws. It is slower than the river and quicker than you, and it never needs to stretch its back.' },
   carpentry: { move: null, tone: 'tok', beat: [0, 2, 3, 4, 6, 7], does: 'craft', says: 'A lathe that turns by itself! There will be a great many round things now.' },
+  lathe: { move: null, tone: 'brush', beat: [0, 2, 4, 6], says: 'The lathe goes by itself now. All that is left for you is to decide when to stop.' },
   carving: { move: null, tone: 'brush', beat: [0, 4], does: 'craft', says: 'The grindstone turns, and the knives have never been so sharp. The owls will get ears.' },
   garden_bed: { move: null, tone: 'drip', beat: [1, 4, 6], does: 'water', says: 'Small ladles lift the water out of the brook and tip it into the bed. Everything there grows faster.' },
   nursery: { move: null, tone: 'drip', beat: [1, 4, 6], says: 'Every pot gets a drop on its head when its turn comes. They stand in a row and wait for it.' },
