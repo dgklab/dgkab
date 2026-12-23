@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.02.3 – Room for the words
+- The card of a tree you know is smaller and no longer shows a picture of the tree you just tapped. On phones with a wide typeface it could grow by half.
+
 ## 2.02.2 – Tuva and Birk
 - The two foresters you choose between are now called **Tuva** and **Birk**. Write a name of your own, or leave the field empty and keep theirs.
 - In Settings, the choice of figure is now called Build: As Tuva, As Birk or Plain.

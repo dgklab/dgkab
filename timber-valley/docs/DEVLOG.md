@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 2.02.3 · Room for the words
+**Why:** The tree card still failed on GitHub after 2.02.1. The words were not the cause: each system has a serif of its own, and with a wide one more than half of the trees got a taller card. An iPhone has its own too.
+**Question:** none new.
+**How:** The slim card has no picture. The check measures with a wide typeface as well.
+**Result:** at most 55 px, and 68 px with the largest text, for all 736 trees and with both kinds of typeface.
+**Lesson:** GitHub had been red since 2.01.0. Look at its answer before the next version, not after.
+**Tests:** 508/508 pass. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-23 · 2.02.2 · Tuva and Birk
 **Why:** From the player: Nordic names instead of “Female” and “Male”.
 **Question:** “Who is coming home?” is now answered with somebody, not with a box in a form.

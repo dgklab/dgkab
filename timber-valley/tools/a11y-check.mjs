@@ -372,9 +372,11 @@ const reach = await page.evaluate(async () => {
   // Small things stay small. (Nothing left over from the views above; a long title in large letters may take two lines.)
   s.folk.today = null; s.folk.trace = null; delete s.folk.who.isa; ui.refreshGoal();
   a.path = null; const known = s.trees.find((t) => t.sp === 'pine' && t.stage === 3 && !t.stump); s.stats.felled.pine = s.stats.felled.birch = 9; let card = { width: 0, height: 0 };
+  // In a wide typeface too: phones have their own.
+  const wide = document.createElement('style'); wide.textContent = '.ctx-t { font-family: "DejaVu Serif", Georgia, serif !important; } .ctx-s { font-family: "DejaVu Sans", Verdana, sans-serif !important; }'; document.head.append(wide);
   // The largest there is, whatever there is to say about it: not the one that happens to stand first.
   for (const t of s.trees.filter((q) => ['pine', 'birch'].includes(q.sp) && q.stage >= 3 && !q.stump)) for (const near of [undefined, true]) { const was = [t.near, t.kept]; t.near = near; t.kept = undefined; ui.showContext('tree', t); const r = ui.ctx.getBoundingClientRect(); if (r.height > card.height) card = r; [t.near, t.kept] = was; }
-  known.near = known.kept = undefined; ui.showContext('tree', known); ui.goal.classList.remove('open', 'hidden');
+  wide.remove(); known.near = known.kept = undefined; ui.showContext('tree', known); ui.goal.classList.remove('open', 'hidden');
   const goal = ui.goal.getBoundingClientRect();
 
   out[`a tree's card is slim (${Math.round(card.width)} × ${Math.round(card.height)})`] = card.height <= 76 && card.width <= 351;

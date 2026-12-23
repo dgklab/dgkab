@@ -695,7 +695,8 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
   .staged .says { display: flex; gap: 3px; }
 }
 /* A tree's card, and what it gave when it fell. */
-.ctx.mini.known { max-width: min(350px, calc(100vw - 24px)); padding-right: 6px; }
+/* No picture of what one has just tapped: the words need the room, as every phone has a serif of its own and some are wide. */
+.ctx.mini.known { max-width: min(350px, calc(100vw - 24px)); padding: 5px 6px 5px 13px; } .ctx.mini.known .ctx-ico { display: none; }
 .ctx.mini.known .ctx-actions { flex-wrap: nowrap; gap: 4px; }
 .ico-pill { min-width: 44px; min-height: 44px; padding: 0; display: inline-grid; place-items: center; }
 .ico-pill.on { color: #b0432a; }
