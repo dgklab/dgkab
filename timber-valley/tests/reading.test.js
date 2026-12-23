@@ -16,7 +16,7 @@ import { enqueue } from '../src/systems/crafting.js';
 const ripe = (g, sp = 'pine') => g.state.trees.filter((t) => t.sp === sp && t.stage === 3 && !t.stump);
 
 test('what a close look says of the grain is what the axe finds', () => {
-  const g = newGame(7), s = g.state; let sure = 0, plain = 0; s.seen.pine_log = s.seen.pine_figured = true;
+  const g = newGame(7), s = g.state; let sure = 0, plain = 0; s.seen.pine_log = s.seen.pine_figured = true; s.stats.felled.birch = 9;
   for (const t of ripe(g).slice(0, 60)) {
     const sign = lookClosely(g, t).sign, xp = s.mastery.forestry, y = fell(g, t, { hits: 4, clean: 0 }); s.mastery.forestry = xp; // the same hands all through
     assert.equal(!!y.pine_figured, sign === 'sure', sign); if (sign === 'sure') sure++; else plain++;
@@ -24,7 +24,7 @@ test('what a close look says of the grain is what the axe finds', () => {
   assert.ok(sure >= 1 && plain > sure * 4, 'rare, and there');
 });
 test('a tree left to grow gives more, and may turn into something else', () => {
-  const g = newGame(3), s = g.state, sp = SPECIES_BY_ID.pine, t = ripe(g)[0]; t.age = 1; const young = logsOf(t); assert.equal(ageOf(t).id, 'grown');
+  const g = newGame(3), s = g.state; s.stats.felled.birch = 9; const sp = SPECIES_BY_ID.pine, t = ripe(g)[0]; t.age = 1; const young = logsOf(t); assert.equal(ageOf(t).id, 'grown');
   t.age = sp.growSec * 3; assert.equal(ageOf(t).id, 'prime'); assert.equal(logsOf(t)[0], young[0] + 1);
   let n = 0; for (const q of s.trees.filter((o) => o.stage === 3)) { q.age = 0; const now = isFigured(s, q, 1), sign = signOf(s, q); q.age = SPECIES_BY_ID[q.sp].growSec * 8; if (!now && isFigured(s, q, 1)) { n++; assert.equal(sign, 'later'); } if (now) assert.ok(isFigured(s, q, 1), 'age never takes the grain away'); }
   assert.ok(n > 0, 'some trees are worth waiting for');
@@ -45,6 +45,7 @@ test('a kind of tree is known by working with it, and only then a tap is enough'
   const old = JSON.parse(serialize(s)); delete old.looked; delete old.got; delete old.journal['knows:pine']; old.stats.felled.birch = 12; const back = deserialize(JSON.stringify(old)); assert.ok(knows(back, 'birch')); assert.ok(back.journal['knows:birch'] !== undefined, 'known already: no news'); assert.ok(back.got.birch_log >= 12);
 });
 test('one new thing at a time, and nothing that is needed stays away', () => {
+  for (let seed = 1; seed < 9; seed++) { const g = newGame(seed); for (const t of g.state.trees) { delete t.golden; if (t.stage === 4) t.stage = 3; } for (let i = 0; i < 5; i++) { const y = fellOne(g, 'pine'); assert.ok(!y.pine_figured, 'nothing rare before the common'); } }
   for (const seed of [1, 7, 42]) {
     const g = newGame(seed), s = g.state, seen = []; g.on('item', (e) => { if (e.first) seen.push(e.id); });
     for (let i = 0; i < 6; i++) { const was = seen.length; fellOne(g, 'pine'); assert.ok(seen.length - was <= 1 + (seen.includes('pine_figured') ? 1 : 0), `tree ${i}: ${seen}`); }

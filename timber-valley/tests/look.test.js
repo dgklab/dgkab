@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lookOf, DEFAULT_LOOK, LOOK_KEYS, JACKET_COLORS, HAT_COLORS } from '../src/data/look.js';
+import { FORESTERS, FIGURES, hasLook, lookOf, DEFAULT_LOOK, LOOK_KEYS, JACKET_COLORS, HAT_COLORS } from '../src/data/look.js';
 import { upgradeSettings, DEFAULT_SETTINGS } from '../src/core/state.js';
 import { TUNES, LOOP, BAR, PHRASE, stepOf, notesAt, tuneFor, Conductor } from '../src/data/music.js';
 
@@ -76,7 +76,16 @@ test('music: the tune follows the hour and the season, but only between phrases'
 
 test('look: codes written before the new clothes still dress the same person', () => {
   // The order is part of every invitation and painted stone: add only at the end.
-  assert.deepEqual(LOOK_KEYS, ['skin', 'hairColor', 'hat', 'jacket', 'trousers', 'scarf', 'face', 'neck', 'hair', 'beard', 'hatStyle', 'coat', 'pack', 'paint']);
+  assert.deepEqual(LOOK_KEYS, ['skin', 'hairColor', 'hat', 'jacket', 'trousers', 'scarf', 'face', 'neck', 'hair', 'beard', 'hatStyle', 'coat', 'pack', 'paint', 'figure']);
   const old = LOOK_KEYS.slice(0, 11).map((k) => DEFAULT_LOOK[k]);
   assert.deepEqual(lookOf(Object.fromEntries(LOOK_KEYS.map((k, i) => [k, old[i]]))), DEFAULT_LOOK);
+});
+
+test('two foresters: whole, equal in every choice, and nobody is changed by an update', () => {
+  assert.deepEqual(FORESTERS.map((f) => f.id).sort(), ['man', 'woman']);
+  for (const f of FORESTERS) { assert.deepEqual(lookOf(f.look), f.look, 'every part of it can be chosen in Settings'); assert.deepEqual(Object.keys(f.look).sort(), [...LOOK_KEYS].sort()); assert.ok(f.line); }
+  const [a, b] = FORESTERS.map((f) => f.look); assert.ok(LOOK_KEYS.filter((k) => a[k] !== b[k]).length >= 9, 'two people, not one in two colours');
+  assert.equal(lookOf({ hair: 'curly' }).figure, 'plain', 'whoever has played before looks as before'); assert.equal(FIGURES.length, 3);
+  assert.ok(!hasLook({}) && !hasLook({ ...DEFAULT_LOOK }) && hasLook({ hair: 'curly' }));
+  for (const [figure] of FIGURES) for (const beard of ['none', 'full']) assert.equal(lookOf({ figure, beard, hair: 'plait' }).beard, beard, 'nothing is kept from anybody');
 });

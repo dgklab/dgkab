@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.97.0 – Who is coming home?
+- Choose who walks into the valley: a female or a male forester, each with a build, a face, clothes and small habits of their own. The two stand beside each other, and the one you pick waves.
+- It changes nothing in what you can do. Everything they wear can be changed under Settings › Your forester, where there is a new choice of figure, and two new hairstyles for anybody: swept and plait.
+- If you have played before, your forester is offered first and looks just as they did.
+- Rare grain now waits until you have felled a few trees, so that it is something rare when it comes.
+- The name you typed for your forest stays if you go back a step.
+
 ## 1.96.0 – Reading a tree
 - Tap a tree and see what it is: its age, its health, what it gives, what it may hide, and what it becomes if you leave it. Then fell it, leave it growing, or look closer.
 - What a close look tells you is true. A rare grain belongs to the tree, and some trees only have one if they may grow old.

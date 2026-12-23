@@ -5,7 +5,7 @@
 // on the ground by themselves: the hips are lowered to where the lower foot
 // just touches.
 import * as THREE from 'three';
-import { BONES, BONE_NAMES, THIGH, SHIN, HIP, foresterGeometry, toolGeometry } from './foresterModel.js';
+import { BONES, BONE_NAMES, BUILDS, THIGH, SHIN, HIP, foresterGeometry, toolGeometry } from './foresterModel.js';
 import { lookOf } from '../data/look.js';
 
 const uFill = { value: 0.1 };
@@ -60,7 +60,7 @@ export class Character {
     this.mesh = new THREE.SkinnedMesh(geo, litMaterial());
     this.outline = new THREE.SkinnedMesh(geo, outlineMaterial());
     for (const m of [this.mesh, this.outline]) { m.frustumCulled = false; this.group.add(m); m.updateMatrixWorld(true); m.bind(skeleton); }
-    this.group.scale.setScalar(1.3);
+    this.size();
     this.mesh.castShadow = true; this.mesh.receiveShadow = true;
     // The outline goes after the world and before the figure itself.
     this.outline.renderOrder = 1; this.mesh.renderOrder = 2;
@@ -124,12 +124,14 @@ export class Character {
   // Sit down ('bench' or 'fire') or get up (null).
   setRest(kind) { this.rest = kind; }
 
+  size() { this.group.scale.setScalar(1.3 * (BUILDS[this.look.figure] ?? BUILDS.plain).tall); }
   setLook(settings) {
     const look = lookOf(settings);
     if (JSON.stringify(look) === JSON.stringify(this.look)) return;
     const repaint = this.look?.paint !== look.paint;
     this.look = look;
     if (repaint && this.toolId) this.setTool(this.toolId);
+    this.size();
     this.mesh.geometry.dispose();
     this.mesh.geometry = this.outline.geometry = foresterGeometry(look, this.simple);
   }
@@ -238,6 +240,17 @@ export class Character {
       // Look about now and then.
       if (!reduced) { const g = Math.sin(this.idleT * 0.41) + Math.sin(this.idleT * 0.67 + 1); p.headY = Math.max(-1, Math.min(1, g * 1.4)) * 0.4; p.headX = Math.sin(this.idleT * 0.53) * 0.07; }
       rate = 9;
+      // Each has a way of standing, and something the hands do now and then.
+      const fig = this.look.figure, t = this.idleT % 17;
+      if (fig === 'woman') Object.assign(p, { legL: -0.07, shinL: 0.12, roll: 0.022, armLz: 0.05 });
+      if (fig === 'man') Object.assign(p, { legZ: 0.095, armRz: -0.12, armLz: 0.12, foreL: -0.34 });
+      if (!reduced && t > 12.4 && t < 15.4 && (fig === 'woman' || fig === 'man')) {
+        const k = Math.sin(Math.min(1, (t - 12.4) / 0.5, (15.4 - t) / 0.5) * Math.PI / 2), s = Math.sin(t * 4.4);
+        // Runs a hand down the plait; rubs the chin and thinks about it.
+        if (fig === 'woman') Object.assign(p, { armLx: p.armLx + (-0.95 + s * 0.16) * k, foreL: p.foreL + (-1.55 + s * 0.2) * k, armLz: 0.05 - 0.1 * k, headY: 0.22 * k, headX: 0.1 * k });
+        else Object.assign(p, { armLx: p.armLx - 1.08 * k, foreL: p.foreL + (-1.42 + s * 0.05) * k, armLz: 0.12 - 0.42 * k, headX: 0.1 * k, headY: -0.12 * k, brow: 0.6 * k });
+        rate = 7;
+      }
     }
     if (this.wave > 0 && this.swing < 0) { Object.assign(p, { armRx: -2.6, foreR: -0.4, armRz: -0.35 + (reduced ? 0 : Math.sin(this.wave * 11) * 0.28), brow: 1 }); rate = 14; }
     // The left hand steadies a log on the shoulder.

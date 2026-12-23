@@ -54,6 +54,15 @@ const tube = (a, b, h, n = 8) => new THREE.CylinderGeometry(a, b, h, seg(n));
 const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
 const lathe = (pts, n = 12) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg(n, 7));
 
+// The three builds. `coat`: [height, radius] up the coat; `limb`: arms and legs;
+// `brow`: how heavy; `jaw`: how broad; `tall`: the whole figure (character.js).
+export const BUILDS = {
+  plain: { coat: [[0.255, 0.142], [0.3, 0.152], [0.38, 0.146], [0.46, 0.138], [0.53, 0.118], [0.57, 0.075]], limb: 1, brow: 1, jaw: 0, tall: 1 },
+  woman: { coat: [[0.232, 0.166], [0.285, 0.152], [0.352, 0.124], [0.4, 0.13], [0.46, 0.134], [0.53, 0.108], [0.57, 0.068]], limb: 0.9, brow: 0.62, jaw: 0, tall: 0.985 },
+  man: { coat: [[0.255, 0.14], [0.3, 0.147], [0.38, 0.15], [0.46, 0.157], [0.53, 0.138], [0.57, 0.086]], limb: 1.12, brow: 1.45, jaw: 1, tall: 1.03 },
+};
+const along = (pts, y) => { for (let i = 1; i < pts.length; i++) if (y <= pts[i][0]) { const [a, b] = [pts[i - 1], pts[i]], k = (y - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * k; } return pts.at(-1)[1]; };
+
 export function foresterGeometry(look, simple = false) {
   plain = simple;
   const p = new Parts();
@@ -61,12 +70,16 @@ export function foresterGeometry(look, simple = false) {
   const cream = '#f3e8d0', trousers = look.trousers ?? '#6b5a48', boot = '#5a3c28', sole = '#3a281c', leather = '#9a6a3e';
   const coatDark = shade(jacket, -0.22), hatDark = shade(hat, -0.18);
 
+  const build = BUILDS[look.figure] ?? BUILDS.plain, L = build.limb, R = (y) => along(build.coat, y), hem = build.coat[0][0];
+  // How much further out than on the plain coat something at this height sits.
+  const out = (y) => (R(y) - along(BUILDS.plain.coat, y)) * 0.86;
+
   // Legs: rolled-up trousers over sturdy boots.
   for (const [s, leg, shin] of [[-1, 'legR', 'shinR'], [1, 'legL', 'shinL']]) {
     const x = s * 0.06;
-    p.add(leg, tube(0.056, 0.05, 0.15), trousers, x, HIP - 0.065, 0);
-    p.add(leg, ball(0.05, 8, 6), trousers, x, HIP - THIGH, 0);
-    p.add(shin, tube(0.05, 0.046, 0.05), trousers, x, 0.115, 0);
+    p.add(leg, tube(0.056 * L, 0.05 * L, 0.15), trousers, x, HIP - 0.065, 0);
+    p.add(leg, ball(0.05 * L, 8, 6), trousers, x, HIP - THIGH, 0);
+    p.add(shin, tube(0.05 * L, 0.046 * L, 0.05), trousers, x, 0.115, 0);
     p.add(shin, tube(0.054, 0.054, 0.024), shade(trousers, 0.22), x, 0.088, 0);
     p.add(shin, tube(0.042, 0.046, 0.06), boot, x, 0.056, -0.002);
     p.add(shin, ball(0.05, 8, 6), boot, x, 0.035, 0.03, { s: [0.95, 0.68, 1.35] });
@@ -74,24 +87,23 @@ export function foresterGeometry(look, simple = false) {
   }
 
   // Coat: a soft bell shape with a lighter shirt at the neck.
-  p.add('chest', lathe([[0.0, 0.255], [0.142, 0.255], [0.152, 0.3], [0.146, 0.38], [0.138, 0.46], [0.118, 0.53], [0.075, 0.57], [0, 0.585]]), jacket, 0, 0, 0, { s: [1, 1, 0.86] });
-  p.add('chest', lathe([[0.146, 0.25], [0.158, 0.262], [0.156, 0.284], [0.148, 0.29]]), coatDark, 0, 0, 0, { s: [1, 1, 0.86] });
-  p.add('chest', tube(0.15, 0.153, 0.03, 12), leather, 0, 0.352, 0, { s: [1, 1, 0.87] });
-  p.add('chest', box(0.04, 0.036, 0.012), '#e9cf7c', 0, 0.352, 0.131);
-  p.add('chest', box(0.012, 0.15, 0.01), coatDark, 0, 0.45, 0.114, { r: [-0.13, 0, 0] });
-  for (const y of [0.415, 0.465]) p.add('chest', ball(0.011, 6, 4), cream, 0.024, y, 0.119 - (y - 0.415) * 0.13);
-  for (const s of [-1, 1]) p.add('chest', box(0.056, 0.044, 0.012), coatDark, s * 0.084, 0.302, 0.108, { r: [0, s * 0.62, 0] });
+  p.add('chest', lathe([[0, hem], ...build.coat.map(([y, r]) => [r, y]), [0, 0.585]]), jacket, 0, 0, 0, { s: [1, 1, 0.86] });
+  p.add('chest', lathe([[R(hem) + 0.004, hem - 0.005], [R(hem) + 0.014, hem + 0.007], [R(hem + 0.029) + 0.007, hem + 0.029], [R(hem + 0.035), hem + 0.035]]), coatDark, 0, 0, 0, { s: [1, 1, 0.86] });
+  p.add('chest', tube(R(0.367) + 0.003, R(0.337) + 0.004, 0.03, 12), leather, 0, 0.352, 0, { s: [1, 1, 0.87] });
+  p.add('chest', box(0.04, 0.036, 0.012), '#e9cf7c', 0, 0.352, 0.131 + out(0.352));
+  p.add('chest', box(0.012, 0.15, 0.01), coatDark, 0, 0.45, 0.114 + out(0.45), { r: [-0.13, 0, 0] });
+  for (const y of [0.415, 0.465]) p.add('chest', ball(0.011, 6, 4), cream, 0.024, y, 0.119 - (y - 0.415) * 0.13 + out(y));
+  for (const s of [-1, 1]) p.add('chest', box(0.056, 0.044, 0.012), coatDark, s * 0.084, 0.302, 0.108 + out(0.302), { r: [0, s * 0.62, 0] });
   if (look.neck === 'scarf') {
     const c = look.scarf, d = shade(c, -0.2);
     p.add('chest', new THREE.TorusGeometry(0.084, 0.036, seg(6, 4), seg(12, 7)), c, 0, 0.578, 0.006, { r: [Math.PI / 2, 0, 0], s: [1.08, 1, 0.95] });
     p.add('chest', ball(0.034, 7, 5), d, 0.05, 0.558, 0.104);
-    p.add('chest', box(0.052, 0.15, 0.02), c, 0.062, 0.478, 0.127, { r: [-0.16, 0.2, 0.12] });
-    p.add('chest', box(0.054, 0.018, 0.022), d, 0.071, 0.42, 0.136, { r: [-0.16, 0.2, 0.12] });
+    p.add('chest', box(0.052, 0.15, 0.02), c, 0.062, 0.478, 0.127 + out(0.478), { r: [-0.16, 0.2, 0.12] });
+    p.add('chest', box(0.054, 0.018, 0.022), d, 0.071, 0.42, 0.136 + out(0.42), { r: [-0.16, 0.2, 0.12] });
   } else p.add('chest', new THREE.TorusGeometry(0.078, 0.03, seg(6, 4), seg(12, 7)), cream, 0, 0.572, 0.004, { r: [Math.PI / 2, 0, 0], s: [1.05, 0.95, 0.9] });
 
   // What the coat is made of.
-  const R = (y) => { const pts = [[0.255, 0.142], [0.3, 0.152], [0.38, 0.146], [0.46, 0.138], [0.53, 0.118], [0.57, 0.075]]; for (let i = 1; i < pts.length; i++) if (y <= pts[i][0]) { const [a, b] = [pts[i - 1], pts[i]], k = (y - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * k; } return 0.075; };
-  const band = (y, h, c, out = 0.003, from = 0, len = Math.PI * 2, n = 12) => p.add('chest', new THREE.LatheGeometry([y - h / 2, y + h / 2].map((q) => new THREE.Vector2(R(q) + out, q)), n, from, len), c, 0, 0, 0, { s: [1, 1, 0.86] });
+  const band = (y, h, c, off = 0.003, from = 0, len = Math.PI * 2, n = 12) => p.add('chest', new THREE.LatheGeometry([y - h / 2, y + h / 2].map((q) => new THREE.Vector2(R(q) + off, q)), n, from, len), c, 0, 0, 0, { s: [1, 1, 0.86] });
   if (look.coat === 'checked') {
     const dark = shade(jacket, -0.38), pale = shade(jacket, 0.42);
     for (const y of [0.3, 0.4, 0.45, 0.5]) band(y, 0.013, dark, 0.0035);
@@ -100,21 +112,22 @@ export function foresterGeometry(look, simple = false) {
   } else if (look.coat === 'knitted') {
     band(0.528, 0.012, cream, 0.005); band(0.462, 0.01, cream, 0.004); band(0.31, 0.014, cream, 0.005);
     for (let i = 0; i < 16; i++) { const a = (i + 0.5) / 16 * Math.PI * 2, y = i % 2 ? 0.503 : 0.487, r = R(y) + 0.002; p.add('chest', ball(0.0115, 4, 3), i % 2 ? cream : coatDark, Math.sin(a) * r, y, Math.cos(a) * r * 0.86); }
+    if (look.figure === 'woman') band(0.262, 0.012, cream, 0.004);
   } else if (look.coat === 'apron') {
     const hide = '#b98552', edge = shade(hide, -0.25);
-    p.add('chest', new THREE.LatheGeometry([0.247, 0.3, 0.38, 0.46, 0.505].map((q) => new THREE.Vector2(R(q) + 0.014, q)), 6, -0.95, 1.9), hide, 0, 0, 0, { s: [1, 1, 0.86] });
+    p.add('chest', new THREE.LatheGeometry([hem - 0.008, 0.3, 0.352, 0.38, 0.46, 0.505].map((q) => new THREE.Vector2(R(q) + 0.014, q)), 6, -0.95, 1.9), hide, 0, 0, 0, { s: [1, 1, 0.86] });
     p.add('chest', new THREE.LatheGeometry([0.343, 0.365].map((q) => new THREE.Vector2(R(q) + 0.017, q)), 12), edge, 0, 0, 0, { s: [1, 1, 0.86] });
-    p.add('chest', box(0.095, 0.05, 0.012), edge, 0, 0.302, 0.145); p.add('chest', box(0.012, 0.045, 0.012), '#e8b23f', 0.026, 0.334, 0.146);
+    p.add('chest', box(0.095, 0.05, 0.012), edge, 0, 0.302, 0.145 + out(0.302)); p.add('chest', box(0.012, 0.045, 0.012), '#e8b23f', 0.026, 0.334, 0.146 + out(0.334));
   }
 
   // Arms: sleeves with cream cuffs and mittens of skin.
   for (const [s, arm, fore, hand] of [[-1, 'armR', 'foreR', 'handR'], [1, 'armL', 'foreL', 'handL']]) {
-    p.add(arm, ball(0.05, 8, 6), jacket, s * 0.126, 0.53, 0);
-    p.add(arm, tube(0.046, 0.041, 0.11), jacket, s * 0.134, 0.48, 0, { r: [0, 0, s * 0.1] });
-    p.add(arm, ball(0.041, 8, 6), jacket, s * 0.14, 0.425, 0);
-    p.add(fore, tube(0.041, 0.04, 0.07), jacket, s * 0.14, 0.39, 0);
-    p.add(fore, tube(0.044, 0.044, 0.024), cream, s * 0.14, 0.352, 0);
-    p.add(hand, ball(0.037, 8, 6), skin, s * 0.14, 0.318, 0);
+    p.add(arm, ball(0.05 * L, 8, 6), jacket, s * (0.126 + out(0.53) * 0.6), 0.53, 0);
+    p.add(arm, tube(0.046 * L, 0.041 * L, 0.11), jacket, s * 0.134, 0.48, 0, { r: [0, 0, s * 0.1] });
+    p.add(arm, ball(0.041 * L, 8, 6), jacket, s * 0.14, 0.425, 0);
+    p.add(fore, tube(0.041 * L, 0.04 * L, 0.07), jacket, s * 0.14, 0.39, 0);
+    p.add(fore, tube(0.044 * L, 0.044 * L, 0.024), cream, s * 0.14, 0.352, 0);
+    p.add(hand, ball(0.037 * L, 8, 6), skin, s * 0.14, 0.318, 0);
     p.add(hand, ball(0.017, 6, 4), skin, s * 0.118, 0.33, 0.018);
   }
 
@@ -138,7 +151,7 @@ export function foresterGeometry(look, simple = false) {
     p.add('pack', tube(0.042, 0.042, 0.22), '#d9c49a', 0, 0.575, -0.165, { r: [0, 0, Math.PI / 2] });
     for (const s of [-1, 1]) p.add('pack', tube(0.045, 0.045, 0.016), paint, s * 0.06, 0.575, -0.165, { r: [0, 0, Math.PI / 2] });
   }
-  if (look.pack !== 'none') for (const s of [-1, 1]) p.add('chest', box(0.022, 0.19, 0.014), leather, s * 0.072, 0.47, 0.098, { r: [-0.2, s * 0.35, 0] });
+  if (look.pack !== 'none') for (const s of [-1, 1]) p.add('chest', box(0.022, 0.19, 0.014), leather, s * 0.072, 0.47, 0.098 + out(0.47), { r: [-0.2, s * 0.35, 0] });
 
   // Head and face.
   const Y = 0.722;
@@ -147,10 +160,13 @@ export function foresterGeometry(look, simple = false) {
     p.add('head', ball(0.026, 7, 5), skin, s * 0.133, Y - 0.012, -0.004, { s: [0.6, 1.1, 0.9] });
     p.add('eyes', ball(0.0165, 8, 6), '#2b1d18', s * 0.047, Y, 0.1215, { s: [0.85, 1.25, 0.55] });
     p.add('eyes', ball(0.0052, 5, 4), '#ffffff', s * 0.047 + 0.005, Y + 0.008, 0.1295);
-    p.add('brows', box(0.04, 0.0105, 0.012), look.hair === 'none' && look.beard === 'none' ? shade(hairColor, -0.1) : hairColor, s * 0.048, 0.762, 0.115, { r: [-0.25, s * 0.32, s * 0.03] });
+    p.add('brows', box(0.04 * (build.brow > 1 ? 1.12 : 1), 0.0105 * build.brow, 0.012), look.hair === 'none' && look.beard === 'none' ? shade(hairColor, -0.1) : hairColor, s * 0.048, build.brow > 1 ? 0.76 : 0.762, 0.115, { r: [-0.25, s * 0.32, s * 0.03] });
     p.add('head', ball(0.024, 7, 5), new THREE.Color(skin).lerp(new THREE.Color('#e0604a'), 0.32), s * 0.08, Y - 0.036, 0.0985, { s: [1, 0.72, 0.4], r: [0, s * 0.7, 0] });
   }
-  p.add('head', ball(0.0225, 8, 6), new THREE.Color(skin).lerp(new THREE.Color('#d8604a'), 0.18), 0, Y - 0.024, 0.133, { s: [1, 0.9, 0.9] });
+  // A jaw, or lashes: the two faces differ in more than what they wear.
+  if (build.jaw && look.beard === 'none') { p.add('head', ball(0.1, 12, 8), skin, 0, Y - 0.062, 0.022, { s: [1.14, 0.78, 1.0] }); }
+  if (look.figure === 'woman') for (const s of [-1, 1]) for (const [x, y, r] of [[0.0165, 0.0135, 0.75], [0.0205, 0.006, 0.35]]) p.add('eyes', box(0.0135, 0.0042, 0.005), '#2b1d18', s * (0.047 + x), Y + y, 0.1215 - x * 0.35, { r: [0, 0, s * r] });
+  p.add('head', ball(build.brow > 1 ? 0.0255 : build.brow < 1 ? 0.0195 : 0.0225, 8, 6), new THREE.Color(skin).lerp(new THREE.Color('#d8604a'), 0.18), 0, Y - 0.024, 0.133, { s: [1, 0.9, 0.9] });
   p.add('head', new THREE.TorusGeometry(0.024, 0.0048, seg(5, 4), seg(8, 7), Math.PI * 0.72), shade(skin, -0.55), 0, Y - 0.052, 0.1185, { r: [0.35, 0, Math.PI * 1.14] });
 
   if (look.face === 'freckles' || look.face === 'both') {
@@ -170,7 +186,7 @@ export function foresterGeometry(look, simple = false) {
 
   // Beard
   if (look.beard !== 'none') {
-    p.add('head', new THREE.SphereGeometry(0.139, 14, 5, -Math.PI * 0.02, Math.PI * 1.04, Math.PI * 0.645, Math.PI * 0.3), hairColor, 0, Y, 0.0, { s: [1.01, 0.96, 0.97], r: [0, 0, 0] });
+    p.add('head', new THREE.SphereGeometry(0.139, 14, 5, -Math.PI * 0.02, Math.PI * 1.04, Math.PI * 0.645, Math.PI * 0.3), hairColor, 0, Y, 0.0, { s: build.jaw ? [1.05, 1.02, 1.03] : [1.01, 0.96, 0.97], r: [0, 0, 0] });
     for (const s of [-1, 1]) p.add('head', ball(0.02, 7, 5), shade(hairColor, 0.08), s * 0.021, Y - 0.046, 0.124, { s: [1.35, 0.55, 0.6], r: [0, 0, s * -0.35] });
     if (look.beard === 'full') {
       p.add('head', ball(0.08, 10, 7), hairColor, 0, Y - 0.105, 0.072, { s: [1.15, 1, 0.72] });
@@ -186,6 +202,20 @@ export function foresterGeometry(look, simple = false) {
     if (look.hair === 'curly') {
       for (let i = 0; i < 9; i++) { const a = Math.PI * (0.02 + i / 8 * 0.96); p.add('head', ball(0.043, 7, 5), hairColor, Math.cos(a) * 0.138, Y - 0.012 + (i % 2) * 0.022, -Math.sin(a) * 0.13 - 0.004); }
       if (!covered) for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; p.add('head', ball(0.048, 7, 5), hairColor, Math.cos(a) * 0.088, Y + 0.1 + (i % 2) * 0.018, Math.sin(a) * 0.082 - 0.016); }
+    }
+    if (look.hair === 'swept') {
+      // Combed back, close at the neck.
+      for (const s of [-1, 1]) p.add('head', ball(0.036, 7, 5), hairColor, s * 0.125, Y + 0.012, 0.03, { s: [0.5, 1.25, 0.8] });
+      p.add('head', ball(0.1, 9, 6), hairColor, 0, Y - 0.055, -0.062, { s: [1.05, 0.7, 0.62] });
+      if (!covered) for (const x of [-0.055, 0.0, 0.055]) p.add('head', ball(0.056, 8, 6), hairColor, x, Y + 0.115, 0.03, { s: [0.75, 0.7, 1.6], r: [-0.35, 0, 0] });
+    }
+    if (look.hair === 'plait') {
+      // One long plait, laid forward over the left shoulder.
+      p.add('head', ball(0.118, 10, 7), hairColor, 0, Y - 0.05, -0.058, { s: [1.05, 1, 0.62] });
+      for (const s of [-1, 1]) p.add('head', ball(0.036, 7, 5), hairColor, s * 0.122, Y - 0.03, 0.022, { s: [0.62, 1.7, 0.85] });
+      const way = [[0.112, -0.1, -0.012], [0.13, -0.142, 0.03], [0.128, -0.186, 0.068], [0.118, -0.23, 0.094], [0.108, -0.272, 0.11]];
+      way.forEach(([x, y, z], i) => p.add('head', ball(0.037 - i * 0.0025, 7, 5), i % 2 ? shade(hairColor, 0.1) : hairColor, x, Y + y, z + Math.max(0, out(0.46)), { s: [1, 0.8, 0.9], r: [0, 0, i % 2 ? 0.4 : -0.4] }));
+      p.add('head', tube(0.018, 0.02, 0.018), look.scarf ?? '#d9583b', 0.103, Y - 0.302, 0.117); p.add('head', ball(0.022, 6, 4), hairColor, 0.101, Y - 0.325, 0.118, { s: [0.85, 1.25, 0.85] });
     }
     if (look.hair === 'long') {
       p.add('head', ball(0.13, 10, 7), hairColor, 0, Y - 0.07, -0.062, { s: [1.02, 1.1, 0.6] });

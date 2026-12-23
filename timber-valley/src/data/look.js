@@ -6,7 +6,7 @@
 
 export const SKINS = ['#f6d7bd', '#e9b994', '#cf9468', '#a86f48', '#7c4c30', '#5b3623'];
 export const HAIR_COLORS = ['#3a2a22', '#6f4527', '#b06a34', '#dcb266', '#b9b2a6', '#c4553a'];
-export const HAIR = [['short', 'Short'], ['curly', 'Curly'], ['long', 'Long'], ['bun', 'Bun'], ['braids', 'Braids'], ['none', 'None']];
+export const HAIR = [['short', 'Short'], ['swept', 'Swept'], ['curly', 'Curly'], ['long', 'Long'], ['plait', 'Plait'], ['bun', 'Bun'], ['braids', 'Braids'], ['none', 'None']];
 export const BEARDS = [['none', 'None'], ['short', 'Short'], ['full', 'Full']];
 export const HATS = [['beanie', 'Beanie'], ['brim', 'Felt hat'], ['cap', 'Cap'], ['none', 'None']];
 export const HAT_COLORS = ['#d9583b', '#e8b23f', '#5d8fb8', '#9a77b8', '#efe6d2'];
@@ -21,11 +21,24 @@ export const COATS = [['plain', 'Plain'], ['checked', 'Checked'], ['knitted', 'K
 export const PACKS = [['knapsack', 'Knapsack'], ['basket', 'Basket'], ['frame', 'Pack frame'], ['none', 'None']];
 export const PAINTS = ['#d9583b', '#e8b23f', '#5d8fb8', '#7d9b5b', '#efe6d2']; // bedroll straps and tools
 
+export const FIGURES = [['woman', 'Female'], ['man', 'Male'], ['plain', 'Neither']];
+
 export const DEFAULT_LOOK = {
   skin: SKINS[1], hairColor: HAIR_COLORS[1], hair: 'short', beard: 'none', hatStyle: 'beanie',
   hat: HAT_COLORS[0], jacket: JACKET_COLORS[0], trousers: TROUSER_COLORS[0], face: 'plain', neck: 'collar', scarf: SCARF_COLORS[0],
-  coat: 'plain', pack: 'knapsack', paint: PAINTS[0],
+  coat: 'plain', pack: 'knapsack', paint: PAINTS[0], figure: 'plain',
 };
+// The two you can begin as. A figure is a build, a face and a way of standing;
+// it changes nothing in what the forester can do, and every kind of hair,
+// beard and clothes goes with either (Settings › Your forester).
+export const FORESTERS = [
+  { id: 'woman', name: 'Female', line: 'A long plait, a knitted coat, and a basket for whatever turns up.',
+    look: { figure: 'woman', skin: SKINS[0], hairColor: HAIR_COLORS[2], hair: 'plait', beard: 'none', hatStyle: 'brim', hat: HAT_COLORS[1], jacket: JACKET_COLORS[2], trousers: TROUSER_COLORS[0], face: 'freckles', neck: 'scarf', scarf: SCARF_COLORS[0], coat: 'knitted', pack: 'basket', paint: PAINTS[1] } },
+  { id: 'man', name: 'Male', line: 'A short beard, a checked coat, and a bedroll tied with care.',
+    look: { figure: 'man', skin: SKINS[1], hairColor: HAIR_COLORS[0], hair: 'swept', beard: 'short', hatStyle: 'beanie', hat: HAT_COLORS[0], jacket: JACKET_COLORS[0], trousers: TROUSER_COLORS[1], face: 'plain', neck: 'collar', scarf: SCARF_COLORS[2], coat: 'checked', pack: 'knapsack', paint: PAINTS[0] } },
+];
+// Has this player made the forester their own already?
+export const hasLook = (settings = {}) => LOOK_KEYS.some((k) => settings[k] !== undefined && settings[k] !== DEFAULT_LOOK[k]);
 
 // Colours from before 0.9, and the lighter ones that took their place.
 const OLD = {
@@ -37,7 +50,7 @@ const CHOICES = {
   face: FACES.map(([id]) => id), neck: NECKS.map(([id]) => id),
   hair: HAIR.map(([id]) => id), beard: BEARDS.map(([id]) => id), hatStyle: HATS.map(([id]) => id),
   // Looks travel in codes as a list in this order: only ever add at the end.
-  coat: COATS.map(([id]) => id), pack: PACKS.map(([id]) => id), paint: PAINTS,
+  coat: COATS.map(([id]) => id), pack: PACKS.map(([id]) => id), paint: PAINTS, figure: FIGURES.map(([id]) => id),
 };
 export const LOOK_KEYS = Object.keys(CHOICES);
 

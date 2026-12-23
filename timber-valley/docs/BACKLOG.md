@@ -156,3 +156,11 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 97. **Reading a tree** – *done in 1.96*
    - Done: the card, the close look, ages and room, ribbons, the harvest, one new material at a time, Journal › Materials, quick felling by kind, marking and the round.
    - Open, after playtests: is the close look worth it the fourth time; do the ages show enough in the trees themselves (an old one could look old); a nest in some crowns; marks for thinning a crowded stand by itself; what a neighbour thinks of the tree with the ribbon.
+
+98. **Two foresters** – *done in 1.97*
+   - Done: the choice on the way in, two builds and faces, a way of standing each, Settings › Figure, looks in codes.
+   - Open: clothes that are earned by what one does (a coat from the sheepfold, a hat from Hedvig), worn or not, and never better.
+
+99. **The trees at twenty hours** – *not started*
+   - Seen in the simulated fifty hours: new things settle at about six for each half hour after nine hours of play, and nearly all of it comes from people and buildings. The trees themselves have said what they have to say after four known kinds.
+   - Wanted: an old tree that looks old from afar; a nest, a hollow or somebody's carved letters in some of them; a ribbon tree that people begin to use as a place. Accepted when a player with four known kinds still meets a tree now and then that they choose not to fell.

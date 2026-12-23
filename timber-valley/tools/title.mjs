@@ -40,7 +40,11 @@ async function story() {
   check('a first visit asks for a name', await page.isVisible('#forest-name'));
   await page.click('.boot-head');
   await page.click('[data-go=name]'); check('another name is suggested', (await page.inputValue('#forest-name')) !== 'Stillwood Valley');
-  await page.fill('#forester-name', 'Al<i>ma'); await page.waitForFunction(() => document.querySelector('#world canvas'), null, { timeout: 90000 }); check('the forest grows while the title screen is up', true); await page.fill('#forest-name', 'First <b>wood'); await page.click('[data-go=begin]'); await playing(page);
+  await page.waitForFunction(() => document.querySelector('#world canvas'), null, { timeout: 90000 }); check('the forest grows while the title screen is up', true); await page.fill('#forest-name', 'First <b>wood'); await page.click('[data-go=who]');
+  await page.waitForSelector('.who-stage canvas'); check('two to choose between, and one of them stands in front', await page.evaluate(() => document.querySelectorAll('[data-go=pick]').length === 2 && document.querySelectorAll('[data-go=pick][aria-pressed=true]').length === 1));
+  await page.click('[data-go=back]'); await page.click('[data-go=who]'); await page.click('[data-go=pick]:has(b:text-is("Male"))'); await page.click('[data-go=pick]:has(b:text-is("Female"))'); check('the choice is seen', await page.evaluate(() => /plait/.test(document.querySelector('.who-line').textContent)));
+  await page.fill('#forester-name', 'Al<i>ma'); await page.click('[data-go=begin]'); await playing(page);
+  check('the one chosen walks in, and is remembered', await page.evaluate(() => { const a = window.__timberValley; return a.world.character.look.figure === 'woman' && JSON.parse(localStorage.getItem('timbervalley.settings')).figure === 'woman'; }));
   check('the first world has begun', (await name(page)) === 'First <b>wood');
   check('the forester has a name', await page.evaluate(() => window.__timberValley.game.state.forester === 'Al<i>ma'));
   await page.waitForTimeout(1800); check('the picture has been put away', await page.evaluate(() => document.querySelectorAll('canvas').length === 1));
@@ -48,7 +52,8 @@ async function story() {
   await page.click('.sheet [data-a=savenow]'); check('Save now has saved', await page.evaluate(() => JSON.parse(localStorage.getItem('timbervalley.save')).inventory.pine_log === 77));
   await page.click('.sheet [data-a=savecopy]');
   await out(page, 'newworld'); check('New world asks for a name before anything else', await page.isVisible('#forest-name'));
-  await page.fill('#forest-name', 'Second'); await page.press('#forest-name', 'Enter'); await playing(page);
+  await page.fill('#forest-name', 'Second'); await page.press('#forest-name', 'Enter'); await page.waitForSelector('.who-stage canvas'); check('the one you have is offered first', await page.evaluate(() => document.querySelectorAll('[data-go=pick]').length === 3 && document.querySelector('[data-go=pick]').getAttribute('aria-pressed') === 'true')); await page.press('#forester-name', 'Enter'); await playing(page);
+  check('and is as they were', await page.evaluate(() => window.__timberValley.world.character.look.figure === 'woman'));
   check('the second world is new', await page.evaluate(() => window.__timberValley.game.state.forestName === 'Second' && !window.__timberValley.game.state.inventory.pine_log));
   await out(page, 'worlds'); check('all three are in the list', [...await worlds(page)].sort().join() === 'First <b>wood,First <b>wood (copy),Second', (await worlds(page)).join());
   await page.click('.world:has(b:text-is("First <b>wood")) .play'); await playing(page);
@@ -76,14 +81,15 @@ async function sizes() {
     const page = await browser.newPage({ viewport: { width, height } }); watch(page); await page.goto(`${url}css/style.css`);
     await page.evaluate((size) => localStorage.setItem('timbervalley.settings', JSON.stringify({ textSize: size, reducedMotion: true, quality: 'low' })), size);
     const bad = [];
-    for (const view of ['first', 'home', 'list', 'new', 'bring']) {
+    for (const view of ['first', 'who', 'home', 'list', 'new', 'who again', 'bring']) {
       if (view === 'home') await page.evaluate(async () => {
         const { createNewState, serialize } = await import('/src/core/state.js'), one = createNewState({ seed: 5, forestName: 'A valley with quite a long name to it' });
         localStorage.setItem('timbervalley.save', serialize(one)); for (let i = 0; i < 5; i++) if (i !== 1) localStorage.setItem(`timbervalley.world.${i}`, i === 3 ? '{' : serialize({ ...one, forestName: `World ${i}` }));
       });
       if (view === 'first' || view === 'home') { await page.goto(url); await title(page); }
+      if (view.startsWith('who')) await page.click('[data-go=who]');
       if (view === 'list') await page.click('[data-id=list]');
-      if (view === 'bring') { await page.click('[data-go=back]'); await page.click('[data-id=list]'); await page.click('.title-card [data-id=bring]'); }
+      if (view === 'bring') { await page.click('[data-go=back]'); if (await page.$('[data-go=back]')) await page.click('[data-go=back]'); await page.click('[data-id=list]'); await page.click('.title-card [data-id=bring]'); }
       if (view === 'new') { await page.click('[data-go=back]'); await page.click('[data-go=new]'); }
       bad.push(...await page.evaluate((v) => {
         const out = [], W = innerWidth, H = innerHeight, note = (s) => out.push(`${v}: ${s}`);

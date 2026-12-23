@@ -44,7 +44,12 @@ export function grainOf(state, tree) {
   return (h >>> 0) / 2 ** 32;
 }
 const grainChance = (state, tree, age) => { const fl = level(state, 'forestry'); return SPECIES_BY_ID[tree.sp].figured.chance * (1 + (fl >= 4 ? 0.5 : 0) + 0.1 * (fl - 1)) * age.grain; };
+// A rare grain is only rare to somebody who has seen the common ones: the first
+// few trees of all hide none. (Such a tree says 'later', which is true.)
+export const FIRST_FEW = 6;
+const tooSoon = (state) => Object.values(state.stats.felled).reduce((a, b) => a + b, 0) < FIRST_FEW;
 export function isFigured(state, tree, cleanRatio) {
+  if (tooSoon(state) && tree.stage !== STAGE_ANCIENT && !tree.golden) return false;
   return tree.stage === STAGE_ANCIENT || !!tree.golden || grainOf(state, tree) < grainChance(state, tree, ageOf(tree)) * (cleanRatio >= 0.5 ? CARE : 1);
 }
 // 'sure' | 'care' (clean strikes bring it out) | 'later' (if it may grow old) | 'plain'
