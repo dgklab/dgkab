@@ -4,7 +4,7 @@
 // never mixed. A new build is fetched in the background while the old one is
 // being played, and takes over the next time the game is opened.
 // BUILD and FILES are written by tools/offline.mjs.
-const BUILD = 95;
+const BUILD = 96;
 const FILES = [
   'css/fonts/chelsea-market.woff2',
   'css/style.css',
@@ -47,6 +47,7 @@ const FILES = [
   'src/data/moments.js',
   'src/data/music.js',
   'src/data/neighbours.js',
+  'src/data/note.js',
   'src/data/notebook.js',
   'src/data/people.js',
   'src/data/places.js',
@@ -91,6 +92,7 @@ const FILES = [
   'src/systems/nearby.js',
   'src/systems/neighbours.js',
   'src/systems/news.js',
+  'src/systems/note.js',
   'src/systems/outline.js',
   'src/systems/perks.js',
   'src/systems/playing.js',

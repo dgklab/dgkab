@@ -20,6 +20,7 @@ import { readMoments, updateMoments, marksOf, looks, echo, feastTouches, feastNo
 import { PATRONS } from '../data/commissions.js';
 import { SITE_R } from '../data/restoration.js';
 import { readWorks, updateWorks, workTouches, partNow } from './works.js';
+import { readNote, noteTouches } from './note.js';
 import { readDoor, updateDoor, doorTouches, onStep } from './door.js';
 import { may, room, WANTS } from './rhythm.js';
 import { readSkies, updateSkies, skyToday, skyYesterday, skyDay, skyWord, skyNow } from './skies.js';
@@ -40,7 +41,7 @@ export function readFolk(o) {
     who[id] = { day: num(r.day), b: num(r.b), n: Math.min(99, num(r.n) | 0), g: num(r.g), spots: Object.fromEntries(Object.entries(obj(r.spots)).filter(([, p]) => Array.isArray(p) && p.length === 2 && p.every(Number.isInteger))) };
     if (Array.isArray(r.of)) who[id].of = r.of.filter((a) => CARVABLE.includes(a)).slice(0, 12);
   }
-  return { next: SETTLER_IDS.includes(f.next) && !who[f.next] ? f.next : null, offer: Array.isArray(f.offer) ? f.offer.filter((k) => SETTLER_IDS.includes(k) && !who[k]).slice(0, 3) : [], wait: num(f.wait), who, ...readMoments(f, who), ...readSkies(f), ...readDoor(f), ...readDays(f), ...readTales(f, who), ...readWorks(f), ...readUses(f), ...readClear(f), ...readArcs(f, who) };
+  return { next: SETTLER_IDS.includes(f.next) && !who[f.next] ? f.next : null, offer: Array.isArray(f.offer) ? f.offer.filter((k) => SETTLER_IDS.includes(k) && !who[k]).slice(0, 3) : [], wait: num(f.wait), who, ...readMoments(f, who), ...readSkies(f), ...readDoor(f), ...readNote(f), ...readDays(f), ...readTales(f, who), ...readWorks(f), ...readUses(f), ...readClear(f), ...readArcs(f, who) };
 }
 export const livesHere = (s, id) => !!s.folk?.who?.[id];
 export const neighbours = (s) => Object.keys(s.folk?.who ?? {});
@@ -157,8 +158,10 @@ export class Folk {
     }
     // What you have said, and what is hung up for an evening.
     const had = s.folk.marks, kept = {};
-    for (let t of [...workTouches(s), ...marksOf(s), ...feastTouches(s), ...posts(s), ...useTouches(s), ...clearTouches(s), ...arcTouches(s), ...doorTouches(s), ...todayTouches(s)]) {
-      const was = had[t.key] ?? t.at, door = [-9, -9]; let at = t.fixed ?? (was && (t.big ? this.stands(t, was) : this.fits(t, was, door, taken)) ? was : this.seek(t, taken));
+    // What came of your note is to stand by your door, however full the yard is.
+    const tight = () => new Set([...solid, ...all.map((q) => q.z * W + q.x)]);
+    for (let t of [...workTouches(s), ...marksOf(s), ...feastTouches(s), ...posts(s), ...useTouches(s), ...clearTouches(s), ...arcTouches(s), ...doorTouches(s), ...noteTouches(s), ...todayTouches(s)]) {
+      const was = had[t.key] ?? t.at, door = [-9, -9]; let at = t.fixed ?? (was && (t.big ? this.stands(t, was) : this.fits(t, was, door, t.note ? tight() : taken)) ? was : this.seek(t, t.note ? tight() : taken));
       // No room by the water: then a little further off. And no water deep enough: then it stays on its blocks.
       if (!at && t.big) { if (t.kind === 'water') t = { ...t, kind: 'solid' }; at = this.seek({ ...t, where: 'open' }, taken); }
       if (!at) continue;
@@ -291,7 +294,7 @@ export class Folk {
       if (d > reach || d < from || (t.kind !== 'tree' && Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z) < 1.6) || this.list.some((v) => Math.hypot(x + 0.5 - v.x, z + 0.5 - v.z) < 1.2)) continue;
       // Ribbons and noses hang where one can see the trunk.
       const bushy = t.kind === 'tree' && !['pine', 'birch', 'silverwood'].includes(g.index.trees.get(z * g.terrain.W + x)?.sp) ? 8 : 0;
-      out.push([d + r() * loose + (t.door ? this.hidden(x, z) * 12 : t.model === 't_star' ? this.hidden(x, z) * 6 : this.behind(x, z)) + bushy, x, z]);
+      out.push([d + r() * loose + (t.door ? this.hidden(x, z) * 12 : t.model === 't_star' ? this.hidden(x, z) * 6 : t.note ? this.behind(x, z) * 2 + this.hidden(x, z) + d * 0.5 : this.behind(x, z)) + bushy, x, z]);
     }
     out.sort((q, w) => q[0] - w[0]);
     // In a dense wood something large may have a few trees for neighbours.
@@ -384,7 +387,7 @@ export class Folk {
   }
 
   // A small thing by your door in the morning, from those who give such things.
-  morning() { this.gifts = this.on; }
+  morning() { this.gifts = this.on; if (this.game.state.folk.did) this.stale = true; }
   // It is found when it gets light, not at midnight.
   doorstep() {
     this.gifts = false;

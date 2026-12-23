@@ -26,6 +26,7 @@ import { partNow } from '../systems/works.js';
 import { teller } from '../systems/tales.js';
 import { arcNow } from '../systems/arcs.js';
 import { AWAY, LONG_AWAY } from '../data/away.js';
+import { answerNote } from '../systems/note.js';
 import { doorNews } from '../systems/door.js';
 import { DAY_BY_ID } from '../data/days.js';
 import { question, nick } from '../systems/moments.js';
@@ -322,7 +323,8 @@ export class Game extends Emitter {
     let did = null; const who = Object.keys(this.state.folk.who);
     if (seconds >= LONG_AWAY) {
       const t = this.state.time; this.updateTime(((t.t < 0.28 ? 0 : 1) + 0.28 - t.t) * (this.settings.dayLength || 720));
-      if (who.length) { const id = who[t.day % who.length]; did = { id, line: AWAY[id][Math.floor(t.day / who.length) % AWAY[id].length] }; }
+      did = answerNote(this);
+      if (!did && who.length) { const id = who[t.day % who.length]; did = { id, line: AWAY[id][Math.floor(t.day / who.length) % AWAY[id].length] }; }
     }
     return {
       did,

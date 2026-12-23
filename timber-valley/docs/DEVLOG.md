@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.78.0 · A note on the door
+- **Why:** coming back was a list: so many trees have grown, and a line about what somebody has done. The line was good, but nothing in the valley showed it, and one had no part in it. The last thing one does before leaving ought to be something one is curious about.
+- **Question:** what will they make of it? One writes four words and somebody else decides what they mean. And what would the other notes have led to?
+- **How:** `data/note.js`, `systems/note.js`. The same limit as before for when anybody has had time (`LONG_AWAY`), and the thing stands there for two days in the game, which only pass while one plays. New answers come before old ones. The gifts are small, and half of the answers have none.
+- **What it must not become:** a reason to feel guilty. No word about how long one was gone, no counting of days in a row, no reminder, nothing lost if one never writes a note. A test looks for such words.
+- **Found on the way:** the note first pushed “Main menu” out of the picture, which testers have had trouble finding before. And on the day of the feast the thing landed ten steps from the door, since the decorations keep a wide margin.
+- **Tests:** 398/398 pass. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.77.0 · The first night
 - **Why:** everything that makes the valley more than a place to fell trees came after the goals. Whoever stops after twenty minutes has never seen it. The first evening falls about six minutes in, and that is where the game now shows for the first time that it has something of its own going on.
 - **Question:** what was that? And where did it come down? It is not asked of anybody: no goal, no mark, just a line and something shining in the grass. It also says, before one has learnt how to do anything well, that nights here may be worth staying up for.

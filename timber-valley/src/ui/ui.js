@@ -1,5 +1,6 @@
 // The interface: HUD, dock, context card, toasts, banners and the panels
 // (bag, craft, build, plant, journal, settings). Plain DOM, no framework.
+import { NOTES, write, mayWrite } from '../systems/note.js';
 import { ITEM_BY_ID, ITEMS, itemName } from '../data/items.js';
 import { SPECIES, SPECIES_BY_ID, STAGES, RARITY_LABEL } from '../data/species.js';
 import { DISH_BY_ID } from '../data/dishes.js';
@@ -413,7 +414,7 @@ export class UI {
       const sp = obj.mat ? SPECIES_BY_ID[obj.mat] : null;
       html = `<div class="ctx"><div class="ctx-ico"><img alt="" src="${thumbnail('building', obj.type, obj.mat)}"></div><div class="ctx-body">
         <div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${sp && stageOf(obj) < 0 ? `${obj.grade ? `${GRADES[obj.grade]} ` : ''}${esc(sp.short.toLowerCase())} · ` : ''}${stageOf(obj) >= 0 ? `${CROP_BY_ID[obj.crop].name}, ${STAGE_WORDS[stageOf(obj)]}` : `built on day ${obj.day + 1}`}</div>${this.neighbourLine(obj)}</div>
-        <div class="ctx-actions">${obj.type === 'cabin' && (g.state.folk.offer.length || g.state.folk.next) ? '<button class="pill go" data-ctx="letters">Letters</button>' : ''}${stageOf(obj) === 3 ? '<button class="pill go" data-ctx="pickbed">Pick</button>' : ''}${stageOf(obj) >= 0 ? '<button class="pill" data-ctx="sowing">Sow</button>' : ''}${def.bed && bedtime(g.state) ? '<button class="pill go" data-ctx="sleep">Sleep</button>' : ''}${def.station ? `<button class="pill go" data-ctx="craft">${def.station === 'cooking' ? 'Cook' : 'Craft'}</button>` : ''}${canPlay(g) && (obj.type === 'campfire' || obj.type === 'bench' || def.seat) ? '<button class="pill" data-ctx="play">Play</button>' : ''}${obj.type === 'dock' ? this.sailButtons() : ''}${obj.type === 'notice_board' ? `<button class="pill go" data-ctx="board">Read${boardOf(g.state).open.length ? ` · ${boardOf(g.state).open.length}` : ''}</button>` : ''}
+        <div class="ctx-actions">${obj.type === 'cabin' && (g.state.folk.offer.length || g.state.folk.next) ? '<button class="pill go" data-ctx="letters">Letters</button>' : ''}${obj.type === 'cabin' && !g.guest && mayWrite(g.state) ? '<button class="pill" data-ctx="note">A note on the door</button>' : ''}${stageOf(obj) === 3 ? '<button class="pill go" data-ctx="pickbed">Pick</button>' : ''}${stageOf(obj) >= 0 ? '<button class="pill" data-ctx="sowing">Sow</button>' : ''}${def.bed && bedtime(g.state) ? '<button class="pill go" data-ctx="sleep">Sleep</button>' : ''}${def.station ? `<button class="pill go" data-ctx="craft">${def.station === 'cooking' ? 'Cook' : 'Craft'}</button>` : ''}${canPlay(g) && (obj.type === 'campfire' || obj.type === 'bench' || def.seat) ? '<button class="pill" data-ctx="play">Play</button>' : ''}${obj.type === 'dock' ? this.sailButtons() : ''}${obj.type === 'notice_board' ? `<button class="pill go" data-ctx="board">Read${boardOf(g.state).open.length ? ` · ${boardOf(g.state).open.length}` : ''}</button>` : ''}
         ${canMove(def) ? '<button class="pill" data-ctx="move">Move</button>' : ''}<button class="pill" data-ctx="rotate" aria-label="Rotate">${glyph('rotate', 16)}</button>
         ${def.settler ? '' : `<button class="pill warn" data-ctx="demolish" aria-label="Take down">${glyph('trash', 16)}</button>`}</div></div>`;
     } else if (kind === 'module') {
@@ -451,6 +452,9 @@ export class UI {
         : call && !r ? `<div class="says" role="group" aria-label="What do you put back?">${call.ways.map((w, i) => `<button class="pill" data-ctx="door" data-did="answer" data-to="${i}">${esc(w.say)}</button>`).join('')}</div>`
           : `<div class="ctx-actions">${step === 'back' ? '<button class="pill go" data-ctx="door" data-did="take">See what it is</button>' : ''}${mayKnock(s) && !call ? `<button class="pill${step ? '' : ' go'}" data-ctx="door" data-did="knock">${inside ? 'Go in' : 'Knock'}</button>` : ''}${couldLeave(s).length && !r ? '<button class="pill" data-ctx="door" data-did="choose">Leave something</button>' : ''}</div>`;
       html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${r?.open ? esc(OPEN.title) : 'The green door'}</div><p class="ctx-say">${esc(line)}</p>${r?.note ? `<p class="ctx-say"><i>${esc(r.note)}</i></p>` : ''}${gift ? `<div class="ctx-s">${esc(gift)}</div>` : ''}${acts}</div></div>`;
+    } else if (kind === 'note') {
+      const { t, r } = obj, gift = r.gift ? Object.entries(r.gift).map(([id, n]) => `${n} × ${itemName(id)}`).join(', ') : '';
+      html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(t.says[0].toUpperCase() + t.says.slice(1))}</div><p class="ctx-say">${esc(r.line)}</p>${gift ? `<div class="ctx-s">${esc(gift)}</div>` : ''}${g.state.folk.note ? '' : '<div class="ctx-actions"><button class="pill" data-ctx="note">Write another note</button></div>'}</div></div>`;
     } else if (kind === 'today') {
       const { t, r } = obj, who = r.by && PATRONS[r.by];
       html = `<div class="ctx${who ? ' person' : ''}">${who ? `<div class="ctx-ico"><img alt="" src="${portraitOf(lookOfPerson(r.by))}"></div>` : ''}<div class="ctx-body"><div class="ctx-t">${esc(who ? who.name : t.says)}</div>
@@ -534,6 +538,7 @@ export class UI {
       if (a === 'rotate') this.app.rotateBuilding(obj);
       if (a === 'choose' || a === 'chosen') { this.showContext('module', obj, { choose: a === 'choose' }); return; }
       if (a === 'puton' || a === 'putaway') { if (setOut(this.game, obj, a === 'puton' ? b.dataset.to : null)) { this.app.haptic('light'); this.app.save(); } this.showContext('module', obj); return; }
+      if (a === 'note') { this.hideContext(); this.open('menu'); return; }
       if (a === 'sleep') { this.app.sleep(kind === 'module' ? obj : null); return; }
       if (a === 'turn') { this.app.turnFurniture(obj); return; }
       if (a === 'freebuild') { this.hideContext(); this.app.startPlacement(obj.m, obj.mat); return; }
@@ -543,7 +548,7 @@ export class UI {
     });
     if (kind === 'playing') this.wireStrings(this.ctx.querySelector('.strings'), obj);
     // Something to read rather than to do: it can be put away.
-    if (['poi', 'site', 'stone', 'person', 'large', 'today', 'use', 'door'].includes(kind)) { this.ctx.classList.add('reads'); this.ctx.appendChild(h(`<button class="ctx-x" aria-label="Close">${glyph('close', 15)}</button>`)); }
+    if (['poi', 'site', 'stone', 'person', 'large', 'today', 'use', 'door', 'note'].includes(kind)) { this.ctx.classList.add('reads'); this.ctx.appendChild(h(`<button class="ctx-x" aria-label="Close">${glyph('close', 15)}</button>`)); }
     this.ctx.setAttribute('role', 'region');
     this.ctx.setAttribute('aria-label', this.ctx.querySelector('.ctx-t')?.textContent ?? (kind === 'playing' ? 'Kantele' : 'Selected'));
     this.root.appendChild(this.ctx);
@@ -588,10 +593,15 @@ export class UI {
     return { title: 'Letters', tabs: [], html: list.length ? `<p class="jnote">${f.next ? 'They come as soon as the house stands. You can change your mind until then.' : `There is room for ${word} ${here.length ? 'more ' : ''}to live here for good. ${left > 1 ? 'You choose one now; the others will ask again.' : 'This is the last house. The others will go on visiting, as they always have.'} There is no hurry.`}</p>${list.map(card).join('')}`
       : `<p class="jnote">No letters just now.</p>` };
   }
+  // What the note on your door says while you are gone (data/note.js).
+  doorNote() {
+    const s = this.game.state; if (this.game.guest || !mayWrite(s)) return ''; const on = s.folk.note;
+    return `<div class="section-t">A note on your door</div><p class="jnote">${on ? 'It hangs there. If you are gone for a few hours, somebody will have done something about it.' : 'What shall it say while you are gone? Somebody will read it.'}</p><div class="says" role="group" aria-label="What does the note say?">${NOTES.map((n) => `<button class="pill" data-a="note" data-id="${n.id}" aria-pressed="${on === n.id}">${esc(n.say)}</button>`).join('')}</div>`;
+  }
   renderMenu() {
     const s = this.game.state;
     return { title: 'Menu', tabs: [], html: `<div class="menu-list"><p class="jnote">${esc(s.forestName)} is saved as you go. You can leave at any time.</p>
-      <button class="btn-primary" data-a="keepon">Keep playing</button><button class="btn-quiet" data-a="totitle">Main menu</button><button class="btn-quiet" data-a="worlds">Your worlds</button><button class="btn-quiet" data-a="open" data-id="settings">Settings</button><button class="btn-quiet" data-a="howitwent">How it went</button>
+      <button class="btn-primary" data-a="keepon">Keep playing</button><button class="btn-quiet" data-a="totitle">Main menu</button>${this.doorNote()}<button class="btn-quiet" data-a="worlds">Your worlds</button><button class="btn-quiet" data-a="open" data-id="settings">Settings</button><button class="btn-quiet" data-a="howitwent">How it went</button>
       <p class="jnote">For the maker of the game: how long you have played and how far you have come. You see all of it before you send it.</p></div>` };
   }
   // What they say about you (data/tales.js), next to what really happened.
@@ -827,6 +837,7 @@ export class UI {
     if (a === 'errcopy') { const box = this.sheet.querySelector('.save-box'); box.value = errorReport({ version: VERSION, seed: g.state.seed, device: navigator.userAgent }); box.select(); navigator.clipboard?.writeText(box.value).catch(() => {}); /* the text is selected in the box either way */ this.toastNote('Error log copied'); }
     if (a === 'errclear') { clearErrors(); this.rerender(); }
     if (a === 'import') { const box = this.sheet.querySelector('.save-box'); this.app.importSave(box.value); }
+    if (a === 'note') { write(g, g.state.folk.note === id ? null : id); this.app.audio.ui(); this.app.haptic('light'); this.app.save(); this.rerender(); return; }
     if (a === 'keepon') { this.app.audio.ui(); this.close(); return; }
     if (a === 'open') { this.open(id); return; }
     if (a === 'callme') { const v = prompt('What is your forester called?', g.state.forester); if (v !== null) { this.app.nameForester(v); this.rerender(); } }

@@ -1,5 +1,6 @@
 // Stillwood Valley – application controller: boot, input, player actions and the loop.
 import * as THREE from 'three';
+import { lookNote } from './systems/note.js';
 import { Album, ALBUM_SIZE } from './core/album.js';
 import { Views, viewDue, viewName, VIEW_HOUR, VIEW_SIDE } from './core/views.js';
 import { gather } from './systems/seasonal.js';
@@ -265,7 +266,7 @@ class App {
     if (s.newTrees > 0) lines.push(`${s.newTrees} new ${s.newTrees === 1 ? 'seedling has' : 'seedlings have'} taken root.`);
     if (s.jobsDone > 0) lines.push(`Your workshops finished ${s.jobsDone} ${s.jobsDone === 1 ? 'job' : 'jobs'}.`);
     for (const { id, says } of s.settled ?? []) lines.unshift(`At ${PATRONS[id].name.replace('Old ', '')}’s: ${says}.`);
-    if (s.did) lines.unshift(this.escape(s.did.line));
+    if (s.did) lines.unshift(`${s.did.wrote ? `<i>“${this.escape(s.did.wrote)}”, said the note on your door.</i><br>` : ''}${this.escape(s.did.line)}`);
     const next = underway(this.game.state); if (next && !/ at home$/.test(next)) lines.push(`<b>${this.escape(next)}.</b>`);
     if (!lines.length) lines.push('Everything is just as you left it.');
     const el = document.createElement('div');
@@ -492,6 +493,7 @@ class App {
     if (hit.kind === 'touch' && hit.touch.work) return this.goLarge(hit.touch);
     if (hit.kind === 'touch' && hit.touch.use) return this.goUse(hit.touch);
     if (hit.kind === 'touch' && hit.touch.door) return this.goDoor(hit.touch);
+    if (hit.kind === 'touch' && hit.touch.note) return this.goNote(hit.touch);
     if (hit.kind === 'touch' && (hit.touch.today || hit.touch.keep)) return this.goToday(hit.touch);
     if (hit.kind === 'touch') { this.select(null); this.ui.showContext('touch', hit.touch); if (hit.touch.kind !== 'water') this.walkNear(hit.touch.x, hit.touch.z, null); return; }
     if (hit.kind === 'tree') return this.onTreeTap(hit.tree);
@@ -580,6 +582,13 @@ class App {
     if (did) { this.haptic(r?.open || did === 'take' ? 'success' : 'light'); this.save(); this.ui.refreshGoal(); }
     this.ui.showContext('door', { t, r, step: onStep(s), choosing: did === 'choose' });
   }
+  // What came of the note on your door (systems/note.js).
+  goNote(t) { this.select(null); this.ui.hideContext(); this.walkNear(t.x, t.z, { type: 'note' }); }
+  atNote() {
+    const g = this.game, t = g.folk.touches.find((q) => q.note), r = t && lookNote(g); if (!r) return; this.stopChopping(); this.face(t);
+    if (r.fresh) { this.haptic('success'); this.audio.success(); this.world.character.cheer = 1; this.world.particles.sparkle(new THREE.Vector3(t.x + 0.5, this.world.heightAt(t.x + 0.5, t.z + 0.5) + 0.6, t.z + 0.5), '#ffe9a8', 14); const v = g.folk.list.find((o) => o.patron === r.by); if (v) v.wave = 1.6; this.save(); this.ui.refreshGoal(); }
+    this.ui.showContext('note', { t, r });
+  }
   lendHand(way = null) {
     const g = this.game, t = g.folk.touches.find((q) => q.work === g.state.folk.work?.id), r = t && lendHand(g, way); if (!r || r.ways) return;
     const c = this.world.character; this.face(t); c.cheer = 1.2; for (const v of g.folk.list) if (Math.hypot(v.x - t.x, v.z - t.z) < 7) v.wave = 1.6;
@@ -642,6 +651,7 @@ class App {
     if (kind === 'today') return this.goToday(ref);
     if (kind === 'use') return this.goUse(ref);
     if (kind === 'door') return this.goDoor(ref);
+    if (kind === 'note') return this.goNote(ref);
     if (kind === 'large') return this.goLarge(ref);
     this.select(null);
     if (kind === 'water') return this.goFishing(ref);
@@ -941,6 +951,7 @@ class App {
       if (a.type === 'large') this.atLarge(a.work);
       if (a.type === 'today') this.touchToday(a.key);
       if (a.type === 'door') this.atDoor();
+      if (a.type === 'note') this.atNote();
       if (a.type === 'sleep') this.sleep(a.bed, true);
       if (a.type === 'plant') this.doPlant(a.sp, a.x, a.z);
     }

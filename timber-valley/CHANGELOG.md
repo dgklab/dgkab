@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.78.0 – A note on the door
+- Before you go you can hang up a note on your door: “Look in now and then, please”, “Take what you like”, “Back soon. Guess when!” or “Surprise me”. Tap the cabin, or open the menu.
+- When you have been gone for some hours, a neighbour has done something about it, and it stands by your cabin. Twelve different things can come of the four notes.
+- Without a note everything is as before, and nothing is worse for being read late.
+
 ## 1.77.0 – The first night
 - On the first evening the stars come loose, and the morning after one of them lies somewhere in the forest.
 - The star is larger and brighter, and lies where one can see it.
