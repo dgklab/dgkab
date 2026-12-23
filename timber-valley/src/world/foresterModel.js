@@ -120,6 +120,19 @@ export function foresterGeometry(look, simple = false) {
     p.add('chest', box(0.095, 0.05, 0.012), edge, 0, 0.302, 0.145 + out(0.302)); p.add('chest', box(0.012, 0.045, 0.012), '#e8b23f', 0.026, 0.334, 0.146 + out(0.334));
   }
 
+  if (look.coat === 'merchant') {
+    // Longer, darker at the edges, with two rows of brass and a watch chain.
+    const brass = '#e0b04a'; band(hem + 0.004, 0.02, coatDark, 0.007); band(hem + 0.022, 0.006, brass, 0.009);
+    for (const s of [-1, 1]) { for (const y of [0.35, 0.41, 0.47]) p.add('chest', ball(0.012, 6, 4), brass, s * 0.048, y, 0.121 - (y - 0.35) * 0.13 + out(y)); p.add('chest', box(0.052, 0.1, 0.014), coatDark, s * 0.056, 0.515, 0.092 + out(0.515), { r: [-0.28, s * 0.35, s * -0.5] }); }
+    p.add('chest', new THREE.TorusGeometry(0.035, 0.005, 4, 9, Math.PI), brass, 0.02, 0.372, 0.142 + out(0.37), { r: [0, 0, Math.PI] });
+  } else if (look.coat === 'maker') {
+    // Dark leather with a row of tools across it.
+    const hide = '#6d4830', edge = '#d2a05c';
+    p.add('chest', new THREE.LatheGeometry([hem - 0.01, 0.3, 0.352, 0.38, 0.46, 0.515].map((q) => new THREE.Vector2(R(q) + 0.014, q)), 8, -1.1, 2.2), hide, 0, 0, 0, { s: [1, 1, 0.86] });
+    p.add('chest', new THREE.LatheGeometry([0.372, 0.39].map((q) => new THREE.Vector2(R(q) + 0.018, q)), 12), edge, 0, 0, 0, { s: [1, 1, 0.86] }); p.add('chest', box(0.13, 0.046, 0.012), shade(hide, -0.25), 0, 0.316, 0.146 + out(0.316));
+    for (const [x, c, l] of [[-0.045, '#c3cacf', 0.05], [-0.015, '#e8b23f', 0.036], [0.015, '#c3cacf', 0.044], [0.045, '#b5523b', 0.05]]) p.add('chest', box(0.012, l, 0.01), c, x, 0.345 + l / 2 - 0.01, 0.146 + out(0.35));
+  }
+
   // Arms: sleeves with cream cuffs and mittens of skin.
   for (const [s, arm, fore, hand] of [[-1, 'armR', 'foreR', 'handR'], [1, 'armL', 'foreL', 'handL']]) {
     p.add(arm, ball(0.05 * L, 8, 6), jacket, s * (0.126 + out(0.53) * 0.6), 0.53, 0);
@@ -235,7 +248,11 @@ export function foresterGeometry(look, simple = false) {
   }
 
   // Hats sit high enough to leave the brows free.
-  if (look.hatStyle === 'beanie') {
+  if (look.hatStyle === 'tall') {
+    p.add('head', new THREE.CylinderGeometry(0.235, 0.24, 0.02, 14), hat, 0, 0.845, -0.005); p.add('head', new THREE.CylinderGeometry(0.15, 0.172, 0.17, 12), hat, 0, 0.93, -0.01); p.add('head', new THREE.CylinderGeometry(0.176, 0.18, 0.036, 12), '#e0b04a', 0, 0.872, -0.01);
+  } else if (look.hatStyle === 'beret') {
+    p.add('head', new THREE.CylinderGeometry(0.185, 0.19, 0.04, 14), shade(hat, -0.25), 0, 0.84, -0.01); p.add('head', ball(0.21, 12, 8), hat, 0.035, 0.885, -0.012, { s: [1.08, 0.42, 1.05], r: [0, 0, -0.16] }); p.add('head', new THREE.CylinderGeometry(0.012, 0.016, 0.04, 5), shade(hat, -0.25), 0.05, 0.975, -0.012);
+  } else if (look.hatStyle === 'beanie') {
     p.add('head', dome(0.142, 0, 0.5), hat, 0, Y + 0.058, -0.012, { s: [1.03, 0.98, 1.0], r: [-0.12, 0, 0] });
     p.add('head', new THREE.TorusGeometry(0.139, 0.0235, seg(6, 4), seg(14, 7)), hatDark, 0, Y + 0.066, -0.012, { r: [Math.PI / 2 - 0.12, 0, 0], s: [1.03, 1, 1.15] });
     p.add('head', ball(0.036, 8, 6), cream, 0, Y + 0.212, -0.03);

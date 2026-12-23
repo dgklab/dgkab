@@ -10,7 +10,7 @@ import { mulberry32, hashString } from '../core/rng.js';
 import { addXp, count, hasAll, removeItems } from './progress.js';
 import { bestStock, takeBest } from './quality.js';
 import { earn, inTrade, tradeOf } from './trade.js';
-import { hasShed } from './producer.js';
+import { hasShed, shedLevel } from './producer.js';
 
 export const SHELF = 24;
 export const freshCraft = () => ({ pieces: [], seq: 0, made: {}, designs: {}, voices: {}, sold: 0, loved: 0, forms: {}, woods: {}, folk: {}, been: {}, days: {}, asks: [], home: {}, best: [] });
@@ -34,8 +34,8 @@ export const designName = (id) => { const [v, f] = id.split(':'); return `${DESI
 export const nameOf = (p) => { const d = designOf(p); return d ? designName(d) : `${SPECIES_BY_ID[p.wood].short} ${FORMS[p.form].name.toLowerCase()}`; };
 // How well the wood suits the form, 1–5, and how good the piece came out.
 export const suitsForm = (form, wood) => (WOOD[wood][FORMS[form].asks[0]] + WOOD[wood][FORMS[form].asks[1]]) / 2;
-export function qualityOf(s, { form, wood, grade = 0 }) { return Math.min(5, Math.max(1, Math.round((suitsForm(form, wood) * 0.7 + Math.min(1, (C(s).made[form] || 0) / 5) * 0.6 + grade * 0.35 + (hasShed(s, 'drying_shed') ? 0.4 : 0) + (hasShed(s, 'finishing_studio') ? 0.4 : 0)) * 10) / 10)); }
-export const worth = (p) => Math.round(FORMS[p.form].price * (0.7 + p.q * 0.16) * (RARE[SPECIES_BY_ID[p.wood].rarity] ?? 1) * (designOf(p) ? 1.25 : 1));
+export function qualityOf(s, { form, wood, grade = 0 }) { return Math.min(5, Math.max(1, Math.round((suitsForm(form, wood) * 0.7 + Math.min(1, (C(s).made[form] || 0) / 5) * 0.6 + grade * 0.35 + shedLevel(s, 'drying_shed') * 0.15 + (hasShed(s, 'drying_shed') ? 0.25 : 0) + shedLevel(s, 'finishing_studio') * 0.15 + (hasShed(s, 'finishing_studio') ? 0.25 : 0)) * 10) / 10)); }
+export const worth = (p, s = null) => Math.round(FORMS[p.form].price * (0.7 + p.q * 0.16) * (RARE[SPECIES_BY_ID[p.wood].rarity] ?? 1) * (designOf(p) ? 1.25 + (s ? Math.max(0, shedLevel(s, 'design_workshop') - 1) * 0.1 : 0) : 1));
 
 // ---------- At the bench
 export function turnFor(s, form, wood) { const r = mulberry32(hashString(`${s.seed}:piece:${C(s).seq}:${form}:${wood}`)); return r.pick(TURNS); }
@@ -60,9 +60,9 @@ function remember(s, p) { const v = C(s).voices; for (const k of Object.keys(v))
 // ---------- Markets and fairs
 export const seasonNow = (s) => seasonCount(s.time.day) % 4;
 export function fairsNow(s) {
-  return ['farm', FAIR_BY_SEASON[seasonNow(s)]].map((id) => { const f = FAIRS[id], when = f.season === null ? s.time.day : seasonCount(s.time.day); return { id, ...f, open: f.rank <= rank(s), been: C(s).days[id] === when, when }; });
+  return ['farm', ...(hasShed(s, 'showroom') ? ['home'] : []), FAIR_BY_SEASON[seasonNow(s)]].map((id) => { const f = FAIRS[id], when = f.season === null ? s.time.day : seasonCount(s.time.day); return { id, ...f, open: f.rank <= rank(s), been: C(s).days[id] === when, when }; });
 }
-export const tableAt = (s) => (hasShed(s, 'market_stall') ? 6 : 4) + (hasShed(s, 'showroom') ? 2 : 0);
+export const tableAt = (s) => 4 + (hasShed(s, 'market_stall') ? 1 + shedLevel(s, 'market_stall') : 0) + (hasShed(s, 'showroom') ? 2 : 0);
 export const matchOf = (g, p) => { const v = voiceOf(p), strong = (w) => v.find((q) => q.v === w)?.k ?? 0; let n = 0; for (const w of g.likes) { n += Math.min(2, strong(w)); n -= strong(OPPOSITE[w]) >= 1 ? 1 : 0; } return n + (FORMS[p.form].sort === g.sort ? 1.5 : -0.5) + (p.q >= 4 ? 0.5 : 0); };
 // 0 not for them, 1 they like it, 2 they love it.
 export const feels = (g, p) => { const m = matchOf(g, p); return m >= 3.5 ? 2 : m >= 1.5 ? 1 : 0; };
@@ -71,7 +71,7 @@ export const feels = (g, p) => { const m = matchOf(g, p); return m >= 3.5 ? 2 : 
 export function crowd(s, fairId, table) {
   const f = FAIRS[fairId], c = C(s), r = mulberry32(hashString(`${s.seed}:${fairId}:${f.season === null ? s.time.day : seasonCount(s.time.day)}`)), known = knownFor(s), sorts = new Set(table.map((p) => FORMS[p.form].sort));
   const w = (g) => r() + (c.folk[g.id]?.glad ? 0.55 : 0) + (known && g.likes.includes(known) ? 0.35 : 0) + (f.sorts.includes(g.sort) ? 0.3 : 0) + (sorts.has(g.sort) ? 0.45 : -0.2) + (c.asks.some((a) => a.g === g.id) ? -0.4 : 0);
-  const n = f.n + (s.trade.rank.artisan >= 4 ? 1 : 0) - (s.trade.both ? 2 : 0);
+  const n = f.n + (s.trade.rank.artisan >= 4 ? 1 : 0) + (fairId === 'home' ? shedLevel(s, 'showroom') - 1 : 0) - (s.trade.both ? 2 : 0);
   return GUESTS.map((g) => [w(g), g]).sort((a, b) => b[0] - a[0]).slice(0, n).map(([, g]) => g.id);
 }
 // A day at the fair, one visitor at a time. Kept outside the save: leaving
@@ -95,7 +95,7 @@ export class FairDay {
   sell(price) {
     const s = this.game.state, c = C(s), g = this.guest, p = this.shown; if (!p || !g || feels(g, p) === 0) return null;
     if (!this.wouldPay(price)) return { ok: false, say: price === 'proud' ? 'I like it, but not as much as that.' : 'Hm. A little less, and we have a deal.' };
-    const n = Math.max(1, Math.round(worth(p) * PRICES[price].pay * FAIRS[this.id].purse)), feel = feels(g, p), folk = c.folk[g.id];
+    const n = Math.max(1, Math.round(worth(p, s) * PRICES[price].pay * FAIRS[this.id].purse)), feel = feels(g, p), folk = c.folk[g.id];
     c.pieces = c.pieces.filter((q) => q !== p); this.table = this.table.filter((q) => q !== p); this.sold.push(p); this.coins += n; earn(this.game, n, 'artisan'); addXp(this.game, 'carpentry', 4);
     c.sold++; if (feel === 2) c.loved++; c.forms[p.form] = (c.forms[p.form] || 0) + 1; remember(s, p); folk.glad += (feel === 2 ? 1 : 0.5) + (price === 'kind' ? 0.5 : 0); folk.has = p.form; if (folk.met >= 2 && folk.glad >= 1) folk.back = true;
     this.log.push({ g: g.id, p, n, feel }); this.game.emit('sold', { guest: g.id, piece: p, coins: n, feel });
@@ -119,7 +119,7 @@ function maybeAsk(game, g) {
 export const rightFor = (a, p) => { if (p.form !== a.form) return 0; const v = voiceOf(p), n = a.likes.filter((w) => v.some((q) => q.v === w)).length; return n === 2 ? 2 : n; };
 export function give(game, guest, pieceId) {
   const s = game.state, c = C(s), a = c.asks.find((q) => q.g === guest), p = c.pieces.find((q) => q.id === pieceId); if (!a || !p || !rightFor(a, p)) return null;
-  const right = rightFor(a, p), n = Math.round(worth(p) * (right === 2 ? 2 : 1.4)); c.pieces = c.pieces.filter((q) => q !== p); c.asks = c.asks.filter((q) => q !== a); (c.home[guest] ??= []).push(a.form);
+  const right = rightFor(a, p), n = Math.round(worth(p, s) * (right === 2 ? 2 : 1.4)); c.pieces = c.pieces.filter((q) => q !== p); c.asks = c.asks.filter((q) => q !== a); (c.home[guest] ??= []).push(a.form);
   c.sold++; if (right === 2) c.loved++; c.forms[p.form] = (c.forms[p.form] || 0) + 1; remember(s, p); c.folk[guest].glad++; earn(game, n, 'artisan'); addXp(game, 'carpentry', 20); game.emit('sold', { guest, piece: p, coins: n, feel: right, bespoke: true }); return { n, right };
 }
 export function lendBack(game, guest) { const c = C(game.state); c.asks = c.asks.filter((q) => q.g !== guest); }

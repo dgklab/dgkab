@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 2.00.0 · The place shows the trade
+**Why:** In 1.99 coins had nowhere to go and the last step gave only its name. The development iteration asks that the property reflects what one has chosen, and that there is something left after the first hours.
+**Question:** “What have I put into the world?” It changes what an older thing means: a building one has is no longer finished, and a piece on the shelf may belong with four others. It belongs to *what do I want this place to become*.
+**How:** `data/great.js` and `systems/great.js` (building out, great orders, exhibitions, seasonal works, clothes). `b.up` on a building is drawn by `world/tradeModels.js` and read by the rules of both trades. A new tab, Works, in the Trade panel.
+**What the simulation changed:** the first version ended after about five hours with 600 000 coins and nothing to do at a hundred. Seasonal works were added because of that, and written down honestly in `docs/THE_TWO_TRADES_EVALUATED.md`: after some twenty hours the trade is a rhythm, not a story.
+**Kept calm:** a seasonal work never leaves. The next one comes only when the last is done and the season has turned, so nobody can fall behind.
+**Tests:** 491/491 pass, nine of them new, among them that every work can be done with woods from home. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.99.0 · Two ways to make a living
 **Why:** From the player's development iteration: two careers from the same forest that differ in what one does, not in percentages.
 **Question:** “Who do I want to be to other people?” It changes what an older thing means: a log is now an answer to somebody's need, or the beginning of something with a voice. It belongs to *what do I want this place to become*, and comes right after *how do I make it work well*.

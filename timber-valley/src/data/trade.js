@@ -22,17 +22,17 @@ export const RANKS = {
     { name: 'Apprentice Forester', gives: ['A handcart', 'Raw timber, planks and beams'], ask: [] },
     { name: 'Timber Harvester', gives: ['Storage Yard to build', 'A horse and wagon to buy', 'The river road'], ask: [['loads', 3, 'loads sent']] },
     { name: 'Sawmill Operator', gives: ['Drying Shed to build', 'Seasoned boards and flooring', 'A thinning crew', 'More customers'], ask: [['units', 90, 'pieces of timber delivered'], ['yard', 1, 'storage yard']] },
-    { name: 'Timber Supplier', gives: ['Treatment Shed and Loading Station to build', 'Standing agreements', 'The road over the ridge'], ask: [['ontime', 14, 'orders in good time'], ['trusted', 3, 'customers who trust you'], ['kinds', 4, 'kinds of goods delivered']] },
+    { name: 'Timber Supplier', gives: ['Treatment Shed and Loading Station to build', 'Standing agreements', 'The road over the ridge', 'The first great order', 'The merchant’s coat'], ask: [['ontime', 14, 'orders in good time'], ['trusted', 3, 'customers who trust you'], ['kinds', 4, 'kinds of goods delivered']] },
     { name: 'Regional Timber Merchant', gives: ['Distribution Warehouse to build', 'A timber barge to buy', 'Wall frames, ready to raise'], ask: [['standing', 2, 'standing agreements'], ['roads', 3, 'roads delivered along'], ['units', 800, 'pieces of timber delivered']] },
-    { name: 'Master Timber Producer', gives: ['A name that is known along every road'], ask: [['friends', 5, 'customers who ask nobody else'], ['kinds', 7, 'kinds of goods delivered'], ['units', 3000, 'pieces of timber delivered']] },
+    { name: 'Master Timber Producer', gives: ['The merchant’s hat', 'The two greatest orders of all'], ask: [['friends', 5, 'customers who ask nobody else'], ['kinds', 7, 'kinds of goods delivered'], ['units', 3000, 'pieces of timber delivered']] },
   ],
   artisan: [
     { name: 'Apprentice Forester', gives: ['A table at the farmers’ market', 'Spoons, boards and toys'], ask: [] },
     { name: 'Woodworking Apprentice', gives: ['Market Stall to build', 'Bowls and boxes', 'The fairs of the seasons'], ask: [['sold', 3, 'pieces sold']] },
     { name: 'Carpenter', gives: ['Drying Shed to build', 'Stools and lanterns', 'Carved edges'], ask: [['forms', 3, 'kinds of things sold'], ['woods', 2, 'woods used'], ['loved', 2, 'pieces somebody loved']] },
-    { name: 'Artisan Woodworker', gives: ['Finishing Studio and Design Workshop to build', 'Chairs and sculptures', 'Pieces made for one person'], ask: [['designs', 3, 'designs of your own'], ['fairs', 1, 'fairs of the seasons'], ['regulars', 2, 'people who came back']] },
-    { name: 'Master Craftsman', gives: ['Showroom to build', 'Cabinets and cradles', 'Inlay'], ask: [['made', 4, 'pieces made for one person'], ['known', 1, 'something you are known for']] },
-    { name: 'Renowned Artisan', gives: ['A name that is known at every fair'], ask: [['fairs', 4, 'different fairs of the seasons'], ['regulars', 8, 'people who came back'], ['designs', 16, 'designs of your own']] },
+    { name: 'Artisan Woodworker', gives: ['Finishing Studio and Design Workshop to build', 'Chairs and sculptures', 'Pieces made for one person', 'The first exhibitions', 'The maker’s apron'], ask: [['designs', 3, 'designs of your own'], ['fairs', 1, 'fairs of the seasons'], ['regulars', 2, 'people who came back']] },
+    { name: 'Master Craftsman', gives: ['Showroom to build, with visitors of its own', 'Cabinets and cradles', 'Inlay'], ask: [['made', 4, 'pieces made for one person'], ['known', 1, 'something you are known for']] },
+    { name: 'Renowned Artisan', gives: ['The maker’s beret', 'The two finest exhibitions'], ask: [['fairs', 4, 'different fairs of the seasons'], ['regulars', 8, 'people who came back'], ['designs', 16, 'designs of your own']] },
   ],
 };
 

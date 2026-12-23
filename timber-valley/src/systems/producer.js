@@ -15,6 +15,7 @@ const T = (s) => tradeOf(s).timber, rank = (s) => tradeOf(s).rank.timber;
 const today = (s) => s.time.day;
 const built = (s, type) => [...s.buildings, ...Object.values(s.elsewhere ?? {}).flatMap((p) => p.buildings ?? [])].filter((b) => b.type === type);
 export const hasShed = (s, type) => built(s, type).length > 0;
+export const shedLevel = (s, type) => level(s, type);
 const level = (s, type) => Math.max(0, ...built(s, type).map((b) => 1 + (b.up || 0)));
 
 // ---------- What a wood can do, once it has been through the sheds

@@ -641,7 +641,7 @@ export function thumbnail(kind, id, material) {
   thumbSetup();
   let obj;
   if (kind === 'building') {
-    const kit = buildModel(id, material, 0, { upper: true, picture: true }); obj = kit.group;
+    const [type, up] = id.split('+'), kit = buildModel(type, material, 0, { upper: true, picture: true, up: +up || 0 }); obj = kit.group;
     for (const f of kit.anim) f(0.4, false);
     for (const g of kit.glows) g.emissiveIntensity = kit.fire ? 1 : 0.75; // fires burn and lamps are lit
   }

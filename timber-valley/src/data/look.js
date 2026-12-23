@@ -8,7 +8,7 @@ export const SKINS = ['#f6d7bd', '#e9b994', '#cf9468', '#a86f48', '#7c4c30', '#5
 export const HAIR_COLORS = ['#3a2a22', '#6f4527', '#b06a34', '#dcb266', '#b9b2a6', '#c4553a'];
 export const HAIR = [['short', 'Short'], ['swept', 'Swept'], ['curly', 'Curly'], ['long', 'Long'], ['plait', 'Plait'], ['bun', 'Bun'], ['braids', 'Braids'], ['none', 'None']];
 export const BEARDS = [['none', 'None'], ['short', 'Short'], ['full', 'Full']];
-export const HATS = [['beanie', 'Beanie'], ['brim', 'Felt hat'], ['cap', 'Cap'], ['none', 'None']];
+export const HATS = [['beanie', 'Beanie'], ['brim', 'Felt hat'], ['cap', 'Cap'], ['none', 'None'], ['tall', 'Merchant’s hat'], ['beret', 'Maker’s beret']];
 export const HAT_COLORS = ['#d9583b', '#e8b23f', '#5d8fb8', '#9a77b8', '#efe6d2'];
 export const JACKET_COLORS = ['#e3a53c', '#d8694a', '#5f9cc0', '#8fb56a', '#e6d8bd'];
 
@@ -17,7 +17,7 @@ export const FACES = [['plain', 'Plain'], ['freckles', 'Freckles'], ['glasses', 
 export const NECKS = [['collar', 'Collar'], ['scarf', 'Scarf']];
 export const SCARF_COLORS = ['#d9583b', '#efe6d2', '#5d8fb8', '#e8b23f', '#7d9b5b'];
 
-export const COATS = [['plain', 'Plain'], ['checked', 'Checked'], ['knitted', 'Knitted'], ['apron', 'Apron']];
+export const COATS = [['plain', 'Plain'], ['checked', 'Checked'], ['knitted', 'Knitted'], ['apron', 'Apron'], ['merchant', 'Merchant’s coat'], ['maker', 'Maker’s apron']];
 export const PACKS = [['knapsack', 'Knapsack'], ['basket', 'Basket'], ['frame', 'Pack frame'], ['none', 'None']];
 export const PAINTS = ['#d9583b', '#e8b23f', '#5d8fb8', '#7d9b5b', '#efe6d2']; // bedroll straps and tools
 

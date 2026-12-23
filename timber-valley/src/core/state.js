@@ -235,7 +235,7 @@ export function validate(s) {
   if (!s.named && ['Everwood', 'Timber Valley'].includes(s.forestName)) s.forestName = 'Stillwood Valley';
   s.named = true;
   s.mastery = { forestry: 0, carpentry: 0, architecture: 0, cultivation: 0, exploration: 0, ...s.mastery };
-  readLooked(s); s.got = readGot(s); s.track = readTrack(s.track); s.trade = readTrade(s.trade);
+  readLooked(s); s.got = readGot(s); s.track = readTrack(s.track); s.trade = readTrade(s.trade); for (const l of [s.buildings, ...Object.values(s.elsewhere).map((p) => p.buildings)]) for (const b of l) if (b && b.up !== undefined && ![1, 2].includes(b.up)) delete b.up;
   return s;
 }
 

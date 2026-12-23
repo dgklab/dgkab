@@ -107,7 +107,7 @@ export class BuildingView {
 
   add(b, animate) {
     const def = BUILDING_BY_ID[b.type];
-    const kit = buildModel(b.type, matOf(b), b.paint ? 0 : b.grade || 0, isBedOfEarth(b) ? { crop: b.crop ?? null, stage: stageOf(b) } : FENCES.has(b.type) ? { arms: this.armsOf(b) } : {});
+    const kit = buildModel(b.type, matOf(b), b.paint ? 0 : b.grade || 0, isBedOfEarth(b) ? { crop: b.crop ?? null, stage: stageOf(b) } : FENCES.has(b.type) ? { arms: this.armsOf(b) } : b.up ? { up: b.up } : {});
     const group = new THREE.Group();
     group.add(kit.group);
     this.placeGroup(group, def, b.x, b.z, b.rot);

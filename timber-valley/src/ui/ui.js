@@ -52,6 +52,9 @@ import { News, toolsReady } from '../systems/news.js';
 import { WISHES, wishKey } from '../data/wishes.js';
 import { GOALS } from '../data/goals.js';
 import { howKnown, inBook, track } from '../systems/buildbook.js';
+import { WOOD, TRAITS } from '../data/wood.js';
+import { mayWear } from '../systems/great.js';
+import { GROW } from '../data/great.js';
 import { renderTrade, tradeClick } from './tradeView.js';
 import { CUSTOMERS, GOODS, WAYS } from '../data/trade.js';
 import { buildCard, buildPage, laterCard } from './buildPage.js';
@@ -218,6 +221,7 @@ export class UI {
     g.on('delivered', ({ coins, done }) => { const w = done.find((d) => d.ontime) ?? done[0]; this.toastNote(`The cart is back: ${coins} coins${w ? `. ${CUSTOMERS[w.c].name} ${w.pleased ? 'noticed the wood' : w.ontime ? 'got it in good time' : 'got it all'}` : ''}`); });
     g.on('batchDone', ({ sp, kind, n }) => this.toastNote(`${n} ${SPECIES_BY_ID[sp].short.toLowerCase()} ${GOODS[kind].name}, ready in the yard`));
     g.on('tradeMorning', ({ coins, sp, logs }) => this.toastNote([coins ? `Fetched this morning: ${coins} coins` : '', logs ? `${logs} ${SPECIES_BY_ID[sp].short.toLowerCase()} logs from the crew` : ''].filter(Boolean).join(' · ')));
+    g.on('great', ({ name, line }) => { this.tell('plans', 'People will talk about this', name, line, { go: ['trade', 'great'], sound: () => this.app.audio.success() }); this.app.haptic('success'); });
     g.on('buildReady', ({ id }) => { const b = BUILDING_BY_ID[id]; this.harvest.wait(() => this.tell('answer', 'Everything is here', b.name, 'You have all it needs. Where shall it stand?', { go: ['build', b.category, id], sound: () => this.app.audio.success() })); this.app.haptic('success'); this.refreshGoal(); });
     g.on('inventory', () => { if (this.panel) this.rerender(); });
     const discoverSound = () => this.app.audio.discover(), successSound = () => this.app.audio.success();
@@ -468,9 +472,9 @@ export class UI {
     } else if (kind === 'building') {
       const def = BUILDING_BY_ID[obj.type];
       const sp = obj.mat ? SPECIES_BY_ID[obj.mat] : null;
-      html = `<div class="ctx"><div class="ctx-ico"><img alt="" src="${thumbnail('building', obj.type, obj.mat)}"></div><div class="ctx-body">
+      html = `<div class="ctx"><div class="ctx-ico"><img alt="" src="${thumbnail('building', obj.up ? `${obj.type}+${obj.up}` : obj.type, obj.mat)}"></div><div class="ctx-body">
         <div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${sp && stageOf(obj) < 0 ? `${obj.grade ? `${GRADES[obj.grade]} ` : ''}${esc(sp.short.toLowerCase())} · ` : ''}${stageOf(obj) >= 0 ? `${CROP_BY_ID[obj.crop].name}, ${STAGE_WORDS[stageOf(obj)]}` : `built on day ${obj.day + 1}`}</div>${this.neighbourLine(obj)}</div>
-        <div class="ctx-actions">${obj.type === 'dye_pot' && !g.guest ? `<button class="pill go" data-ctx="gopot">Make a colour</button>${g.state.paint.pots.length ? '<button class="pill" data-ctx="painting">Paint</button>' : ''}` : ''}${obj.type === 'lathe' && !g.guest ? '<button class="pill go" data-ctx="golathe">Turn something</button>' : ''}${obj.type === 'cabin' && (g.state.folk.offer.length || g.state.folk.next) ? '<button class="pill go" data-ctx="letters">Letters</button>' : ''}${obj.type === 'cabin' && !g.guest && mayWrite(g.state) ? '<button class="pill" data-ctx="note">A note on the door</button>' : ''}${stageOf(obj) === 3 ? '<button class="pill go" data-ctx="pickbed">Pick</button>' : ''}${stageOf(obj) >= 0 ? '<button class="pill" data-ctx="sowing">Sow</button>' : ''}${def.bed && bedtime(g.state) ? '<button class="pill go" data-ctx="sleep">Sleep</button>' : ''}${def.station ? `<button class="pill go" data-ctx="craft">${def.station === 'cooking' ? 'Cook' : 'Craft'}</button>` : ''}${canPlay(g) && (obj.type === 'campfire' || obj.type === 'bench' || def.seat) ? '<button class="pill" data-ctx="play">Play</button>' : ''}${obj.type === 'dock' ? this.sailButtons() : ''}${obj.type === 'notice_board' ? `<button class="pill go" data-ctx="board">Read${boardOf(g.state).open.length ? ` · ${boardOf(g.state).open.length}` : ''}</button>` : ''}
+        <div class="ctx-actions">${obj.type === 'dye_pot' && !g.guest ? `<button class="pill go" data-ctx="gopot">Make a colour</button>${g.state.paint.pots.length ? '<button class="pill" data-ctx="painting">Paint</button>' : ''}` : ''}${GROW[obj.type] && !g.guest ? `<button class="pill go" data-ctx="trade">${(obj.up || 0) < 2 ? 'Build it out' : 'Your trade'}</button>` : ''}${obj.type === 'lathe' && !g.guest ? '<button class="pill go" data-ctx="golathe">Turn something</button>' : ''}${obj.type === 'cabin' && (g.state.folk.offer.length || g.state.folk.next) ? '<button class="pill go" data-ctx="letters">Letters</button>' : ''}${obj.type === 'cabin' && !g.guest && mayWrite(g.state) ? '<button class="pill" data-ctx="note">A note on the door</button>' : ''}${stageOf(obj) === 3 ? '<button class="pill go" data-ctx="pickbed">Pick</button>' : ''}${stageOf(obj) >= 0 ? '<button class="pill" data-ctx="sowing">Sow</button>' : ''}${def.bed && bedtime(g.state) ? '<button class="pill go" data-ctx="sleep">Sleep</button>' : ''}${def.station ? `<button class="pill go" data-ctx="craft">${def.station === 'cooking' ? 'Cook' : 'Craft'}</button>` : ''}${canPlay(g) && (obj.type === 'campfire' || obj.type === 'bench' || def.seat) ? '<button class="pill" data-ctx="play">Play</button>' : ''}${obj.type === 'dock' ? this.sailButtons() : ''}${obj.type === 'notice_board' ? `<button class="pill go" data-ctx="board">Read${boardOf(g.state).open.length ? ` · ${boardOf(g.state).open.length}` : ''}</button>` : ''}
         ${canMove(def) ? '<button class="pill" data-ctx="move">Move</button>' : ''}<button class="pill" data-ctx="rotate" aria-label="Rotate">${glyph('rotate', 16)}</button>
         ${def.settler ? '' : `<button class="pill warn" data-ctx="demolish" aria-label="Take down">${glyph('trash', 16)}</button>`}</div></div>`;
     } else if (kind === 'module') {
@@ -632,6 +636,7 @@ export class UI {
       if (a === 'craft') { this.tab.craft = BUILDING_BY_ID[obj.type ?? obj.m].station; this.open('craft'); }
       if (a === 'board') this.open('board');
       if (a === 'letters') this.open('letters');
+      if (a === 'trade') { this.tab.trade = 'great'; this.open('trade'); return; }
       if (a === 'say') { this.app.say(+b.dataset.to, obj.v, obj.tale); return; }
       if (a === 'lookthere') { this.app.lookAt(obj.said.at); return; }
       if (a === 'lend') { this.app.lendHand(b.dataset.to === undefined ? null : +b.dataset.to); return; }
@@ -1312,7 +1317,7 @@ export class UI {
           <h5>${k ? esc(sp.name) : sp.inSlice ? 'Undiscovered' : esc(sp.name)}</h5><small class="rar ${sp.rarity}">${RARITY_LABEL[sp.rarity]}</small>
           <small>${k ? `${s.stats.felled[sp.id] || 0} felled${knows(s, sp.id) ? ' · known' : ''}` : sp.inSlice ? (sp.place ? `Grows in ${esc(PLACE_BY_ID[sp.place].name.replace('The', 'the'))}` : 'Grows in Stillwood Valley') : esc(sp.region)}</small></div>`;
       }).join('')}</div>
-      <div class="section-t">Field notes</div>${SPECIES.filter((sp) => J[`species:${sp.id}`] !== undefined).map((sp) => `<div class="jentry"><div class="ico">${itemIcon(`${sp.id}_log`)}</div><div><h4>${esc(sp.name)}</h4><p class="q">${esc(sp.epithet)}</p><p>${esc(sp.desc)}</p><p><b>Uses:</b> ${esc(sp.uses)}</p></div></div>`).join('') || '<div class="empty">Fell a tree to begin your field notes.</div>'}`;
+      <div class="section-t">Field notes</div>${SPECIES.filter((sp) => J[`species:${sp.id}`] !== undefined).map((sp) => `<div class="jentry"><div class="ico">${itemIcon(`${sp.id}_log`)}</div><div><h4>${esc(sp.name)}</h4><p class="q">${esc(sp.epithet)}</p><p>${esc(sp.desc)}</p><p><b>Uses:</b> ${esc(sp.uses)}</p>${WOOD[sp.id] ? `<p><b>The wood:</b> ${esc(WOOD[sp.id].note)}</p><div class="t-traits">${Object.keys(TRAITS).map((k) => `<span>${TRAITS[k]} <b>${WOOD[sp.id][k]}</b></span>`).join('')}</div>` : ''}</div></div>`).join('') || '<div class="empty">Fell a tree to begin your field notes.</div>'}`;
     } else if (tab === 'materials') {
       html = materialsPage(g, this.page);
     } else if (tab === 'timber') {
@@ -1386,7 +1391,7 @@ export class UI {
     const toggle = (key, label, hint) => `<div class="setting"><label>${label}${hint ? `<small>${hint}</small>` : ''}</label><button class="toggle${st[key] ? ' on' : ''}" role="switch" aria-checked="${!!st[key]}" data-a="toggle" data-id="${key}" aria-label="${label}"></button></div>`;
     const look = lookOf(st);
     const colors = (key, label, list) => `<div class="setting"><label>${label}</label><div class="swatches">${list.map((c, i) => `<button class="swatch${look[key] === c ? ' on' : ''}" style="background:${c}" data-a="look" data-id="${key}" data-c="${c}" aria-label="${label} ${i + 1}" aria-pressed="${look[key] === c}"></button>`).join('')}</div></div>`;
-    const styles = (key, label, list) => `<div class="setting stack"><label>${label}</label><div class="seg">${list.map(([v, n]) => `<button class="${look[key] === v ? 'on' : ''}" data-a="look" data-id="${key}" data-c="${v}" aria-pressed="${look[key] === v}">${n}</button>`).join('')}</div></div>`;
+    const styles = (key, label, list) => `<div class="setting stack"><label>${label}</label><div class="seg">${list.filter(([v]) => look[key] === v || mayWear(this.game.state, key, v)).sort((p, q) => (p[0] === 'none') - (q[0] === 'none')).map(([v, n]) => `<button class="${look[key] === v ? 'on' : ''}" data-a="look" data-id="${key}" data-c="${v}" aria-pressed="${look[key] === v}">${n}</button>`).join('')}</div></div>`;
     const copies = listSnapshots();
     const when = (ms) => new Date(ms).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
     const html = `

@@ -10,7 +10,7 @@ import { pieceModel } from './pieceModels.js';
 import { FAIRS } from '../data/artisan.js';
 import { TRADE_LOOK } from '../data/tradeFolk.js';
 
-const TREES = { farm: ['birch', 'oak'], spring: ['cherry', 'birch'], summer: ['birch', 'oak'], autumn: ['oak', 'birch'], winter: ['pine', 'spruce'] };
+const TREES = { home: ['birch', 'cedar'], farm: ['birch', 'oak'], spring: ['cherry', 'birch'], summer: ['birch', 'oak'], autumn: ['oak', 'birch'], winter: ['pine', 'spruce'] };
 const FACE = 1.15; // how much larger than in the valley people are
 export class FairScene {
   constructor(holder, id, look, { still = false, passing = [] } = {}) {
@@ -31,7 +31,7 @@ export class FairScene {
     for (const x of [-1.55, 1.55]) this.mesh(new THREE.CylinderGeometry(0.035, 0.045, 2.5, 6), '#6b5137', x, 1.25, -0.4);
     for (const [ax, az, bx, bz, y] of [[-1.55, -0.4, 1.55, -0.4, 2.42], [-1.55, -0.4, -5, -3, 2.42], [1.55, -0.4, 5, -3, 2.42]]) for (let i = 1; i < 12; i++) { const k = i / 12, sag = Math.sin(k * Math.PI) * 0.26; if (f.night) this.lamp(ax + (bx - ax) * k, y - sag, az + (bz - az) * k, 0.055); else this.mesh(new THREE.ConeGeometry(0.075, 0.17, 3).rotateX(Math.PI), f.trim[i % 3], ax + (bx - ax) * k, y - sag, az + (bz - az) * k); }
     // Other stalls, and trees behind.
-    for (const [x, z, ry, m] of [[-3.5, -2.4, 0.5, 'pine'], [3.6, -2.5, -0.5, 'birch'], [0.2, -4.4, 0, 'cherry']]) { const g = buildModel('market_stall', m).group; g.position.set(x, 0, z); g.rotation.y = ry; g.scale.setScalar(0.95); this.shade(g); s.add(g); }
+    for (const [x, z, ry, m] of [[-3.5, -2.4, 0.5, 'pine'], [3.6, -2.5, -0.5, 'birch'], [0.2, -4.4, 0, 'cherry']].slice(0, id === 'home' ? 0 : 3)) { const g = buildModel('market_stall', m).group; g.position.set(x, 0, z); g.rotation.y = ry; g.scale.setScalar(0.95); this.shade(g); s.add(g); }
     TREES[id].forEach((sp, n) => { for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(treeGeometry(sp, i % 3, 3), treeMaterial), a = -2.75 + (i + n * 0.5) * 0.42; m.position.set(Math.sin(a + 1.6) * (8 + (i % 3)), 0, -7 - Math.cos(a + 1.6) * 2.5 - n); m.scale.setScalar(0.8); s.add(m); } });
     // The trees keep the season of the fair; the valley takes its own back.
     this.was = { uAutumn: uniforms.uAutumn.value, uSnow: uniforms.uSnow.value, uBloom: uniforms.uBloom.value }; Object.assign(uniforms.uAutumn, { value: id === 'autumn' ? 1 : 0 }); uniforms.uSnow.value = id === 'winter' ? 0.9 : 0; uniforms.uBloom.value = id === 'spring' ? 1 : 0;
@@ -49,6 +49,7 @@ export class FairScene {
   shade(g) { g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); }
   lamp(x, y, z, r = 0.09) { const g = new THREE.IcosahedronGeometry(r, 1), m = new THREE.Mesh(g, this.lampMat ??= new THREE.MeshBasicMaterial({ color: '#ffd58a' })); m.position.set(x, y, z); this.scene.add(m); this.own.push(g); return m; }
   dress(id) {
+    if (id === 'home') { const g = buildModel('showroom', 'pine').group; g.position.set(0, 0, -3.9); this.shade(g); this.scene.add(g); }
     const ball = (r, c, x, y, z) => this.mesh(new THREE.IcosahedronGeometry(r, 1), c, x, y, z), crate = (x, z, c, n = 5) => { this.mesh(new THREE.BoxGeometry(0.62, 0.26, 0.44), '#a9845a', x, 0.13, z); for (let i = 0; i < n; i++) ball(0.1, c, x - 0.2 + (i % 3) * 0.2, 0.3, z - 0.1 + Math.floor(i / 3) * 0.19); };
     if (id === 'farm') { crate(-2.2, 0.15, '#c8642c'); crate(-2.25, -0.55, '#7fa05a'); crate(2.25, 0.1, '#e8d7e0'); crate(2.3, -0.6, '#8f4a5a'); }
     if (id === 'spring') { for (let i = 0; i < 26; i++) ball(0.045, i % 3 ? '#f6c9d4' : '#fff6f2', Math.sin(i * 7.3) * 5, 0.03, Math.cos(i * 4.1) * 2 - 0.3); for (const x of [-2.1, 2.1]) { this.mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.3, 9), '#b5694a', x, 0.15, 0.1); for (let i = 0; i < 6; i++) ball(0.1, i % 2 ? '#f1b7c4' : '#fff3c8', x + Math.sin(i) * 0.14, 0.42 + (i % 3) * 0.06, 0.1 + Math.cos(i) * 0.14); } }

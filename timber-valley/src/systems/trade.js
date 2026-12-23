@@ -4,6 +4,7 @@
 import { WAYS, WAY_IDS, RANKS, CUSTOMERS } from '../data/trade.js';
 import { addItem, removeItems, count, addXp, checkUnlocks } from './progress.js';
 import { freshTimber, readTimber, updateTimber, timberCount } from './producer.js';
+import { readGreat } from './great.js';
 import { freshCraft, readCraft, craftCount } from './artisan.js';
 
 export const BOTH_FROM = 4; // the step from which one may take up the other way as well
@@ -57,6 +58,6 @@ export function updateTrade(game, dt) {
 export function readTrade(o) {
   const t = o && typeof o === 'object' ? o : {}, way = WAYS[t.way] ? t.way : null, taken = Object.fromEntries(WAY_IDS.filter((w) => t.taken?.[w] || w === way).map((w) => [w, true]));
   const rank = (w) => Math.max(0, Math.min(RANKS[w].length - 1, Math.floor(t.rank?.[w]) || 0));
-  return { offered: !!t.offered || !!way, way, both: !!t.both && !!way, taken, rank: { timber: rank('timber'), artisan: rank('artisan') }, was: Math.max(0, +t.was || 0), timber: readTimber(t.timber), craft: readCraft(t.craft) };
+  return { offered: !!t.offered || !!way, way, both: !!t.both && !!way, taken, rank: { timber: rank('timber'), artisan: rank('artisan') }, was: Math.max(0, +t.was || 0), timber: readTimber(t.timber), craft: readCraft(t.craft), great: readGreat(t.great) };
 }
 export { CUSTOMERS };

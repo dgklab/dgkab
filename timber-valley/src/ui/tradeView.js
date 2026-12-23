@@ -9,7 +9,9 @@ import { ITEM_BY_ID } from '../data/items.js';
 import * as tr from '../systems/trade.js';
 import * as pr from '../systems/producer.js';
 import * as ar from '../systems/artisan.js';
-import { count } from '../systems/progress.js';
+import * as gr from '../systems/great.js';
+import { BUILDING_BY_ID } from '../data/buildings.js';
+import { hasAll, count } from '../systems/progress.js';
 import { portraitOf, thumbnail } from '../world/world.js';
 import { glyph, itemIcon } from './icons.js';
 
@@ -133,18 +135,36 @@ function folk(ui, st) {
   return `${known ? `<p class="t-known">People have begun to say that your things are <b>${known}</b>.</p>` : ''}${asks ? `<h4 class="section-t">Made for one person</h4>${asks}` : ''}<h4 class="section-t">People you have met</h4>${met.length ? met.map(([id, f]) => { const g = GUEST_BY_ID[id]; return `<div class="t-letter row">${face(id)}<div><b>${esc(g.name)}</b><small>${esc(g.role)}${f.has ? ` · has your ${esc(FORMS[f.has].name.toLowerCase())}` : ''}${f.told || f.glad >= 1 ? ` · likes what is ${esc(g.likes.join(' and '))}` : ''}</small></div>${f.back ? '<em>Comes back</em>' : ''}</div>`; }).join('') : '<p class="empty">You meet them at the markets.</p>'}<h4 class="section-t">Designs of your own · ${designs.length}</h4>${designs.length ? `<div class="t-voices">${designs.map((d) => `<span class="voice strong">${esc(ar.designName(d))}</span>`).join('')}</div>` : '<p class="empty">When wood, surface and touch say the same thing, it becomes a design with a name.</p>'}`;
 }
 
+// ---------- What the trade grows into: great works, and the place itself
+function great(ui, st) {
+  const s = ui.game.state, done = gr.greatOf(s).done, gifts = gr.greatOf(s).gifts ?? {}, c = s.trade.craft, first = (l) => [...l.filter((o) => !done[o.id]).reverse(), ...l.filter((o) => done[o.id]).reverse()], gift = (a, id) => `<button class="pill" data-a="${a}" data-id="${id}" data-gift="1">Give it to them</button>`, thanks = (id) => (gifts[id] ? ' <em>A gift from your forest.</em>' : '');
+  const orders = first(gr.ordersNow(s)).map((o) => {
+    if (done[o.id]) return `<div class="t-card done"><b class="h4">${esc(o.name)}</b><p>${esc(o.done)}${thanks(o.id)}</p></div>`;
+    const parts = gr.partsOf(s, o), can = parts.some((p) => p.here > 0), last = parts.every((p) => p.got + p.here >= p.n);
+    return `<div class="t-card new"><div class="t-letter">${face(o.by)}<div><b class="h4">${esc(o.name)}</b><small>${esc(CUSTOMERS[o.by].name)}</small></div>${coin(o.pay)}</div><p class="q">“${esc(o.text)}”</p>${parts.map((p) => `<div class="t-ask"><span>${esc(cap(GOODS[p.kind].name))}, ${esc(TRAITS[p.trait].toLowerCase())} ${p.min}${p.min < 5 ? ' or more' : ''}</span><b>${p.got} / ${p.n}</b>${bar(p.got, p.n, `${p.got} of ${p.n}`)}</div>`).join('')}<div class="b-acts"><button class="pill go" data-a="t-great" data-id="${o.id}" ${can ? '' : 'disabled'}>${can ? `Send ${parts.reduce((a, p) => a + p.here, 0)} from the yard` : 'Nothing in the yard for this yet'}</button>${last ? gift('t-great', o.id) : ''}</div></div>`;
+  }).join('');
+  const shows = first(gr.showsNow(s)).map((o) => {
+    if (done[o.id]) return `<div class="t-card done"><b class="h4">${esc(o.name)}</b><p>${esc(o.done)}${thanks(o.id)}</p><div class="t-hung">${(gr.greatOf(s).hung?.[o.id] ?? []).map((p) => `<img alt="${esc(ar.nameOf(p))}" src="${piecePic(p)}">`).join('')}</div></div>`;
+    const open = st.show === o.id, fit = c.pieces.filter((p) => gr.fits(p, o)), set = (st.hang ?? []).filter((id) => fit.some((p) => p.id === id)), wrong = gr.amiss(o, set.map((id) => c.pieces.find((p) => p.id === id)));
+    return `<div class="t-card new"><b class="h4">${esc(o.name)}</b><p>${esc(o.text)}</p><div class="t-line"><b>${o.n} pieces</b>${o.voice ? `, all of them <b>${o.voice}</b>` : o.voices ? `, each of them <b>${o.voices.join('</b> or <b>')}</b>` : ''}. ${esc(o.needs)}.${o.voices?.includes('cool') && !pr.hasShed(s, 'finishing_studio') ? ' <b>Cool</b> comes from the surfaces of a Finishing Studio.' : ''}</div>${open ? `${fit.length ? `<div class="t-pieces">${fit.map((p) => `<button class="t-piece${set.includes(p.id) ? ' on' : ''}" data-a="t-hang-put" data-id="${p.id}" data-n="${o.n}" aria-pressed="${set.includes(p.id)}"><img alt="" src="${piecePic(p)}"><b>${esc(ar.nameOf(p))}</b><small>${esc(short(p.wood))}, make ${p.q}</small></button>`).join('')}</div>` : `<p class="t-line">Nothing on your shelf is ${esc(o.voice ?? o.voices?.join(' or ') ?? 'ready')} yet.</p>`}<div class="t-line">${wrong ? esc(wrong) : 'This is it. They belong together.'}</div>` : ''}<div class="b-acts">${open ? `<button class="pill go" data-a="t-hang" data-id="${o.id}" ${wrong ? 'disabled' : ''}>Let them have it</button>${wrong ? '' : gift('t-hang', o.id)}` : ''}<button class="pill" data-a="t-show" data-id="${open ? '' : o.id}">${open ? 'Close' : 'Choose pieces'}</button></div></div>`;
+  }).join('');
+  const later = [...(tr.inTrade(s, 'timber') && s.trade.rank.timber < 3 ? [`Great orders come to a ${RANKS.timber[3].name}.`] : []), ...(tr.inTrade(s, 'artisan') && s.trade.rank.artisan < 3 ? [`Exhibitions open to an ${RANKS.artisan[3].name}.`] : [])];
+  const places = gr.growable(s).map((b) => { const n = gr.nextStep(b); return `<div class="t-card"><div class="t-grow"><img alt="" src="${thumbnail('building', `${b.type}${b.up ? `+${b.up}` : ''}`, b.mat)}">${n ? `<span aria-hidden="true">›</span><img alt="" src="${thumbnail('building', `${b.type}+${n.up}`, b.mat)}">` : ''}</div><b class="h4">${esc(BUILDING_BY_ID[b.type].name)}</b>${n ? `<p>${esc(n.name)}. ${esc(n.gives)}.</p><div class="reqs">${Object.entries(n.cost).map(([id, q]) => `<span class="req${count(s, id) < q ? ' short' : ''}"><span class="mini">${itemIcon(id)}</span><b>${count(s, id)}</b>/${q} ${esc(ITEM_BY_ID[id].name)}</span>`).join('')}</div><button class="pill go" data-a="t-grow" data-id="${b.id}" ${hasAll(s, n.cost) ? '' : 'disabled'}>Build it out</button>` : '<p>As large as it will ever need to be.</p>'}</div>`; }).join('');
+  return `${orders || shows ? `<h4 class="section-t">Works people talk about</h4>${orders}${shows}` : ''}${later.map((l) => `<p class="t-calm">${esc(l)}</p>`).join('')}<h4 class="section-t">The place</h4>${places || '<p class="empty">The buildings of your trade can grow, once there are some.</p>'}<button class="pill" data-a="t-build">See what can be built</button>`;
+}
+
 export function renderTrade() {
   const s = this.game.state, t = tr.tradeOf(s), st = this.trade ??= {}; let tab = this.tab.trade;
   if (!t.way || st.letters) return { title: t.way ? 'The two letters' : 'Two letters', tabs: [], html: offers(this, st) + (st.letters && !st.look ? '<button class="pill" data-a="t-letters">Back to your trade</button>' : '') };
-  const tabs = [...(tr.inTrade(s, 'timber') ? [['orders', 'Orders'], ['yard', 'Yard'], ['roads', 'Roads'], ['customers', 'Customers']] : []), ...(tr.inTrade(s, 'artisan') ? [['bench', 'Bench'], ['fairs', 'Markets'], ['folk', 'People']] : []), ['path', 'Your way']]; if (!tabs.some(([id]) => id === tab)) tab = this.tab.trade = tabs[0][0];
-  const html = { orders, yard, roads, customers: people, bench, fairs, folk, path }[tab](this, st);
+  const tabs = [...(tr.inTrade(s, 'timber') ? [['orders', 'Orders'], ['yard', 'Yard'], ['roads', 'Roads'], ['customers', 'Customers']] : []), ...(tr.inTrade(s, 'artisan') ? [['bench', 'Bench'], ['fairs', 'Markets'], ['folk', 'People']] : []), ['great', 'Works'], ['path', 'Your way']]; if (!tabs.some(([id]) => id === tab)) tab = this.tab.trade = tabs[0][0];
+  const html = { orders, yard, roads, customers: people, bench, fairs, folk, great, path }[tab](this, st);
   return { title: t.both ? 'Your trades' : WAYS[t.way].name, tabs: tabs.map(([id, name]) => ({ id, name, on: id === tab })), html: `<div class="t-purse">${coin(tr.coins(s))}<span>${esc(t.both ? `${RANKS.timber[t.rank.timber].name} and ${RANKS.artisan[t.rank.artisan].name}` : RANKS[t.way][t.rank[t.way]].name)}</span></div>${html}` };
 }
 
 // Returns whether the press was one of these.
 export function tradeClick(ui, a, id, b) {
   if (!a.startsWith('t-')) return false;
-  const g = ui.game, s = g.state, st = ui.trade ??= {}, top = () => { ui.sheet.querySelector('.sheet-b').scrollTop = 0; }, say = (t) => ui.toastNote(t), n = b.dataset.n; let up = false;
+  const g = ui.game, s = g.state, st = ui.trade ??= {}, top = () => { ui.sheet.querySelector('.sheet-b').scrollTop = 0; }, say = (t) => ui.toastNote(t), n = b.dataset.n, gift = b.dataset.gift; let up = false;
   const done = { 't-look': () => { st.look = id || null; up = true; }, 't-take': () => { st.look = null; st.letters = false; tr.choose(g, id); ui.tab.trade = null; up = true; }, 't-letters': () => { st.letters = !st.letters; st.look = null; up = true; }, 't-both': () => { tr.takeBoth(g); up = true; }, 't-one': () => { tr.justOne(g, id); up = true; }, 't-tab': () => { ui.tab.trade = id; st.made = null; up = true; },
     't-offer': () => { st.offer = +id || null; }, 't-terms': () => { if (pr.accept(g, +id, n)) { ui.app.audio.success(); say('Shaken on. See Orders and Roads'); } st.offer = null; }, 't-no': () => { pr.decline(g, +id); say('“Another time, then.”'); }, 't-back': () => { pr.handBack(g, +id); say('“No harm done. We will write again.”'); },
     't-bring': () => { if (!pr.toYard(g, id, n ? +n : Infinity)) say('The yard is full'); }, 't-take-out': () => pr.fromYard(g, id), 't-saw': () => { if (pr.sawInYard(g, id, n)) ui.app.audio.chop(4, 'stone'); }, 't-batch': () => { const r = pr.startBatch(g, id, n); if (!r.ok) say(r.why); }, 't-again': () => pr.keepGoing(g, +id),
@@ -153,7 +173,8 @@ export function tradeClick(ui, a, id, b) {
     't-form': () => { st.draft.form = id; }, 't-wood': () => { st.draft.wood = id; }, 't-finish': () => { st.draft.finish = id; }, 't-touch': () => { st.draft.touch = id; }, 't-start': () => { st.turning = true; up = true; }, 't-unturn': () => { st.turning = false; up = true; }, 't-more': () => { st.made = null; up = true; },
     't-make': () => { const r = ar.make(g, { ...st.draft, way: +n }); st.turning = false; up = true; if (r.ok) { st.made = { id: r.piece.id, design: r.design }; st.touched = false; ui.app.audio.chop(4, 'stone'); if (r.design) ui.app.audio.success(); } else say(r.why); },
     't-put': () => { const p = +id, on = st.table.includes(p); st.touched = true; if (!on && st.table.length >= ar.tableAt(s)) say('The table is full'); else st.table = on ? st.table.filter((q) => q !== p) : [...st.table, p]; }, 't-go': () => { const table = st.table; ui.close(true); ui.app.goToFair(id, table); st.table = []; st.touched = false; },
-    't-give': () => { const r = ar.give(g, n, +id); if (r) { ui.app.audio.success(); ui.tell('answer', GUEST_BY_ID[n].name, r.right === 2 ? '“How did you know?”' : '“It is lovely. Thank you.”', `${r.n} coins, and a place in somebody’s home.`); } }, 't-lend': () => ar.lendBack(g, id) }[a];
-  if (!done) return false; done(); if (a !== 't-go') { ui.app.save(); ui.rerender(); if (up) top(); } return true;
+    't-give': () => { const r = ar.give(g, n, +id); if (r) { ui.app.audio.success(); ui.tell('answer', GUEST_BY_ID[n].name, r.right === 2 ? '“How did you know?”' : '“It is lovely. Thank you.”', `${r.n} coins, and a place in somebody’s home.`); } }, 't-lend': () => ar.lendBack(g, id),
+    't-great': () => { const k = gr.giveGreat(g, id, !!gift); if (k) say(`${k} on their way`); }, 't-show': () => { st.show = id || null; st.hang = []; }, 't-hang-put': () => { const p = +id, l = st.hang ?? []; if (!l.includes(p) && l.length >= +n) say('That is as many as there is room for'); else st.hang = l.includes(p) ? l.filter((q) => q !== p) : [...l, p]; }, 't-hang': () => { if (gr.hang(g, id, st.hang, !!gift)) { st.show = null; st.hang = []; } }, 't-grow': () => { if (gr.grow(g, +id)) ui.app.audio.success(); }, 't-build': () => { ui.tab.build = 'trade'; ui.open('build'); } }[a];
+  if (!done) return false; done(); if (a !== 't-go' && a !== 't-build') { ui.app.save(); ui.rerender(); if (up) top(); } return true;
 }
 export { FAIRS };

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.00.0 – The place shows the trade
+- Every building of the two trades can be built out twice, and you see it: a wind tower on the drying shed, a crane in the yard, a clock tower on the warehouse, lamps along the path to the showroom.
+- **Great orders** for the timber trade: a school, a long jetty, a hall for the people, a training ship and a street that burned down. Send what the yard has, whenever you like. There is no hurry.
+- **Exhibitions** for the maker: choose pieces that belong together. The pieces stay there, and you can look at them again.
+- After the last step a new work comes with each season. It waits until you are ready, and you can take the pay or give it away.
+- A showroom has visitors of its own, at home.
+- Clothes that come with the steps: the merchant's coat and hat, the maker's apron and beret. They are never better at anything, only yours.
+- The Journal tells what each wood is like: strength, durability, appearance, grain and workability.
+
 ## 1.99.0 – Two ways to make a living
 - Once you can saw and make things, two letters arrive on the same day: one from a timber agent, one from the keeper of the fairs. Look into both, take one up, or leave them lying. You can change your mind whenever you like, and what you have built and learned stays.
 - **The timber trade:** customers tell you what the timber is for, and you find the wood that can do it. Plan a yard with only so much room, season and treat boards, agree on terms, and fill a cart before you send it, since the trip costs the same half empty.

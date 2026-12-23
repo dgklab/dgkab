@@ -177,4 +177,10 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 
 103. **The artisan** – *done in 1.99*: pieces with a voice, a turn at the bench, designs, five places to sell, people who come back, pieces made for one person. Open: a collection shown together; visitors to the showroom at home.
 
-104. **The place shows the trade** – *next (2.00)*: buildings that grow when one puts coins into them, working clothes that come with the steps, great orders and exhibitions at the end of each way, evaluation at 5 and 20 minutes and 1, 5, 20, 50 and 100 hours.
+104. **The place shows the trade** – *done in 2.00*: buildings that grow, great orders, exhibitions, a work each season, visitors at home, clothes that come with the steps, evaluation from 5 minutes to 100 hours (docs/THE_TWO_TRADES_EVALUATED.md).
+
+105. **Watch somebody choose** – *next (2.01)*: put the trades in front of real players, and mend what they stumble on. Do the letters feel like an invitation; does the cart plan make sense the first time; are the visitors' hints readable.
+
+106. **The trade is seen outdoors** – the cart leaves along the road and comes back, visitors walk up to the showroom, boards stand in the yard in the amount one really has.
+
+107. **What the works lead to** – somebody comes by from the school, the ship or an exhibition and tells how it went. A year later.
