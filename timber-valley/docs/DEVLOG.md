@@ -11,6 +11,16 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.99.0 · Two ways to make a living
+**Why:** From the player's development iteration: two careers from the same forest that differ in what one does, not in percentages.
+**Question:** “Who do I want to be to other people?” It changes what an older thing means: a log is now an answer to somebody's need, or the beginning of something with a voice. It belongs to *what do I want this place to become*, and comes right after *how do I make it work well*.
+**How:** `data/wood.js` (five traits and two voices for each wood) carries both. `systems/trade.js`: the letters, the way, the steps, the coins, both at once. `systems/producer.js`: yard, sheds, customers, terms, roads, carts, agreements. `systems/artisan.js`: pieces and their voices, designs, fairs, people who come back. `ui/tradeView.js`, `ui/fairView.js`, `world/fairScene.js`, `world/pieceModels.js`, `world/tradeModels.js`.
+**What makes them different:** the producer weighs room, racks, carts and terms, all of which are shown. The artisan has to listen: a visitor says what it is for, never which voices they like, and two tries are all there are.
+**Kept calm:** no timer ends anything. A late order is paid in full and only leaves the trust where it was. An agreement that cannot be met is skipped that day. Coins buy nothing that was free before (a test holds this).
+**Balance (simulated, a player who never hesitates and has all the wood they need nearby):** the timber steps come after about 3, 8, 22, 50 and 160 minutes, the maker's after 3, 6, 9, 36 and 107. The first draft had the whole timber way done in 33 minutes. A person will need several times as long; how many is not known.
+**Known weaknesses:** coins pile up at the end of the timber way with nothing to spend them on, the last step of each gives only its name, and buildings do not yet change as the trade grows. That is 2.00.
+**Tests:** 482/482 pass, ten of them new. The new screens are in the check for contrast and size. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.98.0 · The building book
 **Why:** A tester had what a sawmill takes and could not find out how to build one. The sawmill was in the Build panel all along, but the panel said little: small pictures of materials without names, one grey button that named one missing thing, no way to keep the building in mind, and no word when it could be raised. Buildings that waited for something were only a number (“4 more designs are still out there”).
 **Question:** “Which one do I want next, and what will it give me?” It belongs to *how do I do this* and *how do I make it work well*. It changes what an older thing means: a log is now a third of a sawmill.

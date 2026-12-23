@@ -27,7 +27,7 @@ export function firstEvening(s) {
 export function toolsReady(s) {
   const all = !firstEvening(s) || s.playTime > 8 * 60, bench = !!s.goalsDone.g_workbench || s.buildings.length > 0;
   const some = Object.keys(s.seen).some((id) => id.endsWith('_log')), made = (s.stats.craftedTotal || 0) > 0 || (s.stats.planted || 0) > 0;
-  return { bag: all || some, build: all || some, craft: all || bench, plant: all || (made && Object.keys(s.seen).some((id) => id.endsWith('_seed'))), photo: all || (s.stats.planted || 0) > 0 || Object.keys(s.poi).length > 0 };
+  return { bag: all || some, build: all || some, craft: all || bench, plant: all || (made && Object.keys(s.seen).some((id) => id.endsWith('_seed'))), trade: !!s.trade?.offered, photo: all || (s.stats.planted || 0) > 0 || Object.keys(s.poi).length > 0 };
 }
 
 export class News {

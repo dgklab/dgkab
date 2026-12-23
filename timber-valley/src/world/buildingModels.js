@@ -12,6 +12,7 @@ import { vertexColorMaterial } from './merge.js';
 import { HOME_MODELS, TOUCH_MODELS } from './folkModels.js';
 import { LATHE_MODEL, LATHE_TOUCHES } from './latheModels.js';
 import { TURNING_MODELS } from './turningModels.js';
+import { TRADE_MODELS } from './tradeModels.js';
 
 const shade = (hex, l, s = 0) => '#' + new THREE.Color(hex).offsetHSL(0, s, l).getHexString();
 const STONE = '#8d8a80', STONE_D = '#6e6b63', IRON = '#5d6266', MOSS = '#66804a', ROOF_DARK = '#5b4636';
@@ -1149,7 +1150,7 @@ const TURNS = { ...TURNING_MODELS(vertexColorMaterial), ...LATHE_MODEL(vertexCol
 export function buildModel(type, material, grade = 0, opts = {}) {
   const k = new Kit();
   GRADE = grade; GRADE_SP = material || 'pine';
-  try { (MODELS[type] || TURNS[type] || HOME_MODELS[type] || TOUCH_MODELS[type] || POI_MODELS[type])(k, material || 'pine', opts); } finally { GRADE = 0; GRADE_SP = null; }
+  try { (MODELS[type] || TURNS[type] || TRADE_MODELS[type] || HOME_MODELS[type] || TOUCH_MODELS[type] || POI_MODELS[type])(k, material || 'pine', opts); } finally { GRADE = 0; GRADE_SP = null; }
   if (grade === 2) k.lustre = true;
   return k.flatten();
 }

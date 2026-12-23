@@ -52,6 +52,8 @@ import { News, toolsReady } from '../systems/news.js';
 import { WISHES, wishKey } from '../data/wishes.js';
 import { GOALS } from '../data/goals.js';
 import { howKnown, inBook, track } from '../systems/buildbook.js';
+import { renderTrade, tradeClick } from './tradeView.js';
+import { CUSTOMERS, GOODS, WAYS } from '../data/trade.js';
 import { buildCard, buildPage, laterCard } from './buildPage.js';
 import { GRADES, bestStock } from '../systems/quality.js';
 import { TOOLS } from '../data/tools.js';
@@ -168,6 +170,7 @@ export class UI {
       <button data-panel="craft">${glyph('hammer')}<span>Craft</span><span class="badge hidden"></span></button>
       <button data-panel="build">${glyph('house')}<span>Build</span></button>
       <button data-panel="plant">${glyph('sprout')}<span>Plant</span></button>
+      <button data-panel="trade" class="hidden"><span class="tg">${glyph('cart')}</span><span>Trade</span><span class="badge hidden"></span></button>
       <button data-act="photo">${glyph('camera')}<span>Photo</span></button></nav>`);
     this.toasts = h(`<div class="toasts" aria-live="polite"></div>`); this.harvest = new HarvestView(this); this.finds = new FindCards(this);
     this.strike = h(`<div class="strike hidden"><div class="r-out"></div><div class="r-in"></div></div>`);
@@ -208,6 +211,13 @@ export class UI {
     const again = () => { if (g.state.track && !this.goalSoon) this.goalSoon = setTimeout(() => { this.goalSoon = 0; this.refreshGoal(); }, 60); };
     for (const k of ['item', 'inventory', 'unlock', 'built', 'commission', 'track']) g.on(k, again);
     g.on('built', ({ def }) => { if (g.state.track?.id === def.id) { track(g, null); this.refreshGoal(); } });
+    for (const k of ['delivered', 'batchDone', 'yard', 'order', 'sold', 'piece', 'tradeMorning', 'rank', 'cart']) g.on(k, () => { if (this.panel === 'trade' && !this.tradeSoon) this.tradeSoon = setTimeout(() => { this.tradeSoon = 0; if (this.panel === 'trade') this.rerender(); }, 80); });
+    g.on('offer', () => { this.refreshDock(); this.tell('friends', 'By the door', 'Two letters', 'From two people who have heard about your timber. Each has an idea about what you might do with it.', { go: ['trade'], sound: () => this.app.audio.success() }); });
+    g.on('way', ({ way, first, both }) => { this.refreshDock(); this.tell('answer', both ? 'Both under one roof' : first ? 'A trade of your own' : 'Another day, another way', WAYS[way].name, WAYS[way].first && first ? WAYS[way].first : 'Everything is where you left it.', { go: ['trade', 'path'], sound: () => this.app.audio.success() }); });
+    g.on('rank', ({ way, rank }) => { this.tell('plans', WAYS[way].title, rank.name, `It opens: ${rank.gives.join(' · ')}`, { go: ['trade', 'path'], sound: () => this.app.audio.success() }); this.app.haptic('success'); });
+    g.on('delivered', ({ coins, done }) => { const w = done.find((d) => d.ontime) ?? done[0]; this.toastNote(`The cart is back: ${coins} coins${w ? `. ${CUSTOMERS[w.c].name} ${w.pleased ? 'noticed the wood' : w.ontime ? 'got it in good time' : 'got it all'}` : ''}`); });
+    g.on('batchDone', ({ sp, kind, n }) => this.toastNote(`${n} ${SPECIES_BY_ID[sp].short.toLowerCase()} ${GOODS[kind].name}, ready in the yard`));
+    g.on('tradeMorning', ({ coins, sp, logs }) => this.toastNote([coins ? `Fetched this morning: ${coins} coins` : '', logs ? `${logs} ${SPECIES_BY_ID[sp].short.toLowerCase()} logs from the crew` : ''].filter(Boolean).join(' · ')));
     g.on('buildReady', ({ id }) => { const b = BUILDING_BY_ID[id]; this.harvest.wait(() => this.tell('answer', 'Everything is here', b.name, 'You have all it needs. Where shall it stand?', { go: ['build', b.category, id], sound: () => this.app.audio.success() })); this.app.haptic('success'); this.refreshGoal(); });
     g.on('inventory', () => { if (this.panel) this.rerender(); });
     const discoverSound = () => this.app.audio.discover(), successSound = () => this.app.audio.success();
@@ -310,10 +320,10 @@ export class UI {
     for (const [id, on] of Object.entries(ready)) {
       if (this.tools[id] === on) continue;
       const b = this.dock.querySelector(id === 'photo' ? '[data-act=photo]' : `[data-panel=${id}]`);
-      b.classList.toggle('hidden', !on);
+      if (!b) continue; b.classList.toggle('hidden', !on);
       if (on && !first) b.classList.add('arrives');
     }
-    this.tools = ready;
+    this.tools = ready; this.dock.classList.toggle('six', !!ready.trade); if (ready.trade) { const w = s.trade.way; this.dock.querySelector('.tg').innerHTML = glyph(w === 'artisan' && !s.trade.both ? 'bowl' : 'cart'); const d = this.dock.querySelector('[data-panel=trade] .badge'); d.classList.toggle('hidden', !!w || !!this.lettersRead); d.textContent = '2'; }
     this.dock.classList.toggle('hidden', !!this.modebar || this.app.mode === 'photo' || !Object.values(ready).some(Boolean));
   }
   refreshHud() {
@@ -849,7 +859,7 @@ export class UI {
   }
 
   toggle(name) { if (this.panel === name) this.close(); else this.open(name); }
-  open(name, about = null) { this.aboutBuilding = name === 'build' ? about : null; this.finds.close(); this.harvest.end();
+  open(name, about = null) { this.aboutBuilding = name === 'build' ? about : null; if (name === 'trade') { this.lettersRead = true; this.refreshDock(); } this.finds.close(); this.harvest.end();
     if (this.game.guest !== (name === 'greet') && !(this.game.guest && name === 'near')) return;
     this.close(true);
     this.opener = document.activeElement;
@@ -887,7 +897,7 @@ export class UI {
     if (!this.panel) return;
     const body = this.sheet.querySelector('.sheet-b');
     const scroll = body.scrollTop;
-    const fn = { bag: this.renderBag, craft: this.renderCraft, build: this.renderBuild, plant: this.renderPlant, journal: this.renderJournal, settings: this.renderSettings, menu: this.renderMenu, went: this.renderWent, board: this.renderBoard, letters: this.renderLetters, near: this.renderNear, greet: this.renderGreet }[this.panel];
+    const fn = { bag: this.renderBag, craft: this.renderCraft, build: this.renderBuild, plant: this.renderPlant, journal: this.renderJournal, settings: this.renderSettings, menu: this.renderMenu, went: this.renderWent, board: this.renderBoard, letters: this.renderLetters, near: this.renderNear, greet: this.renderGreet, trade: renderTrade }[this.panel];
     const { title, tabs, html } = fn.call(this);
     this.sheet.querySelector('h2').textContent = title;
     const tabEl = this.sheet.querySelector('.tabs');
@@ -947,6 +957,7 @@ export class UI {
       this.rerender();
     }
     if (a === 'cancel') { cancelJob(g, +id); this.rerender(); }
+    if (tradeClick(this, a, id, b)) return;
     if (a === 'about') { const from = this.aboutBuilding; this.aboutBuilding = id || null; this.rerender(); this.sheet.querySelector('.sheet-b').scrollTop = id ? 0 : this.wasAt ?? 0; (id ? this.sheet.querySelector('.b-back') : this.sheet.querySelector(`[data-a=about][data-id="${from}"]`))?.focus({ preventScroll: true }); return; }
     if (a === 'track') { const on = g.state.track?.id !== id; track(g, on ? id : null, b.dataset.mat || null); this.app.asked = null; this.app.save(); this.refreshGoal(); this.toastNote(on ? `${BUILDING_BY_ID[id].name}: kept in sight at the top` : 'No longer tracked'); this.rerender(); return; }
     if (a === 'makeit') { const r = enqueue(g, id, Math.min(+b.dataset.n, maxCraftable(g.state, RECIPE_BY_ID[id]))); if (r.ok) { this.app.audio.chop(4, 'stone'); this.app.save(); } this.toastNote(r.ok ? 'At work on it' : 'Not enough for that yet'); this.rerender(); return; }
@@ -1031,7 +1042,7 @@ export class UI {
       this.sendOut(this.card.blob, fileName(this.app.album.get(this.card.id) ?? { name: 'Postcard', day: 1 }), this.invitation);
     }
     if (a === 'alllately') { this.allLately = !this.allLately; this.rerender(); }
-    if (a === 'lately') { const [panel, tab] = g.state.lately[+id]?.go ?? []; if (['craft', 'build', 'journal'].includes(panel)) { this.tab[panel] = tab; this.open(panel, g.state.lately[+id].go[2]); } return; }
+    if (a === 'lately') { const [panel, tab] = g.state.lately[+id]?.go ?? []; if (['craft', 'build', 'journal', 'trade'].includes(panel)) { this.tab[panel] = tab; this.open(panel, g.state.lately[+id].go[2]); } return; }
     if (a === 'site') { const c = this.game.state.sites[+id]; this.close(); this.app.walkTo(c.x, c.z); }
     if (a === 'askover') { if (askOver(this.game, id)) this.app.audio.success(); else this.app.audio.ui(); this.app.save(); this.rerender(); return; }
     if (a === 'bookmark') { this.app.addBookmark(); this.rerender(); }

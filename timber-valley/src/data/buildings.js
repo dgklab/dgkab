@@ -17,6 +17,7 @@ const TIMBER = ['pine', 'birch', 'oak', 'cedar', 'silverwood', 'spruce', 'willow
 export const CATEGORIES = [
   { id: 'craft', name: 'Workshops' },
   { id: 'home', name: 'Homes & Landmarks' },
+  { id: 'trade', name: 'Trade' },
   { id: 'garden', name: 'Garden & Paths' },
   { id: 'utility', name: 'Structures' },
   { id: 'modular', name: 'Free build' },
@@ -187,7 +188,35 @@ export const BUILDINGS = [
     cost: { silverwood_plank: 10, oak_beam: 4, cedar_shingle: 8, silver_chime: 2 }, unlock: { item: 'silverwood_log' } },
 ];
 
-BUILDINGS.push(...MODULE_PIECES, ...FURNITURE);
+// What belongs to a trade (data/trade.js). `unlock.trade`: a way, and how far
+// along it; either will do where there are two.
+const TRADE = [
+  { id: 'storage_yard', name: 'Storage Yard', size: [2, 2], xp: 25, unlock: { trade: { timber: 1 } }, effect: 'yard',
+    desc: 'Stacks on bearers, sorted by wood, with room for sixty more. An order is won by what is already lying here.', cost: { coin: 20, pine_log: 8, cord: 4 } },
+  { id: 'drying_shed', name: 'Drying Shed', size: [2, 2], xp: 35, unlock: { trade: { timber: 2, artisan: 2 } }, effect: 'drying',
+    desc: 'Slatted walls and a slow wind. Boards leave it straighter than they came, and what one makes of them turns out better.', cost: { coin: 60, pine_beam: 4, cedar_shingle: 6 },
+    slot: { tag: 'plank', count: 12, label: 'Slats', options: TIMBER } },
+  { id: 'treatment_shed', name: 'Treatment Shed', size: [2, 2], xp: 45, unlock: { trade: { timber: 3 } }, effect: 'treating',
+    desc: 'A long trough of warm resin. Any wood that has been through it can stand out in the rain.', cost: { coin: 160, oak_beam: 4, resin: 8, cedar_shingle: 6 } },
+  { id: 'loading_station', name: 'Loading Station', size: [2, 2], xp: 45, unlock: { trade: { timber: 3 } }, effect: 'loading',
+    desc: 'A ramp and a small crane. Every cart takes six more and is back sooner.', cost: { coin: 220, oak_beam: 6, cord: 8 } },
+  { id: 'warehouse', name: 'Distribution Warehouse', size: [3, 3], xp: 90, unlock: { trade: { timber: 4 } }, effect: 'warehouse',
+    desc: 'High doors, dry floors, and a floor to join wall frames on. The river knows it by its gable.', cost: { coin: 700, oak_beam: 8, cedar_shingle: 16, window_frame: 4 },
+    slot: { tag: 'plank', count: 24, label: 'Walls', options: TIMBER } },
+  { id: 'market_stall', name: 'Market Stall', size: [2, 2], xp: 25, unlock: { trade: { artisan: 1 } }, effect: 'stall',
+    desc: 'It folds together and goes on the cart. Room for two more pieces wherever you set it up.', cost: { coin: 20, branch: 8, cord: 4 },
+    slot: { tag: 'plank', count: 8, label: 'Table', options: TIMBER } },
+  { id: 'finishing_studio', name: 'Finishing Studio', size: [2, 2], xp: 45, unlock: { trade: { artisan: 3 } }, effect: 'finishing',
+    desc: 'North light, clean brushes, no dust. Two finishes can be had nowhere else, and every surface comes out better.', cost: { coin: 80, window_frame: 4, cedar_shingle: 6, varnish: 2 },
+    slot: { tag: 'plank', count: 14, label: 'Walls', options: TIMBER } },
+  { id: 'design_workshop', name: 'Design Workshop', size: [2, 2], xp: 45, unlock: { trade: { artisan: 3 } }, effect: 'design',
+    desc: 'A drawing table, a hot iron, and a wall to pin half ideas on. New ways to touch a surface begin here.', cost: { coin: 90, window_frame: 3, oak_plank: 8, cedar_shingle: 6 },
+    slot: { tag: 'plank', count: 10, label: 'Walls', options: TIMBER } },
+  { id: 'showroom', name: 'Showroom', size: [3, 3], xp: 90, light: { color: '#ffce8a', intensity: 7, height: 1.4, windows: true }, unlock: { trade: { artisan: 4 } }, effect: 'showroom',
+    desc: 'Tall windows and one thing at a time in the light. Two more pieces at every fair come from here.', cost: { coin: 220, window_frame: 6, door: 1, cedar_shingle: 14 },
+    slot: { tag: 'plank', count: 20, label: 'Walls', options: TIMBER } },
+].map((b) => ({ category: 'trade', ...b }));
+BUILDINGS.push(...TRADE, ...MODULE_PIECES, ...FURNITURE);
 
 export const BUILDING_BY_ID = Object.fromEntries(BUILDINGS.map((b) => [b.id, b]));
 

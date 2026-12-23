@@ -111,7 +111,7 @@ const inspect = () => page.evaluate(() => {
   }
   // Room for a finger: the button, and the margin (::before) that belongs to it.
   const room = [];
-  for (const el of document.querySelectorAll('.sheet button, .sheet input, .sheet summary, .ctx button, .modebar button, .cam-ctrl button')) {
+  for (const el of document.querySelectorAll('.fair button, .sheet button, .sheet input, .sheet summary, .ctx button, .modebar button, .cam-ctrl button')) {
     const r = el.getBoundingClientRect(), b = getComputedStyle(el, '::before');
     if (!r.width || el.closest('.sr-only') || getComputedStyle(el).visibility === 'hidden' || r.width < 2 || el.closest('.strings')) continue; // eight strings side by side are one thing to play on
     const extra = b.content !== 'none' && b.position === 'absolute', bw = parseFloat(getComputedStyle(el).borderLeftWidth) || 0;
@@ -156,6 +156,7 @@ views.push(['talk to a visitor', 'card', null], ['a painted stone', 'stone', nul
 for (const c of ['cat', 'naming the cat', 'water', 'waiting for a bite', 'a bite', 'a catch', 'a note', 'the green door', 'a spring', 'the brook', 'leading the water', 'chimes', 'a little wheel', 'a lathe', 'on the lathe', 'for whom', 'between two', 'the dye pot', 'with the brush', 'on the stage', 'the last line', 'somebody has been here', 'was it you', 'on the sail', 'a question on the sail', 'an answer to it', 'a letter', 'an empty bed', 'what to sow', 'a ripe bed', 'a sawmill', 'something to offer', 'asking over', 'playing', 'two by the fire', 'letters', 'whom you asked', 'a question', 'an answer', 'something that stands there', 'today', 'take one', 'a tale', 'something large', 'its colour', 'up in it', 'in use', 'dancing']) views.push([c, 'newer', c]);
 for (const t of tabs.craft) views.push([`craft › ${t}`, 'craft', t]);
 for (const t of [...tabs.build, 'plans']) views.push([`build › ${t}`, 'build', t]);
+for (const t of ['letters', 'letter', 'orders', 'terms', 'yard', 'roads', 'customers', 'path', 'bench', 'turn', 'fairs', 'folk', 'at the fair', 'a price']) views.push([`trade › ${t}`, `trade:${t}`, null]);
 views.push(['a wish', 'wish', null], ['journal › wishes', 'journal', 'goals']); // last: the goals are done from here on
 
 let failed = false;
@@ -166,6 +167,18 @@ for (const [name, panel, tab] of views) {
     document.querySelector('.ctx')?.remove(); if (['dig', 'chime'].includes(window.__timberValley.mode)) window.__timberValley.exitMode();
     if (!panel) { ui.close(true); return; }
     if (panel === 'card') { ui.close(true); ui.showContext('person', { patron: 'raskin', line: 'In a hundred years somebody will rest in that shade and never know our names. Good.' }); return; }
+    if (panel.startsWith('trade:')) {
+      const what = panel.slice(6), a = window.__timberValley, s = a.game.state, t = s.trade; a.fair?.close(); ui.close(true); t.offered = true;
+      for (const sp of ['pine', 'birch', 'oak', 'cedar']) for (const k of ['log', 'plank', 'beam']) { s.inventory[`${sp}_${k}`] = 30; s.seen[`${sp}_${k}`] = true; } Object.assign(s.inventory, { resin: 20, coin: 240 });
+      if (['letters', 'letter'].includes(what)) { t.way = null; ui.trade = { look: what === 'letter' ? 'timber' : null }; ui.open('trade'); return; }
+      const maker = ['bench', 'turn', 'fairs', 'folk', 'at the fair', 'a price'].includes(what); t.way = maker ? 'artisan' : 'timber'; t.taken = { timber: true, artisan: true }; t.rank = { timber: 3, artisan: 3 }; ui.trade = { turning: what === 'turn' };
+      const o = (id, c, kind, n, trait, min, text) => ({ id, c, kind, n, trait, min, text, days: 3 });
+      t.timber.offers = [o(1, 'nord', 'beam', 4, 'strong', 5, 0), o(2, 'lund', 'plank', 9, 'beauty', 2, 0)]; t.timber.orders = [{ ...o(3, 'berit', 'plank', 8, 'ease', 3, 0), left: 5, terms: 'asked', pay: 20, by: s.time.day + 2, best: 0 }]; t.timber.yard = { 'pine:plank': 12, 'oak:log': 4, 'pine:dry': 6 }; t.timber.trust = { berit: 3.5, nord: 1 }; t.timber.racks = [{ id: 9, sp: 'pine', kind: 'dry', n: 12, left: 90 }];
+      const p = (id, form, wood, finish, touch) => ({ id, form, wood, finish, touch, turn: ['knot', 0], q: 4, grade: 0 }); Object.assign(t.craft, { pieces: [p(1, 'spoon', 'pine', 'wax', 'plain'), p(2, 'chair', 'oak', 'smoked', 'plain'), p(3, 'bird', 'birch', 'varnish', 'carved'), p(4, 'board', 'cedar', 'bare', 'bark')], days: {}, folk: { mira: { glad: 3, met: 3, back: true, has: 'box' } }, asks: [{ g: 'mira', form: 'spoon', text: 0, likes: ['quiet', 'warm'] }], designs: { 'warm:spoon': 1, 'dark:chair': 2 }, voices: { warm: 9 } });
+      if (what === 'at the fair' || what === 'a price') { a.goToFair('winter', [1, 2, 3, 4]); a.fair.press('start'); if (what === 'a price') { a.fair.day.shown = a.fair.day.table[0]; a.fair.line = 'I like it. I do like it.'; a.fair.phase = 'like'; a.fair.draw(); } return; }
+      if (what === 'terms') ui.trade.offer = 2; ui.open('trade'); ui.tab.trade = { terms: 'orders', turn: 'bench' }[what] ?? what; ui.rerender(); return;
+    }
+    if (window.__timberValley.fair) window.__timberValley.fair.close();
     if (panel === 'tools') { const a = window.__timberValley; ui.close(true); a.game.state.playTime = 3600; ui.refreshHud(); a.game.state.lately = [{ k: 'New plans', t: 'Carving Studio', go: ['build', 'craft'] }, { k: 'New species', t: 'Scots Pine', go: ['journal', 'species'] }]; return; }
     if (panel === 'wish') { const a = window.__timberValley; ui.close(true); a.settings.showGoals = true; while (a.game.currentGoal()) a.game.state.goalsDone[a.game.currentGoal().id] = 1; ui.refreshGoal(); document.querySelector('.goal').classList.add('open'); return; }
     if (panel === 'frame') {
@@ -263,7 +276,7 @@ for (const [name, panel, tab] of views) {
     }
   });
   const r = await inspect();
-  if (panel && !['card', 'stone', 'setout', 'dock', 'frame', 'wish', 'tools', 'newer'].includes(panel) && r.sheet < 2) r.spills.push(`the panel itself was not measured (${r.sheet} of its texts read)`);
+  if (panel && !/fair|price/.test(panel) && !['card', 'stone', 'setout', 'dock', 'frame', 'wish', 'tools', 'newer'].includes(panel) && r.sheet < 2) r.spills.push(`the panel itself was not measured (${r.sheet} of its texts read)`);
   const fresh = [...r.spills.map((x) => x.startsWith('the panel') ? x : `spills off screen: ${x}`), ...r.low.map((x) => `low contrast: ${x}`)].filter((x) => !seen.has(x));
   fresh.forEach((x) => seen.add(x));
   failed ||= r.spills.length > 0 || r.low.length > 0;

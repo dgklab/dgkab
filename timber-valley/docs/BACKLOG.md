@@ -169,12 +169,12 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
    - Done: every building in sight with needs, counts, where from, what it opens; a page each; tracking; word when it is ready.
    - Open: the same for house plans and things for the house; more than one tracked, if anybody asks for it.
 
-101. **Two ways to make a living** – *next (1.99)*
+101. **Two ways to make a living** – *done in 1.99*
    - After the first works, two people come with an offer each: the timber trade and the craft trade. Both can be looked into before one chooses, both can be put off, and one can change. A career of ranks, and money that only the trade brings and only the trade uses.
    - Accepted when an old save is offered the choice too, when nothing one had is taken away or priced, and when a player who says no to both misses nothing they had.
 
-102. **The timber producer** – *planned (2.00)*: a yard with room for so much, drying, treating, loading; customers who order in bulk, terms one can talk about, standing agreements. No clock that punishes: a late load is a talk, not a loss.
+102. **The timber producer** – *done in 1.99*: yard, sheds, customers, terms, roads, carts, agreements, thinning crew. Open: a great order now and then that takes the whole yard; seeing the carts leave.
 
-103. **The artisan** – *planned (2.01)*: pieces with a character from their wood, fairs one travels to with a stall of one's own, people who stop and have opinions, those who come back, pieces made for one person.
+103. **The artisan** – *done in 1.99*: pieces with a voice, a turn at the bench, designs, five places to sell, people who come back, pieces made for one person. Open: a collection shown together; visitors to the showroom at home.
 
-104. **Ranks, the look of the place, and both at once** – *planned (2.02)*: buildings that grow with the trade, working clothes, changing one's mind, both trades as a late decision; balance; evaluation at 5 and 20 minutes and 1, 5, 20, 50 and 100 hours.
+104. **The place shows the trade** – *next (2.00)*: buildings that grow when one puts coins into them, working clothes that come with the steps, great orders and exhibitions at the end of each way, evaluation at 5 and 20 minutes and 1, 5, 20, 50 and 100 hours.

@@ -23,6 +23,7 @@ for (const s of SPECIES) {
 
 add({ id: 'branch', name: 'Branches', kind: 'branch', color: '#8a6a4a', desc: 'Kindling, torches, and the packing in walls and bridges.', tags: ['material'] });
 add({ id: 'bark', name: 'Bark', kind: 'bark', color: '#7a5a40', desc: 'Stripped bark. Its inner fibres twist into cord.', tags: ['material'] });
+add({ id: 'coin', name: 'Coin', kind: 'coin', color: '#d9a93f', desc: 'From the trade, and for the trade. Nothing else in the valley has a price.', tags: ['purse'] });
 add({ id: 'resin', name: 'Resin', kind: 'resin', color: '#d99a2b', desc: 'Golden sap from conifers. Seals, glues and glows.', tags: ['material'] });
 add({ id: 'cord', name: 'Bark Cord', kind: 'cord', color: '#b08a5a', desc: 'Strong twine twisted from bark fibre.', tags: ['material'] });
 add({ id: 'cedar_shingle', name: 'Cedar Shingles', kind: 'shingle', species: 'cedar', desc: 'Split cedar tiles that keep a roof dry for decades.', tags: ['material'] });

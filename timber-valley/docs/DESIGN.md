@@ -221,3 +221,12 @@ Ember’s legend is a story of how tales grow about somebody who only did ordina
 ## The legend
 
 The family tells tall tales about Ember Stillwood; the valley remembers something smaller and kinder. Every part is that contrast, and each points towards the last two: Ember was no blood relation, and the next legend is you. No part is ever missed, timed or needed for anything else.
+
+## The two trades
+
+Two ways to make a living from the same forest (`systems/trade.js`). They must differ in what the player *does*. The producer plans with everything in the open: room, racks, carts, terms. The artisan listens: people say what a thing is for, and the player works out what that means.
+
+- Offered by two people once the basics are known; looked into before choosing; can be put off, changed, and in the end combined at a smaller scale. Nobody who says no misses anything they had.
+- Coins come only from the trade and are asked for only by the trade.
+- Time is never a threat. Late is paid, missed is skipped, away is fine.
+- Steps are reached by doing different things, not by doing one thing many times, and each opens something one can use.

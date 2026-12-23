@@ -34,7 +34,7 @@ test('every building cost (for every material choice) uses real items', () => {
 });
 
 test('every required item is obtainable (closure over yields, loot and recipes)', () => {
-  const have = new Set(['hatchet', 'branch', 'bark', 'resin']);
+  const have = new Set(['hatchet', 'branch', 'bark', 'resin', 'coin']); // coins come from the trade (tests/trade.test.js)
   for (const s of SLICE_SPECIES) { have.add(`${s.id}_log`); have.add(`${s.id}_seed`); have.add(`${s.id}_figured`); }
   for (const p of POIS) for (const id of Object.keys(p.loot ?? {})) have.add(id);
   for (const d of SEASONAL) have.add(d.plant); // gathered in the vale

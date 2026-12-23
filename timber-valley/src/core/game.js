@@ -1,5 +1,6 @@
 // Game model: owns the state, the regenerated terrain, spatial indexes and the
 // systems. It has no DOM or WebGL dependencies, so it runs in Node for tests.
+import { offer, checkRank, updateTrade } from '../systems/trade.js';
 import { trackGoal, watchTrack } from '../systems/buildbook.js';
 import { Emitter } from './events.js';
 import { mulberry32 } from './rng.js';
@@ -290,7 +291,7 @@ export class Game extends Emitter {
     }
   }
   checkGoals() {
-    watchTrack(this);
+    watchTrack(this); checkRank(this); if (room(this)) offer(this);
     this.checkWishes(!!this.currentGoal());
     for (const g of GOALS) {
       if (this.state.goalsDone[g.id]) continue;
@@ -328,7 +329,7 @@ export class Game extends Emitter {
     this.state.diary.t += dt;
     updateForest(this, dt);
     updateCrafting(this, dt);
-    updateCommissions(this, dt);
+    updateCommissions(this, dt); updateTrade(this, dt);
     updateRestoration(this, dt);
     updateSeasonal(this, dt);
     updateGarden(this, dt); this.updateBrook(dt);
@@ -346,7 +347,7 @@ export class Game extends Emitter {
   // were in another valley. The clock itself went on running.
   growFor(seconds) {
     const step = 5;
-    for (let t = 0; t < Math.min(seconds, 6 * 3600); t += step) { updateForest(this, step); updateCrafting(this, step); updateRestoration(this, step); updateGarden(this, step); }
+    for (let t = 0; t < Math.min(seconds, 6 * 3600); t += step) { updateForest(this, step); updateCrafting(this, step); updateRestoration(this, step); updateGarden(this, step); updateTrade(this, step); }
   }
 
   // Simulate time that passed while the game was closed. Nothing is ever lost
@@ -363,7 +364,7 @@ export class Game extends Emitter {
       updateForest(this, step);
       updateCrafting(this, step);
       updateCommissions(this, step, true);
-      updateRestoration(this, step); updateGarden(this, step);
+      updateRestoration(this, step); updateGarden(this, step); updateTrade(this, step);
     }
     const settled = this.folk.away(seconds);
     off();

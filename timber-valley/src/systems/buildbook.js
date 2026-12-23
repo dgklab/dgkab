@@ -7,6 +7,7 @@ import { ITEM_BY_ID } from '../data/items.js';
 import { SPECIES_BY_ID } from '../data/species.js';
 import { POI_BY_ID } from '../data/world.js';
 import { PATRONS } from '../data/commissions.js';
+import { RANKS, WAYS } from '../data/trade.js';
 import { count, isKnown, level } from './progress.js';
 import { likelyMaterial } from './guide.js';
 
@@ -23,6 +24,7 @@ export function howKnown(s, def) {
   if (u.built) return { t: `Raise a ${BUILDING_BY_ID[u.built].name.toLowerCase()} first`, see: u.built };
   if (u.poi) { const p = POI_BY_ID[u.poi]; return { t: p?.place && p.place !== 'vale' ? 'Somebody in another valley knows how. A dock is the way there' : 'Something to find in the woods shows how' }; }
   if (u.friend) { const n = s.commissions?.by?.[u.friend[0]] || 0; return { t: `A keepsake from ${PATRONS[u.friend[0]].name}, who pins notes to the board`, n, of: u.friend[1], gift: true }; }
+  if (u.trade) { const way = Object.keys(u.trade).find((w) => s.trade?.way === w) ?? Object.keys(u.trade)[0], r = RANKS[way][u.trade[way]].name, a = /^[AEIOU]/.test(r) ? 'an' : 'a'; return { t: Object.keys(u.trade).length > 1 && !s.trade?.way ? 'For those who have come some way in either trade' : `${WAYS[way].name}: as ${a} ${r}` }; }
   if (u.item) return { t: `Have ${short(u.item).toLowerCase()} in your hands once` };
   if (u.anyItem) return { t: u.anyItem.some((id) => id.endsWith('_figured')) ? 'Find a piece of rare grain, or a silverwood log' : 'Bind a wreath, whatever the season' };
   if (u.mastery) return { t: `${u.mastery[0][0].toUpperCase()}${u.mastery[0].slice(1)} ${u.mastery[1]}`, n: level(s, u.mastery[0]), of: u.mastery[1] };
@@ -34,6 +36,7 @@ export const inBook = (s, def) => !def.module && (!def.settler || isKnown(s, def
 
 // Where a material comes from, in a few words, and what gives it.
 export function whereFrom(s, id) {
+  if (id === 'coin') return { t: s.trade?.way ? 'From your trade' : 'From a trade of your own, later on' };
   const log = id.match(/^(\w+)_(log|seed)$/);
   if (log && SPECIES_BY_ID[log[1]]) { const sp = SPECIES_BY_ID[log[1]]; return { t: `Fell ${/^[aeiou]/i.test(sp.short) ? 'an' : 'a'} ${sp.short.toLowerCase()}`, sp: sp.id }; }
   if (['bark', 'branch', 'resin'].includes(id)) return { t: id === 'resin' ? 'From pines and cedars' : 'From any tree you fell' };

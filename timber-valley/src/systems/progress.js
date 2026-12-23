@@ -71,6 +71,7 @@ export function addXp(game, skill, amount) {
 export function conditionMet(state, u) {
   if (!u) return true;
   if (u.item) return !!state.seen[u.item];
+  if (u.trade) return Object.entries(u.trade).some(([way, n]) => !!state.trade?.taken?.[way] && state.trade.rank[way] >= n);
   if (u.anyItem) return u.anyItem.some((id) => state.seen[id]);
   if (u.poi) return !!state.poi[u.poi];
   if (u.mastery) return level(state, u.mastery[0]) >= u.mastery[1];

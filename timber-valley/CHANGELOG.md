@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.99.0 – Two ways to make a living
+- Once you can saw and make things, two letters arrive on the same day: one from a timber agent, one from the keeper of the fairs. Look into both, take one up, or leave them lying. You can change your mind whenever you like, and what you have built and learned stays.
+- **The timber trade:** customers tell you what the timber is for, and you find the wood that can do it. Plan a yard with only so much room, season and treat boards, agree on terms, and fill a cart before you send it, since the trip costs the same half empty.
+- **The maker's way:** choose a form, a wood, a surface and a touch, and answer what the wood shows you while you work. When they say the same thing it becomes a design of your own. Then travel to the farmers' market or the fair of the season, listen to who stops, and put the right thing into their hands.
+- Six steps along each way, with nine new buildings. Later on you may run both, each a little smaller.
+- Every wood now has a character: strength, durability, appearance, grain and workability.
+- Coins come only from the trade and are asked for only by the trade. Nothing else in the valley has a price, and being late or away never costs you anything.
+
 ## 1.98.0 – The building book
 - Every building can be seen from the start, long before you can raise it: its picture, what it is for, what it needs, how much of that you have, and what it opens up afterwards.
 - Each building has a page of its own. For every material it says how many you have, how many are missing and where they come from, and what you can make on the spot has a button right there.

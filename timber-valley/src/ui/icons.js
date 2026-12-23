@@ -86,6 +86,7 @@ const draw = {
   cradle: (sp) => `<path d="M10 24h44c0 14-8 22-22 22S10 38 10 24z" fill="${sp.wood}" stroke="${OUT}" stroke-width="1.6"/><path d="M13 32h38M18 39h28M24 25l2 20M40 25l-2 20" stroke="${darken(sp.wood, 0.75)}" stroke-width="1.6"/><path d="M12 48c10 8 30 8 40 0" fill="none" stroke="${darken(sp.wood, 0.6)}" stroke-width="4" stroke-linecap="round"/>`,
   bark: () => `<path d="M14 18c10-4 26-4 36 2-2 10-2 20 0 28-10 4-24 4-36-2 3-10 3-18 0-28z" fill="#7a5a40" stroke="${OUT}" stroke-width="1.6"/>
     <path d="M20 24c2 6 1 12 2 20M30 22c-1 8 1 16 0 24M40 24c2 6 0 14 2 20" stroke="#5a4030" stroke-width="1.6" fill="none"/>`,
+  coin: () => `<ellipse cx="32" cy="46" rx="17" ry="8" fill="#a87722"/><ellipse cx="32" cy="40" rx="17" ry="8" fill="#c9962f" stroke="${OUT}" stroke-width="1.4"/><circle cx="32" cy="26" r="15" fill="#e6b64c" stroke="${OUT}" stroke-width="1.6"/><path d="M32 17c5 5 6 9 0 17c-6-8-5-12 0-17z" fill="#a87722"/>`,
   resin: () => `<path d="M32 10c8 12 14 20 14 28a14 14 0 0 1-28 0c0-8 6-16 14-28z" fill="#e0a43a" stroke="${OUT}" stroke-width="1.6"/>
     <path d="M26 34c0-5 3-9 5-12" stroke="#fff3c4" stroke-width="3" stroke-linecap="round" opacity=".8"/>`,
   cord: () => `<ellipse cx="32" cy="34" rx="18" ry="14" fill="none" stroke="#b08a5a" stroke-width="6"/><ellipse cx="32" cy="34" rx="18" ry="14" fill="none" stroke="${OUT}" stroke-width="1" opacity=".5"/>
@@ -175,6 +176,8 @@ export const GLYPH = {
   rotate: '<path d="M19 12a7 7 0 1 1-2-5"/><path d="M19 4v4h-4"/>',
   check: '<path d="M5 12l5 5 9-10"/>',
   target: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/>',
+  cart: '<path d="M3 7h13v7H3zM16 9h3l2 3v2h-5"/><circle cx="7.5" cy="16.5" r="2.2"/><circle cx="16.5" cy="16.5" r="2.2"/>',
+  bowl: '<path d="M4 11h16c0 5-3.4 8-8 8s-8-3-8-8z"/><path d="M9 7.5c1-1.4 0-2 1-3.500M14 7.500c1-1.400 0-2 1-3.500"/>',
   lock: '<rect x="5.5" y="11" width="13" height="9" rx="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
   back: '<path d="M14.5 5 8 12l6.5 7"/>',
   mark: '<path d="M12 3v7M12 14v7M3 12h7M14 12h7"/><circle cx="12" cy="12" r="7"/>',

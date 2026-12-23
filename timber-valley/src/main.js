@@ -1,4 +1,5 @@
 // Stillwood Valley – application controller: boot, input, player actions and the loop.
+import { FairView } from './ui/fairView.js';
 import { facing, middle } from './systems/turning.js';
 import { hum, humWord, tuneOf } from './systems/hums.js';
 import { FIRST as FIRST_HUM } from './data/hums.js';
@@ -447,6 +448,7 @@ class App {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (this.fair) return;
       const k = e.key.toLowerCase();
       const pan = 40;
       if (k === 'escape') { if (this.ui.panel) this.ui.close(); else if (this.mode !== 'normal') this.exitMode(); else this.select(null); }
@@ -922,6 +924,9 @@ class App {
   }
   // ---------- The kantele (systems/playing.js)
   // Sit down by `b`, or right where one is, and play.
+  // Off to a market or a fair (ui/fairView.js). The valley waits meanwhile.
+  goToFair(id, ids) { if (this.fair) return; this.stopWalk?.(); this.select(null); this.fair = new FairView(this, id, ids); }
+  fairDone() { this.fair = null; this.last = performance.now(); this.save(); this.ui.open('trade'); }
   goPlay(b = null) {
     if (!canPlay(this.game)) return;
     this.stopFishing(); this.stopPlaying(); this.stopChopping();
@@ -1522,7 +1527,7 @@ class App {
 
   // ---------- Loop
   loop(now) {
-    if (this.paused) { requestAnimationFrame((t) => this.loop(t)); return; }
+    if (this.paused || this.fair) { this.last = now; requestAnimationFrame((t) => this.loop(t)); return; }
     // Easy on the battery: every other picture is enough. A little early
     // counts, since frames never arrive exactly on time.
     const gap = now - this.last;

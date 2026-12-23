@@ -1,5 +1,6 @@
 // The rendered world: renderer, camera rig, atmosphere (sun, sky, fog,
 // seasons, weather) and the views that mirror the simulation.
+import { pieceModel } from './pieceModels.js';
 import { SkyView } from './skyView.js';
 import { fitWithin, PICTURE_SIDE } from '../core/album.js';
 import * as THREE from 'three';
@@ -644,6 +645,7 @@ export function thumbnail(kind, id, material) {
     for (const f of kit.anim) f(0.4, false);
     for (const g of kit.glows) g.emissiveIntensity = kit.fire ? 1 : 0.75; // fires burn and lamps are lit
   }
+  else if (kind === 'piece') { obj = new THREE.Group(); obj.add(pieceModel(JSON.parse(id))); obj.rotation.y = 0.5; }
   else if (kind === 'animal') { obj = animalPortrait(id); obj.rotation.y = FACING[id] ?? 0.35; }
   else if (kind === 'fish') { obj = new THREE.Group(); const f = fishModel(FISH.find((q) => q.id === id)); f.rotation.x = Math.PI / 2; obj.add(f); obj.rotation.y = -Math.PI / 4; }
   else obj = new THREE.Mesh(treeGeometry(id, 1, 3), treeMaterial);
@@ -652,7 +654,7 @@ export function thumbnail(kind, id, material) {
   const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
   let r = Math.max(size.x, size.y, size.z) * 0.62;
   const aspect = 192 / 144;
-  if (kind === 'building') { const f = seenFrom(holder); r = Math.max(f.h / 2, f.w / 2 / aspect, 0.3) * 1.06; center.copy(f.at); }
+  if (kind === 'building' || kind === 'piece') { const f = seenFrom(holder); r = Math.max(f.h / 2, f.w / 2 / aspect, 0.3) * 1.06; center.copy(f.at); }
   thumbCam.left = -r * aspect; thumbCam.right = r * aspect; thumbCam.top = r; thumbCam.bottom = -r;
   thumbCam.position.copy(center).add(new THREE.Vector3(1, 0.8, 1).normalize().multiplyScalar(20));
   thumbCam.lookAt(center);
