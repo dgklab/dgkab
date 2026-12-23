@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.83.0 – What gathers by water
+- **Somebody has noticed the brook.** Who comes, and when, depends on how you led the water. There are more than one, and it is not the same ones for everybody.
+- Tap the brook to hear a word about whoever is there. Those you have met are in Journal › Wildlife, “By the brook”.
+- The brook runs out by itself when it has come as far as the shore.
+- The grass no longer cuts through the water on a crest, and the bends are whole.
+
 ## 1.82.0 – Somebody downstream
 - **A boat that sails out on the lake has your tune with it.** The morning after there is a boat in the spring. It has come up out of the ground, it has a sail of paper, and somebody has written on it.
 - They have heard your tune, and changed it: missed a note, turned the paper upside down, written on where it stopped. See both side by side, listen, and hang it their way if you like it. One tap takes it back.

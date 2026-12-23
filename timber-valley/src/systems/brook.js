@@ -74,6 +74,13 @@ export function wayTo(game, x, z, from = null) {
   }
   return null;
 }
+// The shortest way out into the lake, from where the brook ends now.
+export function wayToLake(g) {
+  const t = g.terrain, b = g.state.brook, ends = [...bedOf(b)].filter(([, q]) => !q.outs.length).map(([i]) => i), from = ends.at(-1) ?? b.spring, x = from % t.W, z = Math.floor(from / t.W), lakes = [];
+  for (let i = 0; i < t.tiles.length; i++) if (t.tiles[i] === TILE.WATER) lakes.push([Math.hypot(i % t.W - x, Math.floor(i / t.W) - z), i]);
+  let best = null; for (const [, i] of lakes.sort((a, c) => a[0] - c[0]).filter((e, k) => k % 5 === 0).slice(0, 24)) { const w = wayTo(g, i % t.W, Math.floor(i / t.W), ends.length ? from : null); if (w && (!best || w.length < best.length)) best = w; }
+  return best;
+}
 // Why there is no way to (x, z), in words.
 export function whyNot(game, x, z) {
   const c = canDig(game, x, z); if (!c.ok && !isLake(game, z * game.terrain.W + x)) return c.reason;
@@ -94,6 +101,9 @@ export function dig(game, path) {
     if (met) break; // it has met other water
   }
   if (!add.length) return 0;
+  // Nothing stops on the edge of the lake: from there it runs out by itself.
+  const [, last] = add.at(-1), [lx, lz] = spot(game, last), out = !bed.has(last) && !isLake(game, last) && !add.some(([a]) => a === last) ? AROUND.map(([a, c]) => (lz + c) * game.terrain.W + lx + a).filter((i) => isLake(game, i))[0] : undefined;
+  if (out !== undefined && b.links.length + add.length < MOST) add.push([last, out, game.state.time.day]);
   b.links = [...b.links, ...add]; b.met = true;
   if (add.some(([, i]) => isLake(game, i))) game.state.journal.brook_lake ??= game.state.time.day;
   changed(game); game.emit('brook', { dug: add.map(([, i]) => i) });

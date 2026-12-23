@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.83.0 · What gathers by water
+**Why:** The brook could be led again as often as one liked, but nothing answered if one did. Now the shape itself has an answer, and an odd shape a different one.
+**Question:** “Why did that one come here, and not over there?” Each line holds the reason; nobody says that there is a rule. Step: *what has it become*, and for whoever sees through it, *how does it work*.
+**How:** Seven guests (`data/gathers.js`), each with something it likes: water that stops, goes round, parts, falls, is quiet, has flowers, or is ice. Worked out from the links that lay there when the day began (`systems/gathers.js`), so a new shape is answered the morning after. At most two at a time, those not yet met first. Nothing is saved but who has been met. The brook is now drawn straight after the ground, a little nearer, without depth: that is why the grass cannot cut through it.
+**After:** Ask: “Did you change the brook? What for?” If nobody leads it again, the animals have to come sooner.
+**Tests:** 416/416 pass. New: `tests/gathers.test.js`. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.82.0 · Somebody downstream
 **Why:** A toy is fun once more if somebody else picks it up. There should be a reason to look out in the morning that is about what *you* made yesterday, not about what is ready to collect.
 **Question:** “How can it come up out of the ground?” It is planted in the first letter and asked aloud in the seventh, by the other one. The answer means that the spring which opened the day after the cabin was somebody’s doing. Step: *what has it become*.

@@ -298,6 +298,18 @@ export class AudioEngine {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05 + size * 0.09, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14 + size * 0.12);
     o.connect(g).connect(this.sfx); o.start(t); o.stop(t + 0.3 + size * 0.12);
   }
+  // Somebody small and green, who has the last word.
+  croak(vol = 1) {
+    if (!this.started) return; const c = this.ctx, t = c.currentTime + 0.01, f = c.createBiquadFilter(), g = c.createGain(), o = c.createOscillator(); o.type = 'triangle'; f.type = 'bandpass'; f.frequency.value = 620; f.Q.value = 2.2;
+    o.frequency.setValueAtTime(205, t); o.frequency.linearRampToValueAtTime(255, t + 0.32); g.gain.setValueAtTime(0, t);
+    for (let k = 0; k < 8; k++) { const a = t + k * 0.034 + (k > 3 ? 0.06 : 0); g.gain.linearRampToValueAtTime(vol * 0.16, a + 0.009); g.gain.linearRampToValueAtTime(0.0001, a + 0.03); }
+    o.connect(f).connect(g).connect(this.sfx); g.connect(this.sfxVerb); o.start(t); o.stop(t + 0.42);
+  }
+  quack(vol = 1, small = false) {
+    if (!this.started) return; const c = this.ctx;
+    for (let k = 0; k < (small ? 3 : 2); k++) { const t = c.currentTime + 0.01 + k * (small ? 0.13 : 0.21), o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(), p = small ? 1500 : 330; o.type = small ? 'sine' : 'triangle'; f.type = 'lowpass'; f.frequency.value = small ? 3000 : 1300;
+      o.frequency.setValueAtTime(p, t); o.frequency.linearRampToValueAtTime(p * (small ? 1.25 : 0.78), t + 0.1); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * (small ? 0.025 : 0.06), t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + (small ? 0.09 : 0.15)); o.connect(f).connect(g).connect(this.sfx); g.connect(this.sfxVerb); o.start(t); o.stop(t + 0.2); }
+  }
   // A chime over the brook: a wooden tube, brushed by a mast.
   waterChime(i, vol = 1) {
     if (!this.started) return;

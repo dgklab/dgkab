@@ -6,6 +6,8 @@
 // What it assumes: half the strikes are clean, 1.5 s to decide on a tap, 6 s to
 // find something in a panel. Real people wander more and hurry less.
 import { doorNews, onStep, mayKnock, knock, leave, takeBack, couldLeave, answerCall, callNow } from '../src/systems/door.js';
+import { wayToLake, dig, chime } from '../src/systems/brook.js';
+import { mailNow, readIt, hangTheirs, answerMail, sendOn } from '../src/systems/downstream.js';
 import { invite, neighbours } from '../src/systems/folk.js';
 import { question, answer } from '../src/systems/moments.js';
 import { unseen, lookAtUse } from '../src/systems/uses.js';
@@ -33,7 +35,7 @@ import { SITE_BY_ID } from '../src/data/restoration.js';
 
 const WALK = 2.7, TAP = 1.5, PANEL = 6;
 
-const TOLD = ['letters', 'asks', 'tale', 'arc', 'arcTold', 'taleTold', 'inUse', 'workPart', 'door', 'sky', 'omen', 'today', 'feast', 'movedIn', 'season', 'grew', 'doorstep', 'thinned'];
+const TOLD = ['spring', 'mail', 'letters', 'asks', 'tale', 'arc', 'arcTold', 'taleTold', 'inUse', 'workPart', 'door', 'sky', 'omen', 'today', 'feast', 'movedIn', 'season', 'grew', 'doorstep', 'thinned'];
 export function play(seed, after = 0) {
   let g = new Game(createNewState({ seed }), { dayLength: 720 }); g.rnd = mulberry32(seed + 1);
   const rnd = mulberry32(seed + 2), news = [], goals = [], spent = { walking: 0, chopping: 0, waiting: 0, deciding: 0 };
@@ -46,6 +48,7 @@ export function play(seed, after = 0) {
     g.on('goal', ({ goal }) => { tell('goal', goal.title, 'goal'); if (goal.id === 'g_cabin') tell('friends', 'Invite a friend'); });
     g.on('unlock', (e) => { if (!BUILDING_BY_ID[e.id]?.module) tell(e.kind === 'recipe' ? 'recipe' : 'plans', e.name, 'unlock'); else if (!whole) { whole = true; tell('build', 'Free building'); } });
     g.on('journal', (e) => { if (e.kind !== 'building' && e.kind !== 'season' && e.kind !== 'glory') tell(e.kind, e.title); });
+    g.on('spring', () => news.push([at(), 'a spring']));
     g.on('levelup', (e) => tell('level', `${e.skill} ${e.level}`, 'level'));
     g.on('goal', ({ goal }) => { goals.push({ id: goal.id, t: at(), felled }); news.push([at(), `goal ${goal.title}`]); });
     g.on('unlock', (e) => news.push([at(), `new ${e.kind}: ${e.name}`]));
@@ -170,7 +173,7 @@ export function play(seed, after = 0) {
       g.on('journal', (e) => first(`${e.kind}:${e.title}`, `${e.kind}: ${e.title}`)); g.on('goal', ({ goal }) => first(goal.id, `goal ${goal.title}`)); g.on('unlock', (e) => first(e.id, `new ${e.kind}: ${e.name}`)); g.on('levelup', (e) => first(`${e.skill}${e.level}`, `${e.skill} ${e.level}`));
       g.on('letters', () => first(`l${neighbours(g.state).length}`, 'letters')); g.on('movedIn', ({ id }) => first(id, `${id} moved in`)); g.on('grew', ({ id, touch }) => touch && first(`${id}:${touch.key}:${touch.opts?.form ?? ''}`, `${id}: ${touch.says}`));
       g.on('asks', ({ id }) => first(`ask ${id}${g.state.folk.feast?.n ?? ''}`, `question: ${id}`)); g.on('feast', ({ kind }) => first(`feast ${kind}`, `an evening: ${kind}`));
-      g.on('door', () => first('door', 'the green door')); g.on('swapped', ({ id, first: f }) => f && first(`swap ${id}`, `on the step: ${id}`)); g.on('doorOpen', () => first('dooropen', 'the green door is open')); g.on('called', ({ id }) => first(`call ${id}`, `at the green door: ${id}`)); g.on('sky', ({ id }) => first(`sky ${id}`, `a day unlike the others: ${id}`)); g.on('today', ({ id }) => first(`today ${id}`, `today: ${id}`)); g.on('workPart', ({ id, part }) => first(`${id} ${part.title}`, `large: ${part.title}`)); g.on('arc', ({ id, k }) => first(`arc ${id}${k}`, `story: ${id}, part ${k + 1}`)); g.on('tale', ({ id, k }) => first(`tale ${id}${k}`, `tale: ${id}, told for the ${['first', 'second', 'third'][k]} time`));
+      g.on('mail', () => first(`mail ${g.state.brook.letters}`, `on the sail: ${g.state.brook.letters}`)); g.on('door', () => first('door', 'the green door')); g.on('swapped', ({ id, first: f }) => f && first(`swap ${id}`, `on the step: ${id}`)); g.on('doorOpen', () => first('dooropen', 'the green door is open')); g.on('called', ({ id }) => first(`call ${id}`, `at the green door: ${id}`)); g.on('sky', ({ id }) => first(`sky ${id}`, `a day unlike the others: ${id}`)); g.on('today', ({ id }) => first(`today ${id}`, `today: ${id}`)); g.on('workPart', ({ id, part }) => first(`${id} ${part.title}`, `large: ${part.title}`)); g.on('arc', ({ id, k }) => first(`arc ${id}${k}`, `story: ${id}, part ${k + 1}`)); g.on('tale', ({ id, k }) => first(`tale ${id}${k}`, `tale: ${id}, told for the ${['first', 'second', 'third'][k]} time`));
     };
     // How close together what is told comes, and how much waits for you at once.
     const told = () => { for (const k of TOLD) g.on(k, (e) => { if (!(k === 'thinned' && e.n !== 1) && !(['workPart', 'arcTold', 'taleTold'].includes(k) && !e.done) && !(k === 'thinned' && !e.logs)) tells.push([g.state.playTime, k, g.state.time.day, g.state.time.t]); }); }, hears = () => { heard = g; told(); hear(); }; let heard = null;
@@ -184,6 +187,8 @@ export function play(seed, after = 0) {
       if (taleNow(s)) { pass(6, 'deciding'); replyTo(g, i % 3); }
       if (arcNow(s)) { pass(8, 'deciding'); goOn(g, i % 2); }
       { const t = g.folk.touches.find((o) => o.door); if (t && (onStep(s) || mayKnock(s))) { walk(t.x, t.z); pass(6, 'deciding'); if (callNow(s)) answerCall(g, i % 2); takeBack(g); knock(g); const o = couldLeave(s)[0]; if (o) leave(g, o.id); } }
+      // Leads the water to the lake once, hangs a few chimes, and answers whatever comes back.
+      if (s.brook) { const b = s.brook, W = g.terrain.W, go = () => { walk(b.spring % W, Math.floor(b.spring / W)); }; if (!b.links.length) { go(); const w = wayToLake(g); if (w) { dig(g, w); for (let k = 0; k < 4; k++) if (w[k * 2 + 1]) chime(g, w[k * 2 + 1], Math.floor(rnd() * 8)); pass(40, 'deciding'); g.fleet.launch(); first('brook', 'the brook runs to the lake'); } } else if (mailNow(s)) { go(); readIt(g); pass(15, 'deciding'); if (i % 2) hangTheirs(g); answerMail(g, i % 2 ? 'tell' : 'keep'); sendOn(g); g.fleet.launch(); } }
       const q = question(s); if (q) answer(g, i % q.ways.length);
       for (const t of g.folk.touches.filter((o) => o.use && unseen(s).some(([w]) => w === o.use))) { walk(t.x, t.z); const r = lookAtUse(g, t.use); if (r?.fresh) first(`use ${r.who} ${r.id}`, `in use: ${r.says}`); pass(4, 'deciding'); }
       const v = g.folk.list.filter((o) => o.state !== 'in')[i % Math.max(1, g.folk.list.length)]; if (v && i % 2) { walk(Math.floor(v.x), Math.floor(v.z)); g.visitors.greet(v); pass(8, 'deciding'); v.talk = 0; }

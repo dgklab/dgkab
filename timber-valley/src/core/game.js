@@ -35,6 +35,7 @@ import { hasBrook, openSpring, homeOf, Fleet } from '../systems/brook.js';
 import { room } from '../systems/rhythm.js';
 import { VESSEL } from '../data/brook.js';
 import { arrive, mailNow } from '../systems/downstream.js';
+import { gathering } from '../systems/gathers.js';
 import { updateCommissions } from '../systems/commissions.js';
 
 export class Game extends Emitter {
@@ -300,6 +301,7 @@ export class Game extends Emitter {
       if (home && s.time.day > (home.day ?? 0) && this.springTried !== s.time.day && t > 0.29 && t < 0.8 && (s.place ?? 'vale') === 'vale' && room(this)) { this.springTried = s.time.day; if (openSpring(this)) this.folk.toldAt = s.playTime; }
     }
     if (s.brook?.song && (this.mailIn = (this.mailIn ?? 2) - dt) <= 0) { this.mailIn = 4; if (arrive(this)) this.later.delete('mail'); }
+    if ((this.gatherIn = (this.gatherIn ?? 0) - dt) <= 0) { this.gatherIn = 3; this.gathered = s.brook ? gathering(this) : []; }
     if (s.brook) { const W = this.terrain.W, x = s.brook.spring % W, z = Math.floor(s.brook.spring / W); this.fleet.update(dt, { beat: this.beat, near: Math.hypot(x - s.player.x, z - s.player.z) < 18, vessel: VESSEL[this.season.id].id }); }
   }
   beat = 0.47; // seconds to a tile: the app keeps it to the tune in the air

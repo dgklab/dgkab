@@ -1,6 +1,6 @@
 // Leading the water: what the finger does in the two modes of the brook,
 // “dig” and “chime”. A mixin for App, so that main.js stays readable.
-import { wayTo, whyNot, dig, fill, chime, bedOf, hasBrook, snapshot, restore, reachesLake, lengthOf } from '../systems/brook.js';
+import { wayTo, wayToLake, whyNot, dig, fill, chime, bedOf, hasBrook, snapshot, restore, reachesLake, lengthOf } from '../systems/brook.js';
 import { VESSEL, SPRING, CHIME_COLORS, MOST } from '../data/brook.js';
 import { mailNow, readIt, hangTheirs, answerMail, sendOn, letterOf } from '../systems/downstream.js';
 import { ARRIVES } from '../data/downstream.js';
@@ -32,9 +32,7 @@ export const leading = {
     this.haptic('light'); return n;
   },
   leadToLake() {
-    const g = this.game, t = g.terrain, b = g.state.brook, ends = [...bedOf(b)].filter(([, q]) => !q.outs.length).map(([i]) => i), from = ends.at(-1) ?? b.spring, x = from % t.W, z = Math.floor(from / t.W), lakes = [];
-    for (let i = 0; i < t.tiles.length; i++) if (t.tiles[i] === TILE.WATER) lakes.push([Math.hypot(i % t.W - x, Math.floor(i / t.W) - z), i]);
-    let best = null; for (const [, i] of lakes.sort((a, c) => a[0] - c[0]).filter((e, k) => k % 5 === 0).slice(0, 24)) { const w = wayTo(g, i % t.W, Math.floor(i / t.W), ends.length ? from : null); if (w && (!best || w.length < best.length)) best = w; }
+    const best = wayToLake(this.game);
     if (!best) { this.renderDigBar('The water finds no way there', true); return; }
     this.remember(); this.lead(best); this.renderDigBar(); this.save();
   },
@@ -63,7 +61,7 @@ export const leading = {
     stroke.n += n; stroke.way.push(...way.slice(1, n + 1)); stroke.at = stroke.way.at(-1);
     if (bedOf(this.game.state.brook).get(stroke.at).outs.length || this.game.terrain.tiles[stroke.at] === TILE.WATER) stroke.over = true; // it has met other water
   },
-  digEnd(stroke) { if (stroke.n) { this.renderDigBar(stroke.over && this.game.terrain.tiles[stroke.at] === TILE.WATER ? 'And out into the lake it goes' : ''); this.save(); } },
+  digEnd(stroke) { if (stroke.n) { this.renderDigBar([stroke.at, ...(bedOf(this.game.state.brook).get(stroke.at)?.outs ?? [])].some((i) => this.game.terrain.tiles[i] === TILE.WATER) ? 'And out into the lake it goes' : ''); this.save(); } },
   // ---------- Chimes
   startChimes() { this.exitMode(); this.select(null); this.mode = 'chime'; this.note ??= 4; this.renderChimeBar(); },
   renderChimeBar(msg = '', bad = false) {

@@ -18,6 +18,7 @@ import { endOf } from './arcs.js';
 import { CLEAR_BY_ID } from '../data/clearing.js';
 import { DAY_BY_ID } from '../data/days.js';
 import { skyWas } from './skies.js';
+import { GATHER_BY_ID } from '../data/gathers.js';
 import { MOMENT_BY_ID, FEAST } from '../data/moments.js';
 
 const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
@@ -83,6 +84,7 @@ function tell(e, state) {
   if (e.brook_lake) out.push('The water from the spring was led all the way to the lake.');
   if (e.brook_mail) out.push('A boat that had sailed away came up again out of the spring, with writing on its sail.');
   if (e.brook_round) out.push('And it turned out where the water in the spring comes from.');
+  { const by = names('by', GATHER_BY_ID, (x) => x.name.replace(/^(A|An) /, (q) => q.toLowerCase())); if (by.length) out.push(`${and(by)[0].toUpperCase()}${and(by).slice(1)} came to the brook.`); }
   if (e.green_door) out.push('One morning there was a boat by the shore, with a house on it, and a green door.');
   if (e.door_star) out.push('The star that had come down by the cabin was given back, and hangs on the roof of the boat.');
   if (e.door_open) out.push('The green door stood open, and nobody was in.');

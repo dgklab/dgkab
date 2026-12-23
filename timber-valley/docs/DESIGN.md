@@ -179,6 +179,7 @@ A thing to play with (`data/brook.js`, `systems/brook.js`, `core/leading.js`), a
 - What comes after must be an answer to what the player made, not a larger brook.
 - Somebody downstream (`data/downstream.js`) is exactly that. They never judge the tune; they misunderstand it, turn it upside down and write on. Theirs can be hung with one tap and taken back with one.
 - The question is planted before it is asked: a boat that sails *away* comes back *up out of the ground*. Whoever wonders has understood it before the letter says so. The answer changes what the spring has been all along.
+- Who comes to the brook follows from its shape (`data/gathers.js`): where the water stops, goes round, parts, falls or is quiet. It is never explained. Each line says what the animal likes, and the rest is for the player to put together. The journal shows those one has met, and not that there are others.
 - A boat waits as long as it likes. Nobody asks where one has been.
 
 ## The same view

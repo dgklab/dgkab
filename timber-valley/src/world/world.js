@@ -12,6 +12,7 @@ import { mergeRigid } from './merge.js';
 import { Character } from './character.js';
 import { LEVEL_H, FLOOR_T } from '../systems/modules.js';
 import { BrookView } from './brookView.js';
+import { GatherView } from './gatherView.js';
 import { GreetingView } from './greetingView.js';
 import { hasBrook } from '../systems/brook.js';
 import { stoneAt } from '../systems/greetings.js';
@@ -120,7 +121,7 @@ export class World {
     // Content
     const heightAt = (x, z) => game.heightAt(x, z);
     this.heightAt = heightAt;
-    this.terrainMesh = buildTerrain(game.terrain, scene);
+    this.terrainMesh = buildTerrain(game.terrain, scene); this.terrainMesh.renderOrder = -3;
     this.water = buildWater(game.terrain, scene);
     this.particles = new Particles(scene);
     this.decor = buildDecor(game.terrain, scene, (x, z) => !game.isOccupied(x, z));
@@ -135,7 +136,7 @@ export class World {
     this.modules = new ModuleView(game, scene, this.particles, this.decor);
     this.character = new Character(settings);
     scene.add(this.character.group);
-    this.brook = new BrookView(game, scene, this.particles, heightAt, this.decor);
+    this.brook = new BrookView(game, scene, this.particles, heightAt, this.decor, this.terrainMesh); this.gather = new GatherView(game, scene, this.particles, heightAt);
     this.greetings = new GreetingView(game, scene, heightAt);
     this.seasonal = new SeasonalView(game, scene, this.particles, heightAt);
     this.fishing = new FishingView(scene);
@@ -520,7 +521,7 @@ export class World {
     c.update(dt, reduced);
     this.fishing.update(ctx.realDt ?? dt, ctx.fishing ?? null, c.tool, reduced);
     const playerPos = c.group.position;
-    this.sites.update(dt); this.brook.update(dt, this.clock, reduced);
+    this.sites.update(dt); this.brook.update(dt, this.clock, reduced); this.gather.update(dt, this.game.state.player, reduced);
     this.seasonal.update(dt, playerPos, reduced);
     this.visitors.update(dt, reduced); this.folk.update(dt, this.clock, night, reduced);
     this.cat.update(dt, this.clock, reduced);

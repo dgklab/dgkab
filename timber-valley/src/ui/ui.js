@@ -72,6 +72,8 @@ import { SKINS, HAIR_COLORS, HAIR, BEARDS, HATS, HAT_COLORS, JACKET_COLORS, TROU
 import { FOLEY } from '../data/foley.js';
 import { listSnapshots } from '../core/storage.js';
 import { VERSION } from '../data/version.js';
+import { GATHER_BY_ID } from '../data/gathers.js';
+import { metAll } from '../systems/gathers.js';
 import { VESSEL, CHIME_COLORS } from '../data/brook.js';
 import { lettersSoFar, knowsRound } from '../systems/downstream.js';
 import { reachesLake } from '../systems/brook.js';
@@ -200,11 +202,11 @@ export class UI {
     g.on('journal', (e) => {
       if (['building', 'season'].includes(e.kind)) return;
       if (['fish', 'letter', 'favourite', 'keeps', 'cat'].includes(e.kind)) { this.hudTR.querySelector('.dot').classList.remove('hidden'); return; } // the card by the water says it
-      const k = { species: 'New species', figured: 'Rare timber', grade: 'Exquisite timber', ancient: 'Ancient tree', poi: 'Landmark discovered', wildlife: 'Wildlife spotted', site: 'A worn place', plant: 'In season', fish: 'A fish you had not met', letter: 'In the reeds', neighbour: 'Side by side' }[e.kind] || 'Journal';
+      const k = { species: 'New species', figured: 'Rare timber', grade: 'Exquisite timber', ancient: 'Ancient tree', poi: 'Landmark discovered', wildlife: 'Wildlife spotted', site: 'A worn place', plant: 'In season', fish: 'A fish you had not met', letter: 'In the reeds', neighbour: 'Side by side', by: 'By the brook' }[e.kind] || 'Journal';
       this.hudTR.querySelector('.dot').classList.remove('hidden');
       if (e.kind === 'glory' || (e.kind === 'figured' && this.game.state.forage?.met && this.game.state.journal[`glory:${this.game.season.id}`] === e.day)) return;
-      const sub = e.kind === 'figured' ? 'A rare grain. A masterwork awaits in a carving studio.' : e.kind === 'grade' ? 'Set aside for your next build in this wood.' : e.kind === 'poi' ? POIS.find((p) => `poi:${p.id}` === e.key)?.found : e.kind === 'species' ? SPECIES_BY_ID[e.key.split(':')[1]]?.epithet : e.kind === 'neighbour' ? e.text : e.kind === 'site' ? 'Nothing seeds itself here. What you plant will take.' : '';
-      const tab = { species: 'species', figured: 'timber', grade: 'timber', ancient: 'species', poi: 'places', wildlife: 'wildlife', site: 'places', plant: 'seasons', fish: 'wildlife', letter: 'wildlife', neighbour: 'goals' }[e.kind];
+      const sub = e.kind === 'figured' ? 'A rare grain. A masterwork awaits in a carving studio.' : e.kind === 'grade' ? 'Set aside for your next build in this wood.' : e.kind === 'poi' ? POIS.find((p) => `poi:${p.id}` === e.key)?.found : e.kind === 'species' ? SPECIES_BY_ID[e.key.split(':')[1]]?.epithet : e.kind === 'neighbour' ? e.text : e.kind === 'by' ? GATHER_BY_ID[e.key.split(':')[1]]?.line : e.kind === 'site' ? 'Nothing seeds itself here. What you plant will take.' : '';
+      const tab = { species: 'species', figured: 'timber', grade: 'timber', ancient: 'species', poi: 'places', wildlife: 'wildlife', site: 'places', plant: 'seasons', fish: 'wildlife', letter: 'wildlife', by: 'wildlife', neighbour: 'goals' }[e.kind];
       this.tell(e.kind, k, e.kind === 'plant' ? itemName(e.title) : e.title, e.kind === 'plant' ? 'They grow back overnight, and return every year.' : sub, tab ? { go: ['journal', tab] } : {});
     });
     g.on('version', () => this.hudTR.querySelector('.dot').classList.remove('hidden'));
@@ -490,7 +492,7 @@ export class UI {
     } else if (kind === 'brook') {
       const b = g.state.brook, n = b.links.length, chimes = Object.keys(b.bells).length, spring = obj.i === b.spring && !b.met;
       const line = spring ? 'Clear, cold water, straight up out of the grass. It is waiting to hear where it should go.' : !n ? 'The spring wells up and stays where it is.' : knowsRound(g.state) && obj.i === b.spring ? 'It comes from under a flat stone, in somebody’s garden.' : b.away ? `${b.away === 1 ? 'One boat has' : `${b.away} boats have`} sailed out on the lake${chimes ? '' : '. Something hung over the water would sound when they pass'}.` : reachesLake(g) ? 'It runs all the way to the lake.' : 'It ends in a little pool. A boat would stay there.';
-      html = `<div class="ctx tall"><div class="ctx-body"><div class="ctx-t">${n ? 'The brook' : 'The spring'}</div><p class="ctx-say">${line}</p><div class="ctx-actions brook">${n ? `<button class="pill go" data-ctx="launch">${VESSEL[g.season.id].verb}</button><button class="pill" data-ctx="chimes">${chimes ? 'Chimes' : 'Hang chimes'}</button>` : ''}<button class="pill${n ? '' : ' go'}" data-ctx="lead">Lead the water</button></div></div></div>`;
+      html = `<div class="ctx tall"><div class="ctx-body"><div class="ctx-t">${n ? 'The brook' : 'The spring'}</div><p class="ctx-say">${line}</p>${g.gathered?.length ? `<p class="ctx-s">${g.gathered.map((q) => `${GATHER_BY_ID[q.id].name}: ${GATHER_BY_ID[q.id].line[0].toLowerCase()}${GATHER_BY_ID[q.id].line.slice(1)}`).map(esc).join('<br>')}</p>` : ''}<div class="ctx-actions brook">${n ? `<button class="pill go" data-ctx="launch">${VESSEL[g.season.id].verb}</button><button class="pill" data-ctx="chimes">${chimes ? 'Chimes' : 'Hang chimes'}</button>` : ''}<button class="pill${n ? '' : ' go'}" data-ctx="lead">Lead the water</button></div></div></div>`;
     } else if (kind === 'stone') {
       html = `<div class="ctx person"><div class="ctx-ico"><img alt="" src="${portraitOf(obj.look)}"></div><div class="ctx-body"><div class="ctx-t">A painted stone</div><div class="ctx-s">Left by the forester of ${esc(obj.name)}</div>
         <p class="ctx-say">“${esc(GREETINGS[obj.line])}”</p><div class="ctx-actions"><button class="pill" data-ctx="unstone">Let go</button></div></div></div>`;
@@ -633,6 +635,8 @@ export class UI {
       ${list.length > 2 ? `<div class="chips-row wipes" role="group" aria-label="Compare with">${list.slice(1).reverse().map((v) => `<button class="pill" data-a="then" data-id="${v.id}" aria-pressed="${v === then}">${esc(viewName(v))}</button>`).join('')}</div>` : ''}`;
   }
   // Stories from the valley (data/arcs.js), as far as they have come.
+  // Who has come to the brook (data/gathers.js): those you have met, and not a word about others.
+  byTheBrook() { const list = metAll(this.game.state); return list.length ? `<div class="section-t">By the brook</div>${list.map((q) => `<div class="jentry"><div><h4>${esc(q.name)}</h4><p>${esc(q.line)}</p></div></div>`).join('')}` : ''; }
   // What has come up out of the spring (data/downstream.js).
   downstream() {
     const list = lettersSoFar(this.game.state); if (!list.length) return '';
@@ -1231,7 +1235,7 @@ export class UI {
         return `<div class="section-t">${d.season}${now ? ' · now' : ''}</div><div class="jentry${plant ? '' : ' unknown'}">${plant ? `<div class="ico">${itemIcon(d.plant)}</div>` : ''}<div><h4>${plant ? esc(itemName(d.plant)) : 'Something in the grass'}</h4><p>${plant ? esc(ITEM_BY_ID[d.plant].desc) : esc(d.where)}</p></div></div>
           <div class="jentry${tree ? '' : ' unknown'}"><div><h4>${tree ? esc(d.tree.name) : 'A tree in its glory'}</h4><p>${tree ? esc(d.tree.desc) : `Look among the ${SPECIES_BY_ID[d.sp].short.toLowerCase().replace(/ch$/, 'che').replace(/y$/, 'ie')}s.`}</p></div></div>`; }).join('')}`;
     } else if (tab === 'wildlife') {
-      html = `<div class="jgrid">${WILDLIFE.map((w) => { const k = J[`wildlife:${w.id}`] !== undefined; return `<div class="jcard${k ? '' : ' unknown'}"><div class="thumb"><img alt="" loading="lazy" src="${thumbnail('animal', w.id)}"></div><h5>${k ? esc(w.name) : '???'}</h5><small>${k ? esc(w.desc) : { day: 'Seen by day', night: 'Seen at night', dusk: 'Seen at dusk', healed: 'Will return when a worn place heals', wet: 'Comes out when it rains', any: 'Seen in the meadows' }[w.when]}</small></div>`; }).join('')}</div>${this.waterPages()}`;
+      html = `<div class="jgrid">${WILDLIFE.map((w) => { const k = J[`wildlife:${w.id}`] !== undefined; return `<div class="jcard${k ? '' : ' unknown'}"><div class="thumb"><img alt="" loading="lazy" src="${thumbnail('animal', w.id)}"></div><h5>${k ? esc(w.name) : '???'}</h5><small>${k ? esc(w.desc) : { day: 'Seen by day', night: 'Seen at night', dusk: 'Seen at dusk', healed: 'Will return when a worn place heals', wet: 'Comes out when it rains', any: 'Seen in the meadows' }[w.when]}</small></div>`; }).join('')}</div>${this.byTheBrook()}${this.waterPages()}`;
     } else if (tab === 'mastery') {
       html = SKILLS.map((k) => {
         const p = levelProgress(s, k.id);

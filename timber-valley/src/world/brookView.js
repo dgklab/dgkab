@@ -41,10 +41,14 @@ function irisGeo() {
   return mergeGeometries(parts);
 }
 
+// The ground has corners, and would cut through the water on a crest. So the
+// brook is drawn straight after the ground and before all else, a little nearer
+// than it is, and leaves no mark in the depth: what stands in it is over it.
+const overGrass = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 nearer = projectionMatrix * (mvPosition + vec4(0.0, 0.0, 0.3, 0.0)); gl_Position.z = nearer.z / nearer.w * gl_Position.w;'); };
 const flow = (() => {
-  const run = { value: 1e6 }, m = new THREE.MeshStandardMaterial({ color: '#6fb0ab', roughness: 0.14, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  const run = { value: 1e6 }, m = new THREE.MeshStandardMaterial({ color: '#6fb0ab', roughness: 0.14, metalness: 0.05, depthWrite: false });
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, uniforms); sh.uniforms.uSky = waterSky; sh.uniforms.uRun = run;
+    overGrass(sh); Object.assign(sh.uniforms, uniforms); sh.uniforms.uSky = waterSky; sh.uniforms.uRun = run;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aFlow; varying vec3 vFlow; varying vec2 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlow = aFlow; vAt = position.xz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uSnow; uniform float uRun; uniform vec3 uSky; varying vec3 vFlow; varying vec2 vAt;')
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -65,8 +69,8 @@ const flow = (() => {
 })();
 
 export class BrookView {
-  constructor(game, scene, particles, heightAt, decor) {
-    Object.assign(this, { game, scene, particles, heightAt, decor, bank: null, water: null, laid: new Set(), rings: new Map(), run: 1e6, last: null, clock: 0 });
+  constructor(game, scene, particles, heightAt, decor, ground) {
+    Object.assign(this, { game, scene, particles, heightAt, decor, ground, bank: null, water: null, laid: new Set(), rings: new Map(), run: 1e6, last: null, clock: 0 });
     this.obj = new THREE.Object3D();
     game.on('brook', (e) => this.show(e?.dug)); game.on('spring', () => this.show()); game.on('newDay', () => this.show());
     game.on('chime', ({ i }) => this.rings.set(i, 1));
@@ -79,9 +83,16 @@ export class BrookView {
   put(mesh, i, x, y, z, ry = 0, s = 1, rx = 0, sy = s) { const o = this.obj; o.position.set(x, y, z); o.rotation.set(rx, ry, 0, 'YXZ'); o.scale.set(s, sy, s); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); }
   done(mesh, n) { mesh.count = n; mesh.visible = n > 0; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }
 
+  // The ground as it is drawn: two triangles to a tile. Between the corners
+  // `heightAt` is rounder than that, and on a crest the grass would cover the water.
+  drawn(x, z) {
+    const g = this.ground?.geometry, p = g?.parameters; if (!p) return this.heightAt(x, z);
+    const { W, H } = this.game.terrain, n = p.widthSegments + 1, ox = (p.widthSegments - W) / 2, oz = (p.heightSegments - H) / 2, X = Math.floor(x), Z = Math.floor(z), u = x - X, v = z - Z, pos = g.attributes.position, y = (a, b) => pos.getY((Z + oz + b) * n + X + ox + a);
+    return u + v <= 1 ? y(0, 0) + u * (y(1, 0) - y(0, 0)) + v * (y(0, 1) - y(0, 0)) : y(1, 1) + (1 - u) * (y(0, 1) - y(1, 1)) + (1 - v) * (y(1, 0) - y(1, 1));
+  }
   show(fresh = null) {
     const g = this.game, b = g.state.brook, W = g.terrain.W, now = new Set();
-    for (const m of [this.bank, this.water]) if (m) { m.removeFromParent(); m.geometry.dispose(); } this.bank = this.water = null;
+    for (const m of [this.bank, this.water, this.things]) if (m) { m.removeFromParent(); m.geometry.dispose(); } this.bank = this.water = this.things = null;
     if (!b) { for (const k of ['irises', 'tubes', 'boats', 'cones', 'leaves', 'sails']) if (this[k]) this.done(this[k], 0); this.clear(now); return; }
     const bed = bedOf(b), late = new Map((fresh ?? []).map((i, k) => [i, k + 1])), lake = (i) => g.terrain.tiles[i] === TILE.WATER, c = (i) => [i % W + 0.5, Math.floor(i / W) + 0.5];
     // How far from the spring, so that the ripples run on from tile to tile.
@@ -89,21 +100,23 @@ export class BrookView {
     const P = [[], []], N = [[], []], F = [], C = []; const soil = new THREE.Color('#6f5f43'), wet = new THREE.Color('#4c4433');
     const strip = (pts, at, z) => {
       for (let w = 0; w < 2; w++) {
-        const half = w ? WATER : BED, up = w ? 0.062 : 0.045; let was = null;
-        pts.forEach(([x, y], k) => {
-          const [ax, ay] = pts[Math.max(0, k - 1)], [bx, by] = pts[Math.min(pts.length - 1, k + 1)], n = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / n, ny = (bx - ax) / n;
+        const half = w ? WATER : BED, up = w ? 0.062 : 0.045, rows = []; let was = null;
+        pts.forEach(([x, y, tx, ty], k) => {
+          const [ax, ay] = pts[Math.max(0, k - 1)], [bx, by] = pts[Math.min(pts.length - 1, k + 1)], dx = tx ?? bx - ax, dy = ty ?? by - ay, n = Math.hypot(dx, dy) || 1, nx = -dy / n, ny = dx / n;
           const wob = half * (1 + (w ? 0.1 : 0.16) * Math.sin(x * 5.1 + y * 3.7 + w)), e = [];
-          for (const s of [-1, 0, 1]) { const px = x + nx * wob * s, py = y + ny * wob * s, h = this.heightAt(px, py); e.push([px, (lake(Math.floor(py) * W + Math.floor(px)) ? Math.max(h, -0.05) : h) + up + (w && !s ? 0 : 0), py, s]); }
+          for (const s of [-1, 0, 1]) { const px = x + nx * wob * s, py = y + ny * wob * s, h = this.drawn(px, py); e.push([px, (lake(Math.floor(py) * W + Math.floor(px)) ? Math.max(h, -0.05) : h) + up, py, s]); }
           const cell = [e, at + k / (pts.length - 1), z === 0 ? -1 : (z - 1 + k / (pts.length - 1)) * RUN];
+          rows.push([was, cell]); was = cell;
+        });
+        for (const [was, cell] of rows) {
           if (was) for (const s of [0, 1]) for (const [r, o] of [[was, s], [was, s + 1], [cell, s], [was, s + 1], [cell, s + 1], [cell, s]]) {
             const v = r[0][o]; P[w].push(v[0], v[1], v[2]); N[w].push(0, 1, 0); if (w) F.push(r[1], v[3], r[2]); else { const col = v[3] ? soil : wet; C.push(col.r, col.g, col.b); }
           }
-          was = cell;
-        });
+        }
       }
     };
-    const pool = ([x, y], r, at, z) => { for (let w = 0; w < 2; w++) for (let k = 0; k < 12; k++) for (const [a, s] of [[0, 0], [k + 1, 1], [k, 1]]) { const an = a / 12 * Math.PI * 2, rr = s * (w ? r : r + 0.13), px = x + Math.cos(an) * rr, py = y + Math.sin(an) * rr; P[w].push(px, this.heightAt(px, py) + (w ? 0.066 : 0.047), py); N[w].push(0, 1, 0); if (w) F.push(at + rr, s, z === 0 ? -1 : z * RUN); else { const col = s ? soil : wet; C.push(col.r, col.g, col.b); } } };
-    const curve = (a, m, e) => Array.from({ length: STEPS + 1 }, (_, k) => { const t = k / STEPS, u = 1 - t; return [u * u * a[0] + 2 * u * t * m[0] + t * t * e[0], u * u * a[1] + 2 * u * t * m[1] + t * t * e[1]]; }), half = (a, e) => [(a[0] + e[0]) / 2, (a[1] + e[1]) / 2];
+    const pool = ([x, y], r, at, z) => { for (let w = 0; w < 2; w++) for (let k = 0; k < 12; k++) for (const [a, s] of [[0, 0], [k + 1, 1], [k, 1]]) { const an = a / 12 * Math.PI * 2, rr = s * (w ? r : r + 0.13), px = x + Math.cos(an) * rr, py = y + Math.sin(an) * rr; P[w].push(px, this.drawn(px, py) + (w ? 0.066 : 0.047), py); N[w].push(0, 1, 0); if (w) F.push(at + rr, s, z === 0 ? -1 : z * RUN); else { const col = s ? soil : wet; C.push(col.r, col.g, col.b); } } };
+    const curve = (a, m, e) => Array.from({ length: STEPS + 1 }, (_, k) => { const t = k / STEPS, u = 1 - t; return [u * u * a[0] + 2 * u * t * m[0] + t * t * e[0], u * u * a[1] + 2 * u * t * m[1] + t * t * e[1], u * (m[0] - a[0]) + t * (e[0] - m[0]), u * (m[1] - a[1]) + t * (e[1] - m[1])]; }), half = (a, e) => [(a[0] + e[0]) / 2, (a[1] + e[1]) / 2];
     for (const [i, t] of bed) {
       const m = c(i), z = late.get(i) ?? 0, d = far.get(i) ?? 0; if (!lake(i)) now.add(i);
       if (lake(i)) { for (const a of t.ins) strip([half(c(a), m), m], d, z); continue; }
@@ -112,16 +125,16 @@ export class BrookView {
       if (i === b.spring) pool(m, 0.62, d, 0); else if (!t.outs.length) pool(m, 0.4, d, z);
     }
     const geoOf = (w) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P[w], 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N[w], 3)); return geo; };
-    const add = (geo, mat, w) => { geo.computeBoundingSphere(); const mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true; mesh.name = 'brook'; mesh.renderOrder = w; this.scene.add(mesh); return mesh; };
-    // The bed, with the stones and the frames of the chimes in it: one mesh.
+    const add = (geo, mat, w) => { geo.computeBoundingSphere(); const mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true; mesh.name = 'brook'; mesh.renderOrder = w - 3; this.scene.add(mesh); return mesh; };
+    // The bed; and the stones and the frames of the chimes, as one mesh.
     const bedGeo = geoOf(0), n = P[0].length / 3; bedGeo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); bedGeo.setAttribute('aLeaf', new THREE.BufferAttribute(new Float32Array(n), 1)); bedGeo.setAttribute('aAutumn', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-    const parts = [bedGeo, ...this.dress(b, bed, lake, c)], all = mergeGeometries(parts); for (const g2 of parts) g2.dispose();
-    this.bank = add(all, BrookView.earth(), 0);
-    const wetGeo = geoOf(1); wetGeo.setAttribute('aFlow', new THREE.Float32BufferAttribute(F, 3)); this.water = add(wetGeo, flow.m, 1);
+    this.bank = add(bedGeo, BrookView.earth(), 1);
+    const parts = this.dress(b, bed, lake, c); if (parts.length) { this.things = add(mergeGeometries(parts), staticMaterial, 3); for (const g2 of parts) g2.dispose(); }
+    const wetGeo = geoOf(1); wetGeo.setAttribute('aFlow', new THREE.Float32BufferAttribute(F, 3)); this.water = add(wetGeo, flow.m, 2);
     if (fresh?.length) this.run = 0;
     this.hang(); this.clear(now);
   }
-  static earth() { if (!this.soil) { this.soil = staticMaterial.clone(); this.soil.onBeforeCompile = staticMaterial.onBeforeCompile; this.soil.customProgramCacheKey = staticMaterial.customProgramCacheKey; Object.assign(this.soil, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, flatShading: false }); } return this.soil; }
+  static earth() { if (!this.soil) { this.soil = staticMaterial.clone(); this.soil.onBeforeCompile = (sh, r) => { staticMaterial.onBeforeCompile(sh, r); overGrass(sh); }; this.soil.customProgramCacheKey = () => `${staticMaterial.customProgramCacheKey()}|brook`; Object.assign(this.soil, { depthWrite: false, flatShading: false }); } return this.soil; }
   // Stones, flowers that come after a day or two, and what the chimes hang from.
   dress(b, bed, lake, c) {
     const day = this.game.state.time.day, I = this.inst('irises', irisGeo, treeMaterialInstanced, MOST), dug = new Map(b.links.map((l) => [l[1], l[2] ?? 0])), out = []; let f = 0;

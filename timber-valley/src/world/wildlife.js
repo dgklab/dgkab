@@ -5,7 +5,7 @@ import { mat } from './materials.js';
 import { SITE_BY_ID } from '../data/restoration.js';
 import { noticeMultiplier } from '../systems/perks.js';
 
-function deerModel(color = '#9a6b45') {
+export function deerModel(color = '#9a6b45') {
   const g = new THREE.Group();
   const body = mat(color), dark = mat('#4a3528'), light = mat('#efe3cf');
   const add = (geo, m, x, y, z, parent = g) => { const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); mesh.castShadow = true; parent.add(mesh); return mesh; };
@@ -34,7 +34,7 @@ function chamoisModel() {
   return g;
 }
 
-function foxModel() {
+export function foxModel() {
   const g = new THREE.Group();
   const orange = mat('#c8632e'), white = mat('#f0e6d6'), dark = mat('#2f2622');
   const add = (geo, m, x, y, z, parent = g) => { const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); mesh.castShadow = true; parent.add(mesh); return mesh; };
@@ -133,7 +133,7 @@ function snailModel() {
 }
 
 // Long, low and wet.
-function otterModel() {
+export function otterModel() {
   const g = new THREE.Group(), fur = mat('#5f4634'), pale = mat('#c7ac8b'), dark = mat('#2c2420');
   const add = (geo, m, x, y, z, parent = g) => { const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); mesh.castShadow = true; parent.add(mesh); return mesh; };
   add(new THREE.IcosahedronGeometry(0.1, 1), fur, 0, 0.12, -0.03).scale.set(0.85, 0.8, 2.1);
@@ -174,7 +174,7 @@ function swanModel() {
   const b = add(new THREE.ConeGeometry(0.02, 0.09, 5), beak, 0, 0.45, 0.31); b.rotation.x = Math.PI / 2; add(new THREE.BoxGeometry(0.03, 0.02, 0.02), dark, 0, 0.465, 0.275);
   return g;
 }
-function dragonflyModel() {
+export function dragonflyModel() {
   const g = butterflyModel('#cfe9f2'), body = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.012, 0.16, 5), mat('#2f7fc4')); body.rotation.x = Math.PI / 2; body.position.z = -0.03; g.add(body);
   for (const w of g.userData.wings) { w.scale.set(1.5, 0.42, 1); w.position.x *= 1.7; }
   return g;
