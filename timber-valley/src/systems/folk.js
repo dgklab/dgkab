@@ -18,6 +18,7 @@ import { addItem } from './progress.js';
 import { plantFor } from './forest.js';
 import { readMoments, updateMoments, marksOf, looks, echo, feastTouches, feastNow, feastLine, updateFeast } from './moments.js';
 import { PATRONS } from '../data/commissions.js';
+import { readTales, updateTales, posts } from './tales.js';
 import { readDays, begin, follow, todayTouches, touchToday } from './days.js';
 import { WORN_SEEN } from './trodden.js';
 
@@ -31,7 +32,7 @@ export function readFolk(o) {
     who[id] = { day: num(r.day), b: num(r.b), n: Math.min(99, num(r.n) | 0), g: num(r.g), spots: Object.fromEntries(Object.entries(obj(r.spots)).filter(([, p]) => Array.isArray(p) && p.length === 2 && p.every(Number.isInteger))) };
     if (Array.isArray(r.of)) who[id].of = r.of.filter((a) => CARVABLE.includes(a)).slice(0, 12);
   }
-  return { next: SETTLER_IDS.includes(f.next) && !who[f.next] ? f.next : null, offer: Array.isArray(f.offer) ? f.offer.filter((k) => SETTLER_IDS.includes(k) && !who[k]).slice(0, 3) : [], wait: num(f.wait), who, ...readMoments(f, who), ...readDays(f) };
+  return { next: SETTLER_IDS.includes(f.next) && !who[f.next] ? f.next : null, offer: Array.isArray(f.offer) ? f.offer.filter((k) => SETTLER_IDS.includes(k) && !who[k]).slice(0, 3) : [], wait: num(f.wait), who, ...readMoments(f, who), ...readDays(f), ...readTales(f, who) };
 }
 export const livesHere = (s, id) => !!s.folk?.who?.[id];
 export const neighbours = (s) => Object.keys(s.folk?.who ?? {});
@@ -144,7 +145,7 @@ export class Folk {
     }
     // What you have said, and what is hung up for an evening.
     const had = s.folk.marks, kept = {};
-    for (const t of [...marksOf(s), ...feastTouches(s), ...todayTouches(s)]) {
+    for (const t of [...marksOf(s), ...feastTouches(s), ...posts(s), ...todayTouches(s)]) {
       const was = had[t.key] ?? t.at, door = [-9, -9], at = t.fixed ?? (was && this.fits(t, was, door, taken) ? was : this.seek(t, taken));
       if (!at) continue;
       kept[t.key] = at; settle(t, t.id, at);
@@ -348,7 +349,7 @@ export class Folk {
   update(dt) {
     if (!this.on) return;
     const s = this.game.state;
-    updateLetters(this.game, dt); updateMoments(this.game, dt); updateFeast(this.game); if (begin(this.game, this) || follow(s)) this.stale = true;
+    updateLetters(this.game, dt); updateMoments(this.game, dt); updateFeast(this.game); updateTales(this.game); if (begin(this.game, this) || follow(s)) this.stale = true;
     if (feastNow(s) !== this.party) { this.stale = true; if (feastNow(s) === 'on') this.gather(); }
     if (this.stale) this.layout();
     for (const id of neighbours(s)) { const rec = this.rec(id); if (rec.n < LAST[id] && (rec.g += dt) >= GROW_EVERY) { rec.g = 0; this.grow(id); } }

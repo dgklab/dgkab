@@ -101,7 +101,7 @@ test('Raskin plants trees that are yours, of kinds that grow here', () => {
   for (let i = 0; i < 6; i++) g.folk.grow('raskin'); const more = g.state.trees.slice(before); assert.ok(more.length >= 2); assert.ok(more.every((t) => t.planted && kinds.has(t.sp)));
 });
 
-const none = { ask: null, mw: 200, done: {}, marks: {}, feast: null, today: null, days: {}, kept: {} };
+const none = { ask: null, mw: 200, done: {}, marks: {}, feast: null, today: null, days: {}, kept: {}, tales: {}, tale: null, told: -1 };
 test('the save keeps them, and mends what it cannot read', () => {
   const g = written(); settle(g, 'solve'); for (let i = 0; i < 4; i++) g.folk.grow('solve');
   const s = deserialize(serialize(g.state)), again = new Game(s, {}); assert.deepEqual(s.folk, JSON.parse(JSON.stringify(g.state.folk)));

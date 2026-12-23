@@ -11,6 +11,16 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.68.0 · What they say about you
+- **Why:** something to come back to that is neither a reward for coming nor a debt for having been away. And the legend of Ember had no counterpart in one’s own life in the valley.
+- **Question:** “What will they have made of that by the next time?” Step 4: what has it become? What one did in the first hour returns, larger, in the fifth.
+- **How:** `data/tales.js` (fourteen, five versions of each), `systems/tales.js`, `t_storypost`; `data/away.js`, `systems/underway.js`; `catchUp` lets it be morning after three hours.
+- **After:** the longest time without anything never seen before is 9 minutes in both worlds measured (12 in 1.67; 25 and 28 in 1.66).
+- **Limits:** in the third hour after the goals new things become few again. That is where the next work lies.
+- **Tests:** 352/352 pass (9 new in tests/tales.test.js).
+- **Playtests:** simulated only.
+- **GQI:** unchanged.
+
 ## 2026-12-22 · 1.67.0 · No two days alike
 - **Why:** measured for the first time what comes *after* the goals (`AFTER=150 node tools/pacing.mjs`): a simulated player who lets people move in and answers them saw 29 new things in the first half hour, 15 in the second, and then three or four, with up to 28 minutes without anything new. And when it came, it was mostly a new grade of the same tree.
 - **Question:** “What is it this morning?” Small, and it returns by itself. Step 3–4: the swing and the very small door change what the place is, without anybody having ordered them.

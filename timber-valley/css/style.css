@@ -81,6 +81,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .title-go small { font-size: calc(14px * var(--ts)); font-weight: 600; color: var(--amber-ink); }
 .title-go b { font-family: var(--sign); font-weight: 400; font-size: calc(18.5px * var(--ts)); line-height: 1.12; overflow-wrap: anywhere; }
 .title-go i, .world i { font-style: normal; font-size: calc(13px * var(--ts)); color: var(--ink-2); }
+.title-go .next { display: block; margin-top: 3px; font-style: normal; font-size: calc(13px * var(--ts)); font-weight: 600; color: var(--moss); }
 .title-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .title-soft { min-height: 50px; padding: 8px 12px; border-radius: 16px; background: rgba(16, 20, 42, .66); border: 1px solid rgba(255, 246, 228, .32); font-weight: 600; }
 .title-soft:hover { background: rgba(16, 20, 42, .82); }

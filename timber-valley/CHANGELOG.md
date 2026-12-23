@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.68.0 – What they say about you
+- Your neighbours have begun to tell tales about you. Each begins with something you really did, and grows every time it is told. You can agree, protest or only smile, and that decides how it goes on.
+- There are fourteen. Those that are finished are carved into a story post by the fire, and the journal keeps what happened next to what is said.
+- Come back after some hours and it is morning, with whatever that morning has in it. One of your neighbours has done something while you were gone.
+- The front page says what is under way in your valley.
+
 ## 1.67.0 – No two days alike
 - Once somebody has moved in, nearly every morning has something small in it: tracks that lead away from your door, hats on stumps, a key that Sölve has lost, a kite stuck in a tree. There are twenty-six of them, and none is about felling, making or building.
 - They are there until the next morning. If you have other plans, it will come back another day.

@@ -14,7 +14,7 @@ import { SITE_R } from '../data/restoration.js';
 
 const SMOKES = { t_kiln: 0.75, t_oven: 1.0, t_sauna: 1.5, t_smokehouse: 1.6, t_shorefire: 0.5, t_bonfire: 0.6 };
 const GLOWS = { t_lantern: [1.2, 5], t_float: [0.3, 3], t_shorefire: [0.4, 7], t_bonfire: [0.5, 9], t_sauna: [0.6, 3], t_boatroof: [0.9, 4], t_oven: [0.5, 3], t_tinydoor: [0.4, 2] };
-const FRONT = new Set(['t_seat', 't_sign', 't_ember', 't_wave', 't_bear', 't_bearhive', 't_scarecrow', 't_gallery', 't_potatoes', 't_face', 't_mask', 't_ribbon', 't_oven', 't_warmseat', 't_sauna', 't_smokehouse', 't_hollow', 't_mast', 't_bunting', 't_lost', 't_tin', 't_nest', 't_napping', 't_snowhare', 't_hat', 't_pumpkin', 't_snowperson', 't_swing', 't_washing', 't_kitestuck', 't_kite', 't_initial', 't_tinydoor', 't_parcel', 't_picnic', 't_swap', 't_carved', 't_hives', 't_skeps', 't_jars', 't_stack']);
+const FRONT = new Set(['t_seat', 't_sign', 't_ember', 't_wave', 't_bear', 't_bearhive', 't_scarecrow', 't_gallery', 't_potatoes', 't_face', 't_mask', 't_ribbon', 't_oven', 't_warmseat', 't_sauna', 't_smokehouse', 't_hollow', 't_mast', 't_storypost', 't_bunting', 't_lost', 't_tin', 't_nest', 't_napping', 't_snowhare', 't_hat', 't_pumpkin', 't_snowperson', 't_swing', 't_washing', 't_kitestuck', 't_kite', 't_initial', 't_tinydoor', 't_parcel', 't_picnic', 't_swap', 't_carved', 't_hives', 't_skeps', 't_jars', 't_stack']);
 const angleOf = (t) => (t.x * 73 + t.z * 31) % 8 * Math.PI / 4;
 
 export class FolkView {

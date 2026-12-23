@@ -116,6 +116,21 @@ Once somebody lives here, nearly every morning has something small in it (`data/
 - Some stay for good (a cairn, a swing, a very small door): small changes that nobody can order from the workbench.
 - Reckoned with `AFTER=150 node tools/pacing.mjs SEED`: how long since something that was never seen before?
 
+## What they say about you
+
+Ember’s legend is a story of how tales grow about somebody who only did ordinary things, one at a time. Now it happens to you (`data/tales.js`, `systems/tales.js`):
+
+- A tale **begins with something you did**, and with the number it was then. Nothing is made up about what you have not done.
+- It is told three times, on different days, by different neighbours. What you answer decides which way it goes: agree or smile, and it grows; protest, and it turns modest, which is worse. Neither is better.
+- The third time it is finished and gets a picture on the story post by the fire. The post is the only counter there is, and it is made of pictures.
+- The journal keeps what happened and what is said, side by side. The jokes are never at your expense, and never about how much or how little you play.
+
+## Coming back
+
+- After some hours it is **morning** when you return, with whatever that morning has in it, and one neighbour has done something while you were gone (`data/away.js`). After a short break the light is as you left it.
+- The front page and the greeting mention **one** thing that is under way (`systems/underway.js`). It is an invitation, never a debt: nothing is late, nothing has been lost, nobody has been waiting.
+- No streaks, no rewards for coming every day, no count of days missed. Whoever comes back after a year has missed nothing.
+
 ## The legend
 
 The family tells tall tales about Ember Stillwood; the valley remembers something smaller and kinder. Every part is that contrast, and each points towards the last two: Ember was no blood relation, and the next legend is you. No part is ever missed, timed or needed for anything else.

@@ -4,6 +4,8 @@ import { ITEM_BY_ID, ITEMS, itemName } from '../data/items.js';
 import { SPECIES, SPECIES_BY_ID, STAGES, RARITY_LABEL } from '../data/species.js';
 import { DISH_BY_ID } from '../data/dishes.js';
 import { LEGEND, LETTER_END, VERSIONS, partsKnown } from '../data/legend.js';
+import { TALE_BY_ID } from '../data/tales.js';
+import { telling, truthOf } from '../systems/tales.js';
 import { PAGES, PAGE_AT, LAST_PAGE, pagesFound, wholeNotebook } from '../data/notebook.js';
 import { canPlay } from '../systems/playing.js';
 import { STRINGS } from '../data/strings.js';
@@ -219,6 +221,8 @@ export class UI {
     g.on('cup', () => this.tell('gift', 'From Aunt Hedvig', 'The second cup', 'Set it out on a table or a bookshelf, if you like.'));
     g.on('letters', ({ from }) => { const first = !folkHere(g.state).length; this.tell('friends', 'By the door', first ? 'Letters for you' : 'More letters', `${from.map((id) => PATRONS[id].name.replace('Old ', '')).join(', ').replace(/, ([^,]*)$/, ' and $1')} would like to live here.`, { go: ['letters'] }); });
     g.on('asks', ({ id, by }) => { this.tell('friends', 'Somebody to talk to', `${PATRONS[by].name} has something to ask you`, id === 'feast' ? 'It is about an evening for everybody.' : 'Go and hear what it is, when you like. Any answer will do.'); this.refreshGoal(); });
+    g.on('tale', ({ by, k }) => { this.tell('friends', 'They are talking about you', `${PATRONS[by].name.replace('Old ', '')} has heard something`, k ? 'It has grown a little since the last time.' : 'It may even be true.'); this.refreshGoal(); });
+    g.on('taleTold', ({ id, done }) => { if (done) this.tell('legend', 'The story post', TALE_BY_ID[id].title, 'Finished, and carved into the post. All of it is in Journal › Story.', { go: ['journal', 'stats'] }); this.refreshGoal(); });
     g.on('today', ({ day }) => { this.tell('friends', 'This morning', day.title, day.hint); this.refreshGoal(); });
     g.on('answered', ({ id, way }) => { if (way.says && id !== 'feast') this.toastNote(`From now on: ${way.says}`); this.refreshGoal(); });
     g.on('feast', ({ kind }) => this.tell('friends', 'This evening', FEAST.ways.find((w) => w.key === kind).says, 'Everybody is on their way to the fire. Come as you are.'));
@@ -422,7 +426,7 @@ export class UI {
     } else if (kind === 'touch') {
       // Something that stands by somebody’s home, or that you had a say in.
       const cap = (t) => t && t[0].toUpperCase() + t.slice(1);
-      html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(cap(obj.says) ?? 'Something new')}</div><div class="ctx-s">${obj.feast ? 'For one evening' : obj.mark ? `You said “${esc(obj.said.replace(/[“”]/g, ''))}” on day ${obj.day + 1}` : `At ${esc(PATRONS[obj.id].name)}’s`}</div>${obj.opts?.words ? `<p class="ctx-say">${esc(obj.opts.words)}</p>` : ''}</div></div>`;
+      html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(cap(obj.says) ?? 'Something new')}</div><div class="ctx-s">${obj.feast ? 'For one evening' : obj.post ? `${obj.opts.signs.length} ${obj.opts.signs.length === 1 ? 'tale' : 'tales'} about you, carved by whoever told ${obj.opts.signs.length === 1 ? 'it' : 'them'}` : obj.mark ? `You said “${esc(obj.said.replace(/[“”]/g, ''))}” on day ${obj.day + 1}` : `At ${esc(PATRONS[obj.id].name)}’s`}</div>${obj.opts?.words ? `<p class="ctx-say">${esc(obj.opts.words)}</p>` : ''}</div></div>`;
     } else if (kind === 'cat') {
       const c = g.state.cat;
       html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(c.name ?? 'A cat')}</div><div class="ctx-s">${g.guest ? 'Lives here, and has seen visitors before' : c.name ? `Moved in on day ${c.day + 1}` : 'Nobody knows where it came from. It seems to live here now.'}</div>
@@ -485,7 +489,7 @@ export class UI {
       if (a === 'craft') { this.tab.craft = BUILDING_BY_ID[obj.type ?? obj.m].station; this.open('craft'); }
       if (a === 'board') this.open('board');
       if (a === 'letters') this.open('letters');
-      if (a === 'say') { this.app.say(+b.dataset.to, obj.v); return; }
+      if (a === 'say') { this.app.say(+b.dataset.to, obj.v, obj.tale); return; }
       if (a === 'lookthere') { this.app.lookAt(obj.said.at); return; }
       if (a === 'taketoday') { this.app.touchToday(obj.t.key, +b.dataset.to); return; }
       if (a === 'dance') { this.app.dance(); return; }
@@ -553,6 +557,11 @@ export class UI {
     return { title: 'Menu', tabs: [], html: `<div class="menu-list"><p class="jnote">${esc(s.forestName)} is saved as you go. You can leave at any time.</p>
       <button class="btn-primary" data-a="keepon">Keep playing</button><button class="btn-quiet" data-a="totitle">Main menu</button><button class="btn-quiet" data-a="worlds">Your worlds</button><button class="btn-quiet" data-a="open" data-id="settings">Settings</button><button class="btn-quiet" data-a="howitwent">How it went</button>
       <p class="jnote">For the maker of the game: how long you have played and how far you have come. You see all of it before you send it.</p></div>` };
+  }
+  // What they say about you (data/tales.js), next to what really happened.
+  tales() {
+    const s = this.game.state, list = Object.entries(s.folk.tales ?? {}).sort((a, b) => b[1].day - a[1].day); if (!list.length) return '';
+    return `<details class="book"${list.length > 3 ? '' : ' open'}><summary>What they say about you · ${list.length} ${list.length === 1 ? 'tale' : 'tales'}</summary>${list.map(([id, r]) => `<div class="jentry"><div><p class="q">${esc(TALE_BY_ID[id].title)}${r.said.length < 3 ? ' · still going round' : ''}</p><p>${esc(truthOf(id, r))}</p>${r.said.map((_, k) => `<p><i>${esc(PATRONS[r.by[k]].name.replace('Old ', ''))}: “${esc(telling(id, r, k))}”</i></p>`).join('')}</div></div>`).join('')}</details>`;
   }
   // The notebook of whoever lived here before, in the right order.
   notebook() {
@@ -1150,7 +1159,7 @@ export class UI {
     } else if (tab === 'stats') {
       const felled = Object.values(s.stats.felled).reduce((a, b) => a + b, 0);
       const rows = [['Days in the vale', s.time.day + 1], ['Time spent', `${Math.floor(s.playTime / 3600)}h ${Math.floor(s.playTime / 60) % 60}m`], ['Trees felled', felled], ['Trees planted', s.stats.planted], ['Trees standing', s.trees.filter((t) => !t.stump).length], ['Clean strikes', s.stats.cleanStrikes], ['Figured timber found', s.stats.figured], ['Things crafted', s.stats.craftedTotal], ['Buildings standing', s.buildings.length], ['Journal entries', Object.keys(J).length]];
-      html = `${this.legend()}${this.notebook()}<div class="section-t">Your own story</div><article class="story">${chronicle(s).map((c) => (c.title ? `<h4>${c.title}</h4><p>${esc(c.lines.join(' '))}</p>` : `<p class="q">${esc(c.lines[0])}</p>`)).join('')}</article><div class="row-btns"><button class="pill" data-a="storycopy">Copy the story</button></div><div class="section-t">In numbers</div><div class="stats">${rows.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div>`;
+      html = `${this.legend()}${this.notebook()}${this.tales()}<div class="section-t">Your own story</div><article class="story">${chronicle(s).map((c) => (c.title ? `<h4>${c.title}</h4><p>${esc(c.lines.join(' '))}</p>` : `<p class="q">${esc(c.lines[0])}</p>`)).join('')}</article><div class="row-btns"><button class="pill" data-a="storycopy">Copy the story</button></div><div class="section-t">In numbers</div><div class="stats">${rows.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div>`;
     }
     return { title: 'Journal', tabs, html };
   }

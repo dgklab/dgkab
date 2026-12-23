@@ -76,7 +76,7 @@ export class Title {
     if (!w) return `${this.fields()}<button class="btn-primary" data-go="begin">Begin</button>
       <div class="title-row">${this.worlds.length ? '<button class="title-link" data-go="show" data-id="list">Your worlds</button>' : ''}<button class="title-link" data-go="show" data-id="bring">Bring a world from elsewhere</button></div>
       <p class="title-note">Best with sound. Tap trees to fell them, the ground to walk; drag to look around.</p>`;
-    return `<button class="title-go" data-first data-go="continue" data-id="${w.key}">${worldPicture(w, lightFor(w.t))}<span><small>Continue${w.forester ? ` as ${esc(w.forester)}` : ''}</small><b>${esc(w.name)}</b><i>${esc(wordsOf(w))}</i></span></button>
+    return `<button class="title-go" data-first data-go="continue" data-id="${w.key}">${worldPicture(w, lightFor(w.t))}<span><small>Continue${w.forester ? ` as ${esc(w.forester)}` : ''}</small><b>${esc(w.name)}</b><i>${esc(wordsOf(w))}</i>${w.next ? `<em class="next">${esc(w.next)}</em>` : ''}</span></button>
       <div class="title-two"><button class="title-soft" data-go="show" data-id="list">Your worlds${others > 0 ? ` <em>${this.worlds.length}</em>` : ''}</button><button class="title-soft" data-go="new">New world</button></div>
       <p class="title-note">${esc(w.name)} was saved ${esc(since(w.savedAt))} · ${VERSION}</p>`;
   }

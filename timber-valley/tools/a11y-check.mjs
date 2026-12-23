@@ -153,7 +153,7 @@ const tabs = await page.evaluate(async () => {
 for (const p of ['near', 'bag', 'plant', 'journal', 'settings', 'menu', 'board']) views.push([p, p, null]);
 for (const t of ['species', 'timber', 'places', 'people', 'wildlife', 'seasons', 'mastery', 'stats', 'album', 'friends']) views.push([`journal › ${t}`, 'journal', t]);
 views.push(['talk to a visitor', 'card', null], ['a painted stone', 'stone', null], ['setting something out', 'setout', null], ['set sail', 'dock', null], ['a marked-out house', 'frame', null]);
-for (const c of ['cat', 'naming the cat', 'water', 'waiting for a bite', 'a bite', 'a catch', 'a letter', 'an empty bed', 'what to sow', 'a ripe bed', 'a sawmill', 'something to offer', 'asking over', 'playing', 'two by the fire', 'letters', 'whom you asked', 'a question', 'an answer', 'something that stands there', 'today', 'take one', 'dancing']) views.push([c, 'newer', c]);
+for (const c of ['cat', 'naming the cat', 'water', 'waiting for a bite', 'a bite', 'a catch', 'a letter', 'an empty bed', 'what to sow', 'a ripe bed', 'a sawmill', 'something to offer', 'asking over', 'playing', 'two by the fire', 'letters', 'whom you asked', 'a question', 'an answer', 'something that stands there', 'today', 'take one', 'a tale', 'dancing']) views.push([c, 'newer', c]);
 for (const t of tabs.craft) views.push([`craft › ${t}`, 'craft', t]);
 for (const t of [...tabs.build, 'plans']) views.push([`build › ${t}`, 'build', t]);
 views.push(['a wish', 'wish', null], ['journal › wishes', 'journal', 'goals']); // last: the goals are done from here on
@@ -199,6 +199,7 @@ for (const [name, panel, tab] of views) {
         'something that stands there': () => ui.showContext('touch', { id: 'solve', mark: 'signpost', day: 3, said: '“You are nearly there”', says: 'a sign says “You are nearly there”', opts: { words: 'You are nearly there' } }),
         'today': () => ui.showContext('today', { t: { key: 'x', says: 'Somebody has walked here in the night' }, r: { done: true, line: 'The tracks stop at a tin box under a stone. In it: three buttons, a blue feather and a note. “For whoever looks. Put something in for the next one.” You put in a pine cone.' } }),
         'take one': () => ui.showContext('today', { t: { key: 'x', says: 'A table with a sign' }, r: { line: '“Take one. Leave a good word.”', ways: [{ say: 'The jar of varnish' }, { say: 'The bag of seeds' }, { say: 'The ball of cord' }] } }),
+        'a tale': () => ui.showContext('person', { patron: 'tobben', tale: true, v: { patron: 'tobben', state: 'home' }, line: 'I heard this at the kiln, at three in the morning, so it is as true as anything. They say that you did not fell 63 trees at all. You asked them, politely, and they lay down.', q: { ways: [{ say: 'That is exactly how it was' }, { say: 'It was not quite like that' }, { say: 'Say nothing, and smile' }] } }),
         'dancing': () => { a.game.folk.party = 'on'; ui.showContext('person', { patron: 'maren', line, v: { patron: 'maren', state: 'dance' } }); a.game.folk.party = null; },
         'playing': () => ui.showContext('playing', { pluck() {}, toggle() {} }),
         'asking over': () => ui.showContext('person', { patron: 'maren', line, v: { patron: 'maren', state: 'look' } }),

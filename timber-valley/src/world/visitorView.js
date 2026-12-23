@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { Character } from './character.js';
 import { lookOfPerson } from '../data/hedvig.js';
 import { asker } from '../systems/moments.js';
+import { teller } from '../systems/tales.js';
 import { PACE } from '../systems/visitors.js';
 
 class Figure {
@@ -33,7 +34,7 @@ export class VisitorView {
   constructor(game, scene, lift) { this.game = game; this.scene = scene; this.figures = [0, 1].map(() => new Figure(game, scene, lift)); this.folk = new Map(); this.make = () => new Figure(game, scene, lift); }
   // A small speech bubble over whoever has something to ask.
   ask(dt, reduced) {
-    const id = this.game.guest || this.game.folk?.party === 'on' ? null : asker(this.game.state), f = id && this.folk.get(id), on = !!f?.v && f.who?.group.visible && f.v.talk <= 0;
+    const id = this.game.guest || this.game.folk?.party === 'on' ? null : asker(this.game.state) ?? teller(this.game.state), f = id && this.folk.get(id), on = !!f?.v && f.who?.group.visible && f.v.talk <= 0;
     if (on && !this.bubble) {
       const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = c.height = 96;
       q.fillStyle = '#fffaf0'; q.strokeStyle = 'rgba(70,52,34,.55)'; q.lineWidth = 4; q.beginPath(); q.roundRect(8, 10, 80, 56, 26); q.fill(); q.stroke(); q.beginPath(); q.moveTo(36, 63); q.lineTo(42, 86); q.lineTo(58, 63); q.fill(); q.stroke(); q.fillRect(37, 56, 20, 8);

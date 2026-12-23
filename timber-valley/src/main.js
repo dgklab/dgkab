@@ -37,6 +37,8 @@ import { shimmerSpots, walkMultiplier, moduleCost } from './systems/perks.js';
 import { foleyFor } from './data/foley.js';
 import { PATRONS } from './data/commissions.js';
 import { Playing, canPlay } from './systems/playing.js';
+import { taleNow, replyTo } from './systems/tales.js';
+import { underway } from './systems/underway.js';
 import { question, answer } from './systems/moments.js';
 import { STRINGS } from './data/strings.js';
 import { Fishing, canFish, fishingSpot, waterAt } from './systems/fishing.js';
@@ -257,7 +259,8 @@ class App {
     if (s.newTrees > 0) lines.push(`${s.newTrees} new ${s.newTrees === 1 ? 'seedling has' : 'seedlings have'} taken root.`);
     if (s.jobsDone > 0) lines.push(`Your workshops finished ${s.jobsDone} ${s.jobsDone === 1 ? 'job' : 'jobs'}.`);
     for (const { id, says } of s.settled ?? []) lines.unshift(`At ${PATRONS[id].name.replace('Old ', '')}’s: ${says}.`);
-    if (this.game.state.folk.offer.length) lines.push('There are letters for you by the cabin door.');
+    if (s.did) lines.unshift(this.escape(s.did.line));
+    const next = underway(this.game.state); if (next && !/ at home$/.test(next)) lines.push(`<b>${this.escape(next)}.</b>`);
     if (!lines.length) lines.push('Everything is just as you left it.');
     const el = document.createElement('div');
     el.className = 'modal';
@@ -506,13 +509,18 @@ class App {
     // Somebody who has something to ask, or who has a say in it.
     const q = v.resident && !v.guest && this.game.folk.party !== 'on' ? question(this.game.state) : null, asks = q && [q.by, q.with].includes(v.patron) ? q : null;
     if (asks) line = v.patron === q.by ? q.ask : q.also;
+    const told = !asks && v.resident && !v.guest && this.game.folk.party !== 'on' ? taleNow(this.game.state) : null, tale = told?.by === v.patron ? told : null; if (tale) line = tale.line;
     this.select(null);
     const p = this.game.state.player;
     if (Math.hypot(p.x - v.x, p.z - v.z) > 1.9) this.walkNear(Math.floor(v.x), Math.floor(v.z), null);
-    this.ui.showContext('person', v.answer ? { patron: v.answer.by, line, answer: v.answer, v } : { patron: v.patron, line, v, q: asks });
+    this.ui.showContext('person', v.answer ? { patron: v.answer.by, line, answer: v.answer, v } : { patron: v.patron, line, v, q: asks ?? tale, tale: !!tale });
   }
   // What you think, then. They answer, and something in the valley changes.
-  say(i, v) {
+  say(i, v, tale = false) {
+    if (tale) {
+      const r = replyTo(this.game, i); if (!r) return; this.haptic(r.done ? 'success' : 'light'); if (r.done) this.audio.success(); else this.audio.pickup(i); this.world.character.cheer = i === 0 ? 0.8 : 0; if (v) { v.wave = 1; v.talk = 14; } this.save();
+      this.ui.showContext('person', { patron: r.by, line: r.reply, v, said: r }); this.ui.refreshGoal(); return;
+    }
     const r = answer(this.game, i); if (!r) return;
     this.haptic('medium'); this.audio.success(); this.save();
     const by = this.game.folk.list.find((o) => o.patron === r.by) ?? v; by.wave = 1.6; by.talk = 14;

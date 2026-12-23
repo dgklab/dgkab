@@ -205,6 +205,30 @@ const MARK_MODELS = {
   t_lantern(k, m, { i = 0 } = {}) { const c = ['#ffb766', '#ff9d6e', '#ffd98a'][i % 3], h = 1.0 + (i % 3) * 0.18; k.cyl(0.022, 0.03, h, wood('birch'), 0, 0, 0); k.glow(new THREE.IcosahedronGeometry(0.15, 1), c, 0, h + 0.1, 0); k.cyl(0.06, 0.06, 0.03, DARK, 0, h - 0.06, 0); k.cyl(0.05, 0.05, 0.03, DARK, 0, h + 0.24, 0); },
   t_drum(k) { k.cyl(0.24, 0.2, 0.42, CAP, 0, 0, 0, { seg: 11 }); k.cyl(0.25, 0.25, 0.03, '#ece4d2', 0, 0.42, 0, { seg: 11 }); for (let i = 0; i < 8; i++) k.box(0.015, 0.4, 0.015, ROPE, Math.cos(i * 0.785) * 0.23, 0.02, Math.sin(i * 0.785) * 0.23); for (const s of [-1, 1]) k.cyl(0.013, 0.013, 0.34, wood('birch'), s * 0.06, 0.45, 0, { rz: Math.PI / 2 - s * 0.2, ry: s * 0.6 }); k.cyl(0.18, 0.2, 0.26, bark('birch'), 0.02, 0, -0.5, { seg: 9 }); },
 };
+// The story post: one carved picture for every tale that is finished.
+function storypost(k, m, { signs = [] } = {}) {
+  const w = wood('oak'), n = signs.length, H = 0.3, top = 0.22 + n * H, z = 0.17, R = Math.PI / 2;
+  k.cyl(0.24, 0.3, 0.16, STONE, 0, 0, 0, { seg: 8 }); k.cyl(0.15, 0.17, top + 0.06, bark('oak'), 0, 0.06, 0, { seg: 9 });
+  const b = (r, c, x, y, o, d = 0) => k.add(new THREE.IcosahedronGeometry(r, 1), k.plainMat(c), x, y, z + d, o), box = (a, h, c, x, y, o) => k.box(a, h, 0.05, c, x, y, z, o), cone = (r, h, c, x, y, o) => k.cone(r, h, c, x, y, z, o);
+  const S = {
+    tree: (y) => { box(0.03, 0.08, DARK, 0, y - 0.11); for (const [r, d] of [[0.085, -0.06], [0.06, 0.02]]) cone(r, 0.1, '#5e8a48', 0, y + d); },
+    sprout: (y) => { box(0.022, 0.15, '#6f8a48', 0, y - 0.1); for (const s of [-1, 1]) b(0.05, '#8fb35c', s * 0.05, y + 0.05, { sy: 0.5, rz: s * 0.6 }); },
+    axe: (y) => { box(0.025, 0.21, wood('birch'), 0, y - 0.1, { rz: 0.5 }); box(0.09, 0.07, '#aeb6bb', -0.03, y + 0.03, { rz: 0.5 }); },
+    house: (y) => { box(0.14, 0.09, wood('birch'), 0, y - 0.09); k.cone(0.12, 0.09, CAP, 0, y, z, { seg: 4, ry: Math.PI / 4 }); },
+    ring: (y) => { k.cyl(0.1, 0.1, 0.05, wood('birch'), 0, y - 0.025, z, { rx: R, seg: 11 }); for (const r of [0.07, 0.035]) k.add(new THREE.TorusGeometry(r, 0.008, 4, 12), k.plainMat(DARK), 0, y, z + 0.03); },
+    moon: (y) => { b(0.09, '#e4c86a', 0, y, { sz: 0.4 }); b(0.075, bark('oak'), 0.045, y + 0.02, { sz: 0.45 }, 0.02); },
+    boat: (y) => { k.cyl(0.11, 0.065, 0.055, CAP, 0, y - 0.09, z, { sz: 0.4, seg: 8 }); box(0.012, 0.15, DARK, 0, y - 0.03); box(0.07, 0.09, '#ece4d2', 0.045, y, { rz: 0.1 }); },
+    cat: (y) => { b(0.075, '#8a8078', 0, y - 0.02, { sz: 0.6 }); for (const s of [-1, 1]) { cone(0.03, 0.06, '#8a8078', s * 0.045, y + 0.03); b(0.013, '#e4c86a', s * 0.028, y, undefined, 0.045); } },
+    heart: (y) => { for (const s of [-1, 1]) b(0.052, CAP, s * 0.038, y + 0.02, { sz: 0.5 }); k.cone(0.083, 0.11, CAP, 0, y - 0.105, z, { rx: Math.PI, sz: 0.4 }); },
+    fire: (y) => { for (const s of [-1, 1]) box(0.17, 0.028, DARK, 0, y - 0.1, { rz: s * 0.3 }); cone(0.06, 0.16, '#ef8a3a', 0, y - 0.07); k.cone(0.03, 0.09, '#ffd98a', 0, y - 0.06, z + 0.045); },
+    note: (y) => { b(0.042, DARK, -0.03, y - 0.07, { sz: 0.5 }); box(0.018, 0.16, DARK, 0.004, y - 0.07); box(0.07, 0.03, DARK, 0.035, y + 0.06, { rz: -0.4 }); },
+    eye: (y) => { b(0.1, '#ece4d2', 0, y, { sy: 0.5, sz: 0.4 }); b(0.036, '#5f8fae', 0, y, undefined, 0.03); b(0.016, '#2f2a26', 0, y, undefined, 0.06); },
+    foot: (y) => { for (const s of [-1, 1]) { b(0.034, DARK, s * 0.045, y + s * 0.035 + 0.02, { sy: 1.4, sz: 0.4 }); b(0.024, DARK, s * 0.045, y + s * 0.035 - 0.045, { sz: 0.4 }); } },
+    talk: (y) => { b(0.09, '#ece4d2', 0, y + 0.01, { sy: 0.7, sz: 0.4 }); cone(0.025, 0.06, '#ece4d2', -0.04, y - 0.1, { rx: Math.PI }); for (const x of [-0.035, 0, 0.035]) b(0.011, DARK, x, y + 0.01, undefined, 0.035); },
+  };
+  signs.forEach((id, i) => { const y = 0.33 + i * H; k.box(0.27, 0.26, 0.05, tint(w, i % 2 ? -0.03 : 0.03), 0, y - 0.13, z - 0.045); k.cyl(0.165, 0.165, 0.03, tint(w, -0.12), 0, y + 0.135, 0, { seg: 9 }); S[id]?.(y); });
+  k.cone(0.21, 0.16, CAP, 0, top + 0.08, 0, { seg: 9 }); k.add(new THREE.IcosahedronGeometry(0.05, 0), k.plainMat('#e4b84f'), 0, top + 0.27, 0);
+}
 export const TOUCH_MODELS = {
   t_trestle(k) {
     for (const z of [-0.26, 0.26]) { k.box(0.6, 0.05, 0.07, wood('oak'), 0, 0.36, z); for (const x of [-0.22, 0.22]) for (const s of [-1, 1]) k.box(0.05, 0.4, 0.04, wood('oak'), x, 0, z + s * 0.07, { rx: -s * 0.16 }); }
@@ -230,6 +254,7 @@ export const TOUCH_MODELS = {
     if (!figure) k.glow(new THREE.BoxGeometry(0.09, 0.11, 0.09), '#ffcf86', 0, 0.62, 0.66);
   },
   ...MARK_MODELS,
+  t_storypost: storypost,
   ...DAY_MODELS,
   t_nets(k) {
     for (const z of [-0.45, 0.45]) k.cyl(0.03, 0.035, 0.95, wood('pine'), 0, 0, z);
