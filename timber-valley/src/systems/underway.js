@@ -5,6 +5,7 @@ import { PATRONS } from '../data/commissions.js';
 import { DAY_BY_ID } from '../data/days.js';
 import { workWord } from './works.js';
 import { skyNow, omenNow } from './skies.js';
+import { doorWord } from './door.js';
 import { SKY_BY_ID } from '../data/skies.js';
 import { arcNow, cliff } from './arcs.js';
 import { asker, feastNow } from './moments.js';
@@ -19,6 +20,7 @@ export function underway(s) {
   if (f.next) return `${nick(f.next)} is waiting for a house to stand`;
   if (f.ask) return `${nick(asker(s))} has something to ask you`;
   if (f.tale) return `${nick(f.tale.by)} has heard something about you`;
+  if (doorWord(s)) return doorWord(s);
   const arc = arcNow(s); if (arc) return arc.k ? `${nick(arc.by)} knows how “${arc.title}” goes on` : `Something has happened at ${nick(arc.by)}’s`;
   if (omenNow(s)) return SKY_BY_ID[f.sky.id].omen;
   if (cliff(s) && (!workWord(s) || s.time.day % 2)) return cliff(s);

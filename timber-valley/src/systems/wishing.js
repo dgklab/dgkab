@@ -85,6 +85,7 @@ const NOTES = [{ board: true }, { say: 'Nothing on the board can be helped along
 export const WAYS = {
   // Whoever has something to ask (systems/moments.js), wherever they are.
   asked: (game) => { const id = asker(game.state), v = game.folk?.list.find((q) => q.patron === id && q.state !== 'in'); return [...(v ? [{ at: v }] : []), { say: 'Asleep just now. It can wait until morning.' }]; },
+  door: (game) => { const t = game.folk?.touches.find((q) => q.door); return [...(t ? [{ at: t }] : [])]; },
   arc: (game) => { const id = arcTeller(game.state), v = game.folk?.list.find((q) => q.patron === id && q.state !== 'in'); return [...(v ? [{ at: v }] : []), { say: 'Asleep just now. It will keep until tomorrow.' }]; },
   tale: (game) => { const id = game.state.folk.tale?.by, v = game.folk?.list.find((q) => q.patron === id && q.state !== 'in'); return [...(v ? [{ at: v }] : []), { say: 'Asleep just now. It will be no less true tomorrow.' }]; },
   work: (game) => { const t = game.folk?.touches.find((q) => q.work && q.work === game.state.folk.work?.id); return [...(t ? [{ at: t }] : []), { say: 'That is all for today.' }]; },

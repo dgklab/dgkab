@@ -3,6 +3,7 @@
 // the 3D world. Pure; App.goNear() acts on an entry just as a tap would.
 //
 // Entries: { kind, name, note, verb, dist, dir, ref }, nearest first.
+import { onStep } from './door.js';
 import { USES } from '../data/uses.js';
 import { CROP_BY_ID, STAGE_WORDS } from '../data/garden.js';
 import { stageOf } from './garden.js';
@@ -35,6 +36,7 @@ export function nearby(game, { reach = 14, limit = 24 } = {}) {
 
   for (const v of game.visitors?.people() ?? []) if (v.state !== 'gone' && !(v.later > 0)) add('person', whoIs(v.patron)?.name ?? 'Your host', 'Talk', v.x, v.z, v, whoIs(v.patron)?.role ?? '', 40);
   for (const t of (game.folk?.touches ?? []).filter((q) => q.work)) add('large', t.says[0].toUpperCase() + t.says.slice(1), s.folk.works[t.work] ? 'Go' : 'Look', t.x + 0.5, t.z + 0.5, t, s.folk.works[t.work] ? '' : 'Being built', 40);
+  for (const t of (game.folk?.touches ?? []).filter((q) => q.door)) add('door', 'The green door', onStep(s) ? 'Look' : 'Go', t.x + 0.5, t.z + 0.5, t, onStep(s) ? 'Something on the step' : '', 40);
   for (const t of (game.folk?.touches ?? []).filter((q) => q.use)) add('use', USES[t.use].name, 'Look', t.x + 0.5, t.z + 0.5, t, 'Something of yours', 30);
   // What is going on today; of a trail, the end you have come to.
   { const now = (game.folk?.touches ?? []).filter((t) => game.folk.fresh(t) && !s.folk.today.got.includes(t.i)), trail = now.some((t) => t.model === 't_step'); for (const t of trail ? now.slice(-1) : now) add('today', t.says, trail && !t.end ? 'Follow' : 'Look', t.x + 0.5, t.z + 0.5, t, 'Today', 40); }

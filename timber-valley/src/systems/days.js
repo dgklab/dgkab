@@ -44,7 +44,7 @@ function ofSky(s) {
 export function begin(game, folk) {
   const s = game.state, f = s.folk;
   if (f.today && f.today.day !== s.time.day) { f.today = null; folk.stale = true; }
-  if (!homes(s).length) return false;
+  if (!homes(s).length || f.door?.day === s.time.day) return false; // the green door is news enough
   const special = ofSky(s), night = s.time.t > 0.72 && special?.length, key = s.time.day + (night ? 0.5 : 0);
   if (folk.quiet === key || (f.today && !(night && f.today.id !== special[0].id))) return false;
   if (night) f.today = null;

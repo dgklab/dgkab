@@ -38,6 +38,8 @@ import { toSetOut, setOut } from '../systems/shelf.js';
 import { bedtime } from '../systems/sleep.js';
 import { GREETINGS, isGreeting, layGreeting, letGo } from '../systems/greetings.js';
 import { ALBUM_SIZE, captionOf } from '../core/album.js';
+import { DOOR, OPEN } from '../data/door.js';
+import { callNow, couldLeave, mayKnock } from '../systems/door.js';
 import { viewName } from '../core/views.js';
 import { drawPostcard } from './postcard.js';
 import { News, toolsReady } from '../systems/news.js';
@@ -233,6 +235,7 @@ export class UI {
     g.on('taleTold', ({ id, done }) => { if (done) this.tell('legend', 'The story post', TALE_BY_ID[id].title, 'Finished, and carved into the post. All of it is in Journal › Story.', { go: ['journal', 'stats'] }); this.refreshGoal(); });
     g.on('inUse', ({ who }) => { if (g.state.stats.uses) this.toastNote(`${USES[who].name}: something there looks familiar.`); else this.tell('friends', 'Is that not yours?', USES[who].name, 'Something there looks familiar.'); this.refreshGoal(); });
     g.on('workPart', ({ id, alone, line, done }) => { if (done) this.tell('friends', 'It is finished', `${WORK_BY_ID[id].name[0].toUpperCase()}${WORK_BY_ID[id].name.slice(1)}`, 'Everybody has had a hand in it. Go and try it, when you like.'); else if (alone) this.toastNote(line); this.refreshGoal(); });
+    g.on('door', ({ known }) => { this.tell('legend', 'By the shore', known ? DOOR.known : DOOR.title, known ? DOOR.knownText : DOOR.text); this.refreshGoal(); });
     g.on('sky', ({ sky }) => this.tell('legend', 'Not like other days', sky.title, sky.text));
     g.on('omen', ({ by, line }) => { const w = PATRONS[by]?.name; this.toastNote(w ? `${w}: “${line}”` : line); this.say(w ? `${w}: ${line}` : line); });
     g.on('today', ({ day }) => { this.tell('friends', !day.sky ? 'This morning' : day.kind === 'find' ? 'After the night' : 'While it lasts', day.title, day.hint); this.refreshGoal(); });
@@ -440,6 +443,14 @@ export class UI {
     } else if (kind === 'use') {
       const { r } = obj;
       html = `<div class="ctx person"><div class="ctx-ico"><img alt="" src="${portraitOf(lookOfPerson(r.who))}"></div><div class="ctx-body"><div class="ctx-t">${esc(r.says[0].toUpperCase() + r.says.slice(1))}</div><div class="ctx-s">${esc(PATRONS[r.who].name)}</div><p class="ctx-say">“${esc(r.line)}”</p></div></div>`;
+    } else if (kind === 'door') {
+      // The green door: what is on its step, and what one can do there.
+      const { r, step, choosing } = obj, s = g.state, d = s.folk.door, call = callNow(s), inside = d.open !== null, gift = r?.gift ? Object.entries(r.gift).map(([id, n]) => `${n} × ${ITEM_BY_ID[id].name}`).join(', ') : '';
+      const line = r?.line ?? (r?.note ? 'On the step lies a note, and something beside it.' : choosing ? 'What do you put on the step?' : step === 'back' ? `Where your ${itemName(d.out.id).toLowerCase()} stood there is something else.` : call ? call.left : d.out ? DOOR.wait : inside ? 'It stands ajar. There is a light on, and nobody in.' : DOOR.hint);
+      const acts = r?.open || r?.note ? '' : choosing ? `<div class="modebar-row offers">${couldLeave(s).map((o) => `<button class="mat-chip" data-ctx="door" data-did="leave" data-to="${o.id}"><span class="mini">${itemIcon(o.id)}</span>${esc(itemName(o.id))}</button>`).join('')}</div>`
+        : call && !r ? `<div class="says" role="group" aria-label="What do you put back?">${call.ways.map((w, i) => `<button class="pill" data-ctx="door" data-did="answer" data-to="${i}">${esc(w.say)}</button>`).join('')}</div>`
+          : `<div class="ctx-actions">${step === 'back' ? '<button class="pill go" data-ctx="door" data-did="take">See what it is</button>' : ''}${mayKnock(s) && !call ? `<button class="pill${step ? '' : ' go'}" data-ctx="door" data-did="knock">${inside ? 'Go in' : 'Knock'}</button>` : ''}${couldLeave(s).length && !r ? '<button class="pill" data-ctx="door" data-did="choose">Leave something</button>' : ''}</div>`;
+      html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${r?.open ? esc(OPEN.title) : 'The green door'}</div><p class="ctx-say">${esc(line)}</p>${r?.note ? `<p class="ctx-say"><i>${esc(r.note)}</i></p>` : ''}${gift ? `<div class="ctx-s">${esc(gift)}</div>` : ''}${acts}</div></div>`;
     } else if (kind === 'today') {
       const { t, r } = obj, who = r.by && PATRONS[r.by];
       html = `<div class="ctx${who ? ' person' : ''}">${who ? `<div class="ctx-ico"><img alt="" src="${portraitOf(lookOfPerson(r.by))}"></div>` : ''}<div class="ctx-body"><div class="ctx-t">${esc(who ? who.name : t.says)}</div>
@@ -515,6 +526,7 @@ export class UI {
       if (a === 'lend') { this.app.lendHand(b.dataset.to === undefined ? null : +b.dataset.to); return; }
       if (a === 'uselarge') { this.app.useLarge(b.dataset.to); return; }
       if (a === 'comedown') { this.app.comeDown(); return; }
+      if (a === 'door') { this.app.atDoor(b.dataset.did, b.dataset.to); return; }
       if (a === 'taketoday') { this.app.touchToday(obj.t.key, +b.dataset.to); return; }
       if (a === 'dance') { this.app.dance(); return; }
       if (a === 'plant') { this.hideContext(); this.open('plant'); }
@@ -531,7 +543,7 @@ export class UI {
     });
     if (kind === 'playing') this.wireStrings(this.ctx.querySelector('.strings'), obj);
     // Something to read rather than to do: it can be put away.
-    if (['poi', 'site', 'stone', 'person', 'large', 'today', 'use'].includes(kind)) { this.ctx.classList.add('reads'); this.ctx.appendChild(h(`<button class="ctx-x" aria-label="Close">${glyph('close', 15)}</button>`)); }
+    if (['poi', 'site', 'stone', 'person', 'large', 'today', 'use', 'door'].includes(kind)) { this.ctx.classList.add('reads'); this.ctx.appendChild(h(`<button class="ctx-x" aria-label="Close">${glyph('close', 15)}</button>`)); }
     this.ctx.setAttribute('role', 'region');
     this.ctx.setAttribute('aria-label', this.ctx.querySelector('.ctx-t')?.textContent ?? (kind === 'playing' ? 'Kantele' : 'Selected'));
     this.root.appendChild(this.ctx);

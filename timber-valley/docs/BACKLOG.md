@@ -134,3 +134,4 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 76. **To be continued** – *done (1.72)*: nine stories told over several days, that turn out as you advise. Open: whether people remember how it began when a day of real time has gone by; ask testers “What were you waiting to hear?”
 77. **The same view** – *done (1.73)*: a picture from the same spot every season, then and now side by side. Open: time it takes on a real iPhone; to send the pair as one picture.
 78. **Not like other days** – *done (1.74)*: eight days when the whole valley is something else for a few hours, with a sign the evening before. Open: how they look and run on a real iPhone; ask testers which one they told somebody about.
+79. **You will know the door** – *done (1.75)*: a house on a boat, somebody one never sees, things left on a step and answered the day after; in the end it is you who answer. Open: ask testers who they think lives there, and do not tell them.

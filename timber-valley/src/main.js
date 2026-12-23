@@ -41,6 +41,8 @@ import { Playing, canPlay } from './systems/playing.js';
 import { partNow, lendHand, useWork, workWord } from './systems/works.js';
 import { WORK_BY_ID } from './data/works.js';
 import { taleNow, replyTo } from './systems/tales.js';
+import { knock, leave, takeBack, answerCall, onStep } from './systems/door.js';
+import { DOOR } from './data/door.js';
 import { arcNow, goOn } from './systems/arcs.js';
 import { underway } from './systems/underway.js';
 import { question, answer } from './systems/moments.js';
@@ -489,6 +491,7 @@ class App {
     if (hit.kind === 'tree' && this.game.folk) { const t = this.game.folk.touches.find((q) => q.kind === 'tree' && q.x === hit.tree.x && q.z === hit.tree.z && this.game.folk.fresh(q)); if (t) hit = { kind: 'touch', touch: t }; }
     if (hit.kind === 'touch' && hit.touch.work) return this.goLarge(hit.touch);
     if (hit.kind === 'touch' && hit.touch.use) return this.goUse(hit.touch);
+    if (hit.kind === 'touch' && hit.touch.door) return this.goDoor(hit.touch);
     if (hit.kind === 'touch' && (hit.touch.today || hit.touch.keep)) return this.goToday(hit.touch);
     if (hit.kind === 'touch') { this.select(null); this.ui.showContext('touch', hit.touch); if (hit.touch.kind !== 'water') this.walkNear(hit.touch.x, hit.touch.z, null); return; }
     if (hit.kind === 'tree') return this.onTreeTap(hit.tree);
@@ -562,6 +565,21 @@ class App {
     if (r.fresh) { this.haptic('success'); this.audio.success(); this.world.character.cheer = 0.9; this.world.particles.sparkle(new THREE.Vector3(p.x, p.y + 0.6, p.z), '#ffe9a8', 14); this.save(); folk.layout(); this.ui.refreshGoal(); } else this.haptic('light');
     this.ui.showContext('use', { t, r });
   }
+  // The green door (systems/door.js). One walks down to the shore first.
+  goDoor(t) {
+    this.select(null); this.ui.hideContext(); const p = this.game.state.player, near = []; for (let b = -5; b <= 5; b++) for (let a = -5; a <= 5; a++) if (this.game.walkable(t.x + a, t.z + b)) near.push([Math.hypot(a, b), [t.x + a, t.z + b]]);
+    near.sort((a, b) => a[0] - b[0]); const goals = near.slice(0, 8).map((e) => e[1]), path = Math.hypot(p.x - t.x - 0.5, p.z - t.z - 0.5) < 3.4 ? null : goals.length ? this.game.path(p.x, p.z, goals) : null;
+    if (path) this.setPath(path, { type: 'door' }, null); else this.atDoor();
+  }
+  atDoor(did = null, to = null) {
+    const g = this.game, s = g.state, t = g.folk.touches.find((q) => q.door); if (!t) return; this.stopChopping(); this.face(t); this.world.lookAt(t.x + 0.8, t.z + 0.8, true); let r = null; const c = this.world.character;
+    if (did === 'knock') { r = knock(g); this.audio.thud(); if (r?.open) { this.audio.success(); c.cheer = 1.2; } }
+    if (did === 'leave') { if (leave(g, to)) { r = { line: DOOR.still }; this.audio.pickup(2); } }
+    if (did === 'take') { r = takeBack(g); if (r) { this.audio.success(); c.cheer = 1; this.world.particles.sparkle(new THREE.Vector3(t.x + 0.5, 0.9, t.z + 0.5), '#ffe9a8', 14); } }
+    if (did === 'answer') { r = answerCall(g, +to); if (r) this.audio.pickup(+to); }
+    if (did) { this.haptic(r?.open || did === 'take' ? 'success' : 'light'); this.save(); this.ui.refreshGoal(); }
+    this.ui.showContext('door', { t, r, step: onStep(s), choosing: did === 'choose' });
+  }
   lendHand(way = null) {
     const g = this.game, t = g.folk.touches.find((q) => q.work === g.state.folk.work?.id), r = t && lendHand(g, way); if (!r || r.ways) return;
     const c = this.world.character; this.face(t); c.cheer = 1.2; for (const v of g.folk.list) if (Math.hypot(v.x - t.x, v.z - t.z) < 7) v.wave = 1.6;
@@ -623,6 +641,7 @@ class App {
     if (kind === 'tree') return this.onTreeTap(ref);
     if (kind === 'today') return this.goToday(ref);
     if (kind === 'use') return this.goUse(ref);
+    if (kind === 'door') return this.goDoor(ref);
     if (kind === 'large') return this.goLarge(ref);
     this.select(null);
     if (kind === 'water') return this.goFishing(ref);
@@ -921,6 +940,7 @@ class App {
       if (a.type === 'use') this.atUse(a.use);
       if (a.type === 'large') this.atLarge(a.work);
       if (a.type === 'today') this.touchToday(a.key);
+      if (a.type === 'door') this.atDoor();
       if (a.type === 'sleep') this.sleep(a.bed, true);
       if (a.type === 'plant') this.doPlant(a.sp, a.x, a.z);
     }

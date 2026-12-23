@@ -150,6 +150,12 @@ A steady stream of new things turns into a pattern of its own. So the pattern is
 - What there is to do can only be done then, but missing it costs nothing: it comes back, first in the queue.
 - Other news keeps quiet. A day should have one thing that it is about.
 
+## You will know the door
+Something that starts with you and is answered tomorrow (`data/door.js`).
+- What you get follows from what you left. The same thing always gets the same answer: a conversation, not a lottery. No rare versions, no price, no clock.
+- We never say who it was, in the game or outside it.
+- The roles change in the end. A mystery that is solved is over; one that is handed on is yours.
+
 ## The same view
 What has it become? The answer is shown, not told: the valley takes a picture of itself from the same spot every season (`core/views.js`), and the player drags between then and now. Nothing to do for it and nothing to collect, no gaps to feel bad about.
 

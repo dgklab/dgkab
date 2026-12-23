@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.75.0 – You will know the door
+- After the second day that was unlike the others, a small boat with a house on it lies by the shore, and the house has a green door. Somebody is humming inside.
+- You can knock, once a day. You can leave something on the step, and the day after something else stands in its place, with a note. Seventeen kinds of things have an answer of their own.
+- In the end the door is open. After that others leave things there, and it is you who think of what to put back.
+- Nothing one leaves is wrong, nothing waits too long, and only things that you have more of can be left.
+
 ## 1.74.0 – Not like other days
 - Every third or fourth day the whole valley is something else for a few hours: gone in fog, full of geese, green all over at night. There are eight, each in its own season.
 - Somebody has a feeling about it the evening before. They do not say what it is.

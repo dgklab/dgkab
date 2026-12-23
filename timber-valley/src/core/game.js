@@ -26,6 +26,7 @@ import { partNow } from '../systems/works.js';
 import { teller } from '../systems/tales.js';
 import { arcNow } from '../systems/arcs.js';
 import { AWAY, LONG_AWAY } from '../data/away.js';
+import { doorNews } from '../systems/door.js';
 import { DAY_BY_ID } from '../data/days.js';
 import { question, nick } from '../systems/moments.js';
 import { tread, overgrow } from '../systems/trodden.js';
@@ -230,6 +231,8 @@ export class Game extends Emitter {
     const arc = this.guest ? null : arcNow(this.state); if (arc && !this.later.has('arc')) return { id: 'arc', title: arc.k ? `${nick(arc.by)} knows how it goes on` : `Something has happened at ${nick(arc.by)}’s`, hint: arc.k ? `“${arc.title}”, day ${arc.k + 1} of it.` : 'Go and hear what it is.', of: () => [arc.k, 4] };
     // Or something large needs one more pair of hands (systems/works.js).
     const part = this.guest ? null : partNow(this.state); if (part && !this.later.has('work')) return { id: 'work', title: part.title, hint: part.hint, of: () => [part.i, 5] };
+    // Or there is something on the step of the green door (systems/door.js).
+    const step = this.guest ? null : doorNews(this.state); if (step && !this.later.has('door')) return { id: 'door', title: step === 'new' ? 'There is a green door by the shore' : step === 'back' ? 'See what is on the step of the green door' : 'Somebody has been at the green door', hint: step === 'new' ? 'Somebody is humming behind it.' : step === 'back' ? 'What you left there is gone. Something else is not.' : 'Nobody is in. So it is you.', of: () => [0, 1] };
     // Then whatever is going on today (systems/days.js).
     const now = this.guest ? null : this.state.folk.today, day = now && !now.done && !this.later.has(now.id) ? DAY_BY_ID[now.id] : null;
     if (day) return { id: 'today', title: day.title, hint: day.hint, of: () => [0, 1] };
@@ -239,6 +242,7 @@ export class Game extends Emitter {
     if (this.currentWish()?.id === 'asked') { this.later.add(question(this.state).id); return this.currentWish(); }
     if (this.currentWish()?.id === 'work') { this.later.add('work'); return this.currentWish(); }
     if (this.currentWish()?.id === 'tale') { this.later.add('tale'); return this.currentWish(); }
+    if (this.currentWish()?.id === 'door') { this.later.add('door'); return this.currentWish(); }
     if (this.currentWish()?.id === 'arc') { this.later.add('arc'); return this.currentWish(); }
     if (this.currentWish()?.id === 'today') { this.later.add(this.state.folk.today.id); return this.currentWish(); }
     const open = this.openWishes(), i = open.indexOf(this.currentWish()); if (i === open.length - 1) this.later.clear(); this.state.wish = open.length ? open[(i + 1) % open.length].id : null; return this.currentWish(); }

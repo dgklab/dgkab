@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.75.0 · You will know the door
+- **Why:** 1.74 left two loose threads on purpose: a stranger out of the fog, and a letter that said “You will know the door”. A thread that is never picked up teaches people not to ask. Besides, what had been missing was something that begins when you do something and is answered tomorrow: reason enough to come back, without anything being lost if you do not.
+- **Question:** who lives there? What will I get for a pine cone? And, when the door is open: what do I put back? The last one changes what the first part meant. You were the one who knocked, and now you are the one who is not at home.
+- **How:** `data/door.js`, `systems/door.js`, a card of its own, `t_door`. The boat takes a place with open water round it and no trees in front (`Folk.hidden`). It is not a lottery: what you get follows from what you leave, always the same, never a rare version, nothing for sale. Tools and things there are only one of cannot be left.
+- **Found on the way:** the boat first lay on top of Maren’s ferry, then behind two trees; and whoever went on leaving things would never have had a caller. Now you take turns.
+- **After:** the door comes 53–65 minutes after the goals and opens after about two hours. New things for each half hour with four hours of play (seed 7): 53/37/30/17/18/14/13/12 (1.73: 50/37/29/16/13/13/13/9).
+- **Tests:** 389/389 pass. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.74.0 · Not like other days
 - **Why:** four hours after the goals there was still something new every day, but it always came in the same shape: one happening, one part of a story, one tale. Recognizing the shape is what testers have described as the moment the pull goes. New things in the same shape do not help; the shape has to break.
 - **Question:** the evening before: what did they mean by that? Meanwhile: what can one do today that one cannot tomorrow? Afterwards: what else can this place turn into?

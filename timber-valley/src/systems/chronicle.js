@@ -79,6 +79,8 @@ function tell(e, state) {
   for (const id of e.tale ?? []) { const t = TALE_BY_ID[id], r = state?.folk?.tales?.[id]; if (t && r) out.push(telling(id, r, 2)); }
   for (const k of e.feast ?? []) { const w = FEAST.ways.find((q) => q.key === k); if (w) out.push(`${w.says} came, and so did everybody.`); }
   for (const id of e.sky ?? []) if (skyWas(id)) out.push(`One day ${skyWas(id)}.`);
+  if (e.green_door) out.push('One morning there was a boat by the shore, with a house on it, and a green door.');
+  if (e.door_open) out.push('The green door stood open, and nobody was in.');
   const days = (e.day ?? []).filter((id) => DAY_BY_ID[id]).length;
   if (days) out.push(days === 1 ? 'One morning was not like the others.' : `There were ${number(days)} mornings that were not like the others.`);
   const glory = (e.glory ?? []).map((q) => SEASONAL.find((d) => d.season === q)).filter(Boolean);
