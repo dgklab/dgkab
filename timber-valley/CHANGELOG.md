@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.87.0 – What is it for?
+- When the brook turns three different things, a neighbour stops and asks what it is for. They guess from what you have fastened to it. Or it is for nothing at all.
+- Your answer goes up on a sign beside the wheel. The morning after, the neighbours have taken you at your word, and a few days later it has gone further than anybody meant.
+- Twelve answers to give, each with two things that come of it.
+- Build on it, and somebody will ask whether it is still the same thing.
+- Neighbours walk over to look at it, and may mention it when you talk.
+- Fixed: sitting down to fish exactly where you already stood stopped the game for a moment.
+
 ## 1.86.0 – The little wheel
 - The morning after your brook has reached the lake, there is a little wheel to build beside it. It turns to the water by itself.
 - Wooden cogs lead the force on, tile by tile, as far as you like. Each turns the other way from its neighbour.

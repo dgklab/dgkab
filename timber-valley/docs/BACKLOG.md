@@ -145,3 +145,4 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 87. **What gathers by water** – *done (1.83)*: seven who come depending on how the water was led. Neighbours who stop and hum your tune: *done (1.84)*. Kitchen beds that thrive beside it: *done (1.86)*.
 88. **A tune in the post** – *done (1.85)*: brook and tune travel with invitations, a guest can launch a boat and take the tune home, and a greeting brings the guest's own tune back.
 89. **The little wheel** – *done (1.86)*: a wheel in the brook, wooden cogs, and what each thing does when it is turned. Left: more things with an answer of their own; to be chosen after seeing what testers put beside it.
+90. **What is it for?** – *done (1.87)*: a neighbour guesses from what is fastened to the wheel; your answer goes up on a sign, and they take you at your word.

@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.87.0 · What is it for?
+**Why:** The wheel lets one build something odd, but an odd thing nobody mentions is soon forgotten. Being asked about it, and taken seriously, is what makes it yours.
+**Question:** “What will they have done with it by tomorrow?” Step: *what has it become*. It changes what an older thing means: the machine was a heap of parts, and is now a school for owls.
+**How:** `data/purposes.js` holds twelve purposes with what they need; the guesses are drawn from what is turning at the moment. It uses the same way of asking as the evening and the wood by the houses (`systems/moments.js`), and waits at most 45 seconds the first time, so that the question comes while one still looks at the machine. The sign and the rest stand near the wheel, also where it is crowded, as long as one can walk round them.
+**After:** Ask testers what they answered, and whether they went to look the next day.
+**Tests:** 431/431 pass. New: `tests/purposes.test.js`. CI had found a crash that the checks before a release did not cover (fishing from the spot one stands on, since 1.81.0); it is mended, and a release now runs everything CI runs. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.86.0 · The little wheel
 **Why:** After an hour the valley is full of things that have been built and are finished. A new thing to build would be finished as well. A wheel makes the old ones worth another look.
 **Question:** “What happens if I put *that* beside it?” Step: *what has it become*. It changes what an older thing means: everything built so far is now something that might move.

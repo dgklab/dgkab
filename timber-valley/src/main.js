@@ -909,7 +909,6 @@ class App {
     const spot = fishingSpot(this.game, x, z);
     if (!spot) { this.ui.banner('', 'You can’t reach that water from here', 'Try nearer the bank.'); return; }
     this.setPath(spot.path, { type: 'fish', float: spot.float }, null);
-    if (!this.path.length) this.path = null;
   }
   startFishing(float) {
     const p = this.game.state.player, c = this.world.character;

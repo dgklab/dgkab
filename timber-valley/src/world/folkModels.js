@@ -166,6 +166,7 @@ const MARK_MODELS = {
     if (of === 'house') { k.box(0.13, 0.09, 0.02, c, x, 0.85, z); k.cone(0.12, 0.09, CAP, x, 0.94, z, { seg: 4 }); }
     else if (of === 'snail') { k.cyl(0.07, 0.07, 0.02, CAP, x - 0.02, 0.92, z, { rx: Math.PI / 2, seg: 9 }); k.box(0.26, 0.04, 0.02, c, x + 0.02, 0.85, z); k.box(0.015, 0.08, 0.02, c, x + 0.13, 0.88, z); }
     else if (of === 'tree') { k.box(0.03, 0.08, 0.02, c, x, 0.83, z); k.cyl(0.075, 0.075, 0.02, '#6fa3a8', x, 0.96, z, { rx: Math.PI / 2, seg: 8 }); k.box(0.2, 0.02, 0.02, CAP, x, 0.9, z + 0.012, { rz: 0.7 }); }
+    else if (of === 'cog') { k.cyl(0.075, 0.075, 0.02, c, x, 0.94, z, { rx: Math.PI / 2, seg: 8 }); for (let q = 0; q < 4; q++) k.box(0.22, 0.035, 0.018, c, x, 0.922, z, { rz: q * Math.PI / 4 }); k.cyl(0.03, 0.03, 0.024, wood('birch'), x, 0.94, z + 0.005, { rx: Math.PI / 2, seg: 8 }); }
     else { for (const s of [-1, 1]) k.cyl(0.05, 0.05, 0.02, CAP, x + s * 0.04, 0.96, z, { rx: Math.PI / 2, seg: 8 }); k.box(0.095, 0.095, 0.02, CAP, x, 0.87, z, { rz: Math.PI / 4 }); }
   },
   t_mast(k) { pole(k, 3.2, 0.05); k.add(new THREE.IcosahedronGeometry(0.07, 0), k.plainMat('#e4b84f'), 0, 3.25, 0); k.cyl(0.02, 0.02, 0.8, wood('oak'), 0, 2.3, 0.4 - 0.4, { rx: Math.PI / 2 }); for (let i = 0; i < 5; i++) k.box(0.22, 0.24 - i * 0.045, 0.02, i % 2 ? '#ece4d2' : CAP, 0.14 + i * 0.21, 2.9 + i * 0.02, Math.sin(i) * 0.05, { ry: Math.sin(i * 1.3) * 0.2 }); for (const s of [-1, 1]) k.cyl(0.007, 0.007, 2.3, ROPE, s * 0.25, 0, 0, { rz: s * 0.22 }); },

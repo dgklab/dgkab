@@ -53,6 +53,7 @@ export function updateTurning(game) {
 }
 const byState = new WeakMap(), s0 = (game, b) => game.state.journal[`turns:${b.type}`] === undefined;
 export const isTurned = (state, b) => !!byState.get(state)?.has(b);
+export const turnedKinds = (state) => [...new Set([...(byState.get(state) ?? [])].map((b) => b.type))];
 export const craftHelp = (state, station) => { for (const b of byState.get(state) ?? []) if (BUILDING_BY_ID[b.type]?.station === station && turned(b.type).does === 'craft') return CRAFTS; return 1; };
 // A bed right by the brook drinks from it by itself.
 export function drinks(state, b, W) { const bed = state.brook && bedOf(state.brook); if (!bed?.size) return false; for (const [dx, dz] of [...SIDES, [1, 1], [1, -1], [-1, 1], [-1, -1]]) if (bed.has((b.z + dz) * W + b.x + dx)) return true; return false; }

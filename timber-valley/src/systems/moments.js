@@ -9,6 +9,7 @@
 //   feast – { kind, day, n, held } the next or the last evening for everybody
 // One question at a time; it waits for ever, and nothing hangs on the answer.
 import { clearDue, clearQuestion, setClear } from './clearing.js';
+import { whatDue, whatQuestion, setWhat } from './purposes.js';
 import { workDue, workQuestion, startWork } from './works.js';
 import { MOMENTS, MOMENT_BY_ID, FEAST, FIRST_ASK, ASK_EVERY } from '../data/moments.js';
 import { PATRONS } from '../data/commissions.js';
@@ -21,10 +22,11 @@ const num = (v, d = 0) => (Number.isFinite(v) && v >= 0 ? v : d);
 const spot = (p) => Array.isArray(p) && p.length === 2 && p.every(Number.isInteger);
 export const nick = (id) => (PATRONS[id]?.name ?? '').replace('Old ', '');
 
+const ANYBODY = ['feast', 'work', 'clear', 'what']; // questions that are not tied to one of them
 export function readMoments(f, who) {
   const done = Object.fromEntries(Object.entries(f.done && typeof f.done === 'object' ? f.done : {}).filter(([id, v]) => Object.hasOwn(MOMENT_BY_ID, id) && Array.isArray(v) && MOMENT_BY_ID[id].ways[v[0]]).map(([id, v]) => [id, [v[0], num(v[1])]]));
   const q = f.feast, feast = q && FEAST.ways.some((w) => w.key === q.kind) ? { kind: q.kind, day: num(q.day), n: num(q.n), held: !!q.held } : null;
-  const m = MOMENT_BY_ID[f.ask], ask = ['feast', 'work', 'clear'].includes(f.ask) ? f.ask : m && !done[f.ask] && who[m.by] && (!m.with || who[m.with]) ? f.ask : null;
+  const m = MOMENT_BY_ID[f.ask], ask = ANYBODY.includes(f.ask) ? f.ask : m && !done[f.ask] && who[m.by] && (!m.with || who[m.with]) ? f.ask : null;
   return { ask, mw: num(f.mw, FIRST_ASK), done, marks: Object.fromEntries(Object.entries(f.marks && typeof f.marks === 'object' ? f.marks : {}).filter(([, p]) => spot(p))), feast };
 }
 
@@ -42,12 +44,15 @@ export function feastDue(s) {
   return !f.feast || (f.feast.held && s.time.day >= f.feast.day + YEAR - 1);
 }
 // Who walks about with the question. For the evening it is whoever came last.
-export const asker = (s) => (!s.folk.ask ? null : ['feast', 'work', 'clear'].includes(s.folk.ask) ? Object.keys(here(s)).at(-1) ?? null : MOMENT_BY_ID[s.folk.ask].by);
+export const asker = (s) => (!s.folk.ask ? null : s.folk.ask === 'what' ? Object.keys(here(s))[(s.folk.what?.n ?? 0) % Math.max(1, Object.keys(here(s)).length)] ?? null : ANYBODY.includes(s.folk.ask) ? Object.keys(here(s)).at(-1) ?? null : MOMENT_BY_ID[s.folk.ask].by);
 
 export function updateMoments(game, dt, may = true) {
   const s = game.state, f = s.folk;
+  // What stands in front of them turning cannot wait as long as the rest.
+  if (!f.what && f.mw > 45 && whatDue(s)) f.mw = 45;
   if (f.ask || !Object.keys(here(s)).length || (f.mw = Math.max(0, f.mw - dt)) > 0 || !may) return false;
   if (feastDue(s) && (f.feast || Object.keys(f.done).length >= 2)) f.ask = 'feast';
+  else if (whatDue(s)) f.ask = 'what';
   else if (clearDue(game)) f.ask = 'clear';
   else if (workDue(s) && (game.folk?.room() ?? true)) f.ask = 'work';
   else {
@@ -65,6 +70,7 @@ export function question(s) {
   const f = s.folk; if (!f.ask) return null;
   if (f.ask === 'feast') return { id: 'feast', by: asker(s), title: FEAST.title, ask: f.feast ? FEAST.again : FEAST.ask, ways: FEAST.ways };
   if (f.ask === 'work') return { id: 'work', by: asker(s), ...workQuestion(s) };
+  if (f.ask === 'what') return { id: 'what', by: asker(s), ...whatQuestion(s) };
   if (f.ask === 'clear') return { id: 'clear', by: asker(s), ...clearQuestion(s) };
   const m = MOMENT_BY_ID[f.ask]; return { id: m.id, by: m.by, with: m.with, title: m.title, ask: m.ask, also: m.also, ways: m.ways };
 }
@@ -80,6 +86,7 @@ export function answer(game, i) {
     return { by: q.by, reply: w.reply, says: null, at: null };
   }
   if (q.id === 'work') { startWork(game, w.id); game.emit('answered', { id: 'work', by: q.by, way: w }); const t = game.folk?.touches.find((o) => o.work === w.id); return { by: q.by, reply: w.reply, says: null, at: t ? [t.x, t.z] : null }; }
+  if (q.id === 'what') { setWhat(s, w.id); game.folk?.layout(); game.emit('answered', { id: 'what', by: q.by, way: w }); const t = game.folk?.touches.find((o) => o.key === 'what:sign'); return { by: q.by, reply: w.reply, says: w.says, at: t ? [t.x, t.z] : null }; }
   if (q.id === 'clear') { setClear(s, w.id); s.journal['clear:' + w.id] ??= s.time.day; game.folk?.layout(); game.emit('answered', { id: 'clear', by: q.by, way: w }); return { by: q.by, reply: w.reply, says: w.says, at: null }; }
   f.done[q.id] = [i, s.time.day];
   s.journal[`said:${q.id}`] ??= s.time.day;

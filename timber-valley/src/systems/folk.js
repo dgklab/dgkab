@@ -25,6 +25,7 @@ import { readDoor, updateDoor, doorTouches, onStep } from './door.js';
 import { may, room, WANTS } from './rhythm.js';
 import { readSkies, updateSkies, skyToday, skyYesterday, skyDay, skyWord, skyNow } from './skies.js';
 import { readArcs, updateArcs, arcTouches } from './arcs.js';
+import { readWhat, whatTouches, updateWhat, whatWord, theWheel } from './purposes.js';
 import { readClear, treeToday, thin, updateClearing, clearTouches, clearWord } from './clearing.js';
 import { readUses, rememberOld, useTouches, updateUses, lookAtUse } from './uses.js';
 import { readTales, updateTales, posts } from './tales.js';
@@ -43,7 +44,7 @@ export function readFolk(o) {
     who[id] = { day: num(r.day), b: num(r.b), n: Math.min(99, num(r.n) | 0), g: num(r.g), spots: Object.fromEntries(Object.entries(obj(r.spots)).filter(([, p]) => Array.isArray(p) && p.length === 2 && p.every(Number.isInteger))) };
     if (Array.isArray(r.of)) who[id].of = r.of.filter((a) => CARVABLE.includes(a)).slice(0, 12);
   }
-  return { next: SETTLER_IDS.includes(f.next) && !who[f.next] ? f.next : null, offer: Array.isArray(f.offer) ? f.offer.filter((k) => SETTLER_IDS.includes(k) && !who[k]).slice(0, 3) : [], wait: num(f.wait), who, ...readMoments(f, who), ...readSkies(f), ...readDoor(f), ...readNote(f), ...readDays(f), ...readTales(f, who), ...readWorks(f), ...readUses(f), ...readClear(f), ...readArcs(f, who) };
+  return { next: SETTLER_IDS.includes(f.next) && !who[f.next] ? f.next : null, offer: Array.isArray(f.offer) ? f.offer.filter((k) => SETTLER_IDS.includes(k) && !who[k]).slice(0, 3) : [], wait: num(f.wait), who, ...readMoments(f, who), ...readSkies(f), ...readDoor(f), ...readNote(f), ...readDays(f), ...readTales(f, who), ...readWorks(f), ...readUses(f), ...readClear(f), ...readWhat(f), ...readArcs(f, who) };
 }
 export const livesHere = (s, id) => !!s.folk?.who?.[id];
 export const neighbours = (s) => Object.keys(s.folk?.who ?? {});
@@ -162,7 +163,7 @@ export class Folk {
     const had = s.folk.marks, kept = {};
     // What came of your note is to stand by your door, however full the yard is.
     const tight = () => new Set([...solid, ...all.map((q) => q.z * W + q.x)]);
-    for (let t of [...workTouches(s), ...marksOf(s), ...feastTouches(s), ...posts(s), ...useTouches(s), ...clearTouches(s), ...arcTouches(s), ...doorTouches(s), ...noteTouches(s), ...todayTouches(s)]) {
+    for (let t of [...workTouches(s), ...marksOf(s), ...feastTouches(s), ...posts(s), ...useTouches(s), ...clearTouches(s), ...whatTouches(s), ...arcTouches(s), ...doorTouches(s), ...noteTouches(s), ...todayTouches(s)]) {
       const was = had[t.key] ?? t.at, door = [-9, -9]; let at = t.fixed ?? (was && (t.big ? this.stands(t, was) : this.fits(t, was, door, t.note ? tight() : taken)) ? was : this.seek(t, t.note ? tight() : taken));
       // No room by the water: then a little further off. And no water deep enough: then it stays on its blocks.
       if (!at && t.big) { if (t.kind === 'water') t = { ...t, kind: 'solid' }; at = this.seek({ ...t, where: 'open' }, taken); }
@@ -198,7 +199,12 @@ export class Folk {
     if (t.where === 'shore' && ![[2, 0], [-2, 0], [0, 2], [0, -2], [2, 2], [-2, -2], [2, -2], [-2, 2]].some(([a, b]) => g.tileAt(x + a, z + b) === TILE.WATER)) return false;
     if (t.kind === 'flat') return true;
     if (Math.hypot(x - door[0], z - door[1]) < 1.5) return false;
-    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (!g.walkable(x + dx, z + dz) || g.modules.touches(x + dx, z + dz)) return false;
+    // Among cogs and houses there is seldom open ground on all sides. A single
+    // thing may still stand there if one can walk round it from any side to any other.
+    if (t.slim) {
+      const ring = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]].map(([a, c]) => g.walkable(x + a, z + c) && !g.modules.touches(x + a, z + c));
+      if (!ring.some(Boolean) || ring.filter((q, k) => q && !ring[(k + 7) % 8]).length > 1) return false;
+    } else for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (!g.walkable(x + dx, z + dz) || g.modules.touches(x + dx, z + dz)) return false;
     const h = [g.heightAt(x, z), g.heightAt(x + 1, z), g.heightAt(x, z + 1), g.heightAt(x + 1, z + 1)];
     return Math.max(...h) - Math.min(...h) < 0.45;
   }
@@ -241,6 +247,7 @@ export class Folk {
     const g = this.game, s = g.state, st = g.terrain.start, home = homeOf(s, t.id), other = t.with && homeOf(s, t.with), own = s.buildings.find((b) => b.type === 'cabin') ?? s.buildings.find((b) => b.type === 'workbench');
     const mine = own ? mid(own) : [st.x + 0.5, st.z + 0.5], a = home ? mid(home) : mine, along = (p, q) => [p[0] + (q[0] - p[0]) * t.f, p[1] + (q[1] - p[1]) * t.f];
     if (t.where === 'fire') { const f = this.hearth(); return { at: f, from: t.feast ? 2.9 : 2.6, reach: 10 }; }
+    if (t.where === 'wheel') { const w = theWheel(s); return { at: w ? [w.x + 0.5, w.z + 0.5] : mine, from: t.key === 'what:sign' ? 1 : 1.4, reach: 9 }; }
     if (t.where === 'moor') { const land = s.folk.marks['work:ship']; return { at: land ?? mine, from: 0, reach: 30 }; }
     if (t.where === 'ferry') return { at: mine, from: 0, reach: 30 };
     if (t.where === 'use') return home ? { at: a, from: 2.6, reach: 9 } : { at: mine, from: 4, reach: 16 };
@@ -382,7 +389,7 @@ export class Folk {
     if (this.party === 'after' && n === 0) return 'I am still a little tired. It was worth every minute.';
     const over = skyNow(s), sky = over ? (n % 2 ? null : skyWord(s, n / 2 + this.list.indexOf(v))) : skyWord(s, n); if (sky) return sky;
     // Now and then something you decided comes up again.
-    const old = n % 3 === 2 || (n === 0 && s.time.day % 2) ? (n % 2 ? clearWord(s, n + this.list.indexOf(v)) : null) ?? echo(s, v.patron, n) : null; if (old) return old;
+    const old = n % 3 === 2 || (n === 0 && s.time.day % 2) ? (n % 2 ? clearWord(s, n + this.list.indexOf(v)) : (n + s.time.day) % 4 === 1 ? whatWord(s) : null) ?? echo(s, v.patron, n) : null; if (old) return old;
     if (n === 1) return d.near[placeKind(g, v.patron)];
     const lines = d.lines[rec.n < 4 ? 0 : rec.n < 8 ? 1 : 2];
     return lines[(n > 1 ? n - 1 : 0) + s.time.day & 1];
@@ -401,7 +408,7 @@ export class Folk {
   update(dt) {
     if (!this.on) return;
     const s = this.game.state;
-    updateSkies(this.game); if (room(this.game) && updateDoor(this.game)) this.stale = true; if (s.folk.door && this.step !== onStep(s)) { this.step = onStep(s); this.stale = true; } updateLetters(this.game, dt); const g = this.game; updateMoments(g, dt, may(g, 'asks')); updateFeast(g); if (may(g, 'tale')) updateTales(g); if (may(g, 'arc')) updateArcs(g); updateWorks(this.game); updateClearing(this.game); updateUses(this.game, this); if (begin(g, this, may(g, 'today') || skyDay(s) || (s.time.t > 0.72 && !!skyToday(s)) || !!skyYesterday(s)?.next) || follow(s)) this.stale = true;
+    if (updateWhat(this.game)) this.stale = true; updateSkies(this.game); if (room(this.game) && updateDoor(this.game)) this.stale = true; if (s.folk.door && this.step !== onStep(s)) { this.step = onStep(s); this.stale = true; } updateLetters(this.game, dt); const g = this.game; updateMoments(g, dt, may(g, 'asks')); updateFeast(g); if (may(g, 'tale')) updateTales(g); if (may(g, 'arc')) updateArcs(g); updateWorks(this.game); updateClearing(this.game); updateUses(this.game, this); if (begin(g, this, may(g, 'today') || skyDay(s) || (s.time.t > 0.72 && !!skyToday(s)) || !!skyYesterday(s)?.next) || follow(s)) this.stale = true;
     if (this.gifts && s.time.t > 0.24) this.doorstep();
     if (feastNow(s) !== this.party) { this.stale = true; if (feastNow(s) === 'on') this.gather(); }
     if (this.stale) this.layout();
@@ -513,6 +520,9 @@ export class Folk {
       const W = g.terrain.W, bells = runOf(g).filter((i) => s.brook.bells[i] !== undefined), i = bells.length ? g.rnd.pick(bells) : null, x = i % W, z = Math.floor(i / W);
       if (i !== null && this.go(v, [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].map(([a, c]) => [x + a, z + c]).filter((a) => g.walkable(...a) && !hasBrook(g, ...a)), { kind: 'tune', at: [x + 0.5, z + 0.5] })) return;
     }
+    // What the brook turns, once it has a name.
+    const sign = s.folk.what && g.rnd() < 0.3 ? this.touches.filter((q) => q.what && q.kind === 'solid') : [], see = sign.length ? g.rnd.pick(sign) : null;
+    if (see && this.go(v, [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => [see.x + x, see.z + z]).filter((a) => g.walkable(...a)), { kind: 'look', at: [see.x + 0.5, see.z + 0.5] })) return;
     const r = g.rnd();
     if (r < 0.4) {
       // By one of their own things.
