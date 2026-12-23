@@ -64,6 +64,7 @@ import { keepForOffline } from './core/home.js';
 import { leading } from './core/leading.js';
 import { turnery } from './core/turnery.js';
 import { dyeing } from './core/dyeing.js';
+import { staging } from './core/staging.js';
 
 const $ = (s) => document.querySelector(s);
 const WALK_SPEED = 2.7;
@@ -515,6 +516,7 @@ class App {
     if (hit.kind === 'touch' && hit.touch.work) return this.goLarge(hit.touch);
     if (hit.kind === 'touch' && hit.touch.use) return this.goUse(hit.touch);
     if (hit.kind === 'touch' && hit.touch.door) return this.goDoor(hit.touch);
+    if (hit.kind === 'touch' && hit.touch.stage && !this.game.guest) return this.goStage(hit.touch);
     if (hit.kind === 'touch' && hit.touch.note) return this.goNote(hit.touch);
     if (hit.kind === 'touch' && (hit.touch.today || hit.touch.keep)) return this.goToday(hit.touch);
     if (hit.kind === 'touch') { this.select(null); this.ui.showContext('touch', hit.touch); if (hit.touch.kind !== 'water') this.walkNear(hit.touch.x, hit.touch.z, null); return; }
@@ -787,7 +789,7 @@ class App {
   updateLife(dt) {
     const p = this.game.state.player, c = this.world.character, s = this.game.state;
     this.updateWork(c, s, dt);
-    const busy = !!(this.working || this.lathe || this.pot || this.path || this.action || this.chopping || this.fishing || c.swing >= 0 || c.cheer > 0 || this.mode !== 'normal');
+    const busy = !!(this.working || this.lathe || this.pot || this.stage || this.path || this.action || this.chopping || this.fishing || c.swing >= 0 || c.cheer > 0 || this.mode !== 'normal');
     if (this.carry) {
       this.carry.t += dt;
       if (this.chopping || this.carry.t > CARRY_FOR || (!this.path && inYard(s, p.x, p.z)) || this.resting) this.setDownLog();
@@ -974,6 +976,7 @@ class App {
       if (a.type === 'fish') this.startFishing(a.float);
       if (a.type === 'play') this.startPlaying();
       if (a.type === 'lathe') this.startLathe(a.b);
+      if (a.type === 'stage') this.openStage(a.t);
       if (a.type === 'pot') this.startPot(a.b);
       if (a.type === 'work') this.working = { station: a.station, at: a.at, t: 0 };
       if (a.type === 'fetch') { this.face(a.rack); this.carry = { t: 0 }; c.setCarry(SPECIES_BY_ID[a.rack.mat]?.bark ?? '#7c5238'); this.audio.pickup(1); this.goWork(a.station, true); }
@@ -1487,7 +1490,7 @@ class App {
       this.updateLife(dt);
       // Somebody plays all through the evening, loudest by the fire.
       if (this.revels) { const [hx, hz] = this.game.folk.hearth(), q = this.game.state.player; if (this.game.folk.party !== 'on') this.revels = null; else if (Math.hypot(hx - q.x, hz - q.z) < 13) this.revels.update(dt, 0.34); }
-      this.updateFishing(dt); this.updatePlaying(dt); this.updateLathe(dt); this.updatePot(dt);
+      this.updateFishing(dt); this.updatePlaying(dt); this.updateLathe(dt); this.updatePot(dt); this.updateStage(dt);
       this.updateChopping(dt);
       this.hintTimer = (this.hintTimer || 0) - dt;
       if (this.hintTimer <= 0) {
@@ -1547,6 +1550,6 @@ class App {
   }
 }
 
-Object.assign(App.prototype, leading, turnery, dyeing);
+Object.assign(App.prototype, leading, turnery, dyeing, staging);
 const app = new App();
 app.boot();

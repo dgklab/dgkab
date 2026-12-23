@@ -29,6 +29,13 @@ export const LATHE_TOUCHES = (vertexColorMaterial) => ({
     if (as === 'light') { for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) k.box(0.02, 0.2, 0.02, DARK, a * 0.075, y, b * 0.075, { shadow: false }); k.glow(new THREE.BoxGeometry(0.11, 0.15, 0.11), '#ffb766', 0, y + 0.095, 0); k.cone(0.15, 0.1, '#7a4a34', 0, y + 0.2, 0, { seg: 4, ry: Math.PI / 4 }); }
     if (as === 'vane') { k.cyl(0.012, 0.016, 0.28, DARK, 0, y, 0, { seg: 5 }); ball(0.09, '#6f9aa0', 0, 0.3, 0, { sx: 2, sz: 0.4, shadow: true }); k.cone(0.09, 0.13, '#557f88', -0.2, y + 0.24, 0, { rz: -Math.PI / 2, sz: 0.3, seg: 4 }); for (const s of [-1, 1]) ball(0.014, '#2f2a26', 0.12, 0.32, s * 0.035); }
   },
+  // A stage no bigger than a wardrobe, and three stools (systems/play.js).
+  t_stage(k, m, { c = null } = {}) {
+    const col = c ?? '#93352a', dark = '#' + new THREE.Color(col).offsetHSL(0, 0, -0.08).getHexString();
+    for (const s of [-1, 1]) k.box(0.07, 1.5, 0.07, DARK, s * 0.48, 0, 0); k.box(1.0, 0.5, 0.36, MID, 0, 0, -0.02); k.box(1.06, 0.05, 0.44, LIGHT, 0, 0.5, 0); k.box(0.94, 0.72, 0.03, '#bcd5d6', 0, 0.55, -0.16, { shadow: false }); k.box(0.94, 0.16, 0.04, '#93b08a', 0, 0.55, -0.13, { shadow: false });
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) k.box(0.075, 0.74, 0.05, i % 2 ? dark : col, s * (0.43 - i * 0.075), 0.55, 0.06 + (i % 2) * 0.015, { shadow: false }); k.box(1.04, 0.16, 0.1, col, 0, 1.28, 0.05); for (let i = 0; i < 6; i++) k.cone(0.085, 0.12, i % 2 ? dark : col, -0.42 + i * 0.168, 1.17, 0.07, { rx: Math.PI, seg: 4, shadow: false }); k.box(0.36, 0.17, 0.03, LIGHT, 0, 1.44, 0.06);
+    k.cyl(0.05, 0.035, 0.16, '#e9c98f', 0.06, 0.6, 0, { seg: 7, shadow: false }); k.add(new THREE.IcosahedronGeometry(0.05, 0), k.plainMat('#eac79f'), 0.06, 0.8, 0, { shadow: false }); k.cone(0.06, 0.06, '#c65b45', 0.06, 0.83, 0, { seg: 6, shadow: false });
+  },
   t_turned(k, m, { p = 'a'.repeat(PLACES), w = 'pine', as = null } = {}) {
     const thing = (x, y, z, o = {}) => k.add(turnedGeometry(p, w), vertexColorMaterial, x, y, z, o), ball = (r, c, x, y, z, o = {}) => k.add(new THREE.IcosahedronGeometry(r, 0), k.plainMat(c), x, y, z, { shadow: false, ...o });
     if (as === 'hat') { // on somebody made of straw, so that it can be seen from the road

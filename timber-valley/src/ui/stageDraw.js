@@ -1,0 +1,43 @@
+// The puppet stage: curtain, prop, the forester on a stick, and a row of heads.
+import { fit, smooth } from './latheDraw.js';
+import { shapeFrom } from '../systems/lathe.js';
+import { toneOf, THICK } from '../data/lathe.js';
+
+const TAU = Math.PI * 2, ease = (k) => k * k * (3 - 2 * k), WOOD = '#8a6440', DARK = '#5b4030';
+const disc = (c, x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
+const poly = (c, col, ...p) => { c.fillStyle = col; c.beginPath(); p.forEach(([x, y]) => c.lineTo(x, y)); c.closePath(); c.fill(); };
+const rect = (c, col, x, y, w, h) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+const smile = (c, x, y, r) => { c.strokeStyle = '#2f2a26'; c.lineWidth = 1.6; c.lineCap = 'round'; c.beginPath(); c.arc(x, y, r, 0.35, Math.PI - 0.35); c.stroke(); };
+export const FLOOR = 0.7; // of the height; under it sit those who look on
+
+// Each stands at (0, 0) on the floor, about 60 high; k: 0 before, 1 after.
+const PROPS = {
+  door(c, k) { rect(c, '#c99a62', -26, -58, 52, 58); poly(c, '#a5553a', [-33, -56], [0, -82], [33, -56]); rect(c, '#3b2a20', -10, -36, 20, 36); c.save(); c.translate(-10, 0); c.scale(1 - k * 0.8, 1); rect(c, '#5f8fae', 0, -36, 20, 36); disc(c, 16, -17, 1.8, '#f0e6cc'); c.restore(); },
+  tree(c, k) { c.save(); c.rotate(ease(k) * 1.45); rect(c, '#7c5238', -5, -34, 10, 34); poly(c, '#3f6b3a', [-26, -28], [0, -66], [26, -28]); poly(c, '#4f7f46', [-20, -48], [0, -82], [20, -48]); c.restore(); if (k > 0.8) for (const x of [-34, -20]) { rect(c, '#6b8f45', x, -10, 2, 10); disc(c, x + 1, -12, 5, '#7fae55'); } },
+  cat(c, k) { c.save(); c.translate(-ease(k) * 14, -Math.sin(k * Math.PI) * 26); disc(c, 0, -14, 14, '#2f2d2c'); disc(c, -10, -32, 10, '#2f2d2c'); poly(c, '#2f2d2c', [-19, -36], [-16, -50], [-10, -40]); poly(c, '#2f2d2c', [-9, -40], [-4, -50], [-1, -36]); for (const x of [-13, -7]) disc(c, x, -33, 1.8, '#e8c34a'); c.strokeStyle = '#2f2d2c'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(12, -8); c.quadraticCurveTo(28, -10, 24, -34); c.stroke(); c.restore(); if (k > 0.6) { rect(c, '#b9bcc0', 26, -26, 4, 26); disc(c, 28, -32, 8, '#cfd2d6'); } },
+  spring(c, k) { c.fillStyle = '#6aa9bd'; c.beginPath(); c.ellipse(0, -2, 20 + k * 4, 6, 0, 0, TAU); c.fill(); if (k) { c.strokeStyle = '#6aa9bd'; c.lineWidth = 8; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i <= 20 * ease(k); i++) c.lineTo(-i * 9, -2 + Math.sin(i * 0.8) * 5); c.stroke(); } for (const x of [-22, 22]) disc(c, x, -3, 6, '#8d8a80'); },
+  bells(c, k, t) { rect(c, DARK, -34, -66, 3, 66); rect(c, DARK, 31, -66, 3, 66); rect(c, DARK, -36, -68, 72, 4); ['#b5563f', '#dba93f', '#5f9a6a', '#5f78b0'].forEach((q, i) => { c.save(); c.translate(-21 + i * 14, -64); c.rotate(k ? Math.sin(t * 7 + i) * 0.3 : 0); rect(c, '#5e5348', -0.5, 0, 1, 10); rect(c, q, -4, 10, 8, 36 - i * 6); c.restore(); }); },
+  cog(c, k, t) { for (const [x, y, r, d] of [[-12, -30, 22, 1], [20, -16, 13, -1.7]]) { c.save(); c.translate(x, y); c.rotate(k * t * d); for (let i = 0; i < 8; i++) { c.rotate(TAU / 8); rect(c, WOOD, -3.5, r - 3, 7, 8); } disc(c, 0, 0, r, '#b98a55'); disc(c, 0, 0, r * 0.35, DARK); c.restore(); } },
+  gift(c, k) { c.save(); c.translate(0, -Math.sin(k * Math.PI) * 20); rect(c, '#c65b45', -15, -26, 30, 26); rect(c, '#efe6d2', -3, -26, 6, 26); c.save(); c.translate(-15, -26); c.rotate(-k * 1.1); rect(c, '#a94a38', -2, -7, 34, 7); c.restore(); if (k > 0.3) { c.globalAlpha = k; disc(c, 2, -44, 9, '#e9c98f'); rect(c, '#c08a55', -3, -38, 10, 12); c.globalAlpha = 1; } c.restore(); },
+  house(c, k, t, f) { rect(c, '#c99a62', -30, -46, 60, 46); if (k) { c.save(); c.beginPath(); c.rect(-30, -46, 60 * ease(k), 46); c.clip(); rect(c, f.paint ?? '#93352a', -30, -46, 60, 46); c.restore(); } poly(c, '#6f5140', [-37, -44], [0, -74], [37, -44]); rect(c, '#ffcf7a', -20, -34, 13, 13); rect(c, '#3b2a20', 6, -30, 15, 30); },
+  boat(c, k) { c.save(); c.translate(-ease(k) * 40, Math.sin(k * 6) * 2); poly(c, '#8a6440', [-24, -10], [24, -10], [15, 2], [-15, 2]); rect(c, DARK, -1, -50, 3, 40); poly(c, '#f1ead8', [4, -48], [4, -14], [26, -14]); c.restore(); c.strokeStyle = '#6aa9bd'; c.lineWidth = 4; c.beginPath(); for (let x = -70; x <= 40; x += 6) c.lineTo(x, 2 + Math.sin(x * 0.2) * 2); c.stroke(); },
+  chair(c, k) { rect(c, WOOD, -16, -24, 32, 5); rect(c, WOOD, 11, -56, 5, 56); rect(c, WOOD, -16, -20, 4, 20); if (k > 0.2) { c.globalAlpha = k; c.fillStyle = '#fbf6ea'; c.beginPath(); c.ellipse(-8, -74, 26, 13, 0, 0, TAU); c.fill(); for (const x of [-18, -8, 2]) disc(c, x, -74, 2.4, '#5e5348'); c.globalAlpha = 1; } },
+  lake(c, k, t) { c.fillStyle = '#6aa9bd'; c.beginPath(); c.ellipse(0, 0, 44, 8, 0, 0, TAU); c.fill(); c.save(); c.translate(0, -Math.sin(Math.min(1, k) * Math.PI * 0.75) * 48); if (k > 0.05) { c.fillStyle = '#d98a4a'; c.beginPath(); c.ellipse(0, 0, 14, 8, -0.5, 0, TAU); c.fill(); poly(c, '#d98a4a', [9, 6], [22, 2], [18, 16]); disc(c, -6, -1, 1.8, '#2f2a26'); } c.restore(); },
+  moon(c, k, t) { disc(c, 34, -62, 11, '#f6e8b8'); disc(c, 39, -65, 9.5, '#30384f'); rect(c, '#7a5a40', -22, -34, 40, 34); poly(c, '#5b4030', [-28, -32], [-2, -54], [24, -32]); rect(c, k > 0.3 ? '#ffcf7a' : '#4a3a30', -9, -25, 14, 14); if (k > 0.3) { const g = c.createRadialGradient(-2, -18, 4, -2, -18, 50); g.addColorStop(0, `rgba(255, 207, 122, ${0.4 * k})`); g.addColorStop(1, 'rgba(255, 207, 122, 0)'); c.fillStyle = g; c.fillRect(-60, -70, 120, 76); } for (let i = 0; i < 5; i++) disc(c, -52 + i * 17 + (i % 2) * 5, -74 + (i % 3) * 9, 1.2 + (Math.sin(t * 2 + i) + 1) * 0.5, '#f6e8b8'); },
+};
+const DARKER = { moon: true };
+// `me`: { p, w } what plays you, `hat` its colour; crowd: hat colours.
+export function drawStage(canvas, { scene, k, x, y, lean, me, hat, curtain, crowd, open, t, paint, clap }) {
+  const { c, w, h } = fit(canvas), floor = h * FLOOR, u = Math.min(1.25, floor / 128), night = DARKER[scene?.prop]; c.clearRect(0, 0, w, h);
+  const sky = c.createLinearGradient(0, 0, 0, floor); sky.addColorStop(0, night ? '#262e46' : '#bcd5d6'); sky.addColorStop(1, night ? '#56597a' : '#efe6c8'); c.fillStyle = sky; c.fillRect(0, 0, w, floor);
+  c.fillStyle = night ? '#38425a' : '#93b08a'; c.beginPath(); c.moveTo(0, floor); for (let i = 0; i <= 12; i++) c.lineTo(i / 12 * w, floor - 16 - Math.sin(i * 1.3) * 9 - (i % 3) * 5); c.lineTo(w, floor); c.fill(); rect(c, WOOD, 0, floor - 3, w, 9);
+  if (scene) { c.save(); c.translate(w * scene.x, floor - 3); c.scale(u * 1.42, u * 1.42); PROPS[scene.prop](c, k, t, { paint }); c.restore(); }
+  // The forester: whatever it was that you turned, with a face and a hat, on a stick.
+  { const r = shapeFrom(me.p), high = 44 * u, wide = 15 * u, px = x * w, py = floor - 5 - y; c.save(); c.translate(px, py); c.rotate(lean); c.strokeStyle = DARK; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, y + 8); c.stroke();
+    for (let i = 0; i < high; i++) { const q = smooth(r, i / high) / THICK * wide, g = c.createLinearGradient(-q, 0, q, 0); c.fillStyle = toneOf(me.w, q / wide * THICK); c.fillRect(-q, -i - 1, q * 2, 1.5); g.addColorStop(0, 'rgba(50, 28, 14, .25)'); g.addColorStop(0.4, 'rgba(255, 246, 220, .25)'); g.addColorStop(1, 'rgba(50, 28, 14, .4)'); c.fillStyle = g; c.fillRect(-q, -i - 1, q * 2, 1.5); }
+    disc(c, 0, -high - 9 * u, 11 * u, '#eac79f'); for (const s of [-1, 1]) disc(c, s * 4 * u, -high - 10 * u, 1.5 * u, '#2f2a26'); smile(c, 0, -high - 8 * u, 5 * u); c.fillStyle = hat; c.beginPath(); c.arc(0, -high - 13 * u, 11.5 * u, Math.PI, 0); c.fill(); rect(c, hat, -14 * u, -high - 14 * u, 28 * u, 4 * u); c.restore(); }
+  // The curtain, and those who look on.
+  const drawn = (1 - open) * w * 0.5 + 15; for (const s of [0, 1]) for (let i = 0; i < 9; i++) { const d = drawn / 9; c.fillStyle = curtain; const a = s ? w - (i + 1) * d : i * d; c.fillRect(a, 0, d + 0.7, floor + 3); c.fillStyle = `rgba(30, 14, 8, ${0.08 + (i % 2) * 0.16})`; c.fillRect(a, 0, d + 0.7, floor + 3); }
+  c.fillStyle = curtain; for (let i = 0; i < 9; i++) { c.beginPath(); c.arc((i + 0.5) * w / 9, 0, w / 17, 0, Math.PI); c.fill(); } c.fillStyle = 'rgba(30, 14, 8, .14)'; for (let i = 0; i < 9; i += 2) { c.beginPath(); c.arc((i + 0.5) * w / 9, 0, w / 17, 0, Math.PI); c.fill(); }
+  rect(c, '#4a3527', 0, floor + 6, w, h - floor); crowd.forEach((q, i) => { const n = crowd.length, X = (i + 0.7) / (n + 0.4) * w, Y = h - 6 + Math.sin(t * (clap ? 9 : 1.6) + i * 1.9) * (clap ? 4 : 1.2), r = Math.min(17, h * 0.095); disc(c, X, Y - r * 0.6, r, '#6b4a36'); c.fillStyle = q; c.beginPath(); c.arc(X, Y - r * 0.95, r * 1.05, Math.PI, 0); c.fill(); c.fillRect(X - r * 1.3, Y - r * 1.05, r * 2.6, r * 0.3); });
+}

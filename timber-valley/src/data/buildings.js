@@ -78,7 +78,7 @@ export const BUILDINGS = [
     desc: 'A wheel for the brook, no bigger than a barrel lid. It turns whatever stands beside it. What that is, is up to you.', cost: { pine_plank: 4, branch: 4, cord: 1 } },
   { id: 'cog', name: 'Wooden Cog', category: 'garden', size: [1, 1], xp: 2, unlock: { built: 'little_wheel' },
     desc: 'Carries the turning on: from the wheel, to the next cog, to anything at all.', cost: { pine_plank: 1, branch: 1 } },
-  { id: 'dye_pot', name: 'Dye Pot', category: 'garden', size: [1, 1], xp: 8, unlock: { neighbours: 2 },
+  { id: 'dye_pot', name: 'Dye Pot', category: 'garden', size: [1, 1], xp: 8, unlock: { neighbours: 3 },
     desc: 'What grows here can also be a colour. Which one, only the pot knows.', cost: { branch: 5, bark: 2, cord: 1 } },
   { id: 'lathe', name: 'Lathe', category: 'garden', size: [1, 1], xp: 8, unlock: { turns: 2 },
     desc: 'It goes round, and you take away what should not be there. By foot, or by brook if one runs past.', cost: { pine_plank: 6, branch: 3, cord: 2 } },

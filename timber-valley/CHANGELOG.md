@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.91.0 – The leading part
+- Once enough has happened, there is a little stage by your cabin one morning. Your neighbours have made a puppet play about somebody who came to a valley, and one part is still free.
+- You move the forester with a finger, or with the arrow keys. If you have turned something on the lathe, that is what plays you.
+- Every scene is something that has happened in your own valley, more or less as they remember it. The last line is yours, and they will quote it.
+- The stage stays. After some days, when more has happened, there is a new play with other scenes.
+- The dye pot comes with the third neighbour, so that there is not so much that is new at the same time.
+- On a phone held sideways, the lathe, the dye pot and the stage now have the picture on the left and the words on the right, so that everything fits.
+
 ## 1.90.0 – Colour
 - With two neighbours in the valley there is a dye pot to build. Put in up to three handfuls of what grows here, and stir with your finger: pale at first, stronger for every turn, and in the end dark.
 - Paint with it: your cabin, houses you have built yourself, fences, benches, bridges, and your neighbours' houses. One pot does for as much as you like. Undo, and back to bare wood, whenever you wish.

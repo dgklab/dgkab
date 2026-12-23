@@ -101,6 +101,7 @@ const checks = async ({ seed, part }) => {
   out['pick up'] = await takes(1, (e) => e.pickup(2));
   out['a fish bites'] = await takes(0.8, (e) => { e.plop(0.8); e.plop(0.6, 0.16); });
   out['what the brook turns'] = await takes(2.4, (e) => { ['tok', 'tink', 'peep', 'honk'].forEach((q) => e.tick(q, 1)); });
+  out['three people clapping'] = await takes(3, (e) => e.clap(26));
   out['stirring and painting'] = await takes(2, (e) => { for (let i = 0; i < 4; i++) setTimeout(() => (i % 2 ? e.brush() : e.slosh()), i * 330); });
   out['a curl off the lathe'] = await takes(1.4, (e) => { for (let i = 0; i < 6; i++) setTimeout(() => e.shave(i / 6), i * 90); });
   out['a kantele string'] = await takes(3, (e) => e.string(4));

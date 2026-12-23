@@ -76,6 +76,7 @@ function tell(e, state) {
   if (said.length) out.push(`Somebody asked what you thought, and since then ${and(said.slice(0, 3))}.`);
   for (const id of e.work ?? []) if (WORK_BY_ID[id]) out.push(`${WORK_BY_ID[id].name[0].toUpperCase()}${WORK_BY_ID[id].name.slice(1)} was finished, and everybody had had a hand in it.`);
   for (const id of e.clear ?? []) if (CLEAR_BY_ID[id]) out.push(`They asked about the wood by the houses, and since then ${CLEAR_BY_ID[id].says}.`);
+  if (has('played')) out.push('There was a play about you, on a very small stage. You played the leading part.');
   if (has('painted')) out.push('You boiled your first colour, and painted with it.');
   { const to = names('answered', PATRONS, (p) => p.name.replace('Old ', '')); if (to.length) out.push(`Then ${and(to)} painted too, in something between your colour and ${to.length > 1 ? 'their own' : 'another'}.`); }
   if (e.pair?.length) out.push('By the spring stands something that neither of you made alone: every other part is yours, and every other came up with the water.');

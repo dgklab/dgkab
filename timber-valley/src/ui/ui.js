@@ -79,6 +79,7 @@ import { lettersSoFar, knowsRound } from '../systems/downstream.js';
 import { hum } from '../systems/hums.js';
 import { logsFor, begun, inUseNow, wordOf } from '../systems/lathe.js';
 import { LATHE, TAKERS } from '../data/lathe.js';
+import { PLAY, END } from '../data/play.js';
 import { dyesFor, stirred, nameOf } from '../systems/paint.js';
 import { POT, HANDFULS } from '../data/paint.js';
 import { maySend, noteOf, became } from '../systems/pair.js';
@@ -246,6 +247,7 @@ export class UI {
     g.on('cup', () => this.tell('gift', 'From Aunt Hedvig', 'The second cup', 'Set it out on a table or a bookshelf, if you like.'));
     g.on('letters', ({ from }) => { const first = !folkHere(g.state).length; this.tell('friends', 'By the door', first ? 'Letters for you' : 'More letters', `${from.map((id) => PATRONS[id].name.replace('Old ', '')).join(', ').replace(/, ([^,]*)$/, ' and $1')} would like to live here.`, { go: ['letters'] }); });
     g.on('asks', ({ id, by }) => { this.tell('friends', 'Somebody to talk to', `${PATRONS[by].name} has something to ask you`, id === 'feast' ? 'It is about an evening for everybody.' : id === 'work' ? 'It is about something large.' : id === 'clear' ? 'It is about the wood by the houses.' : id === 'what' ? 'It is about what the brook turns.' : 'Go and hear what it is, when you like. Any answer will do.'); this.refreshGoal(); });
+    g.on('stageUp', (e) => this.app.stageUp(e));
     g.on('paintedToo', (e) => this.app.paintedToo(e)); g.on('knownBy', (e) => this.app.knownBy(e));
     g.on('pairBack', () => this.app.pairBack()); g.on('pairBecame', (e) => this.app.pairBecame(e));
     g.on('turnedUsed', ({ who, took, line }) => this.tell('friends', `${PATRONS[who].name.replace('Old ', '')} has found out what it is`, `It is ${took}`, `“${line}”`));
@@ -495,6 +497,13 @@ export class UI {
     } else if (kind === 'playing') {
       html = `<div class="ctx tall playing"><div class="ctx-body"><div class="strings" role="group" aria-label="Strings">${STRINGS.map((_, i) => `<button data-string="${i}" aria-label="String ${i + 1}"><i></i></button>`).join('')}</div>
         <div class="ctx-actions"><span class="ctx-s">Any string, in any order</span><span class="spacer"></span><button class="pill" data-ctx="byitself" aria-pressed="false">Just listen</button><button class="pill" data-ctx="putaway2">Get up</button></div></div></div>`;
+    } else if (kind === 'stage') {
+      const l = obj, end = l.i >= l.list.length, btn = (did, text, to = '', go = false) => `<button class="pill${go ? ' go' : ''}" data-ctx="stage" data-do="${did}" data-to="${to}">${esc(text)}</button>`;
+      const say = l.i < 0 ? PLAY.part : l.said ?? (l.done && !end ? l.scene.b : l.scene.a);
+      const acts = l.i < 0 ? `${l.own.length > 1 ? `<div class="modebar-row offers" role="radiogroup" aria-label="Who plays the forester">${l.own.map((q, i) => `<button class="mat-chip name" role="radio" aria-checked="${q === l.me}" data-ctx="stage" data-do="part" data-to="${i}">${esc(`${q.who ? `${PATRONS[q.who].name.replace('Old ', '')}’s` : 'The one'} of ${SPECIES_BY_ID[q.w].short.toLowerCase()}`)}</button>`).join('')}</div>` : ''}<div class="ctx-actions"><span class="spacer"></span>${btn('begin', PLAY.begin, '', true)}</div>`
+        : l.said ? `<p class="ctx-s">${PLAY.after}</p><div class="ctx-actions"><span class="spacer"></span>${btn('more', PLAY.more)}</div>` : end ? `<div class="says" role="group" aria-label="${PLAY.asks}">${END.ways.map((w) => btn('end', w.say, w.id)).join('')}</div>`
+          : `<div class="ctx-actions"><span class="ctx-s stagehint"${l.i || l.done ? ' hidden' : ''}>${PLAY.hint}</span><span class="spacer"></span><button class="pill go" data-ctx="stage" data-do="next" ${l.done ? '' : 'disabled'}>${PLAY.next}</button></div>`;
+      html = `<div class="ctx tall turnery staged"><div class="ctx-body"><canvas class="stage" tabindex="0" role="img" aria-label="The stage. Left and right move the forester"></canvas><p class="ctx-say stageline" aria-live="polite">${esc(say)}</p>${acts}</div></div>`;
     } else if (kind === 'pot') {
       const { pot } = obj, own = dyesFor(g.state), full = pot.of.length >= HANDFULS;
       html = `<div class="ctx tall turnery"><div class="ctx-body"><div class="ctx-t">${POT.title}</div><canvas class="pot" tabindex="0" role="img" aria-label="The pot, with ${pot.of.length ? esc(nameOf(pot)) : 'only water'} in it. The arrow keys stir"></canvas>
@@ -560,6 +569,7 @@ export class UI {
       if (a === 'offer') { this.app.offer(obj.v, b.dataset.to); return; }
     if (a === 'play') { this.hideContext(); this.app.goPlay(obj); return; }
     if (a === 'pair') { this.app.pairDo(b.dataset.do, obj); return; }
+    if (a === 'stage') { this.app.stageDo(b.dataset.do, b.dataset.to); return; }
     if (a === 'gopot') { this.hideContext(); this.app.goPot(obj); return; }
     if (a === 'painting') { this.hideContext(); this.app.startPainting(); return; }
     if (a === 'pot') { this.app.potDo(b.dataset.do, b.dataset.to); return; }
@@ -607,6 +617,7 @@ export class UI {
       if (a === 'demolish') { if (b.dataset.sure) this.app.demolish(obj); else { b.dataset.sure = 1; b.innerHTML = 'Take down?'; } }
     });
     if (kind === 'touch' && obj.pair) drawPair(this.ctx.querySelector('canvas'), obj.pair.parts);
+    if (kind === 'stage') this.wireStage(this.ctx.querySelector('canvas'));
     if (kind === 'pot') this.wirePot(this.ctx.querySelector('canvas.pot'));
     if (kind === 'lathe') this.wireLathe(this.ctx.querySelector('canvas.lathe'));
     if (kind === 'playing') this.wireStrings(this.ctx.querySelector('.strings'), obj);
@@ -747,6 +758,13 @@ export class UI {
     // The keyboard, and screen readers, press a button without a pointer.
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-string]'); if (b && e.detail === 0) playing.pluck(+b.dataset.string); });
   }
+  wireStage(el) {
+    let on = false; const app = this.app, stop = () => { on = false; if (app.stage) app.stage.held = false; };
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); on = true; app.stageTouch(el, e, true); try { el.setPointerCapture(e.pointerId); } catch { /* not a real pointer */ } });
+    el.addEventListener('pointermove', (e) => { if (on) app.stageTouch(el, e); }); for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, stop); el.addEventListener('keydown', (e) => app.stageKey(e));
+  }
+  // The second line of a scene, in place, so that the finger keeps its hold.
+  stageLine(l) { const p = this.ctx?.querySelector('.stageline'); if (!p) return; p.textContent = l.scene.b; const b = this.ctx.querySelector('[data-do=next]'); if (b) b.disabled = false; const h = this.ctx.querySelector('.stagehint'); if (h) h.hidden = true; }
   wirePot(el) {
     let on = false; const app = this.app, stop = () => { on = false; if (app.pot) app.pot.ladle = null; };
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); on = true; app.potTouch(el, e, true); try { el.setPointerCapture(e.pointerId); } catch { /* not a real pointer */ } });

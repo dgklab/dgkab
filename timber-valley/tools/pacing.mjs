@@ -7,6 +7,7 @@
 // find something in a panel. Real people wander more and hurry less.
 import { doorNews, onStep, mayKnock, knock, leave, takeBack, couldLeave, answerCall, callNow } from '../src/systems/door.js';
 import { begin as beginPiece, cut as cutPiece, finish } from '../src/systems/lathe.js';
+import { script, endPlay } from '../src/systems/play.js';
 import { dyesFor, newPot, putIn, keepPot, paint as brushOn } from '../src/systems/paint.js';
 import { maySend, sendPart, pairNow, canStand, letStand } from '../src/systems/pair.js';
 import { wayToLake, dig, chime } from '../src/systems/brook.js';
@@ -38,7 +39,7 @@ import { SITE_BY_ID } from '../src/data/restoration.js';
 
 const WALK = 2.7, TAP = 1.5, PANEL = 6;
 
-const TOLD = ['spring', 'mail', 'hum', 'turns', 'whatNext', 'turnedOut', 'turnedUsed', 'pairBack', 'pairBecame', 'paintedToo', 'knownBy', 'letters', 'asks', 'tale', 'arc', 'arcTold', 'taleTold', 'inUse', 'workPart', 'door', 'sky', 'omen', 'today', 'feast', 'movedIn', 'season', 'grew', 'doorstep', 'thinned'];
+const TOLD = ['spring', 'mail', 'hum', 'turns', 'whatNext', 'turnedOut', 'turnedUsed', 'pairBack', 'pairBecame', 'paintedToo', 'knownBy', 'stageUp', 'letters', 'asks', 'tale', 'arc', 'arcTold', 'taleTold', 'inUse', 'workPart', 'door', 'sky', 'omen', 'today', 'feast', 'movedIn', 'season', 'grew', 'doorstep', 'thinned'];
 export function play(seed, after = 0) {
   let g = new Game(createNewState({ seed }), { dayLength: 720 }); g.rnd = mulberry32(seed + 1);
   const rnd = mulberry32(seed + 2), news = [], goals = [], spent = { walking: 0, chopping: 0, waiting: 0, deciding: 0 };
@@ -194,6 +195,8 @@ export function play(seed, after = 0) {
       // Leads the water to the lake once, hangs a few chimes, and answers whatever comes back.
       // Something on the lathe, for whoever lives here.
       if (s.known.lathe && !s.turned.length) { try { if (!s.buildings.some((o) => o.type === 'lathe')) build('lathe', 'pine'); get('birch_log', 1); const p = beginPiece('birch'); for (let k = 0; k < 14; k++) cutPiece(p, 3 + k % 10, 3 + rnd() * 5, 0.5); pass(40, 'deciding'); finish(g, p, Object.keys(s.folk.who)[0] ?? null); first('lathe', 'something from the lathe'); } catch { /* later */ } }
+      // The play, from the first scene to the last line.
+      if (s.folk.play?.up) { const t = g.folk.touches.find((o) => o.stage); if (t) walk(t.x, t.z); for (const q of script(s)) { first(`scene ${q.id}`, `on the stage: ${q.b.slice(0, 60)}`); pass(9, 'deciding'); } endPlay(g, ['more', 'food', 'quiet', 'thanks'][s.folk.play.n % 4]); }
       // A colour, on the cabin; another one, days later.
       if (s.known.dye_pot && (!s.paint.last || (s.paint.known && s.time.day > s.paint.day + 6))) { if (!s.buildings.some((o) => o.type === 'dye_pot')) build('dye_pot', null); const d = dyesFor(s), pot = newPot(); for (let k = 0; k < 2 && d.length; k++) putIn(g, pot, d[Math.floor(rnd() * d.length)].id); pot.turns = 3 + rnd() * 5; pass(35, 'deciding'); const q = keepPot(g, pot), c = s.buildings.find((o) => o.type === 'cabin'); if (q && c && brushOn(g, c, false, q.c)) first(`paint ${q.c}`, `the cabin, painted with ${q.of.join(' and ')}`); }
       // Back and forth with whoever lives downstream, and then it may stand.

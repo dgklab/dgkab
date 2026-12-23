@@ -516,6 +516,11 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 .ctx.playing .ctx-actions { align-items: center; }
 @media (max-height: 480px) { .ctx.playing .ctx-actions .ctx-s { display: none; } }
 
+/* The little stage. */
+.turnery canvas.stage { height: 216px; margin-top: 0; touch-action: none; cursor: grab; } .turnery canvas.stage:focus-visible { outline: 3px solid #2f4a34; outline-offset: 2px; } .stageline { min-height: 4.2em; margin-top: 10px; } .staged .mat-chip[aria-checked=true] { background: var(--moss); color: #fbf6ea; }
+.staged .says { margin-top: 0; }
+@media (max-height: 480px) { .turnery canvas.stage { height: 132px; } .stageline { min-height: 2.8em; margin-top: 4px; } .staged .says { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } }
+
 /* The dye pot, and colours to choose from. */
 .turnery canvas.pot { height: 204px; touch-action: none; cursor: grab; } .turnery canvas.pot:focus-visible { outline: 3px solid #2f4a34; outline-offset: 2px; } .dyes { margin-top: 6px; }
 @media (max-height: 480px) { .turnery canvas.pot { height: 136px; } .turnery:has(canvas.pot) p.ctx-s { display: none; } }
@@ -664,3 +669,15 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 .tunes.pick .tune.far { flex-wrap: wrap; }
 .tunes.pick .tune.far b { width: 100%; }
 .tune i { flex: none; width: 7px; border-radius: 0 0 4px 4px; }
+
+/* The lathe, the pot and the stage: the picture to the left and the words to
+   the right when the screen is low. One row of dyes, whatever the width. */
+.turnery .dyes { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; padding-bottom: 4px; } .turnery .dyes > * { flex: none; }
+@media (max-height: 480px) and (min-width: 640px) {
+  .ctx.turnery:has(canvas) { width: min(500px, calc(100vw - 344px - var(--safe-l) - var(--safe-r))); }
+  .ctx.turnery:has(canvas) .ctx-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 12px; align-content: start; }
+  .ctx.turnery:has(canvas) .ctx-body > * { grid-column: 2; min-width: 0; }
+  .ctx.turnery:has(canvas) .ctx-body > canvas { grid-column: 1; grid-row: 1 / span 6; height: 176px; margin-top: 0; align-self: start; }
+  .turnery p.ctx-s, .turnery:has(canvas.pot) p.ctx-s { display: block; } .stageline { margin-top: 0; }
+  .staged .says { display: flex; gap: 3px; }
+}

@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.91.0 · The leading part
+**Why:** Two things showed in the simulated long sessions: three toys within five minutes around minute 15, and little that was new after an hour. And everything a player has done lay in the journal, where few look.
+**Question:** “What have they put in about me, and who is to say the last line?” Step: *what has it become* – for the whole valley at once. It changes what an older thing means: a felled tree, a cat's name, a colour, an answer given days ago, all come back as somebody else's story.
+**How:** `systems/play.js` picks four of eleven scenes that are true right now, those not seen before first. The facts are looked up when it is played, so nothing can be wrong or empty. `ui/stageDraw.js` draws the puppets; what plays the forester is the shape from the lathe. The scene answers when the puppet gets there; there is no way to do it wrong. In the first pictures the puppet hid what it had walked up to, and the stage had its back to us; both are changed. The dye pot now waits for the third neighbour.
+**After:** Do testers laugh? Do they show it to somebody? This is the first thing in the game that I would guess is worth showing to somebody else.
+**Tests:** 452/452 pass. New: `tests/play.test.js`. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.90.0 · Colour
 **Why:** After an hour every valley had the same shades: those of its timber. Nothing one did could be *seen* from the far end of the lake. Colour is the largest change a player can make with one finger, and the pot is nice in itself.
 **Question:** “What will the others make of it?” and, at the pot, “what happens if I put in this as well?” Step: *how → what has it become*. It changes what an older thing means: bark, acorns and blueberries, picked up for something else, all turn out to be colours.

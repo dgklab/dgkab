@@ -3,7 +3,7 @@
 import { shapeFrom } from '../systems/lathe.js';
 import { PLACES, THICK, toneOf } from '../data/lathe.js';
 
-const smooth = (r, u) => { const q = Math.max(0, Math.min(PLACES - 1, u * PLACES - 0.5)), i = Math.floor(q), f = q - i, e = f * f * (3 - 2 * f); return r[i] * (1 - e) + r[Math.min(PLACES - 1, i + 1)] * e; };
+export const smooth = (r, u) => { const q = Math.max(0, Math.min(PLACES - 1, u * PLACES - 0.5)), i = Math.floor(q), f = q - i, e = f * f * (3 - 2 * f); return r[i] * (1 - e) + r[Math.min(PLACES - 1, i + 1)] * e; };
 export function fit(canvas) {
   const d = Math.min(2, globalThis.devicePixelRatio || 1), w = canvas.clientWidth || 300, h = canvas.clientHeight || 150;
   if (canvas.width !== Math.round(w * d)) canvas.width = Math.round(w * d); if (canvas.height !== Math.round(h * d)) canvas.height = Math.round(h * d);
