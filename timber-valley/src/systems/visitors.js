@@ -280,7 +280,7 @@ export class Visitors {
     const from = [Math.floor(v.x), Math.floor(v.z)], to = [Math.floor(nx), Math.floor(nz)];
     // Something was built, or grew, across the way: find another.
     const straight = Math.abs(from[0] - to[0]) + Math.abs(from[1] - to[1]) === 1;
-    if ((from[0] !== to[0] || from[1] !== to[1]) && (!g.walkable(...to) || (straight && g.modules.blocked(...from, ...to)))) return this.reroute(v);
+    if ((from[0] !== to[0] || from[1] !== to[1]) && ((!g.walkable(...to) && !(v.thin && g.index.trees.has(to[1] * g.terrain.W + to[0]))) || (straight && g.modules.blocked(...from, ...to)))) return this.reroute(v);
     v.x = nx; v.z = nz;
     if (d <= step) v.path.shift();
     return !v.path.length;

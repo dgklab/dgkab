@@ -11,6 +11,16 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 2.02.0 · What am I working towards?
+**Why:** From the player: we need guidance so that players know what to focus on next. The label said *what* (“Square some beams”) but not *why*, gave no choice, and showed no way travelled. Testers had also found it too dominant, so it was not to grow.
+**Question:** “What am I doing this for, and where do I want to go from here?” It changes what an older thing means: a beam is not the tenth goal but a piece of the way to somebody. It belongs to every step, and the choice to *what do I want this place to become*.
+**How:** `data/chapters.js` (the reason, who opens it, short names for the steps) and `systems/chapters.js` (which one is in, how far, the choice). `state.focus` keeps the choice. `game.aim()` can now be a crossroads. The notice board has moved before the bow saw, since it belongs with the neighbours.
+**Kept calm:** the label is as small as before, apart from “3/7”. Nothing asks one to choose.
+**Found on the way:** choices in the Journal would have done nothing (a test for dead buttons found it), and a tree before the landing was taken for a bridge that misses. Tapping Tobben meanwhile also kept them from looking for a way. Now the light is on the tree, and after a while they squeeze between the trunks: tried with 360 bridges in 90 valleys, and they always come.
+**Result:** the simulated newcomer takes all 27 steps by either way, in about 16 to 20 minutes. It never hesitates, so a person will need far longer.
+**Not known:** whether a person can say what they are working towards. That is asked of testers after ten minutes.
+**Tests:** 508/508 pass, six of them new or rewritten. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-23 · 2.01.0 · Smoke across the water
 **Why:** From the player: somebody should be on the far side, so that one understands that the bridge leads to a friend who can help with the logging. Until now the bridge led to “something pale”, and Tobben arrived by boat.
 **Question:** “Who else is out there, and what could we do together?” It changes what an older thing means: the bridge is no longer a way to a place but to a person, and a mark on a tree is no longer a note to oneself. It belongs to *who lives here*, long before the first house for a neighbour.

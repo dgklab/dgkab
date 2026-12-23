@@ -179,7 +179,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 
 104. **The place shows the trade** – *done in 2.00*: buildings that grow, great orders, exhibitions, a work each season, visitors at home, clothes that come with the steps, evaluation from 5 minutes to 100 hours (docs/THE_TWO_TRADES_EVALUATED.md).
 
-105. **Watch somebody choose** – *next (2.02)*: put the trades in front of real players, and mend what they stumble on. Do the letters feel like an invitation; does the cart plan make sense the first time; are the visitors' hints readable.
+105. **Watch somebody choose** – *next (2.03)*: put the chapters and the trades in front of real players, and mend what they stumble on. Do the letters feel like an invitation; does the cart plan make sense the first time; are the visitors' hints readable.
 
 106. **The trade is seen outdoors** – the cart leaves along the road and comes back, visitors walk up to the showroom, boards stand in the yard in the amount one really has.
 
@@ -192,3 +192,9 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 110. **Four hands** – *done in 2.01*: Tobben sees to a few marked trees a day and carries the logs home. Marking opens with the bridge. Open: planting where they have felled, together.
 
 111. **They remember the bridge** – *done in 2.01*: a line when they have moved in, and a ring of stones where the kiln was.
+
+112. **Chapters with a purpose** – *done in 2.02*: the goals are steps towards something one can picture. The small label shows the step and how far one has come, the opened card what it is for.
+
+113. **Which way now?** – *done in 2.02*: after the cabin the way divides. The others wait, one can change at any time, and what is done elsewhere counts. Open: a way that comes from the trade one has taken up.
+
+114. **People open the chapters** – *done in 2.02, in words*: Tobben, Sölve and Maren. Tobben also says it when one talks to them. Open: Sölve and Maren telling it face to face.

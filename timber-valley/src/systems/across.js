@@ -9,7 +9,7 @@ import { TILE } from '../core/worldgen.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { SPECIES_BY_ID, STAGE_MATURE } from '../data/species.js';
 import { WHO, A_DAY, LEAVE, HAIL, SAYS } from '../data/across.js';
-import { canPlace, lands, tilesOf } from './construction.js';
+import { canPlace, lands, leadsAcross, tilesOf } from './construction.js';
 import { marked } from './marking.js';
 import { addItem } from './progress.js';
 
@@ -106,12 +106,19 @@ export class Across {
   // The moment there is a way, they are on it.
   cross() {
     const g = this.game, v = this.v, p = g.state.player; if (v.goal?.kind === 'you' && v.path.length && away(p.x, p.z, ...v.path.at(-1)) < 3) return;
-    if (v.talk > 0 || v.pause > 0) return;
+    if (v.pause > 0) return;
+    // Side by side already, with a trunk between: then one has met.
+    if (!p.lv && away(p.x, p.z, v.x, v.z) < 3.3 && g.terrain.region[Math.floor(p.z) * g.terrain.W + Math.floor(p.x)] === 1) { v.goal = { kind: 'you' }; v.path = []; this.arrive(); return; }
     const to = p.lv ? [] : g.roundabout(Math.floor(p.x), Math.floor(p.z)); // to you, or at least to your side
-    this.stray = false; // … or is there a bridge that does not reach across?
+    this.stray = this.shut = false; // … or is there a bridge that does not reach across?
     if (this.go(to, { kind: 'you' })) { if (!this.setting) { this.setting = true; g.emit('crossing', { v }); } return; }
     const t = g.terrain, start = [t.start.x, t.start.z]; if (!g.state.buildings.some((b) => b.type === 'bridge')) return;
-    if (this.go(g.walkable(...start) ? [start] : g.roundabout(...start), { kind: 'you' })) this.setting = true; else this.stray = true;
+    if (this.go(g.walkable(...start) ? [start] : g.roundabout(...start), { kind: 'you' })) this.setting = true;
+    else { this.stray = !g.state.buildings.some((b) => b.type === 'bridge' && leadsAcross(g, b.x, b.z, b.rot)); this.shut = !this.stray; } // it does, but trees are in the way
+    // Nobody waits for ever behind a birch: after a while they squeeze between the trunks, as you can.
+    this.waited = this.shut ? (this.waited ?? 0) + 1 : 0; if (this.waited < 14) return;
+    const thin = (to.length && g.squeeze(v.x, v.z, to)) || g.squeeze(v.x, v.z, [start]); if (!thin) return;
+    v.path = thin.slice(1).map(([x, z]) => [x + 0.5, z + 0.5]); v.goal = { kind: 'you' }; v.thin = true; v.state = 'home'; v.work = null; this.waited = 0; this.shut = false; this.setting = true; g.emit('crossing', { v }); if (!v.path.length) this.arrive();
   }
   // A marked tree they may see to: one with company of its own kind, that
   // nobody is at, and that one can walk to from `from`.
@@ -144,6 +151,7 @@ export class Across {
   }
   arrive() {
     const g = this.game, s = g.state, v = this.v, goal = v.goal ?? {}; v.goal = null; if (goal.at) v.heading = Math.atan2(goal.at[0] - v.x, goal.at[1] - v.z);
+    v.thin = false;
     if (goal.kind === 'you') { this.a.met ||= s.time.day + 1; this.a.over = s.time.day + 1; v.wave = 1.6; v.talk = 14; v.greeted = true; if (g.folk) g.folk.stale = true; g.emit('crossed', { v, line: SAYS.comes }); return; }
     if (goal.kind === 'cut') { v.state = 'work'; v.pose = 'axe'; v.t = 7; v.cuts = goal.tree; this.busy = goal.tree; return; }
     if (goal.kind === 'rack') { this.deliver(); v.t = 3; return; }
@@ -156,10 +164,11 @@ export class Across {
   line(v) {
     const g = this.game, s = g.state, a = this.a, n = v.turn++, pick = (l) => l[(n + s.time.day) % l.length], t = s.time.t;
     if (!a.over && v.path.length) return SAYS.coming[n % 2];
-    if (!a.over) { if (!a.met) { a.met = s.time.day + 1; g.emit('hailed', {}); return SAYS.first; } return s.buildings.some((b) => b.type === 'bridge') && !v.path.length ? SAYS.wrong[0] : SAYS.calls[n % SAYS.calls.length]; }
+    if (!a.over) { if (!a.met) { a.met = s.time.day + 1; g.emit('hailed', {}); return SAYS.first; } return this.shut ? SAYS.blocked[0] : this.stray ? SAYS.wrong[0] : SAYS.calls[n % SAYS.calls.length]; }
     if (a.load) return pick(SAYS.carry); if (this.busy) return pick(SAYS.busy);
     if (!s.buildings.some((b) => b.type === 'bridge')) return pick(SAYS.cut);
     if (t > 0.86 || t < 0.22) return pick(SAYS.night); if (a.n >= A_DAY) return pick(SAYS.done);
+    if (!s.poi.workshop_ruin && !s.goalsDone.g_workshop_ruin && n % 2) return SAYS.ruin;
     return marked(g).length ? (this.treeFor(v), pick(this.lone ? SAYS.lone : SAYS.busy)) : pick(SAYS.none);
   }
 }

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { newGame, findSpot, run } from './helpers.js';
 import { guideFor, GUIDED_GOALS, canAsk, likelyMaterial } from '../src/systems/guide.js';
 import { Visitors } from '../src/systems/visitors.js';
+import { chapterOf, choose } from '../src/systems/chapters.js';
 import { GOALS } from '../src/data/goals.js';
 import { siteAt } from '../src/systems/restoration.js';
 import { strike, plant, addTree } from '../src/systems/forest.js';
@@ -84,6 +85,7 @@ test('after the cabin the light comes only when asked for, and then it knows eve
   const later = GOALS.filter((x) => !GUIDED_GOALS.includes(x.id)); assert.equal(later.length, 11);
   for (const goal of later) {
     const g = newGame(); for (const x of GOALS) { if (x === goal) break; g.state.goalsDone[x.id] = 1; }
+    choose(g, chapterOf(goal.id).id);
     if (goal.id === 'g_yard') { g.state.inventory.pine_log = 4; const at = findSpot(g, 'workbench', 0); assert.ok(place(g, 'workbench', ...at).ok); }
     if (goal.id === 'g_settler') g.state.folk.next = 'isa';
     Object.assign(g.state.inventory, { felling_axe: 1, bow_saw: goal.id === 'g_saw' ? 0 : 1 }); for (const sp of ['pine', 'birch', 'oak', 'cedar', 'silverwood']) g.state.seen[`${sp}_log`] = 1;

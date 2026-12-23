@@ -801,3 +801,15 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 @media (max-height: 500px) and (min-width: 560px) { .fair { flex-direction: row; } .fair-see { flex: 1 1 50%; } .fair-say { flex: 0 0 50%; max-height: none; margin: 0 0 0 -18px; border-radius: 24px 0 0 24px; padding-right: calc(16px + var(--safe-r)); } }
 
 .t-card.done { background: #f4f7ec; border-color: #cbd8b6; } .t-hung { display: flex; flex-wrap: wrap; gap: 4px; } .t-hung img { width: 62px; height: 48px; object-fit: contain; } .t-grow { display: flex; align-items: center; justify-content: center; gap: 12px; border-radius: 14px; background: radial-gradient(ellipse at 50% 70%, #eef0e2, #dfe5cf); } .t-grow img { width: 40%; max-width: 150px; height: 96px; object-fit: contain; } .t-grow span { font-size: 26px; color: var(--muted); }
+
+/* What one is working towards (data/chapters.js) */
+.goal-n { margin-left: 7px; font-family: var(--sans, inherit); font-size: calc(11.5px * var(--ts)); color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.goal-c, .goal-steps, .goal:not(.open) .goal-ways { display: none; }
+.goal.open.chapter .goal-c { display: block; font-family: var(--serif); font-size: calc(18px * var(--ts)); line-height: 1.2; margin-top: 2px; }
+.goal.open.chapter .goal-steps, .sheet .goal-steps { display: block; font-size: calc(12.5px * var(--ts)); line-height: 1.6; color: var(--ink-2); margin: 5px 0 9px; }
+.goal.open.chapter .goal-n { display: none; }
+.goal.open.chapter .goal-t { padding-top: 9px; border-top: 1px solid var(--line); }
+.goal-steps > span { white-space: nowrap; } .goal-steps .now { font-weight: 700; color: var(--ink); } .goal-steps i { font-style: normal; color: var(--moss); margin-right: 3px; } .goal-steps .dot-s { margin: 0 2px; }
+.goal-ways { display: grid; gap: 8px; margin-top: 10px; } .sheet .goal-ways { margin: 0 0 14px; } .goal.open > div { min-width: 0; }
+.way { display: block; text-align: left; min-height: 44px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink); font: inherit; cursor: pointer; }
+.way b { display: block; font-family: var(--serif); font-weight: 500; font-size: calc(15px * var(--ts)); } .way span { display: block; margin-top: 2px; font-size: calc(12.5px * var(--ts)); line-height: 1.4; color: var(--ink-2); }

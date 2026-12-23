@@ -225,6 +225,7 @@ export function guideFor(game, ctx = {}) {
   const follow = (target) => {
     if (target.fell) light(target.fell);
     else if (target.person && s.across && !s.across.over && game.across?.stray) raise('bridge'); // the one there is does not lead across
+    else if (target.person && game.across?.shut) { const v = game.across.v; if (!busy && v) out.tree = game.treeInTheWay(s.player.x, s.player.z, [[Math.floor(v.x), Math.floor(v.z)]]) ?? v; } // it does, but for a tree
     else if (target.person) at(game.visitors?.people().find((v) => v.patron === target.person));
     else if (target.poi) visit(target.poi);
     else if (target.at) at(target.at);

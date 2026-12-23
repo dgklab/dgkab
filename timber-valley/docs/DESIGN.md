@@ -222,6 +222,15 @@ Ember’s legend is a story of how tales grow about somebody who only did ordina
 
 The family tells tall tales about Ember Stillwood; the valley remembers something smaller and kinder. Every part is that contrast, and each points towards the last two: Ember was no blood relation, and the next legend is you. No part is ever missed, timed or needed for anything else.
 
+## What am I working towards?
+
+The goals say what to do next. A chapter (`data/chapters.js`) says why, and is a person or a place one can picture, never a category such as “Crafting”.
+
+- The label shows the next step and how far one has come, no more. What it is for is there when one asks, by a tap.
+- The steps of the chapter one is in are shown by short names. The chapters to come are not: the next is opened by somebody saying something.
+- From the cabin on there is a choice, put as questions (“Where does the boat go?”). Nothing closes behind a choice, nothing is lost by changing one's mind, and nobody is reminded to choose.
+- Every goal belongs to exactly one chapter, in the same order (a test holds this).
+
 ## Somebody across the water
 
 A thing to build is better when somebody is waiting at the other end of it (`systems/across.js`). Before the bridge there is smoke, a wave and a voice; what the bridge gives is a person, and what the person gives is company at work.

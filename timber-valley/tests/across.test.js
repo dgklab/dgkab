@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { newGame, findSpot } from './helpers.js';
 import { guideFor } from '../src/systems/guide.js';
 import { draftNote } from '../src/systems/commissions.js';
-import { place, canPlace, leadsAcross } from '../src/systems/construction.js';
+import { addTree } from '../src/systems/forest.js';
+import { place, canPlace, leadsAcross, tilesOf } from '../src/systems/construction.js';
 import { nearestSpot } from '../src/systems/spots.js';
 import { serialize, deserialize } from '../src/core/state.js';
 import { Game } from '../src/core/game.js';
@@ -57,6 +58,17 @@ test('a bridge back to your own side is not a way over: they say so, and the lig
   const g = start(12345), s = g.state, at = findSpot(g, 'bridge', 0); assert.equal(leadsAcross(g, ...at, 0), false); s.known.bridge = true; for (const [k, n] of Object.entries(buildingCost(BUILDING_BY_ID.bridge, 'pine'))) s.inventory[k] = (s.inventory[k] || 0) + 2 * n;
   assert.ok(place(g, 'bridge', ...at, 0, 'pine').ok); run(g, 30); assert.ok(!s.across.over); g.across.line(g.across.v); assert.match(g.across.line(g.across.v), /your own side/);
   for (const q of GOALS) { if (q.id === 'g_tobben') break; s.goalsDone[q.id] = 1; } assert.equal(g.currentGoal().id, 'g_tobben'); assert.equal(guideFor(g).dock, 'build'); bridge(g); assert.notEqual(run(g, 120, () => s.across.over), null); assert.equal(guideFor(g).tree?.patron, 'tobben');
+});
+test('a tree before the landing is not a bridge that leads astray: the light is on the tree', () => {
+  const g = start(12), s = g.state, b = bridge(g), W = g.terrain.W; s.time.t = 0.3; const own = new Set(tilesOf(BUILDING_BY_ID.bridge, b.x, b.z, b.rot).map(([x, z]) => z * W + x)); let id = 80000;
+  // Oaks on every tile beside the bridge's far end.
+  for (const i of own) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i % W + dx, z = Math.floor(i / W) + dz; if (!own.has(z * W + x) && g.walkable(x, z) && g.terrain.region[z * W + x] === 1) addTree(g, { id: id++, sp: 'pine', x, z, stage: 3, g: 0, stump: false }); }
+  for (const q of GOALS) { if (q.id === 'g_tobben') break; s.goalsDone[q.id] = 1; } run(g, 10); assert.ok(!s.across.over); assert.ok(g.across.shut); assert.ok(!g.across.stray); g.across.line(g.across.v); assert.match(g.across.line(g.across.v), /a tree right in front/);
+  s.player.x = b.x + 0.5; s.player.z = b.z + 0.5; assert.equal(guideFor(g).dock, null); const lit = guideFor(g).tree; assert.equal(lit.sp, 'pine'); assert.ok(lit.id >= 80000);
+  // Even if nobody fells it, and however often one taps them, they come in the end.
+  const again = new Game(deserialize(serialize(s)), { dayLength: 720 }); again.visitors = new Visitors(again); again.state.time.t = 0.3; again.state.player.x = g.terrain.start.x + 0.5; again.state.player.z = g.terrain.start.z + 0.5; assert.notEqual(run(again, 120, () => { again.across.v.talk = 9; return again.state.across.over; }), null);
+  // And whoever stands beside them has met them, trunk or no trunk.
+  s.player.x = g.across.v.x + 1; s.player.z = g.across.v.z; assert.notEqual(run(g, 5, () => s.across.over), null);
 });
 test('before the bridge, notes come from somebody who can get here', () => {
   const g = start(), s = g.state; for (const k of ['pine_plank', 'pine_log', 'cord']) s.seen[k] = 1; for (let i = 0; i < 30; i++) { s.commissions.seq = i; assert.notEqual(draftNote(g).patron, 'tobben'); }

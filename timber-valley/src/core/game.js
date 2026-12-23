@@ -6,6 +6,7 @@ import { Emitter } from './events.js';
 import { mulberry32 } from './rng.js';
 import { generateTerrain, heightAt, poiTiles, TILE } from './worldgen.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
+import { chapterOf, choices, currentChapter, isDone, nextStep } from '../systems/chapters.js';
 import { Across, pitch } from '../systems/across.js';
 import { POIS, POI_BY_ID, DAYS_PER_SEASON, SEASONS, WILDLIFE_BY_ID } from '../data/world.js';
 import { WISHES, wishDone, wishKey } from '../data/wishes.js';
@@ -246,8 +247,10 @@ export class Game extends Emitter {
 
   // ---------- Goals
   // What you are about just now: the building you chose yourself comes first.
-  aim() { return trackGoal(this.state) ?? this.currentGoal() ?? this.currentWish(); }
-  currentGoal() { return GOALS.find((g) => !this.state.goalsDone[g.id]) ?? null; }
+  aim() { return trackGoal(this.state) ?? this.crossroads() ?? this.currentGoal() ?? this.currentWish(); }
+  currentGoal() { const id = nextStep(this.state); return id ? GOALS.find((g) => g.id === id) : null; }
+  // Between two chapters there may be more than one way to go.
+  crossroads() { const ways = choices(this.state); return ways && { id: 'choose', title: 'Which way now?', hint: 'The others wait for you, and you can change your mind.', ways }; }
   // Once the goals are done: something one might like to do (data/wishes.js).
   // The player can ask for another idea, which is remembered in `state.wish`.
   later = new Set(); // what you would rather do another time
@@ -301,7 +304,8 @@ export class Game extends Emitter {
       if (g.passed?.(this.state) && !g.check(this.state)) { this.state.goalsDone[g.id] = this.state.time.day + 1; continue; } // gone another way: no fuss
       if (g.check(this.state)) {
         this.state.goalsDone[g.id] = this.state.time.day + 1; noteGoal(this.state, g.id);
-        this.emit('goal', { goal: g, next: this.currentGoal() ?? this.currentWish() });
+        const was = chapterOf(g.id), ends = was && isDone(this.state, was) ? was : null, ways = !!this.crossroads();
+        this.emit('goal', { goal: g, next: this.crossroads() ?? this.currentGoal() ?? this.currentWish(), ends, opens: ends && !ways ? currentChapter(this.state) : null, ways });
         addXp(this, 'exploration', 3);
       }
     }

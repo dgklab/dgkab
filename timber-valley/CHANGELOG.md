@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.02.0 – What am I working towards?
+- The goals are now steps in **six chapters**, each with a purpose: reach the smoke across the stream, get a roof of your own, find out what the misty grove is hiding.
+- The small label shows the next step and how far you have come. Tap it to see what it is for, what you have done and what is left of the chapter.
+- Once your cabin stands, **you choose the way**. The others wait, you can change whenever you like, and whatever you do counts.
+- Somebody opens the next chapter: Tobben knows of an old workshop in the grove, Sölve has found a splinter that shines, and Maren rows further than you thought.
+- The Journal shows the chapter you are in under Goals.
+- Fixed: if a tree stood in front of the landing, Tobben said that the bridge did not reach across. Now they ask for the tree, and find their way in the end even if it stays.
+
 ## 2.01.0 – Smoke across the water
 - There is smoke across the stream, from the first day, and a fire at night. Go down to the bank and somebody waves: Tobben, the charcoal burner. Tap them and they call to you over the water.
 - The bridge is now built **to somebody**. When there is a way, Tobben walks over it to meet you.

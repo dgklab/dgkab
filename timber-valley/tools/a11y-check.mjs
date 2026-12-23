@@ -157,12 +157,13 @@ for (const c of ['a call across the water', 'over the bridge', 'cat', 'naming th
 for (const t of tabs.craft) views.push([`craft › ${t}`, 'craft', t]);
 for (const t of [...tabs.build, 'plans']) views.push([`build › ${t}`, 'build', t]);
 for (const t of ['letters', 'letter', 'orders', 'terms', 'yard', 'roads', 'customers', 'great orders', 'exhibitions', 'path', 'bench', 'turn', 'fairs', 'folk', 'at the fair', 'a price']) views.push([`trade › ${t}`, `trade:${t}`, null]);
+views.push(['a chapter', 'chapter', null], ['a chapter, small', 'chapter', 'small'], ['journal › chapter', 'chapter', 'journal'], ['two ways', 'ways', null], ['journal › two ways', 'ways', 'journal']);
 views.push(['a wish', 'wish', null], ['journal › wishes', 'journal', 'goals']); // last: the goals are done from here on
 
 let failed = false;
 const seen = new Set();
 for (const [name, panel, tab] of views) {
-  await page.evaluate(([panel, tab]) => {
+  await page.evaluate(async ([panel, tab]) => {
     const ui = window.__timberValley.ui;
     document.querySelector('.ctx')?.remove(); if (['dig', 'chime'].includes(window.__timberValley.mode)) window.__timberValley.exitMode();
     if (!panel) { ui.close(true); return; }
@@ -180,6 +181,11 @@ for (const [name, panel, tab] of views) {
     }
     if (window.__timberValley.fair) window.__timberValley.fair.close();
     if (panel === 'tools') { const a = window.__timberValley; ui.close(true); a.game.state.playTime = 3600; ui.refreshHud(); a.game.state.lately = [{ k: 'New plans', t: 'Carving Studio', go: ['build', 'craft'] }, { k: 'New species', t: 'Scots Pine', go: ['journal', 'species'] }]; return; }
+    if (panel === 'chapter' || panel === 'ways') {
+      const a = window.__timberValley, s = a.game.state; ui.close(true); ui.hideContext(); a.settings.showGoals = true; const { CHAPTERS } = await import('/src/data/chapters.js'); s.goalsDone = {}; s.focus = null;
+      for (const c of CHAPTERS.slice(0, panel === 'ways' ? 3 : 1)) for (const id of Object.keys(c.steps)) s.goalsDone[id] = 1; if (panel === 'chapter') s.goalsDone.g_cabin_ruin = s.goalsDone.g_axe = 1; ui.refreshGoal(); ui.goal.classList.toggle('open', tab === null);
+      if (tab === 'journal') { ui.tab.journal = 'goals'; ui.open('journal'); } return;
+    }
     if (panel === 'wish') { const a = window.__timberValley; ui.close(true); a.settings.showGoals = true; while (a.game.currentGoal()) a.game.state.goalsDone[a.game.currentGoal().id] = 1; ui.refreshGoal(); document.querySelector('.goal').classList.add('open'); return; }
     if (panel === 'frame') {
       const a = window.__timberValley; ui.close(true);
@@ -278,7 +284,7 @@ for (const [name, panel, tab] of views) {
     }
   });
   const r = await inspect();
-  if (panel && !/fair|price/.test(panel) && !['card', 'stone', 'setout', 'dock', 'frame', 'wish', 'tools', 'newer'].includes(panel) && r.sheet < 2) r.spills.push(`the panel itself was not measured (${r.sheet} of its texts read)`);
+  if (panel && !/fair|price/.test(panel) && !['card', 'stone', 'setout', 'dock', 'frame', 'wish', 'ways', 'tools', 'newer'].includes(panel) && !(panel === 'chapter' && tab !== 'journal') && r.sheet < 2) r.spills.push(`the panel itself was not measured (${r.sheet} of its texts read)`);
   const fresh = [...r.spills.map((x) => x.startsWith('the panel') ? x : `spills off screen: ${x}`), ...r.low.map((x) => `low contrast: ${x}`)].filter((x) => !seen.has(x));
   fresh.forEach((x) => seen.add(x));
   failed ||= r.spills.length > 0 || r.low.length > 0;

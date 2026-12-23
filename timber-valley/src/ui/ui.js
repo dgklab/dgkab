@@ -79,6 +79,7 @@ import { boardOf, canFulfil, gradedOk, fulfil, setAside, PATRONS } from '../syst
 import { summary } from '../systems/diary.js';
 import { HEDVIG, whoIs, lookOfPerson } from '../data/hedvig.js';
 import { errorLog, errorReport, clearErrors } from '../core/errlog.js';
+import { choices, choose, currentChapter, openChapters, progress } from '../systems/chapters.js';
 import { guideFor } from '../systems/guide.js';
 import { FIGURES, SKINS, HAIR_COLORS, HAIR, BEARDS, HATS, HAT_COLORS, JACKET_COLORS, TROUSER_COLORS, FACES, NECKS, SCARF_COLORS, COATS, PACKS, PAINTS, lookOf } from '../data/look.js';
 import { FOLEY } from '../data/foley.js';
@@ -159,15 +160,17 @@ export class UI {
       <button class="icon-btn" data-cam="out" aria-label="Zoom out">${glyph('zoomOut', 18)}</button>
       <button class="icon-btn" data-cam="rot" aria-label="Rotate view">${glyph('rotate', 18)}</button>
       <button class="icon-btn" data-cam="home" aria-label="Centre on forester">${glyph('target', 18)}</button></div>`);
-    this.goal = h(`<div class="goal chip"><span class="leaf">${glyph('leaf', 18)}</span><div><div class="goal-b" role="button" tabindex="0" aria-expanded="false"><div class="goal-k">Something to do</div><div class="goal-t"></div><div class="goal-h"></div></div></div></div>`);
+    this.goal = h(`<div class="goal chip"><span class="leaf">${glyph('leaf', 18)}</span><div><div class="goal-b" role="button" tabindex="0" aria-expanded="false"><div class="goal-k">Something to do</div><div class="goal-c"></div><div class="goal-steps"></div><div class="goal-t"></div><div class="goal-h"></div></div></div></div>`);
     this.goalMore = h('<button class="pill goal-more hidden">Another idea</button>');
-    this.goalMore.addEventListener('click', (e) => { e.stopPropagation(); this.app.audio.ui(); this.game.anotherWish(); this.refreshGoal(); });
+    this.goalMore.addEventListener('click', (e) => { e.stopPropagation(); this.app.audio.ui(); const g = this.game; if (g.aim()?.of) g.anotherWish(); else { choose(g, null); this.app.asked = null; this.app.save(); } this.refreshGoal(); });
+    this.goalWays = h('<div class="goal-ways hidden"></div>');
+    this.goalWays.addEventListener('click', (e) => { const b = e.target.closest('[data-way]'); e.stopPropagation(); if (b) this.takeWay(b.dataset.way); });
     this.showMe = h('<button class="pill goal-more hidden" aria-pressed="false">Show me</button>');
     this.showMe.addEventListener('click', (e) => { e.stopPropagation(); this.app.audio.ui(); this.app.askTheWay(); this.refreshGoal(); });
     this.goalNeeds = h('<div class="goal-needs hidden"></div>');
     this.goalAbout = h('<button class="pill goal-more hidden"></button>');
     this.goalAbout.addEventListener('click', (e) => { e.stopPropagation(); this.app.audio.ui(); const a = this.game.aim(); if (!a?.build) return; this.goal.classList.remove('open'); if (a.st.ready) { this.close(true); this.app.startPlacement(a.build, this.game.state.track.mat ?? a.st.mat); } else this.open('build', a.build); });
-    this.goal.querySelector('.goal-b').after(this.goalNeeds, this.goalMore, this.showMe, this.goalAbout); // beside the card's own button, not inside it
+    this.goal.querySelector('.goal-b').after(this.goalNeeds, this.goalWays, this.goalMore, this.showMe, this.goalAbout); // beside the card's own button, not inside it
     this.dock = h(`<nav class="dock" aria-label="Actions">
       <button data-panel="bag">${glyph('bag')}<span>Bag</span></button>
       <button data-panel="craft">${glyph('hammer')}<span>Craft</span><span class="badge hidden"></span></button>
@@ -270,8 +273,11 @@ export class UI {
     g.on('goal', (e) => {
       this.refreshGoal();
       const next = e.next ? `Next, perhaps: ${e.next.title.toLowerCase()}.` : 'The vale is yours. Build whatever you dream of.';
+      if (e.ends) { // the end of one chapter is how the next one begins
+        const o = e.opens, told = o?.says && (o.by ? `${PATRONS[o.by].name}: “${o.says}”` : o.says);
+        if (this.tell('goal', 'You have done it', e.ends.title, told ?? (e.ways ? 'Which way now? Have a look at the leaf when you like.' : next))) this.app.audio.success();
+      } else if (this.tell('goal', 'Done', e.goal.title, next, { fold: { group: 'goal', k: 'Done', s: next } })) this.app.audio.success();
       // Folded goals keep the newest "next" hint.
-      if (this.tell('goal', 'Done', e.goal.title, next, { fold: { group: 'goal', k: 'Done', s: next } })) this.app.audio.success();
       // A home to show: from now on this is the first tab after Goals.
       if (e.goal.id === 'g_cabin') this.tell('friends', 'A home to show', 'Invite a friend', 'They can walk about here and leave everything as it is. Open Journal › Friends.', { go: ['journal', 'friends'] });
     });
@@ -340,21 +346,28 @@ export class UI {
     this.hudTL.querySelector('.place-meta').innerHTML = `${glyph(wg, 15)}<span>${g.season.name} · Day ${s.time.day + 1} · ${fmtTime(s.time.t)}</span>`;
   }
   refreshGoal() {
-    const g = this.game, goal = g.guest ? null : g.aim(), wish = goal && !!goal.of, own = goal?.build;
+    const g = this.game, goal = g.guest ? null : g.aim(), wish = goal && !!goal.of, own = goal?.build, ways = goal?.ways, step = goal && !wish && !own && !ways ? progress(g.state) : null;
     const show = goal && this.app.settings.showGoals && !this.modebar;
     this.goal.classList.toggle('hidden', !show);
     if (!goal) return;
     const [n, of] = wish ? goal.of(g.state) : [0, 1];
-    this.goal.querySelector('.goal-k').textContent = own ? 'What you are building towards' : wish ? 'Whenever you like' : 'Something to do';
-    this.goal.querySelector('.goal-t').textContent = goal.title;
+    this.goal.querySelector('.goal-k').textContent = own ? 'What you are building towards' : wish ? 'Whenever you like' : ways ? 'It is up to you' : 'What you are working towards';
+    this.goal.classList.toggle('chapter', !!step); this.goal.querySelector('.goal-c').textContent = step ? currentChapter(g.state).title : '';
+    this.goal.querySelector('.goal-steps').innerHTML = step ? this.renderSteps(step) : '';
+    this.goalWays.innerHTML = ways ? this.renderWays(ways) : ''; this.goalWays.classList.toggle('hidden', !ways);
+    this.goal.querySelector('.goal-t').innerHTML = `${esc(goal.title)}${step ? `<span class="goal-n" aria-label="${step.n} of ${step.of} steps taken">${step.n}/${step.of}</span>` : ''}`;
     this.goal.querySelector('.goal-h').textContent = `${goal.hint}${of > 1 ? ` ${Math.min(n, of)} of ${of} so far.` : ''}${this.app.asked === goal.id && this.app.waiting ? ` ${this.app.waiting}` : ''}`;
     this.goal.classList.toggle('own', !!own); this.goal.classList.toggle('ready', !!own && goal.st.ready);
     this.goalNeeds.innerHTML = own ? goal.st.rows.map((r) => `<span class="req${r.have < r.need ? ' short' : ''}"><span class="mini">${itemIcon(r.id)}</span><b>${r.have}</b>/${r.need} ${esc(ITEM_BY_ID[r.id].name)}</span>`).join('') : '';
     this.goalNeeds.classList.toggle('hidden', !own); this.goalAbout.classList.toggle('hidden', !own); if (own) this.goalAbout.textContent = goal.st.ready ? 'Build it' : 'About it';
     const asked = this.app.asked === goal.id;
     this.showMe.classList.toggle('hidden', !canAsk(goal.id) || !!(own && goal.st.ready)); this.showMe.textContent = asked ? 'I’ll find it myself' : 'Show me'; this.showMe.setAttribute('aria-pressed', asked);
-    this.goalMore.classList.toggle('hidden', !wish || g.openWishes().length < 2);
+    this.goalMore.textContent = wish ? 'Another idea' : 'Another way'; this.goalMore.classList.toggle('hidden', wish ? g.openWishes().length < 2 : !step || openChapters(g.state).length < 2);
   }
+  // The steps of the chapter one is in, as one line of text.
+  renderSteps(p) { return p.steps.map((q) => `<span class="${q.done ? 'did' : q.now ? 'now' : 'to'}">${q.done ? '<i aria-hidden="true">✓</i><span class="sr-only">done: </span>' : ''}${esc(q.name)}</span>`).join(' <span class="dot-s" aria-hidden="true">·</span> '); }
+  renderWays(ways, attr = 'data-way') { return ways.map((c) => { const p = progress(this.game.state, c); return `<button class="way" ${attr}="${c.id}"${attr === 'data-id' ? ' data-a="way"' : ''}><b>${esc(c.ask)}</b><span>${c.by ? `${PATRONS[c.by].name}: “${esc(c.says)}”` : esc(c.why)}${p.n ? ` ${p.n} of ${p.of} steps taken.` : ''}</span></button>`; }).join(''); }
+  takeWay(id) { this.app.audio.ui(); if (choose(this.game, id)) { this.app.asked = null; this.app.haptic('light'); this.app.save(); } this.refreshGoal(); if (!this.panel) this.goal.querySelector('.goal-b').focus({ preventScroll: true }); }
   refreshDockBadges() {
     if (this.game.guest) return;
     this.refreshDock();
@@ -634,7 +647,7 @@ export class UI {
       if (a === 'fell') { this.app.fellTree(obj); return; }
       if (a === 'closer') { this.app.goLook(obj); return; }
       if (a === 'mark') { this.app.startMarking(obj); return; }
-      if (a === 'marks') { this.app.startMarking(); return; }
+    if (a === 'marks') { this.app.startMarking(); return; }
       if (a === 'keep') { this.app.keep(obj); return; }
       if (a === 'craft') { this.tab.craft = BUILDING_BY_ID[obj.type ?? obj.m].station; this.open('craft'); }
       if (a === 'board') this.open('board');
@@ -997,6 +1010,7 @@ export class UI {
     if (a === 'note') { write(g, g.state.folk.note === id ? null : id); this.app.audio.ui(); this.app.haptic('light'); this.app.save(); this.rerender(); return; }
     if (a === 'keepon') { this.app.audio.ui(); this.close(); return; }
     if (a === 'open') { this.open(id); return; }
+    if (a === 'way') { this.takeWay(id); this.rerender(); return; }
     if (a === 'marks') { this.app.startMarking(); return; }
     if (a === 'felling') { this.app.settings.felling = id; this.app.applySettings(); this.rerender(); return; }
     if (a === 'page') { this.page = this.page === id ? null : id; this.rerender(); return; }
@@ -1310,7 +1324,8 @@ export class UI {
     if (tab === 'goals') {
       const cur = g.currentGoal();
       const row = (x) => `<div class="goal-row${s.goalsDone[x.id] ? ' done' : ''}${cur === x ? ' cur' : ''}"><span class="g-c">${s.goalsDone[x.id] ? '✓' : cur === x ? '›' : '·'}</span><div><div>${esc(x.title)}</div>${cur === x ? `<div style="color:var(--ink-2);font-size:calc(12.5px * var(--ts));margin-top:3px">${esc(x.hint)}</div>` : ''}</div></div>`;
-      html = `${this.renderLately()}${cur ? `<div class="goal-list">${row(cur)}</div><p class="jnote">What comes after that shows itself when you get there.</p>` : ''}${this.fold('doneGoals', GOALS.filter((x) => s.goalsDone[x.id]).map(row))}${this.renderNeighbours()}${this.renderTurned()}${cur ? '' : this.renderWishes()}
+      const ways = choices(s), ch = cur && !ways ? currentChapter(s) : null;
+      html = `${this.renderLately()}${ways ? `<div class="section-t">Which way now?</div><div class="goal-ways">${this.renderWays(ways, 'data-id')}</div>` : ''}${ch ? `<div class="section-t">${esc(ch.title)}</div><p class="jnote">${esc(ch.why)}</p><div class="goal-steps">${this.renderSteps(progress(s, ch))}</div><div class="goal-list">${row(cur)}</div><p class="jnote">What comes after that shows itself when you get there.</p>` : ''}${this.fold('doneGoals', GOALS.filter((x) => s.goalsDone[x.id]).map(row))}${this.renderNeighbours()}${this.renderTurned()}${cur ? '' : this.renderWishes()}
         <p class="empty" style="padding:20px">Goals are only suggestions. The vale has no clock and no ending.</p>`;
     } else if (tab === 'species') {
       const kn = knownKinds(s).length;

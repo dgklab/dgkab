@@ -98,6 +98,7 @@ async function play(browser, seed, i) {
       if (ui.finds.el) { await press(ui.finds.el.querySelector('[data-find=ok]'), 'Good to know'); await new Promise((ok) => setTimeout(ok, 320)); continue; }
       const axe = ui.ctx?.isConnected && ui.ctx.dataset.kind === 'tree' && ui.ctx.querySelector('[data-ctx=fell]');
       if (axe) { await press(axe, 'Fell'); step(0.5); continue; }
+      if (g.aim()?.ways) { if (!ui.goal.classList.contains('open')) await press(ui.goal.querySelector('.goal-b'), 'Which way now?'); else await press(ui.goalWays.querySelector('.way'), 'A way'); step(0.4); continue; }
       if (ALL && a.asked !== goal && !ui.showMe.classList.contains('hidden')) { if (!ui.goal.classList.contains('open')) { await press(ui.goal.querySelector('.goal-b'), 'Something to do'); step(0.3); } await press(ui.showMe, 'Show me'); step(0.6); await press(ui.goal.querySelector('.goal-b'), 'fold the card'); continue; }
       const ask = ui.ctx?.isConnected && (goal === 'g_yard' ? ui.ctx.querySelector('[data-ctx=move]') : null) || ui.ctx?.isConnected && ui.ctx.querySelector('[data-ctx=sail],[data-ctx=board],.go:not(:disabled)');
       if ((ALL || goal === 'g_tobben') && ask && h?.tree && !h.tree.sp && Math.hypot(h.tree.x - g.state.player.x, h.tree.z - g.state.player.z) < 5) { await press(ask, ask.textContent.trim()); step(1); continue; }
