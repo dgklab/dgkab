@@ -25,12 +25,19 @@ test('over three years: a sign the evening before, days between, all of them see
   const g = valley(), s = g.state, omens = [], skies = []; g.on('omen', (e) => omens.push([s.time.day, e.id])); g.on('sky', (e) => skies.push([s.time.day, e.id]));
   for (let day = 0; day < 36; day++) for (let t = 0; t < 1; t += 0.01) { s.time.day = day; s.time.t = t; updateSkies(g); const n = skyNow(s); if (n) assert.equal(s.weather.type, SKY_BY_ID[n.id].weather); }
   assert.ok(skies.length >= 9 && skies.length <= 13, `${skies.length}`); assert.equal(new Set(skies.map((e) => e[1])).size, SKIES.length);
-  skies.forEach(([d, id], i) => { assert.deepEqual(omens[i], [d - 1, id]); if (i) assert.ok(d - skies[i - 1][0] >= SKY_REST); assert.ok(SKY_BY_ID[id].seasons.includes(['spring', 'summer', 'autumn', 'winter'][Math.floor(d / 3) % 4])); });
+  assert.deepEqual(skies[0], [0, 'stars']); // the first night comes without a sign
+  skies.forEach(([d, id], i) => { if (i) assert.deepEqual(omens[i - 1], [d - 1, id]); if (i) assert.ok(d - skies[i - 1][0] >= SKY_REST); if (i) assert.ok(SKY_BY_ID[id].seasons.includes(['spring', 'summer', 'autumn', 'winter'][Math.floor(d / 3) % 4])); });
   assert.match(chronicle(s).map((c) => c.lines.join(' ')).join(' '), /One day /);
 });
 
+test('the first night the stars come loose for whoever has just come, and one of them can be found', () => {
+  const g = newGame(5), s = g.state; const had = []; g.on('sky', (e) => had.push(e.id)); for (let t = 0.3; t < 1; t += 0.01) { s.time.t = t; updateSkies(g); } assert.deepEqual(had, ['stars']);
+  s.time.day = 1; s.time.t = 0.3; assert.ok(begin(g, g.folk)); assert.equal(s.folk.today.id, 'fallen_star'); const t = g.folk.touches.find((q) => q.today); assert.ok(t); touchToday(g, t); assert.ok(g.folk.touches.some((q) => q.keep));
+  s.time.day = 2; s.folk.today = null; assert.equal(begin(g, g.folk), false, 'then nothing until somebody lives here');
+});
+
 test('nothing before anybody lives here, nor the day of the evening for everybody', () => {
-  const g = newGame(5), s = g.state; s.time.t = 0.8; updateSkies(g); assert.equal(s.folk.sky, null);
+  const g = newGame(5), s = g.state; s.time.day = 2; s.time.t = 0.8; updateSkies(g); assert.equal(s.folk.sky, null);
   const h = valley(); h.state.time.t = 0.8; h.state.folk.feast = { kind: 'dance', day: 1, n: 1, held: false }; updateSkies(h); assert.equal(h.state.folk.sky, null);
 });
 

@@ -8,7 +8,7 @@ import { underway } from '../src/systems/underway.js';
 import { newGame } from './helpers.js';
 
 const valley = (seed = 5) => { const g = newGame(seed), s = g.state; s.folk.who = { isa: { n: 3, g: 0, spots: {} }, tobben: { n: 3, g: 0, spots: {} } }; return g; };
-const arrived = (seed) => { const g = valley(seed), s = g.state; s.folk.skies = { fog: 1, moon: 5 }; s.folk.sky = { id: 'moon', day: 5, omen: true, on: true }; s.time.day = 6; s.time.t = 0.4; assert.ok(updateDoor(g)); return g; };
+const arrived = (seed) => { const g = valley(seed), s = g.state; s.folk.skies = { stars: 0, moon: 5 }; s.folk.sky = { id: 'moon', day: 5, omen: true, on: true }; s.time.day = 6; s.time.t = 0.4; assert.ok(updateDoor(g)); return g; };
 const morning = (s) => { s.time.day++; s.time.t = 0.4; };
 
 test('the words are there, are not repeated, and give away nobody', () => {

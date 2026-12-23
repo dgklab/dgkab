@@ -96,7 +96,7 @@ export const DAY_MODELS = {
   },
   t_star(k) {
     for (let i = 0; i < 9; i++) k.rock(0.09, Math.cos(i * 0.7) * 0.36, 0, Math.sin(i * 0.7) * 0.36); k.cyl(0.33, 0.35, 0.02, '#4a4034', 0, 0, 0, { seg: 10 });
-    k.glow(new THREE.IcosahedronGeometry(0.15, 0), '#ffe9a8', 0, 0.16, 0); for (let i = 0; i < 5; i++) { const a = i * Math.PI * 0.4; k.glow(new THREE.ConeGeometry(0.065, 0.2, 4), '#ffd97a', Math.sin(a) * 0.17, 0.17 + Math.cos(a) * 0.17, 0, { rz: -a }); }
+    k.glow(new THREE.IcosahedronGeometry(0.2, 0), '#fffbe6', 0, 0.24, 0); for (let i = 0; i < 5; i++) { const a = i * Math.PI * 0.4; k.glow(new THREE.ConeGeometry(0.1, 0.3, 4), '#ffee9c', Math.sin(a) * 0.25, 0.27 + Math.cos(a) * 0.25, 0, { rz: -a }); }
   },
   t_furs(k) {
     k.box(1.15, 0.05, 0.85, '#8a6a4e', 0, 0, 0, { ry: 0.12 }); k.box(1.0, 0.06, 0.7, '#cbb79a', 0.02, 0.02, 0, { ry: -0.1 }); k.box(0.62, 0.08, 0.72, RED, 0.2, 0.03, 0.02, { ry: -0.08 }); k.box(0.12, 0.084, 0.73, CREAM, 0.08, 0.03, 0.02, { ry: -0.08 }); k.box(0.3, 0.11, 0.5, CREAM, -0.4, 0.06, 0, { ry: -0.08 });

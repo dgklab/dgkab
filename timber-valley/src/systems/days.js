@@ -44,7 +44,8 @@ function ofSky(s) {
 export function begin(game, folk, may = true) {
   const s = game.state, f = s.folk;
   if (f.today && f.today.day !== s.time.day) { f.today = null; folk.stale = true; }
-  if (!may || !homes(s).length || f.door?.day === s.time.day) return false; // the green door is news enough
+  // What fell the first night is found whether anybody lives here or not.
+  const last = skyYesterday(s); if (!may || (!homes(s).length && !last?.next) || f.door?.day === s.time.day) return false; // the green door is news enough
   const special = ofSky(s), night = s.time.t > 0.72 && special?.length, key = s.time.day + (night ? 0.5 : 0);
   if (folk.quiet === key || (f.today && !(night && f.today.id !== special[0].id))) return false;
   if (night) f.today = null;
@@ -65,7 +66,7 @@ export function begin(game, folk, may = true) {
 const letterOf = (s) => (s.forester ?? '').normalize('NFD').replace(/[^A-Za-z]/g, '')[0]?.toUpperCase() ?? null;
 export function todayTouches(s) {
   const f = s.folk, out = [], t = f.today, d = t && DAY_BY_ID[t.id];
-  const add = (day, p, a, b, more) => out.push({ key: `today:${more.keep ? 'kept' : t.day}:${day.id}:${a}:${b}`, id: day.who ?? homes(s)[0], with: homes(s).find((k) => k !== (day.who ?? homes(s)[0])), model: p.model, kind: ['t_kitestuck', 't_tinydoor'].includes(p.model) ? 'tree' : p.kind, where: p.where, f: (b + 1) / (p.n + 1), says: day.title, ...more });
+  const add = (day, p, a, b, more) => out.push({ key: `today:${more.keep ? 'kept' : t.day}:${day.id}:${a}:${b}`, id: day.who ?? homes(s)[0] ?? 'uses', with: homes(s).find((k) => k !== (day.who ?? homes(s)[0])), model: p.model, kind: ['t_kitestuck', 't_tinydoor'].includes(p.model) ? 'tree' : p.kind, where: p.where, f: (b + 1) / (p.n + 1), says: day.title, ...more });
   for (const [id, p] of Object.entries(f.kept)) add(DAY_BY_ID[id], DAY_BY_ID[id].spots[0], 0, 0, { keep: true, at: p, opts: { n: DAY_BY_ID[id].n ?? 0 } });
   if (!d || f.kept[d.id]) return out;
   if (d.kind === 'trail') {

@@ -35,6 +35,8 @@ export function couldCome(s, day) {
 }
 export function updateSkies(game) {
   const s = game.state, f = s.folk, day = s.time.day, t = s.time.t; if (game.guest || (s.place ?? 'vale') !== 'vale') return;
+  // The very first night, before one knows what kind of place this is.
+  if (!f.sky && day === 0 && t > EVENING && t < SKY_BY_ID.stars.from) f.sky = { id: 'stars', day: 0, omen: true, on: false };
   if (t > EVENING && t < 0.97 && people(s).length && (!f.sky || day - f.sky.day >= SKY_REST - 1 + (hashString(`${s.seed}:${f.sky.day}`) % 2)) && !(f.feast && !f.feast.held)) {
     const next = couldCome(s, day + 1)[0]; if (next) f.sky = { id: next.id, day: day + 1, omen: false, on: false };
   }

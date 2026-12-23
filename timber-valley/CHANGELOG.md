@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.77.0 – The first night
+- On the first evening the stars come loose, and the morning after one of them lies somewhere in the forest.
+- The star is larger and brighter, and lies where one can see it.
+- The boat with the green door comes earlier.
+
 ## 1.76.0 – A valley, not a timetable
 - No two days have the same shape. What happens, who has a story to tell and who has a question comes at different hours, and some days hardly anything happens at all.
 - There is room between things: when somebody has told you something, it is quiet for a while.

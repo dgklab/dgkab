@@ -234,7 +234,8 @@ export class Game extends Emitter {
     // Or there is something on the step of the green door (systems/door.js).
     const step = this.guest ? null : doorNews(this.state); if (step && !this.later.has('door')) return { id: 'door', title: step === 'new' ? 'There is a green door by the shore' : step === 'back' ? 'See what is on the step of the green door' : 'Somebody has been at the green door', hint: step === 'new' ? 'Somebody is humming behind it.' : step === 'back' ? 'What you left there is gone. Something else is not.' : 'Nobody is in. So it is you.', of: () => [0, 1] };
     // Then whatever is going on today (systems/days.js).
-    const now = this.guest ? null : this.state.folk.today, day = now && !now.done && !this.later.has(now.id) ? DAY_BY_ID[now.id] : null;
+    // The star after the first night is for finding, not an errand.
+    const now = this.guest || !Object.keys(this.state.folk.who).length ? null : this.state.folk.today, day = now && !now.done && !this.later.has(now.id) ? DAY_BY_ID[now.id] : null;
     if (day) return { id: 'today', title: day.title, hint: day.hint, of: () => [0, 1] };
     return open.find((w) => w.id === this.state.wish) ?? open[0] ?? null;
   }

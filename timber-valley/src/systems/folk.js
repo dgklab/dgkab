@@ -291,7 +291,7 @@ export class Folk {
       if (d > reach || d < from || (t.kind !== 'tree' && Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z) < 1.6) || this.list.some((v) => Math.hypot(x + 0.5 - v.x, z + 0.5 - v.z) < 1.2)) continue;
       // Ribbons and noses hang where one can see the trunk.
       const bushy = t.kind === 'tree' && !['pine', 'birch', 'silverwood'].includes(g.index.trees.get(z * g.terrain.W + x)?.sp) ? 8 : 0;
-      out.push([d + r() * loose + (t.door ? this.hidden(x, z) * 12 : this.behind(x, z)) + bushy, x, z]);
+      out.push([d + r() * loose + (t.door ? this.hidden(x, z) * 12 : t.model === 't_star' ? this.hidden(x, z) * 6 : this.behind(x, z)) + bushy, x, z]);
     }
     out.sort((q, w) => q[0] - w[0]);
     // In a dense wood something large may have a few trees for neighbours.

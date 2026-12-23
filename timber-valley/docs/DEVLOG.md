@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.77.0 · The first night
+- **Why:** everything that makes the valley more than a place to fell trees came after the goals. Whoever stops after twenty minutes has never seen it. The first evening falls about six minutes in, and that is where the game now shows for the first time that it has something of its own going on.
+- **Question:** what was that? And where did it come down? It is not asked of anybody: no goal, no mark, just a line and something shining in the grass. It also says, before one has learnt how to do anything well, that nights here may be worth staying up for.
+- **How:** `updateSkies` gives day 0 the falling stars without a sign beforehand; the find is laid out though nobody lives here yet, and does not take the place of a wish. The green door counts the first night as one of its two days.
+- **Found on the way:** the star lay half behind a pine and was brown in daylight. It now looks for open ground and is half as large again.
+- **After:** the green door 28–40 minutes after the goals (before 53–65), open after 97–109. New things for each half hour over 150 minutes: 58/31/23/19/16, 50/22/27/16/19 and 45/33/20/22/13 (seeds 7, 77, 31337).
+- **Tests:** 393/393 pass. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.76.0 · A valley, not a timetable
 - **Why:** after four releases with something new in each, the question was whether it had become too much. Written out hour by hour it was worse than that: every day had the same timetable. Half past six, what goes on today; twenty to eight, a story; noon, a tale. Half of what was told came within 45 seconds of the last thing. Nobody recognizes a timetable in words, but one feels it in the third hour: there we go again.
 - **Question:** what kind of day will it be? One can only ask that if days can be different. Some have three things in them, some none.
