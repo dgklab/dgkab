@@ -116,6 +116,16 @@ Once somebody lives here, nearly every morning has something small in it (`data/
 - Some stay for good (a cairn, a swing, a very small door): small changes that nobody can order from the workbench.
 - Reckoned with `AFTER=150 node tools/pacing.mjs SEED`: how long since something that was never seen before?
 
+## Something large
+
+Once two live here and have had their evening, everybody wants to build something together (`data/works.js`, `systems/works.js`): a balloon, a house in a tree, a light by the water, a boat, a mill. You choose one of three.
+
+- **One part a day, for five days.** Whoever stops playing always leaves something half done, and knows what tomorrow brings. That is an invitation, not a deadline: nothing has to be finished by a certain time.
+- **Nobody asks for timber.** One lends a hand, and two of the five times one decides something that shows for ever after.
+- What needs no deciding they do themselves by evening. What does, waits for as long as it takes.
+- It is **used** afterwards: one goes up, sits, listens. In the balloon one sees the whole valley, and everything one has done in it.
+- Some days later comes the next. In the end all five stand there, in the order and the colours that were yours.
+
 ## What they say about you
 
 Ember’s legend is a story of how tales grow about somebody who only did ordinary things, one at a time. Now it happens to you (`data/tales.js`, `systems/tales.js`):

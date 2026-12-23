@@ -37,6 +37,8 @@ import { shimmerSpots, walkMultiplier, moduleCost } from './systems/perks.js';
 import { foleyFor } from './data/foley.js';
 import { PATRONS } from './data/commissions.js';
 import { Playing, canPlay } from './systems/playing.js';
+import { partNow, lendHand, useWork, workWord } from './systems/works.js';
+import { WORK_BY_ID } from './data/works.js';
 import { taleNow, replyTo } from './systems/tales.js';
 import { underway } from './systems/underway.js';
 import { question, answer } from './systems/moments.js';
@@ -339,6 +341,11 @@ class App {
     g.on('nibble', () => { this.world.fishing.nibble(); this.audio.plop(0.25); });
     g.on('bite', () => { this.audio.plop(0.8); this.audio.plop(0.6, 0.16); this.haptic('medium'); this.ui.showContext('fishing', this.fishing); });
     g.on('caught', ({ catch: c }) => { const f = this.fishing.float; this.world.fishing.ring(f[0], f[1], 1.2); this.audio.plop(1); this.audio.pluck(440 * 2 ** ((c.letter ? 9 : c.first ? 7 : 2) / 12), 0.1, this.audio.sfx, 0.9, 0.25); this.haptic('light'); this.ui.showContext('fishing', this.fishing); });
+    g.on('workPart', ({ id, done }) => {
+      const t = this.game.folk.touches.find((q) => q.work === id); if (!t) return; const V = w.character.group.position.constructor, y = this.game.heightAt(t.x + 0.5, t.z + 0.5);
+      for (let i = 0; i < (done ? 6 : 3); i++) { const q = i * 2.1; w.particles.dustPuff(new V(t.x + 0.5 + Math.cos(q), y + 0.2, t.z + 0.5 + Math.sin(q)), '#d8cdb8', 8, 0.3); w.particles.sparkle(new V(t.x + 0.5 + Math.cos(q), y + 1 + i * 0.4, t.z + 0.5 + Math.sin(q)), '#ffe9a8', done ? 18 : 8); }
+      if (done) a.success(); else a.build(); this.haptic(done ? 'success' : 'medium');
+    });
     g.on('feast', () => { this.revels = new Playing(this.game); this.revels.toggle(); Object.assign(this.revels, { n: 999, heard: true, answered: Infinity }); a.success(); });
     g.on('string', ({ i, soft }) => { this.audio.string(STRINGS[i], soft ? 0.12 : 0.16, (i - 3.5) * 0.09); if (!this.playing) return; this.playing.hands[i < 4 ? 1 : 0] = 1; if (!soft) this.haptic('light'); this.ui.stringRings(i); });
     g.on('answer', ({ notes }) => { if (!this.audio.started || g.state.weather.type === 'rain') return; this.audio.answer(notes.map((i) => STRINGS[i]), this.world.night > 0.6); if (!this.playing.told) { this.playing.told = true; this.ui.say(this.world.night > 0.6 ? 'An owl answers.' : 'A bird sings it back.'); } });
@@ -476,6 +483,7 @@ class App {
     if (hit.kind === 'person') return this.talk(hit.person);
     if (hit.kind === 'cat') return this.petCat();
     if (hit.kind === 'tree' && this.game.folk) { const t = this.game.folk.touches.find((q) => q.kind === 'tree' && q.x === hit.tree.x && q.z === hit.tree.z && this.game.folk.fresh(q)); if (t) hit = { kind: 'touch', touch: t }; }
+    if (hit.kind === 'touch' && hit.touch.work) return this.goLarge(hit.touch);
     if (hit.kind === 'touch' && (hit.touch.today || hit.touch.keep)) return this.goToday(hit.touch);
     if (hit.kind === 'touch') { this.select(null); this.ui.showContext('touch', hit.touch); if (hit.touch.kind !== 'water') this.walkNear(hit.touch.x, hit.touch.z, null); return; }
     if (hit.kind === 'tree') return this.onTreeTap(hit.tree);
@@ -527,6 +535,32 @@ class App {
     this.ui.showContext('person', { patron: r.by, line: r.reply, v: by, said: r }); this.ui.refreshGoal();
   }
   // Look over there for a moment, without walking.
+  // Something large (systems/works.js): over there, and then a hand, a say, or up.
+  goLarge(t) {
+    this.select(null); this.ui.hideContext(); const g = this.game, p = g.state.player, act = { type: 'large', work: t.work }, r = t.kind === 'water' ? 9 : 3, ring = [];
+    for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dz)) > 1 && g.walkable(t.x + dx, t.z + dz)) ring.push([Math.hypot(dx, dz), t.x + dx, t.z + dz]);
+    const near = ring.sort((a, b) => a[0] - b[0]).slice(0, 10).map((e) => [e[1], e[2]]);
+    if (!p.lv && near.some(([x, z]) => x === Math.floor(p.x) && z === Math.floor(p.z))) { this.path = null; this.action = act; return; }
+    const path = near.length ? g.path(p.x, p.z, near, p.lv) : null;
+    if (path) this.setPath(path, act, null); else if (!this.showWayOut(near, act)) this.atLarge(t.work);
+  }
+  atLarge(id) {
+    const s = this.game.state, t = this.game.folk.touches.find((q) => q.work === id); if (!t) return; this.stopChopping(); this.face(t); const p0 = s.player; if (Math.hypot(p0.x - t.x, p0.z - t.z) > 6) this.world.lookAt(t.x + 0.5, t.z + 0.5, true);
+    if (s.folk.works[id]) { this.ui.showContext('large', { t, use: WORK_BY_ID[id].use }); return; }
+    const p = partNow(s); this.ui.showContext('large', p ? { t, part: p } : { t, word: workWord(s) });
+  }
+  lendHand(way = null) {
+    const g = this.game, t = g.folk.touches.find((q) => q.work === g.state.folk.work?.id), r = t && lendHand(g, way); if (!r || r.ways) return;
+    const c = this.world.character; this.face(t); c.cheer = 1.2; for (const v of g.folk.list) if (Math.hypot(v.x - t.x, v.z - t.z) < 7) v.wave = 1.6;
+    this.save(); this.ui.showContext('large', { t, line: r.line, next: r.next, done: r.done, id: r.id }); this.ui.refreshGoal();
+  }
+  useLarge(id) {
+    this.stopChopping(); this.stopFishing(); this.path = null; this.action = null; this.walkTarget = null; if (this.carry) this.setDownLog(); this.standUp();
+    const line = useWork(this.game.state, id); if (!line) return;
+    if (!this.aloft) this.aloft = { id, zoom: this.world.zoomTarget }; this.world.folk.aloft = id; this.world.zoomTarget = { balloon: 0.4, lighthouse: 0.55 }[id] ?? 1.15;
+    this.audio.discover?.(); this.save(); this.ui.showContext('large', { t: { work: id, says: WORK_BY_ID[id].name }, up: true, line });
+  }
+  comeDown() { if (!this.aloft) return; this.world.zoomTarget = this.aloft.zoom; this.aloft = null; this.world.perch = null; this.world.folk.aloft = null; if (this.ui.ctx?.dataset.kind === 'large') this.ui.hideContext(); }
   goToday(t) { this.select(null); this.ui.hideContext(); this.walkNear(t.x, t.z, { type: 'today', key: t.key }); }
   // At whatever is going on today (systems/days.js). `way`: which one you take.
   touchToday(key, way = null) {
@@ -575,6 +609,7 @@ class App {
     if (this.home) { const at = kind === 'poi' ? this.game.terrain.pois[ref] : ref; this.walkNear(at.x, at.z, null); return; }
     if (kind === 'tree') return this.onTreeTap(ref);
     if (kind === 'today') return this.goToday(ref);
+    if (kind === 'large') return this.goLarge(ref);
     this.select(null);
     if (kind === 'water') return this.goFishing(ref);
     if (kind === 'plant') return this.walkTo(ref.x, ref.z, { type: 'gather', patch: ref });
@@ -840,6 +875,8 @@ class App {
 
   updateMovement(dt) {
     const p = this.game.state.player, c = this.world.character, folk = this.game.folk;
+    if (this.aloft && (this.path || this.action || this.mode !== 'normal')) this.comeDown();
+    if (this.aloft) { const v = this.aloft, w = this.world, b = w.folk.large.get(v.id); if (!b) return this.comeDown(); const y = { balloon: w.folk.up + 0.42, treehouse: 1.52, lighthouse: 2.95, ship: 0.22, mill: 0.3 }[v.id], [ox, oz] = { treehouse: [0.62, 0.62], lighthouse: [0.36, 0.36], mill: [0.72, 0.72] }[v.id] ?? [0, 0]; w.perch = { x: b.t.x + 0.5 + ox, z: b.t.z + 0.5 + oz, y }; c.targetHeading = Math.PI / 4; c.moving = false; this.idle = 0; return; }
     if (folk?.joined) { if (this.path || this.action || this.mode !== 'normal') folk.joined = false; else { c.targetHeading = folk.facing ?? c.targetHeading; c.moving = true; this.idle = 0; return; } }
     if (this.path && this.path.length) {
       const [tx, tz, tl = 0] = this.path[0];
@@ -868,6 +905,7 @@ class App {
       if (a.type === 'play') this.startPlaying();
       if (a.type === 'work') this.working = { station: a.station, at: a.at, t: 0 };
       if (a.type === 'fetch') { this.face(a.rack); this.carry = { t: 0 }; c.setCarry(SPECIES_BY_ID[a.rack.mat]?.bark ?? '#7c5238'); this.audio.pickup(1); this.goWork(a.station, true); }
+      if (a.type === 'large') this.atLarge(a.work);
       if (a.type === 'today') this.touchToday(a.key);
       if (a.type === 'sleep') this.sleep(a.bed, true);
       if (a.type === 'plant') this.doPlant(a.sp, a.x, a.z);

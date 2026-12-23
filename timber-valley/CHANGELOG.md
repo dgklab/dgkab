@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.69.0 – Something large
+- Everybody who lives here wants to build something together, and you choose what: a balloon, a house in a tree, a light by the water, a proper boat, a windmill. One part a day, for five days.
+- Nobody asks you for timber. Come and lend a hand, or let them get on with it. Two of the parts are for you to decide, and show for ever after.
+- When it is finished you can go up in it, sit in it, or listen to it. From the balloon one sees the whole valley.
+- Some days later there is another. In the end there is room for all five.
+- With the phone on its side, questions now show every answer at once, and the suggestion above them stays free.
+
 ## 1.68.0 – What they say about you
 - Your neighbours have begun to tell tales about you. Each begins with something you really did, and grows every time it is told. You can agree, protest or only smile, and that decides how it goes on.
 - There are fourteen. Those that are finished are carved into a story post by the fire, and the journal keeps what happened next to what is said.

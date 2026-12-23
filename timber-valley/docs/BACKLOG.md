@@ -129,3 +129,4 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 71. **What shall this place become?** – *done (1.65–1.66): people who move in, and questions with several good answers.* – choices that change the valley for good, and make two valleys unlike: whom you help settle decides what grows there (a harbour, gardens …). Step 3 of “Keep a question open”.
 72. **Seen in use** – what you made for somebody turns up where they are: Maren rows with the oars you made. Step 4.
 73. **Somebody to carry** – *done (1.65): neighbours fetch from rack, woodpile and saw.* – a helper who moves in and is seen carrying between rack, saw and workshop. The forester does it for now (1.64).
+74. **What comes after the goals** – *begun (1.66–1.69)*, measured with `AFTER=150 node tools/pacing.mjs SEED`: things never seen before for each half hour. Done: questions, small happenings of the day, tales, something large. Open: the fourth hour and on.

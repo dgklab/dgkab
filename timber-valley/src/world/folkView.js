@@ -21,7 +21,7 @@ export class FolkView {
   constructor(game, scene, particles, heightAt, decor, terrainMesh) {
     this.game = game; this.particles = particles; this.heightAt = heightAt; this.decor = decor;
     this.root = new THREE.Group(); scene.add(this.root);
-    this.meshes = []; this.boats = []; this.smoke = []; this.lights = []; this.hidden = new Set(); this.known = null;
+    this.meshes = []; this.boats = []; this.smoke = []; this.lights = []; this.large = new Map(); this.up = 0; this.hidden = new Set(); this.known = null;
     this.colors = terrainMesh.geometry.attributes.color; this.base = new Map(); this.at = null; this.pos = terrainMesh.geometry.attributes.position;
     this.dirt = new THREE.Color('#c3a470'); this.worn = new Map(); this.timer = 0;
     game.on('touches', ({ touches }) => this.build(touches));
@@ -33,8 +33,8 @@ export class FolkView {
     const was = this.known, sign = (t) => `${t.id}:${t.key}:${JSON.stringify(t.opts ?? 0)}:${t.x},${t.z}`; this.known = new Set(touches.map(sign));
     const night = looks(this.game.state).nightSmoke;
     const now = [...this.known].sort().join('|'); if (now === this.shape) return; this.shape = now;
-    for (const m of [...this.meshes, ...this.boats.map((b) => b.group)]) { m.removeFromParent(); m.traverse((o) => { if (o.isMesh) o.geometry.dispose(); }); }
-    this.meshes = []; this.boats = []; this.smoke = []; this.lights = [];
+    for (const m of [...this.meshes, ...this.boats.map((b) => b.group), ...[...this.large.values()].map((b) => b.group)]) { m.removeFromParent(); m.traverse((o) => { if (o.isMesh) o.geometry.dispose(); }); }
+    this.meshes = []; this.boats = []; this.smoke = []; this.lights = []; this.large = new Map();
     const groups = new Map(), tiles = new Set();
     for (const t of touches) {
       const tree = t.kind === 'tree' && this.game.index.trees.get(t.z * this.game.terrain.W + t.x), kit = buildModel(t.model, 'pine', 0, tree ? { ...t.opts, r: trunkRadius(tree.sp) * 1.1 } : t.opts ?? {}), g = new THREE.Group(), fresh = was && !was.has(sign(t));
@@ -43,7 +43,8 @@ export class FolkView {
       g.position.set(x, y, z); g.rotation.y = this.facing(t);
       // Glowing parts share the light of every other window in the valley.
       g.traverse((o) => { if (o.isMesh && kit.glows.includes(o.material)) o.material = glowMatShared(`#${o.material.emissive.getHexString()}`); });
-      if (water) { this.root.add(g); this.boats.push({ group: g, y, k: t.x * 1.7 + t.z }); g.traverse((o) => { o.castShadow = false; }); } else {
+      if (t.work) { this.root.add(g); this.large.set(t.work, { group: g, y, t, sails: this.sails(g, t) }); if (!water) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) tiles.add((t.z + dz) * this.game.terrain.W + t.x + dx); if (t.work === 'lighthouse' && t.opts.n >= 5) this.lights.push({ pos: new THREE.Vector3(x, y + 3.2, z), color: new THREE.Color('#ffe08a'), distance: 11, intensity: 0, max: 16 }); if (t.work === 'treehouse' && t.opts.n >= 3) this.lights.push({ pos: new THREE.Vector3(x + 0.5, y + 1.9, z + 0.6), color: new THREE.Color('#ffb766'), distance: 5, intensity: 0, max: 5 }); }
+      else if (water) { this.root.add(g); this.boats.push({ group: g, y, k: t.x * 1.7 + t.z }); g.traverse((o) => { o.castShadow = false; }); } else {
         g.updateMatrixWorld(true);
         g.traverse((o) => {
           if (!o.isMesh) return;
@@ -70,9 +71,15 @@ export class FolkView {
     this.hidden = tiles;
   }
 
+  sails(g, t) {
+    if (t.work !== 'mill' || t.opts.n < 5) return null;
+    const m = buildModel('t_sails', 'pine', 0, {}).group; m.position.set(0, 2.5, 0.68); g.add(m); return m;
+  }
   // Seats by the water look out over it; what has a front turns it to you.
   facing(t) {
     if (t.model === 't_step') return t.opts.a;
+    if (t.work === 'ship') return Math.PI / 4 + (t.kind === 'water' ? 0.75 : 1.0);
+    if (t.work) return Math.PI / 4 - 0.2;
     if (t.model === 't_initial') return Math.PI / 4; // it is to be read
     if (t.where === 'shore' && ['t_seat', 't_sauna', 't_boatroof'].includes(t.model)) {
       let x = 0, z = 0; for (let b = -5; b <= 5; b++) for (let a = -5; a <= 5; a++) if (this.game.tileAt(t.x + a, t.z + b) === TILE.WATER) { const d = Math.hypot(a, b) || 1; x += a / d / d; z += b / d / d; }
@@ -86,7 +93,7 @@ export class FolkView {
   // little above the ground they stand on, which lies behind them.
   touchAt(x, z) {
     let best = null, near = 0.85;
-    for (const t of this.game.folk?.touches ?? []) { if ((t.kind === 'flat' && !t.today) || (t.kind === 'tree' && !this.game.folk.fresh(t))) continue; const d = Math.hypot(t.x + 0.5 - x, t.z + 0.5 - z); if (d < near) { near = d; best = t; } }
+    for (const t of this.game.folk?.touches ?? []) { if ((t.kind === 'flat' && !t.today) || (t.kind === 'tree' && !this.game.folk.fresh(t))) continue; const d = Math.hypot(t.x + 0.5 - x, t.z + 0.5 - z) - (t.big ? 1.5 : 0); if (d < near) { near = d; best = t; } }
     return best;
   }
 
@@ -123,6 +130,11 @@ export class FolkView {
   update(dt, clock, night, reduced) {
     if ((this.timer += dt) > 2) { this.timer = 0; this.wear(); }
     for (const b of this.boats) { b.group.position.y = b.y + (reduced ? 0 : Math.sin(clock * 1.1 + b.k) * 0.02); b.group.rotation.z = reduced ? 0 : Math.sin(clock * 0.8 + b.k) * 0.035; }
+    for (const [id, b] of this.large) {
+      if (b.sails) b.sails.rotation.z -= reduced ? 0 : dt * (0.55 + Math.sin(clock * 0.13) * 0.3);
+      if (b.t.kind === 'water') { b.group.position.y = b.y + (reduced ? 0 : Math.sin(clock * 0.9) * 0.035); b.group.rotation.z = reduced ? 0 : Math.sin(clock * 0.7) * 0.03; }
+      if (id === 'balloon' && b.t.opts.n >= 5) { this.up += ((this.aloft === 'balloon' ? 5.5 : 0) - this.up) * Math.min(1, dt * 0.7); b.group.position.y = b.y + this.up + (reduced ? 0 : Math.sin(clock * 0.6) * 0.05 * (1 + this.up)); b.group.rotation.z = reduced ? 0 : Math.sin(clock * 0.45) * 0.02; }
+    }
     for (const p of this.smoke) if ((!p.night || night > 0.5) && Math.random() < dt * (reduced ? 0.4 : 1.1)) this.particles.smoke(p.clone());
     for (const l of this.lights) l.intensity = l.max * night * 0.8;
   }

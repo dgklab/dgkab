@@ -85,6 +85,7 @@ export const WAYS = {
   // Whoever has something to ask (systems/moments.js), wherever they are.
   asked: (game) => { const id = asker(game.state), v = game.folk?.list.find((q) => q.patron === id && q.state !== 'in'); return [...(v ? [{ at: v }] : []), { say: 'Asleep just now. It can wait until morning.' }]; },
   tale: (game) => { const id = game.state.folk.tale?.by, v = game.folk?.list.find((q) => q.patron === id && q.state !== 'in'); return [...(v ? [{ at: v }] : []), { say: 'Asleep just now. It will be no less true tomorrow.' }]; },
+  work: (game) => { const t = game.folk?.touches.find((q) => q.work && q.work === game.state.folk.work?.id); return [...(t ? [{ at: t }] : []), { say: 'That is all for today.' }]; },
   // What is going on today (systems/days.js): the next thing to touch.
   today: (game) => { const f = game.folk, now = f?.today, p = game.state.player, near = (f?.touches ?? []).filter((t) => t.today && !now?.got.includes(t.i)).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)), t = near.find((q) => q.end) ?? (near[0]?.model === 't_step' ? near.sort((a, b) => b.i - a.i)[0] : near[0]); return [...(t && !now.done ? [{ at: t }] : []), { say: 'That is all for today.' }]; },
   upstairs: ({ state: s }) => (s.frame ? [{ frame: true }] : [{ plan: 'cottage' }]),

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { SPECIES_BY_ID } from '../data/species.js';
 import { DAY_MODELS } from './dayModels.js';
+import { WORK_MODELS } from './workModels.js';
 
 const tint = (hex, l, s = 0) => '#' + new THREE.Color(hex).offsetHSL(0, s, l).getHexString();
 const wood = (sp) => tint(SPECIES_BY_ID[sp]?.wood ?? '#d9b98a', -0.06, -0.04), bark = (sp) => SPECIES_BY_ID[sp]?.bark ?? '#6b5137';
@@ -255,7 +256,7 @@ export const TOUCH_MODELS = {
   },
   ...MARK_MODELS,
   t_storypost: storypost,
-  ...DAY_MODELS,
+  ...DAY_MODELS, ...WORK_MODELS,
   t_nets(k) {
     for (const z of [-0.45, 0.45]) k.cyl(0.03, 0.035, 0.95, wood('pine'), 0, 0, z);
     k.cyl(0.02, 0.02, 1.0, wood('pine'), 0, 0.4, 0, { rx: Math.PI / 2 });

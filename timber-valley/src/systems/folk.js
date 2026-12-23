@@ -18,6 +18,8 @@ import { addItem } from './progress.js';
 import { plantFor } from './forest.js';
 import { readMoments, updateMoments, marksOf, looks, echo, feastTouches, feastNow, feastLine, updateFeast } from './moments.js';
 import { PATRONS } from '../data/commissions.js';
+import { SITE_R } from '../data/restoration.js';
+import { readWorks, updateWorks, workTouches, partNow } from './works.js';
 import { readTales, updateTales, posts } from './tales.js';
 import { readDays, begin, follow, todayTouches, touchToday } from './days.js';
 import { WORN_SEEN } from './trodden.js';
@@ -32,7 +34,7 @@ export function readFolk(o) {
     who[id] = { day: num(r.day), b: num(r.b), n: Math.min(99, num(r.n) | 0), g: num(r.g), spots: Object.fromEntries(Object.entries(obj(r.spots)).filter(([, p]) => Array.isArray(p) && p.length === 2 && p.every(Number.isInteger))) };
     if (Array.isArray(r.of)) who[id].of = r.of.filter((a) => CARVABLE.includes(a)).slice(0, 12);
   }
-  return { next: SETTLER_IDS.includes(f.next) && !who[f.next] ? f.next : null, offer: Array.isArray(f.offer) ? f.offer.filter((k) => SETTLER_IDS.includes(k) && !who[k]).slice(0, 3) : [], wait: num(f.wait), who, ...readMoments(f, who), ...readDays(f), ...readTales(f, who) };
+  return { next: SETTLER_IDS.includes(f.next) && !who[f.next] ? f.next : null, offer: Array.isArray(f.offer) ? f.offer.filter((k) => SETTLER_IDS.includes(k) && !who[k]).slice(0, 3) : [], wait: num(f.wait), who, ...readMoments(f, who), ...readDays(f), ...readTales(f, who), ...readWorks(f) };
 }
 export const livesHere = (s, id) => !!s.folk?.who?.[id];
 export const neighbours = (s) => Object.keys(s.folk?.who ?? {});
@@ -125,6 +127,7 @@ export class Folk {
     const taken = new Set();
     const settle = (t, id, at) => {
       all.push({ ...t, id, x: at[0], z: at[1] });
+      if (t.big) { for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { taken.add((at[1] + dz) * W + at[0] + dx); if (t.kind === 'solid' && Math.abs(dx) < 2 && Math.abs(dz) < 2) solid.add((at[1] + dz) * W + at[0] + dx); } return; }
       if (t.kind === 'solid') for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) taken.add((at[1] + dz) * W + at[0] + dx);
       else taken.add(at[1] * W + at[0]);
       if (t.kind === 'solid') solid.add(at[1] * W + at[0]);
@@ -145,8 +148,10 @@ export class Folk {
     }
     // What you have said, and what is hung up for an evening.
     const had = s.folk.marks, kept = {};
-    for (const t of [...marksOf(s), ...feastTouches(s), ...posts(s), ...todayTouches(s)]) {
-      const was = had[t.key] ?? t.at, door = [-9, -9], at = t.fixed ?? (was && this.fits(t, was, door, taken) ? was : this.seek(t, taken));
+    for (let t of [...workTouches(s), ...marksOf(s), ...feastTouches(s), ...posts(s), ...todayTouches(s)]) {
+      const was = had[t.key] ?? t.at, door = [-9, -9]; let at = t.fixed ?? (was && (t.big ? this.stands(t, was) : this.fits(t, was, door, taken)) ? was : this.seek(t, taken));
+      // No room by the water: then a little further off. And no water deep enough: then it stays on its blocks.
+      if (!at && t.big) { if (t.kind === 'water') t = { ...t, kind: 'solid' }; at = this.seek({ ...t, where: 'open' }, taken); }
       if (!at) continue;
       kept[t.key] = at; settle(t, t.id, at);
     }
@@ -156,8 +161,20 @@ export class Folk {
   }
   // Something you have to walk round has open ground on all sides, so it can
   // never close a way.
+  // Something large stays where it once was put, as a house does.
+  stands(t, [x, z]) {
+    const g = this.game, r = t.kind === 'water' ? 2 : 1; if (x < 3 || z < 3 || x >= g.terrain.W - 3 || z >= g.terrain.H - 3) return false;
+    for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (g.isOccupied(x + a, z + b) || (t.kind === 'water' ? g.tileAt(x + a, z + b) !== TILE.WATER : !g.walkable(x + a, z + b))) return false;
+    return true;
+  }
   fits(t, [x, z], door, taken) {
     const g = this.game, W = g.terrain.W, i = z * W + x;
+    if (t.big) {
+      if (!this.stands(t, [x, z]) || g.state.sites?.some((q) => !q.done && Math.hypot(q.x - x, q.z - z) < SITE_R + 2.5)) return false; let lo = 9, hi = -9, trees = 0;
+      for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const q = (z + b) * W + x + a; if (taken.has(q)) return false; if (t.kind === 'solid' && (!g.walkable(x + a, z + b) || g.isOccupied(x + a, z + b))) { if (!g.index.trees.has(q) || ++trees > (t.snug ? 5 : 0)) return false; } const h = g.heightAt(x + a, z + b); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+      if (t.where === 'shore') { let near = false; for (let b = -5; b <= 5; b++) for (let a = -5; a <= 5; a++) near ||= g.tileAt(x + a, z + b) === TILE.WATER; if (!near) return false; }
+      return t.kind === 'water' || hi - lo < 0.9;
+    }
     if (x < 1 || z < 1 || x >= W - 1 || z >= g.terrain.H - 1 || taken.has(i)) return false;
     if (t.kind === 'water') { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (g.tileAt(x + dx, z + dz) !== TILE.WATER || g.buildingAt(x + dx, z + dz)) return false; return true; }
     if (t.kind === 'tree') { const q = g.index.trees.get(i); return !!q && !q.stump && q.stage >= 3; }
@@ -201,6 +218,9 @@ export class Folk {
     const g = this.game, s = g.state, st = g.terrain.start, home = homeOf(s, t.id), other = t.with && homeOf(s, t.with), own = s.buildings.find((b) => b.type === 'cabin') ?? s.buildings.find((b) => b.type === 'workbench');
     const mine = own ? mid(own) : [st.x + 0.5, st.z + 0.5], a = home ? mid(home) : mine, along = (p, q) => [p[0] + (q[0] - p[0]) * t.f, p[1] + (q[1] - p[1]) * t.f];
     if (t.where === 'fire') { const f = this.hearth(); return { at: f, from: t.feast ? 2.9 : 2.6, reach: 10 }; }
+    if (t.where === 'moor') { const land = s.folk.marks['work:ship']; return { at: land ?? mine, from: 0, reach: 30 }; }
+    if (t.where === 'open') return { at: mine, from: 4.5, reach: 24 };
+    if (t.big) return { at: mine, from: 4.5, reach: 34 };
     if (t.where === 'end') return { at: mine, from: 11, reach: 21 };
     if (t.where === 'far') return { at: mine, from: 6, reach: 15 };
     if (t.where === 'cabin') return { at: mine, from: 2.4, reach: 11 };
@@ -236,6 +256,8 @@ export class Folk {
     }
     return [];
   }
+  // Is there somewhere for something large?
+  room() { return !!this.seek({ key: 'room', big: true, kind: 'solid', where: 'open', f: 0.5 }, new Set(this.touches.filter((t) => t.kind === 'solid').map((t) => t.z * this.game.terrain.W + t.x))); }
   get today() { return this.game.state.folk.today; }
   // Something of today that nobody has touched yet.
   fresh(t) { return !!t.today && !this.today?.done && !this.game.guest; }
@@ -251,7 +273,8 @@ export class Folk {
       out.push([d + r() * loose + this.behind(x, z) + bushy, x, z]);
     }
     out.sort((q, w) => q[0] - w[0]);
-    const at = out.find((q) => this.fits(t, [q[1], q[2]], [-9, -9], taken));
+    // In a dense wood something large may have a few trees for neighbours.
+    const at = out.find((q) => this.fits(t, [q[1], q[2]], [-9, -9], taken)) ?? (t.big ? out.find((q) => this.fits({ ...t, snug: true }, [q[1], q[2]], [-9, -9], taken)) : null);
     return at ? [at[1], at[2]] : null;
   }
   // Where people gather: the campfire nearest to your cabin, or a place near it.
@@ -349,7 +372,7 @@ export class Folk {
   update(dt) {
     if (!this.on) return;
     const s = this.game.state;
-    updateLetters(this.game, dt); updateMoments(this.game, dt); updateFeast(this.game); updateTales(this.game); if (begin(this.game, this) || follow(s)) this.stale = true;
+    updateLetters(this.game, dt); updateMoments(this.game, dt); updateFeast(this.game); updateTales(this.game); updateWorks(this.game); if (begin(this.game, this) || follow(s)) this.stale = true;
     if (feastNow(s) !== this.party) { this.stale = true; if (feastNow(s) === 'on') this.gather(); }
     if (this.stale) this.layout();
     for (const id of neighbours(s)) { const rec = this.rec(id); if (rec.n < LAST[id] && (rec.g += dt) >= GROW_EVERY) { rec.g = 0; this.grow(id); } }
@@ -448,6 +471,9 @@ export class Folk {
     // Whatever is going on today, they want to see it as well.
     const now = this.touches.find((q) => q.today && !q.i && q.kind === 'solid');
     if (now && g.rnd() < (now.model === 't_picnic' ? 0.75 : 0.3) && this.go(v, [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => [now.x + x, now.z + z]).filter((a) => g.walkable(...a) && !this.list.some((o) => o !== v && Math.hypot(o.x - a[0] - 0.5, o.z - a[1] - 0.5) < 0.8)), now.model === 't_picnic' ? { kind: 'fire', fire: { x: now.x, z: now.z, free: true } } : { kind: 'look', at: [now.x + 0.5, now.z + 0.5] })) { if (v.state === 'sit') v.t = 40; return; }
+    // And where something large is being built, everybody lends a hand.
+    const big = s.folk.work && partNow(s) && this.touches.find((q) => q.work === s.folk.work.id);
+    if (big && g.rnd() < 0.7 && this.go(v, [[2, 0], [-2, 0], [0, 2], [0, -2], [2, 1], [1, 2], [-2, -1], [-1, -2]].map(([x, z]) => [big.x + x, big.z + z]).filter((a) => g.walkable(...a) && !this.list.some((o) => o !== v && Math.hypot(o.x - a[0] - 0.5, o.z - a[1] - 0.5) < 0.8)), { kind: 'work', at: [big.x + 0.5, big.z + 0.5], pose: 'bench' })) return;
     const r = g.rnd();
     if (r < 0.4) {
       // By one of their own things.

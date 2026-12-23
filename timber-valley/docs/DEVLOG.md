@@ -11,6 +11,16 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.69.0 · Something large
+- **Why:** the wish to come back has to rest on something that is under way. Until now nearly everything could be finished at one sitting.
+- **Question:** “What does it look like tomorrow?”, five days running, and then “What shall we build next?” Step 3 (which one? what colour?) and step 4 (one sees one’s own valley from above).
+- **How:** `data/works.js`, `systems/works.js`, `world/workModels.js` (thirty stages), `Folk.stands` for what takes 3 × 3 tiles, `world.perch` for whoever is up in it.
+- **After:** things never seen before for each half hour after the goals: 35, 20, 15, 9, 8 in one world and 27, 24, 12, 7, 8 in the other (1.66: 29, 15, 4, 3, 3 and 22, 13, 3, 1, 4). Longest without any: 9 minutes.
+- **Found on the way:** CI’s newcomer got stuck with a phone on its side: a card to read lay on top of the suggestion. Cards now end below it.
+- **Tests:** 359/359 pass (7 new in tests/works.test.js: all five are built and used in three worlds). The view from the balloon has a drawing budget of its own.
+- **Playtests:** simulated only.
+- **GQI:** unchanged.
+
 ## 2026-12-23 · 1.68.0 · What they say about you
 - **Why:** something to come back to that is neither a reward for coming nor a debt for having been away. And the legend of Ember had no counterpart in one’s own life in the valley.
 - **Question:** “What will they have made of that by the next time?” Step 4: what has it become? What one did in the first hour returns, larger, in the fifth.

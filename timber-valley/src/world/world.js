@@ -469,13 +469,13 @@ export class World {
     const reduced = this.settings.reducedMotion;
     // Camera easing
     const p = this.game.state.player;
-    if (this.follow) this.targetGoal.set(p.x, 0, p.z);
+    if (this.perch) { this.targetGoal.set(this.perch.x, 0, this.perch.z); this.follow = true; } else if (this.follow) this.targetGoal.set(p.x, 0, p.z);
     this.target.lerp(this.targetGoal, Math.min(1, dt * (this.follow ? 4 : 10)));
     // With reduced motion the camera turns and zooms in one quick cut rather
     // than a sweep: a short jump is easier on the stomach than a swing.
     this.zoom += (this.zoomTarget - this.zoom) * (reduced ? 1 : Math.min(1, dt * 8));
     this.azimuth += (this.azimuthTarget - this.azimuth) * (reduced ? 1 : Math.min(1, dt * 6));
-    const liftGoal = this.follow ? Math.max(0, (ctx.onBridge || 0) - 0.3) : (this.lift || 0);
+    const liftGoal = this.perch ? this.perch.y * 0.6 : this.follow ? Math.max(0, (ctx.onBridge || 0) - 0.3) : (this.lift || 0);
     this.lift = (this.lift || 0) + (liftGoal - (this.lift || 0)) * Math.min(1, dt * 4);
     this.updateNudge(ctx.realDt ?? dt);
     // Mastery shimmer: a slow trickle of motes over special trees and
@@ -497,6 +497,8 @@ export class World {
     c.group.position.set(p.x, this.heightAt(p.x, p.z) + (ctx.onBridge || 0), p.z);
     // Sitting on a bench: the forester sits on its seat, not beside it.
     if (c.seat && (c.rest === 'bench' || c.rest === 'bed')) c.group.position.set(c.seat.x, c.seat.y ?? this.heightAt(c.seat.x, c.seat.z), c.seat.z);
+    // Up in, or out on, something large (main.js: useLarge).
+    if (this.perch) c.group.position.set(this.perch.x, this.heightAt(this.perch.x, this.perch.z) + this.perch.y, this.perch.z);
     c.setNight(night);
     c.outline.visible = !ctx.photo;
     c.update(dt, reduced);
@@ -538,6 +540,8 @@ export class World {
       this.marker.position.set(ctx.walkTarget[0], this.heightAt(ctx.walkTarget[0], ctx.walkTarget[1]) + 0.05, ctx.walkTarget[1]);
       this.marker.material.opacity = 0.5 + Math.sin(this.clock * 5) * 0.2;
     } else this.marker.material.opacity *= 0.9;
+    // From the balloon everything is in view at once; the shadows can take it a little slower.
+    { const m = this.renderer.shadowMap, high = this.folk?.aloft === 'balloon'; m.autoUpdate = !high; if (high && (this.shadowTick = ((this.shadowTick ?? 0) + 1) % 4) === 0) m.needsUpdate = true; }
     this.renderer.render(this.scene, this.camera);
   }
 

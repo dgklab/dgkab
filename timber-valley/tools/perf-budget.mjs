@@ -19,7 +19,7 @@ import { createRequire } from 'node:module';
 // frame rate of the machine, so they are reported separately with a
 // generous limit of their own instead of making the main number noisy.
 const TRIANGLES = 380_000; // a frame, shadows included; what is out of the picture is not sent (world/sight.js)
-const BUDGET = { start: 160, village: 200, town: 230, feast: 250, valley: 160, meadow: 160 };
+const BUDGET = { start: 160, village: 200, town: 230, feast: 250, aloft: 250, valley: 160, meadow: 160 };
 const LIVING_LIMIT = 60;
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
@@ -153,6 +153,10 @@ try {
   await page.evaluate(() => { const g = window.__timberValley.game, s = g.state; s.folk.feast = { kind: 'dance', day: s.time.day, n: 1, held: false }; s.time.t = 0.76; for (let i = 0; i < 300; i++) g.folk.update(0.1); });
   await settle(page, 20);
   report('feast', await measure(page));
+  // And from the balloon, with everything in view.
+  await page.evaluate(() => { const a = window.__timberValley, s = a.game.state; s.folk.feast = null; s.time.t = 0.4; s.folk.works = Object.fromEntries(['balloon', 'mill', 'ship'].map((id) => [id, { day: 0, pick: [0, 1], at: null, used: 0 }])); a.game.folk.layout(); a.useLarge('balloon'); a.world.zoom = a.world.zoomTarget; a.world.folk.up = 5.5; });
+  await settle(page, 20);
+  report('aloft', await measure(page));
   if (town < 60) { console.log('the big village did not build as expected'); failed = true; }
   // Over the water: the other valley, after a trip there, back and there again,
   // which must leave nothing of the worlds in between behind.

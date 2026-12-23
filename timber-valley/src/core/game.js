@@ -22,6 +22,7 @@ import { nextPart } from '../data/legend.js';
 import { noteNeighbours, morningSeed } from '../systems/neighbours.js';
 import { updateSeasonal } from '../systems/seasonal.js';
 import { Folk } from '../systems/folk.js';
+import { partNow } from '../systems/works.js';
 import { teller } from '../systems/tales.js';
 import { AWAY, LONG_AWAY } from '../data/away.js';
 import { DAY_BY_ID } from '../data/days.js';
@@ -218,6 +219,8 @@ export class Game extends Emitter {
     if (q && !this.later.has(q.id)) return { id: 'asked', title: `Hear what ${nick(q.by)} has to ask`, hint: 'There is no hurry, and no answer is wrong.', of: () => [0, 1] };
     // Or has heard something about you (systems/tales.js).
     const by = this.guest ? null : teller(this.state); if (by && !this.later.has('tale')) return { id: 'tale', title: `${nick(by)} has heard something about you`, hint: 'It may even be true.', of: () => [0, 1] };
+    // Or something large needs one more pair of hands (systems/works.js).
+    const part = this.guest ? null : partNow(this.state); if (part && !this.later.has('work')) return { id: 'work', title: part.title, hint: part.hint, of: () => [part.i, 5] };
     // Then whatever is going on today (systems/days.js).
     const now = this.guest ? null : this.state.folk.today, day = now && !now.done && !this.later.has(now.id) ? DAY_BY_ID[now.id] : null;
     if (day) return { id: 'today', title: day.title, hint: day.hint, of: () => [0, 1] };
@@ -225,6 +228,7 @@ export class Game extends Emitter {
   }
   anotherWish() {
     if (this.currentWish()?.id === 'asked') { this.later.add(question(this.state).id); return this.currentWish(); }
+    if (this.currentWish()?.id === 'work') { this.later.add('work'); return this.currentWish(); }
     if (this.currentWish()?.id === 'tale') { this.later.add('tale'); return this.currentWish(); }
     if (this.currentWish()?.id === 'today') { this.later.add(this.state.folk.today.id); return this.currentWish(); }
     const open = this.openWishes(), i = open.indexOf(this.currentWish()); if (i === open.length - 1) this.later.clear(); this.state.wish = open.length ? open[(i + 1) % open.length].id : null; return this.currentWish(); }
