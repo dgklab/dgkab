@@ -175,6 +175,8 @@ export const GLYPH = {
   rotate: '<path d="M19 12a7 7 0 1 1-2-5"/><path d="M19 4v4h-4"/>',
   check: '<path d="M5 12l5 5 9-10"/>',
   target: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/>',
+  mark: '<path d="M12 3v7M12 14v7M3 12h7M14 12h7"/><circle cx="12" cy="12" r="7"/>',
+  ribbon: '<path d="M12 12L5 7.5v9zM12 12l7-4.500v9zM10.500 13.500L8.500 20M13.500 13.500l2 6.500"/><circle cx="12" cy="12" r="1.600"/>',
   trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',
   moon: '<path d="M19 14A8 8 0 1 1 10 5a6 6 0 0 0 9 9z"/>',

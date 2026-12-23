@@ -9,6 +9,8 @@ import { inFrame } from './outline.js';
 import { isWorn } from './restoration.js';
 import { noteFelled } from './grown.js';
 import { gradeFor, addGraded, GRADES } from './quality.js';
+import { oneNewThing } from './materials.js';
+import { ageOf, crowding, healthOf, isFigured, knows, noteKnown } from './reading.js';
 
 export const STUMP_SECONDS = 360;      // stumps rot away after this long
 const REGEN_INTERVAL = 14;             // seconds between natural seeding attempts
@@ -65,7 +67,8 @@ export function fell(game, tree, chop = { hits: 1, clean: 0 }) {
   const yields = {};
   const give = (id, n) => { if (n > 0) yields[id] = (yields[id] || 0) + n; };
 
-  let logs = rnd.int(sp.logs[0], sp.logs[1]) * (ancient ? 2 : 1);
+  let logs = rnd.int(sp.logs[0], sp.logs[1]) + (ancient ? 1 : ageOf(tree).logs);
+  if (ancient) logs *= 2;
   const bonus = fl >= 6 ? 0.3 : fl >= 3 ? 0.15 : 0;
   if (rnd.chance(bonus)) logs++;
   give(`${sp.id}_log`, logs); noteFelled(s, tree, logs);
@@ -76,14 +79,16 @@ export function fell(game, tree, chop = { hits: 1, clean: 0 }) {
   if (rnd.chance(seedChance)) give(`${sp.id}_seed`, rnd.int(1, 2));
 
   const cleanRatio = chop.hits ? chop.clean / chop.hits : 0;
-  const figChance = sp.figured.chance * (1 + (fl >= 4 ? 0.5 : 0) + 0.1 * (fl - 1)) * (cleanRatio >= 0.5 ? 1.6 : 1);
-  const figured = ancient || tree.golden || rnd.chance(figChance);
+  const figured = isFigured(s, tree, cleanRatio); // it was there all along (systems/reading.js)
   if (figured) { give(`${sp.id}_figured`, 1); s.stats.figured++; }
   const grade = gradeFor(tree, chop);
   addGraded(s, sp.id, grade);
   s.stats.bestGrade = s.stats.bestGrade ?? {};
   if (grade > (s.stats.bestGrade[sp.id] || 0)) s.stats.bestGrade[sp.id] = grade;
 
+  oneNewThing(s, sp, yields, (lo, hi) => rnd.int(lo, hi));
+  // A kind you know, and nothing new or rare in it: told in passing.
+  const plain = knows(s, sp.id) && !figured && !ancient && Object.keys(yields).every((id) => s.seen[id]);
   for (const [id, n] of Object.entries(yields)) addItem(game, id, n, 'fell');
 
   s.stats.felled[sp.id] = (s.stats.felled[sp.id] || 0) + 1;
@@ -94,9 +99,10 @@ export function fell(game, tree, chop = { hits: 1, clean: 0 }) {
   if (ancient) discover(game, `ancient:${sp.id}`, { title: `Ancient ${sp.short}`, kind: 'ancient', xp: 20 });
   const firstExquisite = grade === 2 && discover(game, `exquisite:${sp.id}`, { title: `Exquisite ${sp.short}`, kind: 'grade', xp: 6 });
 
+  noteKnown(game, sp.id);
   game.chop.delete(tree.id);
-  tree.stump = STUMP_SECONDS;
-  game.emit('felled', { tree, yields, figured, ancient, grade, gradeName: GRADES[grade], firstExquisite });
+  tree.stump = STUMP_SECONDS; delete tree.mark; delete tree.kept;
+  game.emit('felled', { tree, yields, figured, ancient, grade, gradeName: GRADES[grade], firstExquisite, plain });
   return yields;
 }
 
@@ -179,15 +185,17 @@ function growthMultiplier(game, tree) {
 export function updateForest(game, dt) {
   const s = game.state, rnd = game.rnd;
   const removals = [];
+  // How much room each tree has changes slowly: counted now and then.
+  if (!game.room || (game.roomFor -= dt) <= 0) { game.roomFor = 12; game.room = new Map(); for (const t of s.trees) if (!t.stump) game.room.set(t.id, healthOf(crowding(game, t)).grow); }
   for (const tree of s.trees) {
     if (tree.stump) {
       tree.stump -= dt;
       if (tree.stump <= 0) removals.push(tree);
       continue;
     }
-    const sp = SPECIES_BY_ID[tree.sp];
+    const sp = SPECIES_BY_ID[tree.sp], room = game.room.get(tree.id) ?? 1;
     if (tree.stage < STAGE_MATURE) {
-      tree.g += (dt * growthMultiplier(game, tree)) / (sp.growSec / 3);
+      tree.g += (dt * room * growthMultiplier(game, tree)) / (sp.growSec / 3);
       if (tree.g >= 1) {
         tree.stage++; tree.g = tree.stage >= STAGE_MATURE ? 1 : 0;
         game.emit('grown', { tree });
@@ -199,12 +207,14 @@ export function updateForest(game, dt) {
         }
       }
     } else if (tree.stage === STAGE_MATURE) {
-      tree.age += dt;
+      const was = tree.kept && ageOf(tree);
+      tree.age += dt * room;
+      if (was && ageOf(tree) !== was) game.emit('ripened', { tree, age: ageOf(tree) }); // one you left to grow
       // Very old, undisturbed trees occasionally become ancient.
       if (tree.age > sp.growSec * 10 && rnd.chance(dt / 4000) && (tree.planted || wildAncients(s).length < WILD_ANCIENTS)) {
         tree.stage = STAGE_ANCIENT;
-        game.emit('grown', { tree });
-        if (Math.hypot(s.player.x - tree.x, s.player.z - tree.z) < 12) game.emit('notice', { text: `A ${sp.short.toLowerCase()} nearby has become ancient.` });
+        game.emit('grown', { tree }); if (tree.kept) game.emit('ripened', { tree, age: { id: 'ancient', name: 'Ancient' } });
+        else if (Math.hypot(s.player.x - tree.x, s.player.z - tree.z) < 12) game.emit('notice', { text: `A ${sp.short.toLowerCase()} nearby has become ancient.` });
       }
     }
   }
@@ -235,7 +245,7 @@ function renew(game) {
   if (s.trees.filter((t) => t.stump || t.stage < STAGE_MATURE).length >= YOUNG_WANTED) return;
   const far = (t) => Math.hypot(t.x - s.player.x, t.z - s.player.z) > OUT_OF_SIGHT;
   const ancients = wildAncients(s), old = ancients.length > WILD_ANCIENTS ? ancients : s.trees.filter((t) => t.stage === STAGE_MATURE && !t.planted && !t.stump);
-  const pool = old.filter((t) => !t.golden && far(t) && !game.chop.has(t.id));
+  const pool = old.filter((t) => !t.golden && !t.kept && !t.mark && far(t) && !game.chop.has(t.id));
   if (!pool.length) return;
   const tree = game.rnd.pick(pool);
   removeTree(game, tree);

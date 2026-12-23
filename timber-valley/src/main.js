@@ -52,6 +52,7 @@ import { underway } from './systems/underway.js';
 import { question, answer } from './systems/moments.js';
 import { STRINGS } from './data/strings.js';
 import { Fishing, canFish, fishingSpot, waterAt } from './systems/fishing.js';
+import { keepTree, lookClosely, tapMeans } from './systems/reading.js';
 import { canFell, strike, bestTool, cleanWindow, clearStump, plant, canPlant, treeHp } from './systems/forest.js';
 import { moveBuilding, canPlace, leadsAcross, place, demolish, rotateBuilding } from './systems/construction.js';
 import { NEIGHBOURS } from './data/neighbours.js';
@@ -67,6 +68,7 @@ import { dyeing } from './core/dyeing.js';
 import { TRACE } from './data/traces.js';
 import { lookAtTrace, accuse, traceWord } from './systems/traces.js';
 import { staging } from './core/staging.js';
+import { marking } from './core/marking.js';
 import { isPlay, openPlay } from './systems/play.js';
 import { showTour } from './ui/tour.js';
 
@@ -324,21 +326,22 @@ class App {
       }
       this.haptic(clean ? 'medium' : 'light');
     });
-    g.on('fx', ({ type, tree }) => {
+    g.on('fx', (e) => {
+      const { type, tree } = e;
       const pl = this.game.state.player; if (tree?.quiet && Math.hypot(tree.x - pl.x, tree.z - pl.z) > 12) return; // somebody else, far away
       if (type === 'creak') a.creak();
       if (type === 'thud') { a.thud(); this.haptic('heavy'); }
-      if (type === 'pickup') a.pickup(Math.floor(Math.random() * 5));
+      if (type === 'pickup') { a.pickup(this.gathered = ((this.gathered ?? -1) + 1) % 5); if (e.id) { this.ui.harvest.came(e.id); this.haptic('light'); } }
     });
-    g.on('felled', ({ tree, figured, grade, gradeName, firstExquisite }) => {
-      if (grade === 1) setTimeout(() => this.ui.toastNote(`${gradeName} ${SPECIES_BY_ID[tree.sp].short.toLowerCase()} set aside`), 1600);
-      if (grade === 2 && !firstExquisite) setTimeout(() => this.ui.toastNote(`${gradeName} ${SPECIES_BY_ID[tree.sp].short.toLowerCase()} set aside`, true), 1600);
-      if (figured) setTimeout(() => { w.particles.sparkle(w.character.group.position.clone().setY(w.character.group.position.y + 0.8), '#ffe9a8', 26); a.sparkle(); }, 1700);
+    g.on('felled', (e) => {
+      const { tree, figured } = e; this.gathered = -1; if (!this.roundFelled(e) || !e.plain) this.ui.harvest.begin(e);
+      if (figured) setTimeout(() => { w.particles.sparkle(w.character.group.position.clone().setY(w.character.group.position.y + 0.8), '#ffe9a8', 26); }, 3400);
       if (this.selected === tree) this.select(null);
       // Shoulder a log of this tree to carry home (see updateLife).
-      setTimeout(() => { if (!this.chopping && !inYard(this.game.state, this.game.state.player.x, this.game.state.player.z)) { this.carry = { t: 0 }; w.character.setCarry(SPECIES_BY_ID[tree.sp].bark); } }, 2300);
+      setTimeout(() => { if (!this.chopping && !inYard(this.game.state, this.game.state.player.x, this.game.state.player.z)) { this.carry = { t: 0 }; w.character.setCarry(SPECIES_BY_ID[tree.sp].bark); } }, 4000);
       this.save();
     });
+    g.on('sawToMarks', ({ by, n, logs, left }) => { const name = PATRONS[by].name.replace('Old ', ''); this.ui.tell('friends', 'This morning', `${name} has seen to ${n === 1 ? 'one' : 'two'} of the trees you marked`, `${logs} logs, by your wall${left ? `. ${left} still marked` : ''}.`); this.save(); });
     g.on('neighbours', ({ a: one, b: two }) => {
       for (const b of [one, two]) { const [bw, bd] = footprint(BUILDING_BY_ID[b.type], b.rot), x = b.x + bw / 2, z = b.z + bd / 2; w.particles.sparkle(new (w.character.group.position.constructor)(x, this.game.heightAt(x, z) + 1, z), '#ffe9a8', 16); }
       a.sparkle(); this.save();
@@ -404,7 +407,11 @@ class App {
       el.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointers.size === 1) stroke = this.digDown(e.clientX, e.clientY);
-      if (pointers.size === 1) down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
+      if (pointers.size === 1) {
+        const d = down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
+        // Held on a tree: a look at it, however well you know its kind.
+        clearTimeout(this.holding); if (this.mode === 'normal' && !this.home) this.holding = setTimeout(() => { if (down !== d || d.moved || pointers.size !== 1 || this.mode !== 'normal' || this.chopping) return; const hit = this.world.pick(d.x, d.y); if (hit.kind === 'tree') { down = null; this.stopRound(); this.haptic('light'); this.onTreeTap(hit.tree, true); } }, 480);
+      }
       if (pointers.size === 2) { const [p, q] = [...pointers.values()]; pinch = { d: Math.hypot(p.x - q.x, p.y - q.y) }; down = null; if (stroke) { this.digEnd(stroke); stroke = null; } }
     });
     el.addEventListener('pointermove', (e) => {
@@ -509,6 +516,7 @@ class App {
     if (this.mode === 'plant') { this.plantAt(hit.tile[0], hit.tile[1]); return; }
     if (this.mode === 'dig') return this.digTap(this.world.tileUnder(x, y));
     if (this.mode === 'paint') return this.paintTap(hit);
+    if (this.mode === 'mark') return this.markTap(hit);
     if (this.mode === 'chime') return this.chimeTap(this.world.tileUnder(x, y));
     this.world.riding = null;
     // Timing tap during chopping: anywhere near the tree or the ring counts.
@@ -516,6 +524,7 @@ class App {
       const ring = this.ringPos;
       if ((hit.kind === 'tree' && hit.tree === this.chopping.tree) || (ring && Math.hypot(ring.x - x, ring.y - y) < 90)) { this.chopping.tap = this.chopping.t; return; }
     }
+    this.ui.finds.close(); this.stopRound();
     if (this.fishing?.lift()) return; // a bite: a tap anywhere will do
     if (hit.kind === 'person') return this.talk(hit.person);
     if (hit.kind === 'cat') return this.petCat();
@@ -687,7 +696,7 @@ class App {
     if (kind === 'person') return this.talk(ref);
     if (kind === 'cat') return this.petCat();
     if (this.home && kind !== 'brook') { const at = kind === 'poi' ? this.game.terrain.pois[ref] : ref; this.walkNear(at.x, at.z, null); return; }
-    if (kind === 'tree') return this.onTreeTap(ref);
+    if (kind === 'tree') { this.onTreeTap(ref); this.ui.ctx?.querySelector('.go')?.focus({ preventScroll: true }); return; }
     if (kind === 'today') return this.goToday(ref);
     if (kind === 'touch') { if (ref.trace) return this.goTrace(ref); if (ref.stage) return this.goStage(ref); this.select(null); this.ui.showContext('touch', ref); this.walkNear(ref.x, ref.z, null); return; }
     if (kind === 'use') return this.goUse(ref);
@@ -703,14 +712,37 @@ class App {
     if (kind === 'brook') { const W = this.game.terrain.W; this.walkNear(ref.i % W, Math.floor(ref.i / W), null); }
     this.ui.showContext(kind, ref);
   }
-  onTreeTap(tree) {
+  // A tree you do not know is something to look at first; one you know well is
+  // felled at a tap, unless you like it otherwise (systems/reading.js).
+  onTreeTap(tree, held = false) {
+    const again = this.selected === tree && this.ui.ctx?.dataset.kind === 'tree' && !tree.kept, c = canFell(this.game.state, tree);
+    const means = this.game.guest ? 'card' : tapMeans(this.game, tree, this.settings.felling);
+    if (tree.stump) { this.select(tree); this.ui.showContext('tree', tree); this.walkNear(tree.x, tree.z, { type: 'clear', tree }); return; }
+    if (means === 'mark' && c.ok && !held) return this.startMarking(tree);
+    if (c.ok && !this.game.guest && !held && (again || means === 'fell')) return this.fellTree(tree);
     this.select(tree);
     this.ui.showContext('tree', tree);
-    if (tree.stump) { this.walkNear(tree.x, tree.z, { type: 'clear', tree }); return; }
-    const c = canFell(this.game.state, tree);
-    if (c.ok) this.walkNear(tree.x, tree.z, { type: 'chop', tree });
-    else if (c.reason === 'tool') { this.ui.banner('', `${SPECIES_BY_ID[tree.sp].short} is too hard for your ${bestTool(this.game.state).name.toLowerCase()}`, `You need a ${c.need.name.toLowerCase()}.`); this.walkNear(tree.x, tree.z, null); }
-    else this.walkNear(tree.x, tree.z, null);
+    if (c.reason === 'tool') this.ui.banner('', `${SPECIES_BY_ID[tree.sp].short} is too hard for your ${bestTool(this.game.state).name.toLowerCase()}`, `You need a ${c.need.name.toLowerCase()}.`);
+    this.walkNear(tree.x, tree.z, null);
+  }
+  fellTree(tree) {
+    if (this.game.guest || !canFell(this.game.state, tree).ok) return;
+    this.select(tree); this.ui.showContext('tree', tree, { chosen: true });
+    this.walkNear(tree.x, tree.z, { type: 'chop', tree });
+  }
+  goLook(tree) { this.walkNear(tree.x, tree.z, { type: 'look', tree }); }
+  atLook(tree) {
+    if (tree.stump || !this.game.state.trees.includes(tree)) return;
+    this.face(tree); lookClosely(this.game, tree); this.select(tree); this.ui.showContext('tree', tree, { near: true });
+    const w = this.world; this.closeUp = { zoom: w.zoomTarget }; w.zoomTarget = Math.max(w.zoomTarget, 1.55); const back = innerWidth < innerHeight ? 2.1 : 0.6; w.lookAt(tree.x + 0.5, tree.z + 0.5, true); w.targetGoal.x += Math.sin(w.azimuth) * back; w.targetGoal.z += Math.cos(w.azimuth) * back; // above the card
+    this.audio.pickup(1); this.haptic('light');
+  }
+  // Whatever closes the card also takes you a step back from the tree.
+  stepBack() { const c = this.closeUp; if (!c) return; this.closeUp = null; this.world.zoomTarget = c.zoom; this.world.recenter(); }
+  keep(tree) {
+    const on = keepTree(this.game, tree), name = SPECIES_BY_ID[tree.sp].short.toLowerCase();
+    this.select(null); this.audio.pickup(on ? 3 : 0); this.haptic('light'); this.save();
+    this.ui.toastNote(on ? `A ribbon round the trunk. This ${name} stays.` : `The ribbon is off the ${name}`);
   }
   select(tree) { this.selected = tree; if (!tree) this.ui?.hideContext(); }
   treeHp(t) { return treeHp(t); }
@@ -986,6 +1018,7 @@ class App {
     if (this.action) {
       const a = this.action; this.action = null;
       if (a.type === 'chop') this.startChopping(a.tree);
+      if (a.type === 'look') this.atLook(a.tree);
       if (a.type === 'clear') { this.face(a.tree); if (clearStump(this.game, a.tree)) { this.audio.chop(3, 'stone'); this.select(null); } }
       if (a.type === 'gather' && gather(this.game, a.patch)) { this.audio.step('grass'); this.haptic('light'); this.save(); }
       if (a.type === 'fish') this.startFishing(a.float);
@@ -1507,7 +1540,7 @@ class App {
       // Somebody plays all through the evening, loudest by the fire.
       if (this.revels) { const [hx, hz] = this.game.folk.hearth(), q = this.game.state.player; if (this.game.folk.party !== 'on') this.revels = null; else if (Math.hypot(hx - q.x, hz - q.z) < 13) this.revels.update(dt, 0.34); }
       this.updateFishing(dt); this.updatePlaying(dt); this.updateLathe(dt); this.updatePot(dt); this.updateStage(dt);
-      this.updateChopping(dt);
+      this.updateChopping(dt); this.updateRound(dt);
       this.hintTimer = (this.hintTimer || 0) - dt;
       if (this.hintTimer <= 0) {
         this.hintTimer = 0.4;
@@ -1566,6 +1599,6 @@ class App {
   }
 }
 
-Object.assign(App.prototype, leading, turnery, dyeing, staging);
+Object.assign(App.prototype, leading, turnery, dyeing, staging, marking);
 const app = new App();
 app.boot();

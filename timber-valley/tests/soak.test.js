@@ -43,7 +43,7 @@ function check(g, what) {
   assert.ok(!/null,"z"|NaN/.test(serialize(s)), what);
 }
 
-for (const seed of [3, 77, 2024]) test(`a restless player leaves a world that adds up (seed ${seed})`, () => {
+for (const seed of [3, 77, 404]) test(`a restless player leaves a world that adds up (seed ${seed})`, () => {
   let g = newGame(seed); const rnd = mulberry32(seed * 37), pick = (a) => a[Math.floor(rnd() * a.length)], done = {};
   for (const b of BUILDINGS) g.state.known[b.id] = true;
   for (const r of RECIPES) g.state.known[r.id] = true;

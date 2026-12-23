@@ -2,7 +2,8 @@
 // choreography: shake, notch, creak, fall, thud, logs bouncing home.
 import * as THREE from 'three';
 import { SPECIES_BY_ID, STAGE_ANCIENT } from '../data/species.js';
-import { treeGeometry, gloryGeometry, withShade, shadePlainly, stumpGeometry, logGeometry, trunkRadius, isConifer } from './treeModels.js';
+import { treeGeometry, gloryGeometry, withShade, shadePlainly, stumpGeometry, logGeometry, pieceGeometry, trunkRadius, isConifer } from './treeModels.js';
+import { inOrder } from '../systems/materials.js';
 import { treeMaterial, staticMaterial, treeMaterialInstanced, staticMaterialInstanced, mat } from './materials.js';
 
 const STAGE_SCALE = [1, 1, 0.62, 1, 1.75];
@@ -26,6 +27,8 @@ export class ForestView {
     game.on('treeRemoved', ({ tree }) => this.remove(tree));
     game.on('grown', ({ tree }) => this.refresh(tree, true));
     game.on('glory', ({ before, tree }) => { for (const t of [before, tree]) if (t && !t.stump) this.refresh(t); });
+    this.ties = { kept: this.tieMesh('#d9583b', 0.9), mark: this.tieMesh('#f4e6c0', 0.62) }; this.tied = true;
+    for (const k of ['ribbon', 'treeRemoved', 'grown', 'felled']) game.on(k, () => { this.tied = true; });
     game.on('strike', (e) => this.onStrike(e));
     game.on('felled', (e) => this.onFelled(e));
     game.on('thinned', ({ tree, by }) => (by && tree.stage >= 3 ? this.onFelled({ tree, yields: {}, by }) : this.remove(tree)));
@@ -132,6 +135,20 @@ export class ForestView {
   }
 
   // --- Chopping feedback
+  // A ribbon round the trees that stay, a chalk ring on those to fell.
+  tieMesh(color, y) {
+    const m = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 0.13, 9, 1, true), new THREE.MeshStandardMaterial({ color, roughness: 0.9, flatShading: true, side: THREE.DoubleSide, emissive: color, emissiveIntensity: 0.12 }), 96);
+    m.count = 0; m.visible = false; m.frustumCulled = false; m.userData.y = y; m.userData.noPick = true; this.scene.add(m); return m;
+  }
+  syncTies() {
+    if (!this.tied) return; this.tied = false; const at = new THREE.Matrix4(), q = new THREE.Quaternion();
+    for (const [k, m] of Object.entries(this.ties)) {
+      const list = this.game.state.trees.filter((t) => t[k] && !t.stump).slice(0, 96); m.count = list.length; m.visible = list.length > 0;
+      list.forEach((t, i) => { const s = this.targetScale(t), r = trunkRadius(t.sp) * s * 1.12 + 0.012, y = this.heightAt(t.x + 0.5, t.z + 0.5) + m.userData.y * s; m.setMatrixAt(i, at.compose(new THREE.Vector3(t.x + 0.5, y, t.z + 0.5), q, new THREE.Vector3(r, 1, r))); });
+      m.instanceMatrix.needsUpdate = true;
+    }
+  }
+
   onStrike({ tree, clean, progress }) {
     const mesh = this.meshes.get(tree.id);
     if (!mesh) return;
@@ -158,7 +175,7 @@ export class ForestView {
     this.notch.rotation.set(0, Math.atan2(dir.x, dir.z), 0);
   }
 
-  onFelled({ tree, yields, by = null }) {
+  onFelled({ tree, yields, plain = true, by = null }) {
     const proxy = this.meshes.get(tree.id);
     if (!proxy) return;
     if (this.notch && !by) { this.notch.removeFromParent(); this.notch = null; }
@@ -172,7 +189,7 @@ export class ForestView {
     const stump = this.add(tree);
     stump.scale.setScalar(this.targetScale(tree));
     const axis = new THREE.Vector3(away.z, 0, -away.x);
-    this.falling.push({ mesh, axis, t: 0, tree, away, yields, landed: false, q0: mesh.quaternion.clone() });
+    this.falling.push({ mesh, axis, t: 0, tree, away, yields, plain, landed: false, q0: mesh.quaternion.clone() });
     this.game.emit('fx', { type: 'creak', tree });
   }
 
@@ -205,10 +222,12 @@ export class ForestView {
         if (f.t > 1.2) { f.mesh.removeFromParent(); return false; }
         return true;
       }
-      const T = 2.1; // it takes its time
+      const T = 2.4, LEAN = 0.7; // it makes up its mind, and then takes its time
       if (f.t < T) {
-        const x = f.t / T;
-        const ang = (Math.PI / 2 - 0.08) * x * x * x * (reduced ? 1 : 1);
+        const x = Math.max(0, f.t - LEAN) / (T - LEAN), lean = Math.min(1, f.t / LEAN), sway = reduced ? 0 : Math.sin(f.t * 9) * 0.006 * (1 - lean);
+        const ang = 0.05 * lean * lean + sway + (Math.PI / 2 - 0.13) * x * x * x;
+        // The crown lets go of a few leaves on the way.
+        if (!reduced && x > 0.1 && x < 0.9 && (f.shed = (f.shed ?? 0) + dt) > 0.16) { f.shed = 0; const fsp = SPECIES_BY_ID[f.tree.sp], hh = 2.1 * f.mesh.scale.y; if (!isConifer(fsp)) this.particles.fallingLeaf(f.mesh.position.clone().add(new THREE.Vector3(f.away.x * Math.sin(ang) * hh, Math.cos(ang) * hh, f.away.z * Math.sin(ang) * hh)), fsp.leaf); }
         f.mesh.quaternion.copy(f.q0).premultiply(new THREE.Quaternion().setFromAxisAngle(f.axis, ang));
       } else if (!f.landed) {
         f.landed = true;
@@ -218,17 +237,23 @@ export class ForestView {
         this.particles.leafBurst(crown, sp.leaf, isConifer(sp) ? 7 : 14, 0.7 * h);
         this.particles.dustPuff(f.mesh.position.clone().addScaledVector(f.away, 1.4 * h), '#cfc2a6', 8, 0.24);
         this.game.emit('fx', { type: 'thud', tree: f.tree });
-        // Spawn logs along the trunk which then hop home to the player.
-        const n = Math.min(5, Object.entries(f.yields).filter(([k]) => k.endsWith('_log')).reduce((a, [, v]) => a + v, 0));
-        for (let i = 0; i < n; i++) {
-          const m = new THREE.Mesh(logGeometry(f.tree.sp), staticMaterial);
-          m.castShadow = true;
-          const pos = f.mesh.position.clone().addScaledVector(f.away, (0.5 + i * 0.55) * h);
-          pos.y = this.heightAt(pos.x, pos.z) + 0.15;
-          m.position.copy(pos);
-          m.rotation.y = Math.atan2(f.away.x, f.away.z) + Math.PI / 2;
-          this.scene.add(m);
-          this.logs.push({ mesh: m, t: -0.6 - i * 0.12, from: pos.clone(), vel: new THREE.Vector3((Math.random() - 0.5) * 1.5, 2.5, (Math.random() - 0.5) * 1.5) });
+        // What it gave lies along the trunk, and hops home: one kind at a time
+        // if there is something to learn from it, all together if not.
+        const gap = f.plain ? 0.1 : 0.48; let when = 0.7, along = 0;
+        for (const [id, count] of inOrder(f.yields)) {
+          const n = id.endsWith('_log') ? Math.min(4, count) : 1;
+          for (let i = 0; i < n; i++) {
+            const m = new THREE.Mesh(pieceGeometry(id, f.tree.sp), staticMaterial);
+            m.castShadow = true;
+            const pos = f.mesh.position.clone().addScaledVector(f.away, (0.5 + along++ * 0.42) * h);
+            pos.y = this.heightAt(pos.x, pos.z) + 0.15;
+            m.position.copy(pos);
+            m.rotation.y = Math.atan2(f.away.x, f.away.z) + Math.PI / 2;
+            this.scene.add(m);
+            this.logs.push({ mesh: m, id, last: i === n - 1, tree: f.tree, t: -when - i * 0.1, from: pos.clone(), vel: new THREE.Vector3((Math.random() - 0.5) * 1.5, 2.2, (Math.random() - 0.5) * 1.5) });
+            if (id.endsWith('_figured')) this.particles.sparkle(pos.clone().setY(pos.y + 0.4), '#ffe9a8', 12);
+          }
+          when += gap + (n - 1) * 0.1;
         }
         f.settle = 0;
       } else {
@@ -249,7 +274,7 @@ export class ForestView {
         l.vel.y -= 9 * dt; l.mesh.position.addScaledVector(l.vel, dt);
         const gy = this.heightAt(l.mesh.position.x, l.mesh.position.z) + 0.12;
         if (l.mesh.position.y < gy) { l.mesh.position.y = gy; l.vel.multiplyScalar(0.4); l.vel.y = Math.abs(l.vel.y) * 0.5; }
-        l.mesh.rotation.x += dt * 4;
+        if (l.vel.lengthSq() > 0.05) l.mesh.rotation.x += dt * 4; // until it lies still
         l.start = l.mesh.position.clone();
         return true;
       }
@@ -258,10 +283,10 @@ export class ForestView {
       l.mesh.position.lerpVectors(l.start, target, t * t);
       l.mesh.position.y += Math.sin(t * Math.PI) * 0.9;
       l.mesh.scale.setScalar(1 - t * 0.7);
-      if (t >= 1) { l.mesh.removeFromParent(); this.game.emit('fx', { type: 'pickup' }); return false; }
+      if (t >= 1) { l.mesh.removeFromParent(); this.game.emit('fx', { type: 'pickup', id: l.last ? l.id : null, tree: l.tree }); return false; }
       return true;
     });
-    this.syncBatches();
+    this.syncBatches(); this.syncTies();
   }
 
   // Pickable objects: the instanced batches (picking maps instanceId back to a tree).

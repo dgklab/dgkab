@@ -31,6 +31,7 @@ import { updatePaint } from './paint.js';
 import { pairTouches, updatePair } from './pair.js';
 import { turnedTouches, updateTurned } from './lathe.js';
 import { readWhat, whatTouches, updateWhat, whatWord, theWheel } from './purposes.js';
+import { helpWithMarks } from './marking.js';
 import { readClear, treeToday, thin, updateClearing, clearTouches, clearWord } from './clearing.js';
 import { readUses, rememberOld, useTouches, updateUses, lookAtUse } from './uses.js';
 import { readTales, updateTales, posts } from './tales.js';
@@ -49,7 +50,7 @@ export function readFolk(o) {
     who[id] = { day: num(r.day), b: num(r.b), n: Math.min(99, num(r.n) | 0), g: num(r.g), spots: Object.fromEntries(Object.entries(obj(r.spots)).filter(([, p]) => Array.isArray(p) && p.length === 2 && p.every(Number.isInteger))) };
     if (Array.isArray(r.of)) who[id].of = r.of.filter((a) => CARVABLE.includes(a)).slice(0, 12);
   }
-  return { next: SETTLER_IDS.includes(f.next) && !who[f.next] ? f.next : null, offer: Array.isArray(f.offer) ? f.offer.filter((k) => SETTLER_IDS.includes(k) && !who[k]).slice(0, 3) : [], wait: num(f.wait), who, ...readMoments(f, who), ...readSkies(f), ...readDoor(f), ...readNote(f), ...readDays(f), ...readTales(f, who), ...readWorks(f), ...readUses(f), ...readClear(f), ...readPlay(f), ...readTrace(f), ...readWhat(f), ...readArcs(f, who) };
+  return { next: SETTLER_IDS.includes(f.next) && !who[f.next] ? f.next : null, offer: Array.isArray(f.offer) ? f.offer.filter((k) => SETTLER_IDS.includes(k) && !who[k]).slice(0, 3) : [], wait: num(f.wait), who, ...(Number.isInteger(f.helped) ? { helped: f.helped } : {}), ...readMoments(f, who), ...readSkies(f), ...readDoor(f), ...readNote(f), ...readDays(f), ...readTales(f, who), ...readWorks(f), ...readUses(f), ...readClear(f), ...readPlay(f), ...readTrace(f), ...readWhat(f), ...readArcs(f, who) };
 }
 export const livesHere = (s, id) => !!s.folk?.who?.[id];
 export const neighbours = (s) => Object.keys(s.folk?.who ?? {});
@@ -421,7 +422,7 @@ export class Folk {
     const s = this.game.state;
     // What the night has brought comes one at a time, with a while in between.
     this.dawn = (this.dawn ?? 0) - dt; if (this.told?.day !== s.time.day) this.told = { day: s.time.day, n: 0 };
-    if (this.dawn <= 0 && this.told.n < A_DAY && [updatePlay, updatePair, updatePaint, updateWhat, updateTurned, leaveTrace].some((f) => f(this.game))) { this.stale = true; this.dawn = BETWEEN; this.told.n++; } updateSkies(this.game); if (room(this.game) && updateDoor(this.game)) this.stale = true; if (s.folk.door && this.step !== onStep(s)) { this.step = onStep(s); this.stale = true; } updateLetters(this.game, dt); const g = this.game; updateMoments(g, dt, may(g, 'asks')); updateFeast(g); if (may(g, 'tale')) updateTales(g); if (may(g, 'arc')) updateArcs(g); updateWorks(this.game); updateClearing(this.game); updateUses(this.game, this); if (begin(g, this, may(g, 'today') || skyDay(s) || (s.time.t > 0.72 && !!skyToday(s)) || !!skyYesterday(s)?.next) || follow(s)) this.stale = true;
+    if (this.dawn <= 0 && this.told.n < A_DAY && [updatePlay, updatePair, updatePaint, updateWhat, updateTurned, leaveTrace, helpWithMarks].some((f) => f(this.game))) { this.stale = true; this.dawn = BETWEEN; this.told.n++; } updateSkies(this.game); if (room(this.game) && updateDoor(this.game)) this.stale = true; if (s.folk.door && this.step !== onStep(s)) { this.step = onStep(s); this.stale = true; } updateLetters(this.game, dt); const g = this.game; updateMoments(g, dt, may(g, 'asks')); updateFeast(g); if (may(g, 'tale')) updateTales(g); if (may(g, 'arc')) updateArcs(g); updateWorks(this.game); updateClearing(this.game); updateUses(this.game, this); if (begin(g, this, may(g, 'today') || skyDay(s) || (s.time.t > 0.72 && !!skyToday(s)) || !!skyYesterday(s)?.next) || follow(s)) this.stale = true;
     if (this.gifts && s.time.t > 0.24) this.doorstep();
     if (feastNow(s) !== this.party) { this.stale = true; if (feastNow(s) === 'on') this.gather(); }
     if (this.stale) this.layout();

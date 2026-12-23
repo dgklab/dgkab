@@ -15,8 +15,10 @@ test('felling a pine gives logs, by-products, xp and a journal entry', () => {
   const y = fellOne(g, 'pine');
   assert.ok(y.pine_log >= 2);
   assert.ok(g.state.inventory.pine_log >= 2);
-  assert.ok(g.state.inventory.branch >= 1 && g.state.inventory.bark >= 1);
-  assert.equal(events.length, 1);
+  assert.deepEqual(Object.keys(y), ['pine_log'], 'the first tree gives logs, and nothing else to learn');
+  for (let i = 0; i < 5; i++) fellOne(g, 'pine');
+  assert.ok(g.state.inventory.branch >= 1 && g.state.inventory.bark >= 1 && g.state.inventory.pine_seed >= 1);
+  assert.equal(events.length, 6);
   assert.ok(g.state.mastery.forestry > 0);
   assert.ok(g.state.journal['species:pine'] !== undefined);
 });
@@ -47,7 +49,7 @@ test('clearing a stump gives bark and frees the tile', () => {
   const g = newGame();
   fellOne(g, 'pine');
   const stump = g.state.trees.find((t) => t.stump);
-  const bark = g.state.inventory.bark;
+  const bark = g.state.inventory.bark || 0;
   assert.ok(clearStump(g, stump));
   assert.equal(g.state.inventory.bark, bark + 1);
   assert.equal(g.treeAt(stump.x, stump.z), null);

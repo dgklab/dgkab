@@ -24,6 +24,7 @@ export function addItem(game, id, n = 1, source = null) {
   s.inventory[id] = count(s, id) + n;
   const first = !s.seen[id];
   s.seen[id] = true;
+  if (source !== 'refund') s.got[id] = (s.got[id] || 0) + n; // in all, over the years (Journal › Materials)
   game.emit('item', { id, n, first, source });
   if (first) checkUnlocks(game);
 }

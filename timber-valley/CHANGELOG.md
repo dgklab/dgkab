@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.96.0 – Reading a tree
+- Tap a tree and see what it is: its age, its health, what it gives, what it may hide, and what it becomes if you leave it. Then fell it, leave it growing, or look closer.
+- What a close look tells you is true. A rare grain belongs to the tree, and some trees only have one if they may grow old.
+- Trees have ages: one in its prime gives a log more, and old ones more often hide something. Trees with room grow faster than crowded ones.
+- Tie a ribbon round a tree you want to keep. Nobody fells it, and you are told when it has come into its own.
+- A felled tree leans, falls and lies still, and what it gave comes home one thing at a time, with the whole of it at the end.
+- New materials come one at a time, each with a card that says what it is for. Journal › Materials keeps a page about all of them.
+- Work with a kind of tree and you get to know it. Then one tap is enough. Hold a finger on a tree to look at it all the same, or choose to always look first in Settings › Felling.
+- Know four kinds, and you can plan a felling: mark trees one by one, by kind, by age or a whole stand, and fell them in one round. Marks keep, and a neighbour may see to a couple before breakfast.
+
 ## 1.95.0 – One thing at a time
 - Mornings are calmer. What waits for you comes one thing at a time, with a good minute and a half in between, and never more than three in a day. The rest keeps until tomorrow.
 

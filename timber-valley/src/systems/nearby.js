@@ -3,6 +3,7 @@
 // the 3D world. Pure; App.goNear() acts on an entry just as a tap would.
 //
 // Entries: { kind, name, note, verb, dist, dir, ref }, nearest first.
+import { knows } from './reading.js';
 import { noteNews } from './note.js';
 import { onStep } from './door.js';
 import { bedOf, hasBrook } from './brook.js';
@@ -51,7 +52,7 @@ export function nearby(game, { reach = 14, limit = 24 } = {}) {
   // Trees: the two nearest of every kind that are ready.
   for (const sp of SPECIES) {
     const grown = s.trees.filter((t) => t.sp === sp.id && !t.stump && t.stage >= 3 && t !== game.glory?.tree && game.regionAt(t.x, t.z) === game.regionAt(p.x, p.z));
-    for (const t of closest(grown, 2)) add('tree', `${t.stage === 4 ? 'Ancient ' : ''}${sp.name}`, canFell(s, t).ok ? 'Fell' : 'Look', t.x + 0.5, t.z + 0.5, t, canFell(s, t).ok ? '' : 'Needs a better tool');
+    for (const t of closest(grown, 2)) add('tree', `${t.stage === 4 ? 'Ancient ' : ''}${sp.name}`, canFell(s, t).ok && knows(s, sp.id) ? 'Fell' : 'Look', t.x + 0.5, t.z + 0.5, t, canFell(s, t).ok ? '' : 'Needs a better tool');
   }
   const y = game.glory;
   if (y) add('tree', s.forage.met ? y.def.tree.name : 'A tree unlike the others', 'Look', y.tree.x + 0.5, y.tree.z + 0.5, y.tree, '', 20);

@@ -14,7 +14,8 @@ test('directions read as on a map', () => {
 test('the list starts with something to do, nearest first, and never spoils a landmark', () => {
   for (const seed of [12345, 3, 99]) {
     const g = newGame(seed), list = nearby(g);
-    assert.ok(list.some((e) => e.kind === 'tree' && e.verb === 'Fell'), 'a tree to fell');
+    assert.ok(list.some((e) => e.kind === 'tree' && e.verb === 'Look'), 'a tree to look at');
+    g.state.stats.felled = { pine: 9, birch: 9 }; assert.ok(nearby(g).some((e) => e.kind === 'tree' && e.verb === 'Fell'), 'one you know, to fell'); g.state.stats.felled = {};
     for (let i = 1; i < list.length; i++) assert.ok(list[i].dist >= list[i - 1].dist);
     assert.ok(list.length <= 24);
     for (const e of list) assert.ok(e.name && e.verb && e.dir);

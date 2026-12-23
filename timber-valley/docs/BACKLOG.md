@@ -152,3 +152,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 94. **The play about your valley** – *done (1.91)*: eleven scenes drawn from what has happened, one part for the player. Left: scenes for the large works, the green door and other valleys; neighbours who play a part of their own.
 95. **The play on tour** – *done (1.92)*: sent as a link, played by somebody who has no valley. The last line can be sent back, and the link has a picture (1.94). Left: the greeting, the tune and the invitation as links too.
 96. **Who was it?** – *done (1.93)*: eight traces, five neighbours and the cat. Left: one that takes two days; two who were in it together; somebody who thinks it was you; a trace from the person downstream.
+
+97. **Reading a tree** – *done in 1.96*
+   - Done: the card, the close look, ages and room, ribbons, the harvest, one new material at a time, Journal › Materials, quick felling by kind, marking and the round.
+   - Open, after playtests: is the close look worth it the fourth time; do the ages show enough in the trees themselves (an old one could look old); a nest in some crowns; marks for thinning a crowded stand by itself; what a neighbour thinks of the tree with the ribbon.

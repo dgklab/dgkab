@@ -71,7 +71,7 @@ export function nearestFellable(game, spId, maxDist = 18) {
   const s = game.state, p = s.player;
   let best = null, bd = maxDist, behind = null, hd = maxDist;
   for (const t of s.trees) {
-    if (t.stump || t.sp !== spId || t.stage < 3 || !canFell(s, t).ok) continue;
+    if (t.stump || t.kept || t.sp !== spId || t.stage < 3 || !canFell(s, t).ok) continue;
     const d = Math.hypot(t.x + 0.5 - p.x, t.z + 0.5 - p.z);
     if (d >= bd) continue;
     if (game.canStandBy(t.x, t.z)) { bd = d; best = t; } else if (d < hd) { hd = d; behind = t; }

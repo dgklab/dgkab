@@ -2,6 +2,11 @@
 // (bag, craft, build, plant, journal, settings). Plain DOM, no framework.
 import { NOTES, write, mayWrite } from '../systems/note.js';
 import { ITEM_BY_ID, ITEMS, itemName } from '../data/items.js';
+import { treeCard } from './treeCard.js';
+import { HarvestView } from './harvest.js';
+import { FindCards, materialsPage } from './materialsView.js';
+import { cardFor } from '../systems/materials.js';
+import { FELLING, RANKS, canMark, knownKinds, knows, rankOf } from '../systems/reading.js';
 import { SPECIES, SPECIES_BY_ID, STAGES, RARITY_LABEL } from '../data/species.js';
 import { DISH_BY_ID } from '../data/dishes.js';
 import { LEGEND, LETTER_END, VERSIONS, partsKnown } from '../data/legend.js';
@@ -159,7 +164,7 @@ export class UI {
       <button data-panel="build">${glyph('house')}<span>Build</span></button>
       <button data-panel="plant">${glyph('sprout')}<span>Plant</span></button>
       <button data-act="photo">${glyph('camera')}<span>Photo</span></button></nav>`);
-    this.toasts = h(`<div class="toasts" aria-live="polite"></div>`);
+    this.toasts = h(`<div class="toasts" aria-live="polite"></div>`); this.harvest = new HarvestView(this); this.finds = new FindCards(this);
     this.strike = h(`<div class="strike hidden"><div class="r-out"></div><div class="r-in"></div></div>`);
     this.layer = h(`<div class="layer"></div>`);
     this.live = h(`<div class="sr-only" role="status" aria-live="polite"></div>`); // read out, never seen
@@ -194,7 +199,7 @@ export class UI {
     this.goal.querySelector('.goal-b').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openGoal(); } });
     const g = this.game;
     g.on('thinned', ({ by, logs, n }) => { if (logs && by && n === 1) this.toastNote(`${PATRONS[by.patron].name.replace('Old ', '')} has seen to a tree that stood in the way`); });
-    g.on('item', (e) => { if (e.source === 'thinned') { this.refreshDockBadges(); return; } if (e.source !== 'refund' || true) this.toastItem(e.id, e.n, e.source); if (this.panel) this.rerender(); this.refreshDockBadges(); });
+    g.on('item', (e) => { if (e.first) { const c = cardFor(g, e.id); if (c) this.harvest.wait(() => this.finds.show(c)); } if (e.source === 'thinned' || e.source === 'fell') { this.refreshDockBadges(); return; } if (e.source !== 'refund' || true) this.toastItem(e.id, e.n, e.source); if (this.panel) this.rerender(); this.refreshDockBadges(); });
     g.on('inventory', () => { if (this.panel) this.rerender(); });
     const discoverSound = () => this.app.audio.discover(), successSound = () => this.app.audio.success();
     g.on('unlock', (e) => {
@@ -216,7 +221,7 @@ export class UI {
       else this.tell('plans', 'New plans', e.name, 'Find them in Build.', { go, sound: discoverSound, fold: UNLOCK_FOLD });
     });
     g.on('journal', (e) => {
-      if (['building', 'season'].includes(e.kind)) return;
+      if (['building', 'season', 'species', 'figured'].includes(e.kind)) { if (e.kind === 'species' || e.kind === 'figured') this.hudTR.querySelector('.dot').classList.remove('hidden'); return; } // their cards say it
       if (['fish', 'letter', 'favourite', 'keeps', 'cat'].includes(e.kind)) { this.hudTR.querySelector('.dot').classList.remove('hidden'); return; } // the card by the water says it
       const k = { species: 'New species', figured: 'Rare timber', grade: 'Exquisite timber', ancient: 'Ancient tree', poi: 'Landmark discovered', wildlife: 'Wildlife spotted', site: 'A worn place', plant: 'In season', fish: 'A fish you had not met', letter: 'In the reeds', neighbour: 'Side by side', by: 'By the brook', turns: 'The brook turns something' }[e.kind] || 'Journal';
       this.hudTR.querySelector('.dot').classList.remove('hidden');
@@ -225,6 +230,13 @@ export class UI {
       const tab = { species: 'species', figured: 'timber', grade: 'timber', ancient: 'species', poi: 'places', wildlife: 'wildlife', site: 'places', plant: 'seasons', fish: 'wildlife', letter: 'wildlife', by: 'wildlife', neighbour: 'goals', turns: 'goals' }[e.kind];
       this.tell(e.kind, k, e.kind === 'plant' ? itemName(e.title) : e.title, e.kind === 'plant' ? 'They grow back overnight, and return every year.' : sub, tab ? { go: ['journal', tab] } : {});
     });
+    g.on('knows', ({ sp, first, master }) => {
+      const name = SPECIES_BY_ID[sp].short.toLowerCase(), own = this.app.settings.felling === 'look';
+      if (master) this.tell('rank', RANKS[2], 'You can plan a felling', 'Mark the trees you want, for today or another day, and see to them in one round. Hold a finger on a tree, or open Plant.', { go: ['journal', 'species'], sound: successSound });
+      else if (first) this.tell('rank', RANKS[1], `You know ${name} now`, own ? 'You see its age at a glance.' : 'One tap is enough from here on. Hold a finger on a tree to look at it first, as before.', { go: ['journal', 'species'], sound: successSound });
+      else this.toastNote(`You know ${name} now`, true);
+    });
+    g.on('ripened', ({ tree, age }) => { const n = SPECIES_BY_ID[tree.sp].short.toLowerCase(), says = { prime: 'has come into its prime', old: 'has grown old', ancient: 'has become ancient' }[age.id]; if (says) this.tell('ripe', 'One you left to grow', `The ${n} with the ribbon ${says}`, '', { fold: { group: 'ripe', k: 'Trees you left to grow', s: 'They have come into their own.', name: n[0].toUpperCase() + n.slice(1) } }); });
     g.on('version', () => this.hudTR.querySelector('.dot').classList.remove('hidden'));
     g.on('legend', ({ part }) => {
       this.hudTR.querySelector('.dot').classList.remove('hidden'); this.app.save();
@@ -326,6 +338,12 @@ export class UI {
   }
 
   // ---------- Toasts
+  // One line of several things.
+  toastLine(html, ms) {
+    const el = h(`<div class="toast line">${html}</div>`); this.toasts.appendChild(el);
+    while (this.toasts.children.length > 5) this.toasts.querySelector('.toast:not(.stays)').remove();
+    el._t = setTimeout(() => this.dropToast(el), ms);
+  }
   toastItem(id, n, source) {
     const it = ITEM_BY_ID[id];
     const rare = it.tags.includes('figured') || it.tags.includes('relic') || it.tags.includes('masterwork') || it.tags.includes('tool');
@@ -420,18 +438,7 @@ export class UI {
     let html = '';
     const g = this.game;
     if (kind === 'tree') {
-      const sp = SPECIES_BY_ID[obj.sp];
-      const chop = g.chop.get(obj.id);
-      let status, actions = '';
-      if (obj.stump) { status = 'Stump · rots back into the soil'; actions = `<button class="pill" data-ctx="clear">Clear</button>`; }
-      else if (obj.stage < 3) status = `${STAGES[obj.stage]} · ${Math.round(obj.g * 100)}% grown`;
-      else {
-        const tool = TOOLS.slice().reverse().find((t) => count(g.state, t.id) > 0) || TOOLS[0];
-        status = tool.tier >= sp.tier ? `${STAGES[obj.stage]} · ${sp.uses.toLowerCase()}` : `Needs a ${TOOLS.find((t) => t.tier === sp.tier).name.toLowerCase()}`;
-      }
-      html = `<div class="ctx mini"><div class="ctx-ico"><img alt="" src="${thumbnail('tree', obj.sp)}"></div><div class="ctx-body">
-        <div class="ctx-t">${g.glory?.tree === obj ? esc(g.glory.def.tree.name) : `${obj.stage === 4 && !obj.stump ? 'Ancient ' : ''}${esc(sp.name)}`}</div><div class="ctx-s">${esc(status)}</div>
-        ${chop ? `<div class="ctx-bar"><i style="width:0%"></i></div>` : ''}</div><div class="ctx-actions">${actions}</div></div>`;
+      html = treeCard(g, obj, { ...opts, picture: thumbnail('tree', obj.sp) });
     } else if (kind === 'building' && obj.type === 'garden_bed' && (opts.sow || !obj.crop)) {
       html = `<div class="ctx tall"><div class="ctx-body"><div class="ctx-t">Kitchen Bed</div><div class="ctx-s">What shall grow here? It comes back by itself.</div>
         <div class="modebar-row offers">${CROPS.map((c) => `<button class="mat-chip${obj.crop === c.id ? ' on' : ''}" data-ctx="sow" data-to="${c.id}"><span class="mini">${itemIcon(c.id)}</span>${c.name}</button>`).join('')}</div>
@@ -596,6 +603,10 @@ export class UI {
       if (a === 'unmark') { if (b.dataset.sure) this.app.unmarkHouse(); else { b.dataset.sure = 1; b.textContent = 'Rub out the marks?'; } return; }
       if (a === 'sail') { this.app.sail(b.dataset.to); return; }
       if (a === 'clear') this.app.goClear(obj);
+      if (a === 'fell') { this.app.fellTree(obj); return; }
+      if (a === 'closer') { this.app.goLook(obj); return; }
+      if (a === 'mark') { this.app.startMarking(obj); return; }
+      if (a === 'keep') { this.app.keep(obj); return; }
       if (a === 'craft') { this.tab.craft = BUILDING_BY_ID[obj.type ?? obj.m].station; this.open('craft'); }
       if (a === 'board') this.open('board');
       if (a === 'letters') this.open('letters');
@@ -792,12 +803,13 @@ export class UI {
     const b = this.ctx?.querySelector(`[data-string="${i}"]`); if (!b) return;
     b.classList.remove('rings'); void b.offsetWidth; b.classList.add('rings');
   }
-  hideContext() { this.ctx?.remove(); this.ctx = null; this.ctxObj = null; }
+  // Whatever you go on with takes the place of the card about something new.
+  hideContext() { this.finds?.close(); this.ctx?.remove(); this.ctx = null; this.ctxObj = null; this.app.stepBack?.(); }
 
   // ---------- Mode bar (placement / planting)
   showModebar(html, onClick) {
     const held = this.modebar?.contains(document.activeElement) ? document.activeElement.dataset.m : null;
-    this.hideModebar();
+    this.hideModebar(); this.finds.close();
     this.modebar = h(`<div class="modebar">${html}</div>`);
     this.modebar.addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b) { this.app.audio.ui(); onClick(b.dataset.m, b); } });
     this.root.appendChild(this.modebar);
@@ -825,7 +837,7 @@ export class UI {
   }
 
   toggle(name) { if (this.panel === name) this.close(); else this.open(name); }
-  open(name) {
+  open(name) { this.finds.close(); this.harvest.end();
     if (this.game.guest !== (name === 'greet') && !(this.game.guest && name === 'near')) return;
     this.close(true);
     this.opener = document.activeElement;
@@ -951,6 +963,9 @@ export class UI {
     if (a === 'note') { write(g, g.state.folk.note === id ? null : id); this.app.audio.ui(); this.app.haptic('light'); this.app.save(); this.rerender(); return; }
     if (a === 'keepon') { this.app.audio.ui(); this.close(); return; }
     if (a === 'open') { this.open(id); return; }
+    if (a === 'marks') { this.app.startMarking(); return; }
+    if (a === 'felling') { this.app.settings.felling = id; this.app.applySettings(); this.rerender(); return; }
+    if (a === 'page') { this.page = this.page === id ? null : id; this.rerender(); return; }
     if (a === 'callme') { const v = prompt('What is your forester called?', g.state.forester); if (v !== null) { this.app.nameForester(v); this.rerender(); } }
     if (a === 'newworld') this.app.newWorld();
     if (a === 'worlds') this.app.toTitle('list');
@@ -1181,9 +1196,10 @@ export class UI {
   renderPlant() {
     const s = this.game.state;
     const seeds = SPECIES.filter((sp) => count(s, `${sp.id}_seed`) > 0);
-    const html = seeds.length ? `<p style="color:var(--ink-2);font-size:calc(13.5px * var(--ts));line-height:1.5;margin:0 4px 12px">Choose a seed, then tap open ground. Saplings near a nursery or the Elder Oak grow faster. Nothing you plant will ever wither.</p>
+    const plan = canMark(s) && !this.game.guest ? `<div class="setting"><label>Plan a felling<small>Mark trees by kind, by age or one by one, and fell them in one round</small></label><button class="pill" data-a="marks">Mark trees</button></div>` : '';
+    const html = plan + (seeds.length ? `<p style="color:var(--ink-2);font-size:calc(13.5px * var(--ts));line-height:1.5;margin:0 4px 12px">Choose a seed, then tap open ground. Saplings near a nursery or the Elder Oak grow faster. Nothing you plant will ever wither.</p>
       <div class="grid">${seeds.map((sp) => `<button class="slot" data-a="plant" data-id="${sp.id}"><div class="ico">${itemIcon(`${sp.id}_seed`)}</div><div class="nm">${esc(sp.short)}</div><div class="ct">${count(s, `${sp.id}_seed`)}</div></button>`).join('')}</div>`
-      : `<div class="empty">You have no seeds yet.<br>Felled trees often drop them.</div>`;
+      : `<div class="empty">You have no seeds yet.<br>Felled trees often drop them.</div>`);
     return { title: 'Plant', tabs: [], html };
   }
 
@@ -1271,7 +1287,7 @@ export class UI {
     const tab = this.tab.journal || 'goals';
     const friends = ['friends', 'Friends'], home = !!s.goalsDone.g_cabin; // beside Goals once there is a home to show
     const pics = this.app.album?.list.length ? [['album', 'Album']] : [];
-    const tabs = [['goals', 'Goals'], ['stats', 'Story'], ...pics, ...(home ? [friends] : []), ['species', 'Trees'], ['timber', 'Timber'], ['places', 'Places'], ['people', 'People'], ['wildlife', 'Wildlife'], ['seasons', 'Seasons'], ['mastery', 'Mastery'], ...(home ? [] : [friends])].map(([id, name]) => ({ id, name, on: id === tab }));
+    const tabs = [['goals', 'Goals'], ['stats', 'Story'], ...pics, ...(home ? [friends] : []), ['species', 'Trees'], ['materials', 'Materials'], ['timber', 'Timber'], ['places', 'Places'], ['people', 'People'], ['wildlife', 'Wildlife'], ['seasons', 'Seasons'], ['mastery', 'Mastery'], ...(home ? [] : [friends])].map(([id, name]) => ({ id, name, on: id === tab }));
     let html = '';
     if (tab === 'goals') {
       const cur = g.currentGoal();
@@ -1279,13 +1295,16 @@ export class UI {
       html = `${this.renderLately()}${cur ? `<div class="goal-list">${row(cur)}</div><p class="jnote">What comes after that shows itself when you get there.</p>` : ''}${this.fold('doneGoals', GOALS.filter((x) => s.goalsDone[x.id]).map(row))}${this.renderNeighbours()}${this.renderTurned()}${cur ? '' : this.renderWishes()}
         <p class="empty" style="padding:20px">Goals are only suggestions. The vale has no clock and no ending.</p>`;
     } else if (tab === 'species') {
-      html = `<div class="jgrid">${SPECIES.map((sp) => {
+      const kn = knownKinds(s).length;
+      html = `<div class="section-t">${RANKS[rankOf(s)]}</div><p class="jnote">${kn ? `You know ${kn} ${kn === 1 ? 'kind of tree' : 'kinds of tree'} by heart.` : 'A tree is known by working with it. Look closely, and fell a few.'}</p><div class="jgrid">${SPECIES.map((sp) => {
         const k = J[`species:${sp.id}`] !== undefined;
         return `<div class="jcard${k ? '' : ' unknown'}"><div class="thumb">${sp.inSlice ? `<img alt="" loading="lazy" src="${thumbnail('tree', sp.id)}">` : `<span style="font-family:var(--serif);font-size:calc(34px * var(--ts));color:var(--muted)">?</span>`}</div>
           <h5>${k ? esc(sp.name) : sp.inSlice ? 'Undiscovered' : esc(sp.name)}</h5><small class="rar ${sp.rarity}">${RARITY_LABEL[sp.rarity]}</small>
-          <small>${k ? `${s.stats.felled[sp.id] || 0} felled` : sp.inSlice ? (sp.place ? `Grows in ${esc(PLACE_BY_ID[sp.place].name.replace('The', 'the'))}` : 'Grows in Stillwood Valley') : esc(sp.region)}</small></div>`;
+          <small>${k ? `${s.stats.felled[sp.id] || 0} felled${knows(s, sp.id) ? ' · known' : ''}` : sp.inSlice ? (sp.place ? `Grows in ${esc(PLACE_BY_ID[sp.place].name.replace('The', 'the'))}` : 'Grows in Stillwood Valley') : esc(sp.region)}</small></div>`;
       }).join('')}</div>
       <div class="section-t">Field notes</div>${SPECIES.filter((sp) => J[`species:${sp.id}`] !== undefined).map((sp) => `<div class="jentry"><div class="ico">${itemIcon(`${sp.id}_log`)}</div><div><h4>${esc(sp.name)}</h4><p class="q">${esc(sp.epithet)}</p><p>${esc(sp.desc)}</p><p><b>Uses:</b> ${esc(sp.uses)}</p></div></div>`).join('') || '<div class="empty">Fell a tree to begin your field notes.</div>'}`;
+    } else if (tab === 'materials') {
+      html = materialsPage(g, this.page);
     } else if (tab === 'timber') {
       const graded = SPECIES.filter((sp) => sp.inSlice).map((sp) => {
         const best = s.stats.bestGrade?.[sp.id] || 0, st = s.graded?.[sp.id] || [0, 0];
@@ -1386,6 +1405,8 @@ export class UI {
       <div class="setting"><label>Graphics</label><div class="seg">${['low', 'medium', 'high'].map((q) => `<button class="${st.quality === q ? 'on' : ''}" data-a="quality" data-id="${q}">${q[0].toUpperCase() + q.slice(1)}</button>`).join('')}</div></div>
       ${toggle('saver', 'Easy on the battery', 'Half as many pictures a second. The game runs just as fast')}
       <div class="setting"><label>Speed on this device<small>${esc(this.speedLine())}</small></label><button class="pill" data-a="speed">Copy report</button></div>
+      <div class="section-t">Felling</div>
+      <div class="setting stack"><label>When you tap a tree<small>${{ quick: 'One you know well is felled at once. New, rare and ribboned trees are shown first.', look: 'Always look first, whichever tree it is.', mark: 'It is marked, to be felled when you say so.' }[st.felling]}</small></label><div class="seg">${FELLING.filter((f) => f !== 'mark' || canMark(s)).map((f) => `<button class="${st.felling === f ? 'on' : ''}" data-a="felling" data-id="${f}" aria-pressed="${st.felling === f}">${{ quick: 'Quick', look: 'Look first', mark: 'Mark' }[f]}</button>`).join('')}</div></div>
       <div class="section-t">Saves</div>
       <p style="font-size:calc(13px * var(--ts));color:var(--ink-2);margin:4px">Your world saves itself every few seconds on this device. Copy a save string to keep a backup or move to another device. An imported world joins your others; nothing is replaced.</p>
       ${onHomeScreen() || !canKeepHere() ? '' : `<p style="font-size:calc(13px * var(--ts));color:var(--ink-2);margin:4px"><b>On your Home Screen:</b> tap Share, then Add to Home Screen, to play in full screen and without a network. A browser may clear away what a page has saved if you stay away for a while; the app on the Home Screen keeps it. It starts with a valley of its own, so copy your save here first and import it there.</p>`}

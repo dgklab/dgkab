@@ -694,3 +694,50 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
   .turnery p.ctx-s, .turnery:has(canvas.pot) p.ctx-s { display: block; } .stageline { margin-top: 0; }
   .staged .says { display: flex; gap: 3px; }
 }
+/* A tree's card, and what it gave when it fell. */
+.ctx.mini.known { max-width: min(350px, calc(100vw - 24px)); padding-right: 6px; }
+.ctx.mini.known .ctx-actions { flex-wrap: nowrap; gap: 4px; }
+.ico-pill { min-width: 44px; min-height: 44px; padding: 0; display: inline-grid; place-items: center; }
+.ico-pill.on { color: #b0432a; }
+.treecard .tree-h { display: flex; gap: 10px; align-items: center; }
+.treecard dl { margin: 9px 0 0; display: flex; flex-wrap: wrap; gap: 5px 14px; font-size: calc(13px * var(--ts)); }
+.treecard dl > div { display: flex; gap: 7px; flex: 1 1 100%; min-width: 0; } .treecard dl > div:nth-child(-n+2) { flex: 1 1 calc(128px * var(--ts)); }
+.treecard dt { color: var(--ink-2); flex: none; min-width: calc(58px * var(--ts)); } .treecard dd { margin: 0; min-width: 0; }
+.treecard .rare dd, .treecard .signs .rare { color: #8a5a12; font-weight: 600; }
+.treecard .signs { margin: 8px 0 0; padding-left: 18px; font-size: calc(13px * var(--ts)); line-height: 1.4; } .treecard .signs li + li { margin-top: 3px; }
+.harvest { position: absolute; left: 50%; bottom: calc(96px + var(--safe-b)); transform: translateX(-50%); max-width: calc(100vw - 24px); padding: 10px 14px 9px; border-radius: 18px; background: var(--paper); box-shadow: var(--shadow); opacity: 0; transition: opacity .25s, bottom .25s; pointer-events: none !important; text-align: center; }
+.harvest.on { opacity: 1; } .harvest.out { opacity: 0; }
+#ui:has(.ctx) .harvest { bottom: calc(200px + var(--safe-b)); } #ui:has(.ctx.tall) .harvest { opacity: 0; } #ui:has(.harvest.on) .toasts { bottom: calc(224px + var(--safe-b)); } #ui:has(.harvest.on):has(.ctx) .toasts { opacity: 0; }
+.h-things { display: flex; justify-content: center; gap: 6px; }
+.h-thing { position: relative; width: calc(58px * var(--ts)); opacity: 0; transform: translateY(8px) scale(.9); transition: opacity .28s, transform .32s cubic-bezier(.3, 1.5, .5, 1); }
+.h-thing.on { opacity: 1; transform: none; }
+.h-thing .ico { display: block; width: 40px; height: 40px; margin: 0 auto; } .h-thing .ico svg { width: 100%; height: 100%; }
+.h-thing b { position: absolute; top: -3px; right: 2px; min-width: 19px; padding: 1px 5px; border-radius: 9px; background: var(--moss); color: #fff; font-size: 12px; line-height: 17px; }
+.h-thing small { display: block; margin-top: 3px; font-size: calc(11px * var(--ts)); line-height: 1.15; color: var(--ink-2); }
+.h-thing.rare .ico { border-radius: 12px; background: radial-gradient(#ffe9a8, transparent 72%); } .h-thing.rare small { color: #8a5a12; font-weight: 600; }
+.h-sum { margin: 7px 0 0; min-height: 1.3em; font-size: calc(12.5px * var(--ts)); color: var(--ink-2); }
+.toast.line { padding: 5px 13px 5px 6px; max-width: min(300px, calc(100vw - 24px)); }
+@media (max-height: 480px) { .treecard dl { margin-top: 5px; } .treecard .ctx-ico { display: none; } .harvest { bottom: calc(12px + var(--safe-b)); padding: 7px 10px 6px; } #ui:has(.ctx) .harvest { bottom: auto; top: calc(70px + var(--safe-t)); } }
+@media (prefers-reduced-motion: reduce) { .h-thing { transition: opacity .2s; transform: none; } }
+/* Something you have for the first time, and the journal of materials. */
+.find { position: absolute; left: 50%; bottom: calc(96px + var(--safe-b)); transform: translateX(-50%); width: min(360px, calc(100vw - 24px)); max-height: calc(100dvh - 190px - var(--safe-t)); overflow-y: auto; padding: 13px 16px 14px; border-radius: 20px; background: var(--paper); box-shadow: var(--shadow); animation: find .45s cubic-bezier(.25, 1.3, .5, 1); transition: opacity .25s; }
+.find.rare { background: linear-gradient(#fff4d8, var(--paper) 60%); box-shadow: 0 0 0 1.5px var(--amber), var(--shadow); } .find.out { opacity: 0; }
+@keyframes find { from { opacity: 0; transform: translate(-50%, 18px); } }
+.find-k { font-size: calc(11px * var(--ts)); letter-spacing: .14em; text-transform: uppercase; color: #7a5a1c; }
+.find-h { display: flex; align-items: center; gap: 12px; margin-top: 6px; } .find-h .ico { flex: none; width: 60px; height: 60px; border-radius: 15px; background: var(--paper-2); display: grid; place-items: center; } .find-h .ico svg { width: 50px; height: 50px; }
+.find h3 { margin: 0; font: 400 calc(21px * var(--ts))/1.15 var(--serif); } .find small { color: var(--ink-2); font-size: calc(12.5px * var(--ts)); }
+.find p { margin: 8px 0 0; font-size: calc(14px * var(--ts)); line-height: 1.42; } .find .find-m { color: #4c6133; } .find .find-u { font-size: calc(12.5px * var(--ts)); } .find-u span { color: var(--ink-2); }
+.find .row-btns { position: sticky; bottom: -14px; margin: 11px -16px -14px; padding: 8px 16px 14px; flex-wrap: nowrap; justify-content: flex-end; background: #fbf6ea; } .find .row-btns .pill { white-space: nowrap; padding-left: 13px; padding-right: 13px; }
+#ui:has(.find:not(.out)) .toasts { opacity: 0; }
+.mat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(84px * var(--ts)), 1fr)); gap: 7px; }
+.mat { position: relative; min-height: 84px; padding: 9px 5px 7px; border-radius: 13px; background: var(--paper-2); text-align: center; font-size: calc(11.5px * var(--ts)); line-height: 1.2; color: var(--ink); }
+.mat .ico { display: block; width: 38px; height: 38px; margin: 0 auto 4px; } .mat .ico svg { width: 100%; height: 100%; } .mat b { position: absolute; top: 5px; right: 8px; font-size: calc(11.5px * var(--ts)); color: var(--moss); }
+.mat.on { box-shadow: inset 0 0 0 2px var(--moss); } .mat.unknown { opacity: .5; } .mat.unknown .ico svg { filter: brightness(0) opacity(.45); }
+.mat-page { grid-column: 1 / -1; padding: 12px 14px; border-radius: 15px; box-shadow: inset 0 0 0 1px rgba(60,45,30,.14); } .mat-page p { margin: 7px 0 0; font-size: calc(13px * var(--ts)); line-height: 1.42; } .mat-page .q { color: #4c6133; font-style: italic; }
+.mat-h { display: flex; align-items: center; gap: 11px; } .mat-h .ico { width: 48px; height: 48px; flex: none; } .mat-h .ico svg { width: 100%; height: 100%; } .mat-h h4 { margin: 0; font: 400 calc(18px * var(--ts))/1.15 var(--serif); }
+.mat-h dl { margin: 0 0 0 auto; display: flex; gap: 14px; text-align: center; } .mat-h dt { font-size: calc(11px * var(--ts)); color: var(--ink-2); } .mat-h dd { margin: 0; font: 400 calc(18px * var(--ts)) var(--serif); }
+@media (max-height: 480px) { .find { left: calc(12px + var(--safe-l)); transform: none; bottom: calc(12px + var(--safe-b)); max-height: calc(100dvh - 92px - var(--safe-t)); } @keyframes find { from { opacity: 0; } } }
+@media (prefers-reduced-motion: reduce) { .find { animation: none; } }
+.modebar .marks { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; } .modebar .marks .mat-chip { flex: none; min-height: 40px; } .marks em { font-style: normal; font-size: .82em; color: #8a5a12; } .marks .on em { color: inherit; }
+.modebar .seg { width: 100%; } .modebar .seg button { flex: 1; min-height: 40px; }
+@media (max-height: 480px) { .modebar:has(.marks) .modebar-top { margin-bottom: 0; } }

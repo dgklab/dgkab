@@ -11,6 +11,16 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.96.0 · Reading a tree
+**Why:** From the player's development iteration: a tap on a tree felled it, so a tree was only a tap. Nothing was decided, five new materials came out of the first pine at once, and after some hours each tree was still one tap.
+**Question:** “What is in this one, and what would it become if I left it?” It changes what an older thing means: every tree in the valley. It begins at *how do I do this* (what is this tree), goes on to *how do I make it work well* (marking), and the ribbon belongs to *what do I want this place to become*.
+**How:** `systems/reading.js`: age, room, grain. The grain was rolled when the tree fell; now it is a number made from where the tree grew, so a close look can tell the truth and age can bring it out. `systems/materials.js`: one new material a tree at most, uses read from the plans and recipes. `ui/treeCard.js` in three sizes, `ui/harvest.js`, `ui/materialsView.js`. `systems/marking.js` and `core/marking.js` for the round. Known after 4 felled and one close look, or 8.
+**Against the grain of the request:** testers have said that the tree card was too large and the felling too rough. So the whole card is only for a kind you do not know; then it is one slim line, and in the end none at all. The felling is slower and softer, not louder. Automation is never required: Settings › Felling keeps the slow way for good.
+**Seen on the way:** the card about something new stayed on top of panels. It now gives way to whatever one goes on with.
+**Result (simulated, seeds 7, 77, 2024):** the cabin is reached at the same time as before, and things never seen before are as many.
+**What the numbers do not say:** whether looking at a tree is a pleasure or a hurdle the fourth time. Watch for it: does the tester look closer without being asked? Do they ever leave one standing?
+**Tests:** 470/470 pass. New: `tests/reading.test.js`. **Playtests:** none yet. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.95.0 · One thing at a time
 **Why:** Every new thing of the last days was given a morning of its own, and they had all been given the same one. Around minute 28–31 the simulated player got six or seven messages in three minutes. That is not a rich morning, it is a queue.
 **Question:** “What will it be tomorrow?” is only a question if today does not answer everything.

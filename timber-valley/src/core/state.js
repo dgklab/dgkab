@@ -23,6 +23,8 @@ import { readFishing, newFishing } from '../systems/fishing.js';
 import { stoneFrom, MAX_STONES } from '../systems/greetings.js';
 import { PLACE_BY_ID } from '../data/places.js';
 import { DEFAULT_LOOK } from '../data/look.js';
+import { readGot } from '../systems/materials.js';
+import { readLooked } from '../systems/reading.js';
 import { generateTerrain, generateTrees } from './worldgen.js';
 
 export const SAVE_VERSION = 10;
@@ -31,6 +33,7 @@ export const DEFAULT_SETTINGS = {
   forester: '', master: 0.8, music: 0.7, ambience: 0, sfx: 0.85, soundV: 2,
   asmr: false, haptics: true, reducedMotion: false, quality: 'high', saver: false, textSize: 1,
   dayLength: 720, showGoals: true, nearButton: false,
+  felling: 'quick', // what a tap on a tree means (systems/reading.js)
   ...DEFAULT_LOOK,
 };
 
@@ -90,6 +93,8 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     worn: {},         // where people walk (systems/trodden.js)
     brook: null,      // the spring and where its water goes (systems/brook.js)
     grown: {},        // species -> { day, n }: timber you planted yourself (systems/grown.js)
+    got: {},          // item -> how many you have had in all
+    looked: {},       // species -> close looks (systems/reading.js)
     graded: {},       // species -> [fine, exquisite] timber set aside
     modules: [],      // free-build pieces (systems/modules.js)
     fishing: newFishing(),
@@ -226,6 +231,7 @@ export function validate(s) {
   if (!s.named && ['Everwood', 'Timber Valley'].includes(s.forestName)) s.forestName = 'Stillwood Valley';
   s.named = true;
   s.mastery = { forestry: 0, carpentry: 0, architecture: 0, cultivation: 0, exploration: 0, ...s.mastery };
+  readLooked(s); s.got = readGot(s);
   return s;
 }
 

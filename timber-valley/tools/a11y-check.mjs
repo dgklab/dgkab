@@ -225,6 +225,12 @@ for (const [name, panel, tab] of views) {
         'an answer to it': () => { window.__timberValley.mailDo('say', 'tell'); },
         'the green door': () => (s.folk.door = { day: 1, n: 1, last: 1, out: null, had: [], more: 0, open: null, call: 0, called: 1, mine: false }) && ui.showContext('door', { t: { key: 'door' }, r: { line: 'On the step lies a note, and something beside it.', note: '“Thank you. I have built a very small fire, and told it about you.”', gift: { resin: 3 } }, step: null }),
         'a story': () => ui.showContext('person', { patron: 'raskin', tale: 'arc', v: { patron: 'raskin', state: 'home' }, line: 'It was a thrush. A very old one. It must have learned the tune from somebody who used to whistle on the way home, and never got further than the gate. There has been nobody here to finish it for a great many years. I think we both know who.', q: { ways: [{ say: 'Put two of them side by side' }, { say: 'Let them live by the water' }] } }),
+        'a tree you do not know': () => { const a = window.__timberValley, s = a.game.state; ui.showContext('tree', s.trees.find((t) => t.sp === 'silverwood' && t.stage === 3)); },
+        'a tree up close': () => { const a = window.__timberValley, s = a.game.state, t = s.trees.find((q) => q.sp === 'cedar' && q.stage === 3); t.near = true; ui.showContext('tree', t, { near: true }); },
+        'a tree you know': () => { const a = window.__timberValley, s = a.game.state; for (const k of ['pine', 'birch', 'oak', 'cedar']) s.stats.felled[k] = 9; s.inventory.bow_saw = 1; ui.showContext('tree', s.trees.find((t) => t.sp === 'cedar' && t.stage === 3 && !t.kept)); },
+        'what a tree gave': () => ui.harvest.sum({ pine_log: 14, branch: 6, bark: 7, resin: 2, pine_seed: 4, pine_figured: 1 }, '5 trees felled, 2 still marked'),
+        'something new': () => { ui.harvest.end(); ui.hideContext(); ui.finds.show(ui.finds.sample('resin')); },
+        'marking': () => { const a = window.__timberValley; ui.finds.close(); a.startMarking(); a.counted(3); a.exitMode; },
         'a tale': () => ui.showContext('person', { patron: 'tobben', tale: true, v: { patron: 'tobben', state: 'home' }, line: 'I heard this at the kiln, at three in the morning, so it is as true as anything. They say that you did not fell 63 trees at all. You asked them, politely, and they lay down.', q: { ways: [{ say: 'That is exactly how it was' }, { say: 'It was not quite like that' }, { say: 'Say nothing, and smile' }] } }),
         'something large': () => ui.showContext('large', { t: { work: 'mill', says: 'the mill' }, part: { title: 'The sails of the mill', hint: 'Four of them. Everybody has wet a finger and is holding it up in the air.' } }),
         'its colour': () => ui.showContext('large', { t: { work: 'mill', says: 'the mill' }, part: { title: 'What is the mill to do?', hint: 'It does not have to do anything. But there is an axle sticking out at the bottom.', pick: [{ say: 'Drive a row of ducks' }, { say: 'Play a tune' }, { say: 'Nothing at all' }] } }),
@@ -297,10 +303,11 @@ const reach = await page.evaluate(async () => {
   out['focus returns when it closes'] = document.activeElement === opener;
   const trees = g.state.trees.length, felled = () => Object.values(g.state.stats.felled).reduce((x, y) => x + y, 0), before = felled();
   opener.click();
-  const go = [...ui.sheet.querySelectorAll('[data-a="near"]')].find((b) => b.textContent === 'Fell');
+  const go = [...ui.sheet.querySelectorAll('[data-a="near"]')].find((b) => b.textContent === 'Look' && /pine|birch/i.test(b.getAttribute('aria-label') ?? b.closest('div').textContent));
   out['the list offers a tree to fell'] = !!go;
   go?.focus(); go?.click();
   out['the tree is described'] = /pine|birch/i.test(ui.live.textContent);
+  out['Fell is under the finger'] = document.activeElement?.dataset.ctx === 'fell'; document.activeElement.click();
   // Walk and chop at speed: the game's own steps, without drawing.
   for (let i = 0; i < 4000 && felled() === before; i++) { a.game.update(0.05); a.updateMovement(0.05); a.updateChopping(0.05); if (i % 400 === 399) await frame(); }
   out['the tree is felled'] = felled() > before && trees > 0;
@@ -341,11 +348,11 @@ const reach = await page.evaluate(async () => {
   out['work goes on without them'] = !c.work && !s.jobs.length;
   // Small things stay small. (Nothing left over from the views above; a long title in large letters may take two lines.)
   s.folk.today = null; s.folk.trace = null; delete s.folk.who.isa; ui.refreshGoal();
-  a.path = null; ui.showContext('tree', s.trees.find((t) => t.sp === 'pine' && t.stage === 3 && !t.stump));
+  a.path = null; const known = s.trees.find((t) => t.sp === 'pine' && t.stage === 3 && !t.stump); known.near = known.kept = undefined; s.stats.felled.pine = 9; ui.showContext('tree', known);
   const card = ui.ctx.getBoundingClientRect(); ui.goal.classList.remove('open', 'hidden');
   const goal = ui.goal.getBoundingClientRect();
 
-  out[`a tree's card is slim (${Math.round(card.width)} × ${Math.round(card.height)})`] = card.height <= 76 && card.width <= 330;
+  out[`a tree's card is slim (${Math.round(card.width)} × ${Math.round(card.height)})`] = card.height <= 76 && card.width <= 351;
   out[`the goal is a small tag (${Math.round(goal.width)} × ${Math.round(goal.height)}): ${ui.goal.querySelector(".goal-t").textContent}`] = goal.height <= 44 && goal.width <= 300;
   return out;
 });

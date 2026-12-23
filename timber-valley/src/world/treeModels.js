@@ -247,6 +247,22 @@ export function stumpGeometry(spId) {
   return geo;
 }
 
+// The other things a tree gives, small enough to hop home.
+export function pieceGeometry(id, spId) {
+  const kind = id.endsWith('_log') ? 'log' : id.endsWith('_seed') ? 'seed' : id.endsWith('_figured') ? 'figured' : id;
+  if (kind === 'log') return logGeometry(spId);
+  const key = `piece|${kind}|${spId}`; if (cache.has(key)) return cache.get(key);
+  const sp = SPECIES_BY_ID[spId], cyl = (a, b, l, n, o) => place(new THREE.CylinderGeometry(a, b, l, n), o);
+  const parts = {
+    bark: () => [tag(place(new THREE.CylinderGeometry(0.13, 0.13, 0.42, 8, 1, false, 0, 3.4), { rz: Math.PI / 2 }), sp.bark), tag(place(new THREE.CylinderGeometry(0.09, 0.09, 0.3, 7, 1, false, 1, 3), { rz: 1.2, z: 0.12 }), sp.bark)],
+    branch: () => [tag(cyl(0.022, 0.034, 0.75, 5, { rz: 1.4 }), sp.bark), tag(cyl(0.014, 0.02, 0.34, 4, { rz: 0.8, x: 0.14, y: 0.12 }), sp.bark), tag(place(new THREE.IcosahedronGeometry(0.09, 0), { x: 0.3, y: 0.22 }), sp.leaf)],
+    resin: () => [tag(place(new THREE.IcosahedronGeometry(0.13, 1), { sy: 1.25 }), '#e8a53a'), tag(place(new THREE.IcosahedronGeometry(0.07, 1), { x: 0.13, y: -0.04 }), '#f3c063')],
+    seed: () => [0, 1, 2].map((i) => tag(place(new THREE.SphereGeometry(0.065, 6, 5), { x: Math.cos(i * 2.1) * 0.09, z: Math.sin(i * 2.1) * 0.09, sy: 1.4 }), i ? '#8a6238' : sp.leaf)),
+    figured: () => [tag(place(new THREE.BoxGeometry(0.62, 0.13, 0.26), {}), sp.wood), ...[-0.18, 0, 0.18].map((x) => tag(place(new THREE.TorusGeometry(0.075, 0.016, 4, 9), { rx: Math.PI / 2, x, y: 0.07 }), '#c8862f'))],
+  }[kind]?.() ?? [tag(new THREE.IcosahedronGeometry(0.1, 0), '#d9b98a')];
+  const geo = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)), false); cache.set(key, geo); return geo;
+}
+
 export function logGeometry(spId) {
   const key = `log|${spId}`;
   if (cache.has(key)) return cache.get(key);

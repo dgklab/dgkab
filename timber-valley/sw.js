@@ -4,7 +4,7 @@
 // never mixed. A new build is fetched in the background while the old one is
 // being played, and takes over the next time the game is opened.
 // BUILD and FILES are written by tools/offline.mjs.
-const BUILD = 114;
+const BUILD = 115;
 const FILES = [
   'css/fonts/chelsea-market.woff2',
   'css/style.css',
@@ -21,6 +21,7 @@ const FILES = [
   'src/core/game.js',
   'src/core/home.js',
   'src/core/leading.js',
+  'src/core/marking.js',
   'src/core/pace.js',
   'src/core/path.js',
   'src/core/rng.js',
@@ -33,6 +34,7 @@ const FILES = [
   'src/core/worldgen.js',
   'src/data/arcs.js',
   'src/data/away.js',
+  'src/data/barks.js',
   'src/data/brook.js',
   'src/data/buildings.js',
   'src/data/cat.js',
@@ -53,6 +55,7 @@ const FILES = [
   'src/data/lathe.js',
   'src/data/legend.js',
   'src/data/look.js',
+  'src/data/materials.js',
   'src/data/moments.js',
   'src/data/music.js',
   'src/data/neighbours.js',
@@ -107,6 +110,8 @@ const FILES = [
   'src/systems/guide.js',
   'src/systems/hums.js',
   'src/systems/lathe.js',
+  'src/systems/marking.js',
+  'src/systems/materials.js',
   'src/systems/modules.js',
   'src/systems/moments.js',
   'src/systems/nearby.js',
@@ -122,6 +127,7 @@ const FILES = [
   'src/systems/progress.js',
   'src/systems/purposes.js',
   'src/systems/quality.js',
+  'src/systems/reading.js',
   'src/systems/rest.js',
   'src/systems/restoration.js',
   'src/systems/rhythm.js',
@@ -143,13 +149,16 @@ const FILES = [
   'src/systems/visits.js',
   'src/systems/wishing.js',
   'src/systems/works.js',
+  'src/ui/harvest.js',
   'src/ui/icons.js',
   'src/ui/latheDraw.js',
+  'src/ui/materialsView.js',
   'src/ui/postcard.js',
   'src/ui/potDraw.js',
   'src/ui/stageDraw.js',
   'src/ui/title.js',
   'src/ui/tour.js',
+  'src/ui/treeCard.js',
   'src/ui/ui.js',
   'src/ui/worldPicture.js',
   'src/world/arcModels.js',
