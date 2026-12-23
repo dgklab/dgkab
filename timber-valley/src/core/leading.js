@@ -1,0 +1,97 @@
+// Leading the water: what the finger does in the two modes of the brook,
+// “dig” and “chime”. A mixin for App, so that main.js stays readable.
+import { wayTo, whyNot, dig, fill, chime, bedOf, hasBrook, snapshot, restore, reachesLake, lengthOf } from '../systems/brook.js';
+import { VESSEL, SPRING, CHIME_COLORS, MOST } from '../data/brook.js';
+import { TILE } from './worldgen.js';
+
+const NAMES = ['longest and lowest', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'shortest and highest'];
+export const leading = {
+  brookAt(x, z) { return hasBrook(this.game, x, z) ? z * this.game.terrain.W + x : null; },
+  // ---------- Digging
+  startLeading() {
+    this.exitMode(); this.select(null); this.mode = 'dig'; this.past = []; this.filling = false; this.world.riding = null;
+    this.renderDigBar();
+  },
+  renderDigBar(msg = '', bad = false) {
+    const b = this.game.state.brook, n = lengthOf(b);
+    const words = msg || (this.filling ? 'Tap where the brook should end' : n >= MOST ? 'That is all the water there is' : n ? 'Draw on from the water, or tap where it should go' : 'Draw from the spring, or tap where the water should go');
+    this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">${this.filling ? 'Fill in' : 'Lead the water'}</span><span class="modebar-h${bad ? ' bad' : ''}">${this.escape(words)}</span></div>
+      <div class="modebar-row"><button class="pill" data-m="back" ${this.past.length ? '' : 'disabled'}>Undo</button><button class="pill" data-m="fill" aria-pressed="${this.filling}" ${n ? '' : 'disabled'}>Fill in</button>${reachesLake(this.game) || n >= MOST ? '' : '<button class="pill" data-m="lake">To the lake</button>'}<span class="spacer"></span><button class="pill go" data-m="done">Done</button></div>`, (m) => {
+      if (m === 'done') { this.exitMode(); if (lengthOf(this.game.state.brook)) this.ui.showContext('brook', { i: this.game.state.brook.spring }); }
+      if (m === 'back') { const was = this.past.pop(); if (was) { restore(this.game, was); this.audio.step('grass'); this.save(); } this.renderDigBar(); }
+      if (m === 'fill') { this.filling = !this.filling; this.renderDigBar(); }
+      if (m === 'lake') this.leadToLake();
+    });
+  },
+  remember() { this.past.push(snapshot(this.game.state.brook)); if (this.past.length > 40) this.past.shift(); },
+  lead(path) {
+    const n = path ? dig(this.game, path) : 0; if (!n) return 0;
+    for (let k = 0; k < Math.min(n, 5); k++) this.audio.plop(0.15 + Math.random() * 0.3, k * 0.075);
+    this.haptic('light'); return n;
+  },
+  leadToLake() {
+    const g = this.game, t = g.terrain, b = g.state.brook, ends = [...bedOf(b)].filter(([, q]) => !q.outs.length).map(([i]) => i), from = ends.at(-1) ?? b.spring, x = from % t.W, z = Math.floor(from / t.W), lakes = [];
+    for (let i = 0; i < t.tiles.length; i++) if (t.tiles[i] === TILE.WATER) lakes.push([Math.hypot(i % t.W - x, Math.floor(i / t.W) - z), i]);
+    let best = null; for (const [, i] of lakes.sort((a, c) => a[0] - c[0]).filter((e, k) => k % 5 === 0).slice(0, 24)) { const w = wayTo(g, i % t.W, Math.floor(i / t.W), ends.length ? from : null); if (w && (!best || w.length < best.length)) best = w; }
+    if (!best) { this.renderDigBar('The water finds no way there', true); return; }
+    this.remember(); this.lead(best); this.renderDigBar(); this.save();
+  },
+  digTap([x, z]) {
+    const at = this.brookAt(x, z);
+    if (this.filling) { if (at === null) { this.renderDigBar('Tap on the brook itself', true); return; } this.remember(); fill(this.game, at); this.audio.thud(); this.filling = false; this.renderDigBar(); this.save(); return; }
+    if (at !== null) { this.renderDigBar('Hold and draw from here to make it fork'); return; }
+    const way = wayTo(this.game, x, z); if (!way) { this.renderDigBar(whyNot(this.game, x, z), true); return; }
+    this.remember(); this.lead(way); this.renderDigBar(); this.save();
+  },
+  // A finger put down on the water, or right beside where it ends, draws; anywhere else it moves the picture.
+  digDown(x, y) {
+    if (this.mode !== 'dig' || this.filling) return null;
+    const [tx, tz] = this.world.tileUnder(x, y), W = this.game.terrain.W, bed = bedOf(this.game.state.brook); let at = this.brookAt(tx, tz);
+    if (at === null) { let bd = 1.6; for (const [i, q] of bed) { const d = Math.hypot(i % W - tx, Math.floor(i / W) - tz); if (!q.outs.length && d < bd && this.brookAt(i % W, Math.floor(i / W)) !== null) { bd = d; at = i; } } }
+    return at === null ? null : { at, way: [at], n: 0 };
+  },
+  digMove(stroke, x, y) {
+    const [tx, tz] = this.world.tileUnder(x, y), W = this.game.terrain.W, t = tz * W + tx;
+    if (t === stroke.at || tx < 0 || tz < 0 || tx >= W || stroke.over) return;
+    if (!stroke.n) this.remember();
+    // Back the way you came: the water follows the finger home again.
+    if (stroke.way.length > 1 && t === stroke.way.at(-2)) { fill(this.game, stroke.way.pop()); stroke.at = stroke.way.at(-1); this.audio.step('grass'); return; }
+    const way = wayTo(this.game, tx, tz, stroke.at); if (!way || way.length > 9) return;
+    const n = this.lead(way); if (!n) return;
+    stroke.n += n; stroke.way.push(...way.slice(1, n + 1)); stroke.at = stroke.way.at(-1);
+    if (bedOf(this.game.state.brook).get(stroke.at).outs.length || this.game.terrain.tiles[stroke.at] === TILE.WATER) stroke.over = true; // it has met other water
+  },
+  digEnd(stroke) { if (stroke.n) { this.renderDigBar(stroke.over && this.game.terrain.tiles[stroke.at] === TILE.WATER ? 'And out into the lake it goes' : ''); this.save(); } },
+  // ---------- Chimes
+  startChimes() { this.exitMode(); this.select(null); this.mode = 'chime'; this.note ??= 4; this.renderChimeBar(); },
+  renderChimeBar(msg = '', bad = false) {
+    const sails = VESSEL[this.game.season.id];
+    this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">Chimes</span><span class="modebar-h${bad ? ' bad' : ''}">${this.escape(msg || 'Tap the brook to hang one, and again to take it down')}</span></div>
+      <div class="chimes" role="radiogroup" aria-label="Which chime">${CHIME_COLORS.map((c, i) => `<button data-m="note" data-n="${i}" role="radio" aria-checked="${i === this.note}" aria-label="Chime ${i + 1}, the ${NAMES[i]}"><i style="height:${36 - i * 3}px;background:${c}"></i></button>`).join('')}</div>
+      <div class="modebar-row"><button class="pill" data-m="sail">${this.escape(sails.verb)}</button><span class="spacer"></span><button class="pill go" data-m="done">Done</button></div>`, (m, el) => {
+      if (m === 'done') this.exitMode();
+      if (m === 'note') { this.note = +el.dataset.n; this.audio.waterChime(this.note); this.renderChimeBar(); }
+      if (m === 'sail') this.launch(false);
+    });
+  },
+  chimeTap([x, z]) {
+    // A finger is thicker than a brook.
+    let at = this.brookAt(x, z); if (at === null) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) at ??= this.brookAt(x + a, z + b);
+    if (at === null) { this.renderChimeBar('They hang over the brook', true); return; }
+    if (at === this.game.state.brook.spring) { this.renderChimeBar('Not over the spring itself', true); return; }
+    const n = chime(this.game, at, this.note); if (n !== null) { this.audio.waterChime(n); this.haptic('light'); } else this.audio.step('grass');
+    this.save();
+  },
+  // ---------- Boats
+  launch(ride = true) {
+    const g = this.game, o = g.fleet.launch(VESSEL[g.season.id].id);
+    if (!o) { this.ui.toastNote(lengthOf(g.state.brook) ? 'There is hardly room for one more just now' : 'The water has nowhere to go yet'); return; }
+    this.audio.plop(0.7); this.haptic('light'); if (ride) { this.ui.hideContext(); this.world.riding = o; } this.save();
+  },
+  // How near the brook is, for the sound of it.
+  brookNear(p) {
+    const b = this.game.state.brook; if (!b) return 0; if ((this.brookT = (this.brookT ?? 0) - 1) > 0) return this.brookN;
+    this.brookT = 20; const W = this.game.terrain.W; let d = 99; for (const i of bedOf(b).keys()) d = Math.min(d, Math.hypot(i % W + 0.5 - p.x, Math.floor(i / W) + 0.5 - p.z)); return this.brookN = Math.max(0, 0.8 - d / 6);
+  },
+  toldSpring() { const b = this.game.state.brook, W = this.game.terrain.W; this.ui.tell('answer', SPRING.kicker, SPRING.title, SPRING.line, { still: () => !this.game.state.brook?.met }); this.world.particles.sparkle(this.world.spot(b.spring % W + 0.5, Math.floor(b.spring / W) + 0.5, 0.3), '#cfeef0', 24); this.audio.plop(0.9); this.audio.plop(0.5, 0.2); },
+};

@@ -2,7 +2,7 @@
 // choreography: shake, notch, creak, fall, thud, logs bouncing home.
 import * as THREE from 'three';
 import { SPECIES_BY_ID, STAGE_ANCIENT } from '../data/species.js';
-import { treeGeometry, gloryGeometry, stumpGeometry, logGeometry, trunkRadius, isConifer } from './treeModels.js';
+import { treeGeometry, gloryGeometry, withShade, shadePlainly, stumpGeometry, logGeometry, trunkRadius, isConifer } from './treeModels.js';
 import { treeMaterial, staticMaterial, treeMaterialInstanced, staticMaterialInstanced, mat } from './materials.js';
 
 const STAGE_SCALE = [1, 1, 0.62, 1, 1.75];
@@ -83,6 +83,7 @@ export class ForestView {
         b.cap = Math.max(16, Math.ceil(n * 1.5));
         b.mesh = new THREE.InstancedMesh(b.geo, b.stump ? staticMaterialInstanced : treeMaterialInstanced, b.cap);
         b.mesh.castShadow = !b.stump; b.mesh.receiveShadow = true;
+        if (!b.stump) shadePlainly(b.mesh);
         b.mesh.userData.instTrees = []; b.mesh.frustumCulled = false; // only trees in the picture are sent
         this.root.add(b.mesh);
       }
@@ -102,7 +103,11 @@ export class ForestView {
       b.mesh.boundingSphere = null; // recomputed lazily for culling and picking
     }
   }
-  geometryFor(tree) { const y = this.game.glory; return tree.stump ? stumpGeometry(tree.sp) : y && y.tree === tree && tree.stage >= 3 ? gloryGeometry(tree.sp, tree.variant, tree.stage, y.def.look) : treeGeometry(tree.sp, tree.variant, tree.stage); }
+  geometryFor(tree) {
+    if (tree.stump) return stumpGeometry(tree.sp);
+    const y = this.game.glory, geo = y && y.tree === tree && tree.stage >= 3 ? gloryGeometry(tree.sp, tree.variant, tree.stage, y.def.look) : treeGeometry(tree.sp, tree.variant, tree.stage);
+    return withShade(geo, tree.sp, tree.variant, tree.stage);
+  }
   targetScale(tree) { return tree.stump ? (tree.stage === STAGE_ANCIENT ? 1.7 : 1) * tree.scale : STAGE_SCALE[tree.stage] * (tree.stage >= 2 ? tree.scale : 1); }
   place(obj, tree) {
     obj.position.set(tree.x + 0.5, this.heightAt(tree.x + 0.5, tree.z + 0.5) - 0.04, tree.z + 0.5);

@@ -6,6 +6,7 @@
 
 import { Conductor, SWING, TUNES, stepOf } from '../data/music.js';
 import { foleyFor } from '../data/foley.js';
+import { STRINGS } from '../data/strings.js';
 
 const PENTA = [0, 2, 4, 7, 9]; // major pentatonic degrees
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
@@ -296,6 +297,18 @@ export class AudioEngine {
     o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 2.1, t + 0.05 + size * 0.05);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05 + size * 0.09, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14 + size * 0.12);
     o.connect(g).connect(this.sfx); o.start(t); o.stop(t + 0.3 + size * 0.12);
+  }
+  // A chime over the brook: a wooden tube, brushed by a mast.
+  waterChime(i, vol = 1) {
+    if (!this.started) return;
+    const ctx = this.ctx, t = ctx.currentTime + 0.004, f = midi((this.conductor.tune ? TUNES[this.conductor.tune].key : 62) + STRINGS[i] + 12), out = this.panTo((i - 3.5) * 0.08, this.sfx), wet = this.panTo((3.5 - i) * 0.08, this.sfxVerb);
+    for (const [mul, k, dur] of [[1, 0.17, 1.9 - i * 0.09], [2.76, 0.035, 0.5], [0.5, 0.03, 0.8]]) {
+      if (f * mul > 3600) continue;
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f * mul;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * k, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(out); g.connect(wet); o.start(t); o.stop(t + dur + 0.02);
+    }
+    this.puff(900, 1.6, vol * 0.12, 0.025, t, out);
   }
   // In and out, in and out: a low, round rumble.
   purr(secs = 4.2) {

@@ -11,7 +11,9 @@ import { ModuleView } from './moduleView.js';
 import { mergeRigid } from './merge.js';
 import { Character } from './character.js';
 import { LEVEL_H, FLOOR_T } from '../systems/modules.js';
+import { BrookView } from './brookView.js';
 import { GreetingView } from './greetingView.js';
+import { hasBrook } from '../systems/brook.js';
 import { stoneAt } from '../systems/greetings.js';
 import { SeasonalView } from './seasonalView.js';
 import { patchAt } from '../systems/seasonal.js';
@@ -133,6 +135,7 @@ export class World {
     this.modules = new ModuleView(game, scene, this.particles, this.decor);
     this.character = new Character(settings);
     scene.add(this.character.group);
+    this.brook = new BrookView(game, scene, this.particles, heightAt, this.decor);
     this.greetings = new GreetingView(game, scene, heightAt);
     this.seasonal = new SeasonalView(game, scene, this.particles, heightAt);
     this.fishing = new FishingView(scene);
@@ -319,6 +322,13 @@ export class World {
   }
 
   // Ray-cast a screen point. Returns { kind, tree?, building?, poi?, point, tile }.
+  // The ground under a finger, whatever stands there.
+  tileUnder(clientX, clientY) {
+    const r = this.renderer.domElement.getBoundingClientRect(), y0 = this.target.y, ray = this.raycaster; ray.setFromCamera(new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1), this.camera);
+    const p = ray.intersectObject(this.terrainMesh, false)[0]?.point ?? ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y0), new THREE.Vector3());
+    return p ? [Math.floor(p.x), Math.floor(p.z)] : [-1, -1];
+  }
+  spot(x, z, up = 0) { return new THREE.Vector3(x, this.heightAt(x, z) + up, z); }
   pick(clientX, clientY) {
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
@@ -350,6 +360,7 @@ export class World {
     }
     const touch = this.game.folk ? this.folk.touchAt(point.x, point.z) : null;
     if (touch) return { kind: 'touch', touch, point, tile };
+    const wetAt = tile[1] * this.game.terrain.W + tile[0]; if (hasBrook(this.game, ...tile)) return { kind: 'brook', i: wetAt, point, tile };
     const stone = stoneAt(this.game.state, point.x, point.z);
     if (stone) return { kind: 'stone', stone, point, tile };
     const plant = patchAt(this.game, point.x, point.z);
@@ -473,7 +484,8 @@ export class World {
     const reduced = this.settings.reducedMotion;
     // Camera easing
     const p = this.game.state.player;
-    if (this.perch) { this.targetGoal.set(this.perch.x, 0, this.perch.z); this.follow = true; } else if (this.follow) this.targetGoal.set(p.x, 0, p.z);
+    if (this.riding) this.targetGoal.set(this.riding.x, 0, this.riding.z); // the camera goes along with a boat
+    else if (this.perch) { this.targetGoal.set(this.perch.x, 0, this.perch.z); this.follow = true; } else if (this.follow) this.targetGoal.set(p.x, 0, p.z);
     this.target.lerp(this.targetGoal, Math.min(1, dt * (this.follow ? 4 : 10)));
     // With reduced motion the camera turns and zooms in one quick cut rather
     // than a sweep: a short jump is easier on the stomach than a swing.
@@ -508,7 +520,7 @@ export class World {
     c.update(dt, reduced);
     this.fishing.update(ctx.realDt ?? dt, ctx.fishing ?? null, c.tool, reduced);
     const playerPos = c.group.position;
-    this.sites.update(dt);
+    this.sites.update(dt); this.brook.update(dt, this.clock, reduced);
     this.seasonal.update(dt, playerPos, reduced);
     this.visitors.update(dt, reduced); this.folk.update(dt, this.clock, night, reduced);
     this.cat.update(dt, this.clock, reduced);

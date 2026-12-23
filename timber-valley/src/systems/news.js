@@ -59,6 +59,7 @@ export class News {
   // The next thing to tell now, or null.
   take(now) {
     const early = firstEvening(this.state), soft = (b) => SOFT.includes(b.kind), since = now - this.last;
+    this.queue = this.queue.filter((b) => b.still?.() !== false); // no longer news
     if (early) this.queue = this.queue.filter((b) => !soft(b) || now - b.at <= SOFT_WAIT);
     const q = this.queue, find = (fn) => { const i = q.findIndex(fn); return i < 0 ? null : q.splice(i, 1)[0]; };
     const reply = find((b) => b.kind === 'answer' || b.kind === 'arrival');

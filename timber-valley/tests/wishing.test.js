@@ -57,7 +57,7 @@ function settle(seed = 12345) {
 // Does whatever is lit, as a hand would; nothing else. Returns what it did.
 function follow(g0, w, steps) {
   let g = g0; const log = [], s = g.state; let prev = null, still = null;
-  s.wish = w.id;
+  s.wish = w.id; g.later.add('spring'); // it would come first
   const near = (o) => { s.player.x = o.x + 0.5; s.player.z = o.z + 0.5; };
   for (let i = 0; i < steps && !wishDone(s, w); i++) {
     const h = guideFor(g, { ask: w.id, prevTree: prev }), q = h.tree; prev = q;
@@ -98,7 +98,7 @@ function follow(g0, w, steps) {
 }
 
 test('every wish has a way, and there is no way without a wish', () => {
-  assert.deepEqual(Object.keys(WAYS).filter((k) => !['asked', 'today', 'tale', 'arc', 'door', 'work'].includes(k)).sort(), WISHES.map((w) => w.id).sort());
+  assert.deepEqual(Object.keys(WAYS).filter((k) => !['asked', 'today', 'tale', 'arc', 'door', 'work', 'spring'].includes(k)).sort(), WISHES.map((w) => w.id).sort());
   for (const w of WISHES) assert.ok(canAsk(w.id)); assert.ok(!canAsk('constructor'));
 });
 

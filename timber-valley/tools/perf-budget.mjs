@@ -145,8 +145,11 @@ try {
     }
     // And all that was ever made for others, in use.
     { const { USES } = await import('/src/data/uses.js'); for (const [who, u] of Object.entries(USES)) s.folk.uses[who] = Object.fromEntries(u.parts.map((p) => [p.id, { day: -1, seen: true }])); g.folk.layout(); }
+    // And a brook through it all, with chimes and boats.
+    { const { openSpring, wayTo, dig, chime } = await import('/src/systems/brook.js'); s.brook = null; if (openSpring(g)) { const W = g.terrain.W; for (let k = 0; k < 6; k++) { const lakes = [...g.terrain.tiles.keys()].filter((i) => g.terrain.tiles[i] === 1 && Math.hypot(i % W - st.x, Math.floor(i / W) - st.z) < 22), i = lakes[(k * 37) % lakes.length], w = wayTo(g, i % W, Math.floor(i / W)); if (w) dig(g, w); } s.brook.links.forEach((l, k) => { if (k % 2) chime(g, l[1], k % 8); }); for (let k = 0; k < 4; k++) g.fleet.launch(); s.brook.links = s.brook.links.map(([a, b]) => [a, b, -5]); g.emit('brook', {}); window.brookLength = s.brook.links.length; } }
     return s.buildings.length;
   });
+  console.log(`      (${await page.evaluate(() => window.brookLength ?? 'no')} tiles of brook)`);
   await settle(page, 40);
   report('town', await measure(page));
   const again = await page.evaluate(() => { const v = window.__timberValley.world.buildings; for (const b of window.__timberValley.game.state.buildings) v.yard.touch(b); const t = performance.now(); v.yard.update(v.items.values()); return Math.round(performance.now() - t); });

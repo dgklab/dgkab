@@ -170,6 +170,14 @@ Something that starts with you and is answered tomorrow (`data/door.js`).
 - The roles change in the end. A mystery that is solved is over; one that is handed on is yours.
 - Threads meet: the star of the first night belongs on this roof. New things should rather answer something old than open one more.
 
+## Water
+A thing to play with (`data/brook.js`, `systems/brook.js`, `core/leading.js`), as opposed to a thing to get done.
+- The same few parts give something different for everybody: where it goes, where it forks, what hangs over it. We never show an example of a good one.
+- Nothing can go wrong. Every chime fits every other, everything can be undone, and nothing costs anything.
+- It answers at once. The water follows the finger; the chime sounds as it is hung.
+- No goal, no counter, no reward. If the brook ever asks for something, it has become a chore.
+- What comes after must be an answer to what the player made, not a larger brook.
+
 ## The same view
 What has it become? The answer is shown, not told: the valley takes a picture of itself from the same spot every season (`core/views.js`), and the player drags between then and now. Nothing to do for it and nothing to collect, no gaps to feel bad about.
 

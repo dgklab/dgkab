@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.81.0 · Which way should it go
+**Why:** Everything one could do after the first evening was still fell, make, build. What was missing was a thing to play *with*, one that has no right answer and sounds different for everybody. Also, valleys 23 and 12345 stopped being playable at all for some, because the guide fell silent.
+**Question:** “Which way should it go?”, and a moment later “What would it sound like if I moved that one?” The spring is told as a thing that wonders, not as a task. It changes what the lake, the cabin and the garden mean: they are now places a brook can go past. Step: *what shall it become*.
+**How:** The brook is a graph of links from the spring (`systems/brook.js`), drawn tile by tile along the way one's finger goes, uphill never more than a little. Boats move at the pace of the music, so chimes fall on its beat. All chimes are in one pentatonic scale, so nothing can sound wrong. The bed, stones and frames are one mesh. For the guide: `ground()` counts what can be felled or climbed when there is hardly any room (`hemmedIn`), and the light then goes to the first tree in the way. `setPath` gives null instead of an empty way.
+**After:** Look for whether anybody leads the water a second time without being told that they can. If nobody does, the first card says too little.
+**Tests:** 409/409 pass. New: `tests/brook.test.js`, hemmed in (`tests/thicket.test.js`), four new views in `a11y`, a brook of 107 tiles through the big village in `budget`. Valleys 12, 23, 31 and 12345 reach every goal. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.80.1 · Over the fence
 - **Why:** the check that plays the game from the start got stuck on GitHub’s machine for the second time (1.71 and 1.80), at the notice board. In 1.73 it was taken to be a ring of trees. That was one way for it to happen, but not the only one: this time there was no tree to blame.
 - **Question:** none; this is a repair.

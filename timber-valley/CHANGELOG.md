@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.81.0 – Which way should it go
+- **Water.** The morning after your cabin stands, a spring opens in the grass near it, and does not know where to go. Lead it with a finger: straight to the lake, the long way round the house, into a ring, or in two directions at once. The water runs after your finger.
+- **Boats of bark** to send down it (a leaf in autumn, a cone in winter). Tap one to follow it.
+- **Chimes** in eight notes to hang over the water. A boat that passes under one sounds it, so the way you led the brook is a tune. Led in a ring, it plays for as long as you like. Now and then a leaf comes down on its own.
+- Stones and yellow irises find their own way to the brook after a day or two. In winter it freezes over.
+- Nothing is asked for, counted or paid. It can be filled in and led again as often as you like.
+- **The light never goes out.** Somebody hemmed in by trees and things of their own was given no light at all, and was told that everything was within reach. Now the light is on the tree that can be felled from where you stand.
+- Sometimes the forester believed they were walking when they had already arrived, and nothing more happened. Mended.
+- Shadows of round crowns are made of far fewer facets. The picture is the same.
+
 ## 1.80.1 – Over the fence
 - A notice board, workbench or anything else that has been shut in by your own things, furniture and trees together can always be reached: one climbs over.
 

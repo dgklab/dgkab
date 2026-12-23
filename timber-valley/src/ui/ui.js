@@ -72,6 +72,8 @@ import { SKINS, HAIR_COLORS, HAIR, BEARDS, HATS, HAT_COLORS, JACKET_COLORS, TROU
 import { FOLEY } from '../data/foley.js';
 import { listSnapshots } from '../core/storage.js';
 import { VERSION } from '../data/version.js';
+import { VESSEL } from '../data/brook.js';
+import { reachesLake } from '../systems/brook.js';
 
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -479,6 +481,10 @@ export class UI {
         : c ? [`${c.fish.name}, ${c.cm} cm`, c.first ? c.fish.desc : c.longest ? 'The longest of its kind you have met.' : `You have met ${rec[0]}. The longest was ${rec[1]} cm.`]
           : bite ? ['A bite!', 'Tap anywhere to lift, or let it find its own way up.'] : [WATERS[obj.water], 'The line is out. There is no hurry.'];
       html = `<div class="ctx${bite ? ' bite' : ''}"><div class="ctx-body"><div class="ctx-t">${esc(t)}</div><div class="ctx-s">${esc(line)}</div></div><div class="ctx-actions">${bite ? '<button class="pill go" data-ctx="lift">Lift</button>' : c ? '' : '<button class="pill" data-ctx="packup">Get up</button>'}</div></div>`;
+    } else if (kind === 'brook') {
+      const b = g.state.brook, n = b.links.length, chimes = Object.keys(b.bells).length, spring = obj.i === b.spring && !b.met;
+      const line = spring ? 'Clear, cold water, straight up out of the grass. It is waiting to hear where it should go.' : !n ? 'The spring wells up and stays where it is.' : b.away ? `${b.away === 1 ? 'One boat has' : `${b.away} boats have`} sailed out on the lake${chimes ? '' : '. Something hung over the water would sound when they pass'}.` : reachesLake(g) ? 'It runs all the way to the lake.' : 'It ends in a little pool. A boat would stay there.';
+      html = `<div class="ctx tall"><div class="ctx-body"><div class="ctx-t">${n ? 'The brook' : 'The spring'}</div><p class="ctx-say">${line}</p><div class="ctx-actions brook">${n ? `<button class="pill go" data-ctx="launch">${VESSEL[g.season.id].verb}</button><button class="pill" data-ctx="chimes">${chimes ? 'Chimes' : 'Hang chimes'}</button>` : ''}<button class="pill${n ? '' : ' go'}" data-ctx="lead">Lead the water</button></div></div></div>`;
     } else if (kind === 'stone') {
       html = `<div class="ctx person"><div class="ctx-ico"><img alt="" src="${portraitOf(obj.look)}"></div><div class="ctx-body"><div class="ctx-t">A painted stone</div><div class="ctx-s">Left by the forester of ${esc(obj.name)}</div>
         <p class="ctx-say">“${esc(GREETINGS[obj.line])}”</p><div class="ctx-actions"><button class="pill" data-ctx="unstone">Let go</button></div></div></div>`;
@@ -539,6 +545,9 @@ export class UI {
       if (a === 'choose' || a === 'chosen') { this.showContext('module', obj, { choose: a === 'choose' }); return; }
       if (a === 'puton' || a === 'putaway') { if (setOut(this.game, obj, a === 'puton' ? b.dataset.to : null)) { this.app.haptic('light'); this.app.save(); } this.showContext('module', obj); return; }
       if (a === 'note') { this.hideContext(); this.open('menu'); return; }
+      if (a === 'launch') { this.app.launch(); return; }
+      if (a === 'lead') { this.app.startLeading(); return; }
+      if (a === 'chimes') { this.app.startChimes(); return; }
       if (a === 'sleep') { this.app.sleep(kind === 'module' ? obj : null); return; }
       if (a === 'turn') { this.app.turnFurniture(obj); return; }
       if (a === 'freebuild') { this.hideContext(); this.app.startPlacement(obj.m, obj.mat); return; }
@@ -548,7 +557,7 @@ export class UI {
     });
     if (kind === 'playing') this.wireStrings(this.ctx.querySelector('.strings'), obj);
     // Something to read rather than to do: it can be put away.
-    if (['poi', 'site', 'stone', 'person', 'large', 'today', 'use', 'door', 'note'].includes(kind)) { this.ctx.classList.add('reads'); this.ctx.appendChild(h(`<button class="ctx-x" aria-label="Close">${glyph('close', 15)}</button>`)); }
+    if (['poi', 'site', 'stone', 'person', 'large', 'today', 'use', 'door', 'note', 'brook'].includes(kind)) { this.ctx.classList.add('reads'); this.ctx.appendChild(h(`<button class="ctx-x" aria-label="Close">${glyph('close', 15)}</button>`)); }
     this.ctx.setAttribute('role', 'region');
     this.ctx.setAttribute('aria-label', this.ctx.querySelector('.ctx-t')?.textContent ?? (kind === 'playing' ? 'Kantele' : 'Selected'));
     this.root.appendChild(this.ctx);

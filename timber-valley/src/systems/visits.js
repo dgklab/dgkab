@@ -76,7 +76,7 @@ export function stateFrom(pic) {
   if (!tr || !b || !m || !si || !mw) return null;
   const name = plain(String(pic.n ?? '')).trim().slice(0, 40) || 'Stillwood Valley';
   const s = createNewState({ seed: pic.s, forestName: name }), rnd = mulberry32(pic.s ^ 0x7ee5);
-  for (const k of OF_THE_PLACE) s[k] = ['sites', 'forage', 'frame'].includes(k) ? null : [];
+  for (const k of OF_THE_PLACE) s[k] = ['sites', 'forage', 'frame', 'brook'].includes(k) ? null : [];
   s.place = pic.p; s.playTime = 1; s.nextId = 1;
   s.time = { day: int(pic.d, 0, 1e6) ? pic.d : 0, t: pic.t >= 0 && pic.t < 1 ? +pic.t : 0.4 };
   s.weather = { type: ['clear', 'cloudy', 'rain', 'snow'].includes(pic.w) ? pic.w : 'clear', left: 240 };

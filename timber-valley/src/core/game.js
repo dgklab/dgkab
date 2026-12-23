@@ -31,6 +31,9 @@ import { doorNews } from '../systems/door.js';
 import { DAY_BY_ID } from '../data/days.js';
 import { question, nick } from '../systems/moments.js';
 import { tread, overgrow } from '../systems/trodden.js';
+import { hasBrook, openSpring, homeOf, Fleet } from '../systems/brook.js';
+import { room } from '../systems/rhythm.js';
+import { VESSEL } from '../data/brook.js';
 import { updateCommissions } from '../systems/commissions.js';
 
 export class Game extends Emitter {
@@ -63,6 +66,7 @@ export class Game extends Emitter {
     if (!guest && state.legend.letter === undefined) while (nextPart(state)) { /* quietly */ }
     this.legendTimer = 6;
     new Folk(this); // sets this.folk
+    this.fleet = new Fleet(this);
     checkUnlocks(this);
   }
 
@@ -75,7 +79,7 @@ export class Game extends Emitter {
   unindexBuilding(b) { for (const [x, z] of tilesOf(BUILDING_BY_ID[b.type], b.x, b.z, b.rot)) if (this.index.buildings.get(z * this.terrain.W + x) === b) this.index.buildings.delete(z * this.terrain.W + x); }
   isOccupied(x, z) {
     const i = z * this.terrain.W + x;
-    return this.index.trees.has(i) || this.index.buildings.has(i) || this.reserved.has(i) || this.modules.tiles.has(i) || !!this.folkTiles?.has(i);
+    return this.index.trees.has(i) || this.index.buildings.has(i) || this.reserved.has(i) || this.modules.tiles.has(i) || !!this.folkTiles?.has(i) || hasBrook(this, x, z);
   }
   nearBuilding(x, z, r) {
     for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (this.buildingAt(x + dx, z + dz)) return true;
@@ -137,20 +141,29 @@ export class Game extends Emitter {
   // place can be reached at all. Worked out again when something has changed.
   ground() {
     const s = this.state, t = this.terrain, W = t.W, H = t.H, sx = Math.floor(s.player.x), sz = Math.floor(s.player.z);
-    const wall = this.modules.slots.size > 0, key = [s.trees.length, s.trees.reduce((n, q) => n + (q.stump ? 1 : 0) + q.stage * 7, 0), s.buildings.length, this.modules.slots.size].join();
+    const wall = this.modules.slots.size > 0, key = [s.trees.length, s.trees.reduce((n, q) => n + (q.stump ? 1 : 0) + q.stage * 7, 0), s.buildings.length, s.buildings.reduce((n, b) => n + b.x * 31 + b.z * 1009 + (b.rot ?? 0) * 7, 0), this.modules.slots.size, this.folkTiles?.size ?? 0].join();
     const c = this.groundSeen;
     if (c && c.key === key && c.t === t && c.on[sz * W + sx]) return c.on;
-    const on = new Uint8Array(W * H), q = [sz * W + sx]; on[q[0]] = 1;
-    for (let i = 0; i < q.length; i++) {
-      const x = q[i] % W, z = (q[i] - x) / W;
-      for (const [nx, nz] of [[x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]]) {
-        if (nx < 0 || nz < 0 || nx >= W || nz >= H || on[nz * W + nx] || !this.walkable(nx, nz) || (wall && this.modules.blocked(x, z, nx, nz))) continue;
-        on[nz * W + nx] = 1; q.push(nz * W + nx);
+    const flood = (open) => {
+      const on = new Uint8Array(W * H), q = [sz * W + sx]; on[q[0]] = 1;
+      for (let i = 0; i < q.length; i++) {
+        const x = q[i] % W, z = (q[i] - x) / W;
+        for (const [nx, nz] of [[x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]]) {
+          if (nx < 0 || nz < 0 || nx >= W || nz >= H || on[nz * W + nx] || !open(nx, nz) || (wall && this.modules.blocked(x, z, nx, nz))) continue;
+          on[nz * W + nx] = 1; q.push(nz * W + nx);
+        }
       }
-    }
-    this.groundSeen = { key, t, on };
+      return [on, q.length];
+    };
+    let [on, room] = flood((x, z) => this.walkable(x, z));
+    // Hemmed in: one squeezes and climbs (see below), so the valley is still
+    // there. Without this no tree could be stood by, and the guide fell silent.
+    if (room < 120) [on] = flood((x, z) => { const i = z * W + x; return this.walkable(x, z) || this.index.trees.has(i) || !!this.folkTiles?.has(i) || this.index.buildings.has(i) || this.modules.furnished(x, z, 0); });
+    this.groundSeen = { key, t, on, hemmed: room < 120 };
     return on;
   }
+  // Is there so little room that `ground` counts what one has to fell or climb?
+  get hemmedIn() { this.ground(); return this.groundSeen.hemmed; }
   // Can one get to stand beside (x, z)?
   canStandBy(x, z) {
     if (this.state.player.lv) return true;
@@ -237,6 +250,8 @@ export class Game extends Emitter {
     const part = this.guest ? null : partNow(this.state); if (part && !this.later.has('work')) return { id: 'work', title: part.title, hint: part.hint, of: () => [part.i, 5] };
     // Or there is something on the step of the green door (systems/door.js).
     const step = this.guest ? null : doorNews(this.state); if (step && !this.later.has('door')) return { id: 'door', title: step === 'new' ? 'There is a green door by the shore' : step === 'back' ? 'See what is on the step of the green door' : 'Somebody has been at the green door', hint: step === 'new' ? 'Somebody is humming behind it.' : step === 'back' ? 'What you left there is gone. Something else is not.' : 'Nobody is in. So it is you.', of: () => [0, 1] };
+    // Or water that does not know where to go (systems/brook.js).
+    if (!this.guest && this.state.brook && !this.state.brook.met && !this.later.has('spring')) return { id: 'spring', title: 'See to the spring', hint: 'Water has come up out of the grass near your cabin. Tap it, and lead it wherever you like.', of: () => [0, 1] };
     // Then whatever is going on today (systems/days.js).
     // The star after the first night is for finding, not an errand.
     const now = this.guest || !Object.keys(this.state.folk.who).length ? null : this.state.folk.today, day = now && !now.done && !this.later.has(now.id) ? DAY_BY_ID[now.id] : null;
@@ -248,6 +263,7 @@ export class Game extends Emitter {
     if (this.currentWish()?.id === 'work') { this.later.add('work'); return this.currentWish(); }
     if (this.currentWish()?.id === 'tale') { this.later.add('tale'); return this.currentWish(); }
     if (this.currentWish()?.id === 'door') { this.later.add('door'); return this.currentWish(); }
+    if (this.currentWish()?.id === 'spring') { this.later.add('spring'); return this.currentWish(); }
     if (this.currentWish()?.id === 'arc') { this.later.add('arc'); return this.currentWish(); }
     if (this.currentWish()?.id === 'today') { this.later.add(this.state.folk.today.id); return this.currentWish(); }
     const open = this.openWishes(), i = open.indexOf(this.currentWish()); if (i === open.length - 1) this.later.clear(); this.state.wish = open.length ? open[(i + 1) % open.length].id : null; return this.currentWish(); }
@@ -272,6 +288,17 @@ export class Game extends Emitter {
     }
   }
 
+  // The morning after the cabin a spring opens (systems/brook.js).
+  updateBrook(dt) {
+    const s = this.state, t = s.time.t;
+    if (!s.brook && (this.springIn = (this.springIn ?? 1) - dt) <= 0) {
+      this.springIn = 5; const home = homeOf(s);
+      if (home && s.time.day > (home.day ?? 0) && this.springTried !== s.time.day && t > 0.29 && t < 0.8 && (s.place ?? 'vale') === 'vale' && room(this)) { this.springTried = s.time.day; if (openSpring(this)) this.folk.toldAt = s.playTime; }
+    }
+    if (s.brook) { const W = this.terrain.W, x = s.brook.spring % W, z = Math.floor(s.brook.spring / W); this.fleet.update(dt, { beat: this.beat, near: Math.hypot(x - s.player.x, z - s.player.z) < 18, vessel: VESSEL[this.season.id].id }); }
+  }
+  beat = 0.47; // seconds to a tile: the app keeps it to the tune in the air
+
   // ---------- Main update
   update(dt) {
     this.state.playTime += dt; const s0 = this.state;
@@ -283,7 +310,7 @@ export class Game extends Emitter {
     updateCommissions(this, dt);
     updateRestoration(this, dt);
     updateSeasonal(this, dt);
-    updateGarden(this, dt);
+    updateGarden(this, dt); this.updateBrook(dt);
     this.visitors?.update(dt); this.folk.update(dt);
     if (!s0.player.lv) this.trod = tread(this, s0.player.x, s0.player.z, this.trod);
     for (const v of this.folk.list) if (v.moving) v.trod = tread(this, v.x, v.z, v.trod, 0.5);

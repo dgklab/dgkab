@@ -100,7 +100,7 @@ async function play(browser, seed, i) {
       const lit = ui.dock.querySelector('.hint');
       if (lit) { await press(lit, `dock › ${lit.dataset.panel}`); step(0.6); continue; }
       if (h?.tree) { const tree = h.tree.sp ? h.tree : null, before = g.state.trees.length; await reach(h.tree.x + (tree ? 0.5 : 0), h.tree.z + (tree ? 0.5 : 0), tree ? `a ${tree.sp}` : goal); step(1); if (tree && !a.chopping && !a.path && before === g.state.trees.length) note(`nothing happened after tapping ${tree.sp}`); continue; }
-      waited += 0.5; if (waited > 30) { note('nothing lit for half a minute'); waited = 0; }
+      waited += 0.5; if (waited > 30) { note(`nothing lit for half a minute at ${goal}`); if (since < t - 120) hist.push(`  dark at ${goal}: asked ${a.asked}, room ${g.ground().reduce((n, q) => n + q, 0)}, you ${g.state.player.x.toFixed(1)},${g.state.player.z.toFixed(1)}, “${a.waiting || ''}”, has ${JSON.stringify(Object.fromEntries(Object.entries(g.state.inventory).filter(([, n]) => n)))}`); waited = 0; }
     }
     settle(); if (!ALL) w.renderer.render = draw;
     return { goals: (await import('/src/data/goals.js')).GOALS.length, hist, done: !!g.state.goalsDone[UNTIL], min: t / 60, log, trouble, last, mode: a.mode, panel: a.ui.panel, hint: a.hint && { dock: a.hint.dock, card: a.hint.card, recipe: a.hint.recipe, tree: a.hint.tree?.sp ?? !!a.hint.tree }, goal: g.currentGoal()?.id, real: (performance.now() - start) / 1000 };

@@ -7,6 +7,7 @@ import { offcuts } from './perks.js';
 import { takeBest, addGraded } from './quality.js';
 import { takeGrown } from './grown.js';
 import { noteNeighbours } from './neighbours.js';
+import { hasBrook } from './brook.js';
 
 export function visibleBuildings(state) { return BUILDINGS.filter((b) => isKnown(state, b)); }
 
@@ -33,6 +34,7 @@ export function canPlace(game, defId, x, z, rot = 0, ignoreId = null) {
     const b = game.buildingAt(tx, tz);
     if (b && b.id !== ignoreId) return { ok: false, reason: 'Something is already built here' };
     if (game.modules?.touches(tx, tz)) return { ok: false, reason: 'Something is already built here' };
+    if (hasBrook(game, tx, tz)) return { ok: false, reason: 'The brook runs here' };
   }
   if (mode === 'land') {
     if (water) return { ok: false, reason: 'Needs dry ground' };

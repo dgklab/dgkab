@@ -76,7 +76,7 @@ export function nearestFellable(game, spId, maxDist = 18) {
     if (d >= bd) continue;
     if (game.canStandBy(t.x, t.z)) { bd = d; best = t; } else if (d < hd) { hd = d; behind = t; }
   }
-  return best ?? (behind && game.treeInTheWay(p.x, p.z, [[0, 1], [1, 0], [0, -1], [-1, 0]].map(([x, z]) => [behind.x + x, behind.z + z])));
+  return best ?? (behind && game.treeInTheWay(p.x, p.z, [[0, 1], [1, 0], [0, -1], [-1, 0]].map(([x, z]) => [behind.x + x, behind.z + z]))) ?? behind;
 }
 
 // The best recipe for an item the player can use now (most output first).
@@ -173,13 +173,14 @@ export function guideFor(game, ctx = {}) {
   const at = (q) => {
     if (busy || !q) return;
     const x = Math.floor(q.x), z = Math.floor(q.z);
-    out.tree = game.canStandBy(x, z) ? q : game.treeInTheWay(s.player.x, s.player.z, [[0, 1], [1, 0], [0, -1], [-1, 0]].map(([dx, dz]) => [x + dx, z + dz])) ?? q;
+    out.tree = game.canStandBy(x, z) && !game.hemmedIn ? q : game.treeInTheWay(s.player.x, s.player.z, [[0, 1], [1, 0], [0, -1], [-1, 0]].map(([dx, dz]) => [x + dx, z + dz])) ?? q;
   };
   const light = (sp) => {
     if (busy) return;
     const prev = ctx.prevTree;
     // Keep pointing at the same tree while it stands, so the light doesn't hop around.
     out.tree = prev && !prev.stump && prev.sp === sp && s.trees.includes(prev) && game.canStandBy(prev.x, prev.z) ? prev : nearestFellable(game, sp, 80);
+    if (out.tree && game.hemmedIn) at(out.tree);
   };
   // Over the water: the boat at the landing or your dock, or a dock to build.
   const sail = (to, depth = 0) => {

@@ -629,3 +629,11 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 .letter-card .lw { color: var(--ink-2); }
 .letter-card > button, .letter-card .lbtns { grid-column: 1 / -1; margin-top: 8px; }
 .letter-card .lbtns { display: flex; flex-wrap: wrap; gap: 8px; } .letter-card .lbtns button { flex: 1 1 150px; }
+
+/* The brook: eight chimes to choose from, as long as they sound. */
+.chimes { display: grid; grid-template-columns: repeat(4, minmax(44px, 1fr)); gap: 4px; margin: 4px 0 8px; }
+@media (min-width: 440px) { .chimes { grid-template-columns: repeat(8, minmax(44px, 1fr)); } }
+.chimes button { min-width: 44px; height: 48px; padding: 5px 0 0; border: 2px solid transparent; border-radius: 12px; background: var(--paper-2); display: grid; justify-items: center; align-items: start; cursor: pointer; }
+.chimes button[aria-checked=true] { border-color: var(--moss); background: #fff; }
+.chimes i { width: 9px; border-radius: 0 0 4px 4px; box-shadow: inset -2px 0 rgba(0, 0, 0, .14); pointer-events: none; }
+.ctx-actions.brook { flex-wrap: wrap; }

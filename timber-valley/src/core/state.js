@@ -10,6 +10,7 @@ import { readDiary } from '../systems/diary.js';
 import { readHedvig } from '../data/hedvig.js';
 import { readFolk } from '../systems/folk.js';
 import { readWorn } from '../systems/trodden.js';
+import { readBrook } from '../systems/brook.js';
 import { readGrown } from '../systems/grown.js';
 import { readGifts } from '../systems/gifts.js';
 import { readCat } from '../systems/cat.js';
@@ -78,6 +79,7 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     bookmarks: [],
     folk: readFolk(null), // those who have moved in (systems/folk.js)
     worn: {},         // where people walk (systems/trodden.js)
+    brook: null,      // the spring and where its water goes (systems/brook.js)
     grown: {},        // species -> { day, n }: timber you planted yourself (systems/grown.js)
     graded: {},       // species -> [fine, exquisite] timber set aside
     modules: [],      // free-build pieces (systems/modules.js)
@@ -191,14 +193,14 @@ export function validate(s) {
   s.frame = frame(s.frame);
   if (!PLACE_BY_ID[s.place]) s.place = 'vale';
   // A place that cannot be read is made anew; the others are kept.
-  for (const p of Object.values(s.elsewhere ?? {})) if (p) p.worn = readWorn(p.worn);
+  for (const p of Object.values(s.elsewhere ?? {})) if (p) { p.worn = readWorn(p.worn); p.brook = readBrook(p.brook); }
   s.elsewhere = Object.fromEntries(Object.entries(s.elsewhere ?? {}).filter(([id, p]) => PLACE_BY_ID[id] && id !== s.place && Array.isArray(p?.trees) && Number.isFinite(p.player?.x)).map(([id, p]) => [id, {
     ...p, at: Number.isFinite(p.at) ? p.at : s.playTime || 0, buildings: Array.isArray(p.buildings) ? p.buildings : [], modules: Array.isArray(p.modules) ? p.modules : [], jobs: Array.isArray(p.jobs) ? p.jobs : [], bookmarks: Array.isArray(p.bookmarks) ? p.bookmarks : [], sites: Array.isArray(p.sites) ? p.sites : null, forage: p.forage ?? null, frame: frame(p.frame) }]));
   // The storey the forester stands on (0 = ground); older saves have none.
   s.player.lv = Number.isInteger(s.player.lv) && s.player.lv >= 0 && s.player.lv <= 3 ? s.player.lv : 0;
   const c = s.commissions && typeof s.commissions === 'object' ? s.commissions : {};
   s.commissions = { done: 0, seq: 0, wait: 0, ...c, recent: Array.isArray(c.recent) ? c.recent.filter((n) => typeof n === 'string').slice(-9) : [], open: Array.isArray(c.open) ? c.open.filter((n) => n && n.wants) : [] };
-  s.grown = readGrown(s.grown); s.folk = readFolk(s.folk); s.worn = readWorn(s.worn);
+  s.grown = readGrown(s.grown); s.folk = readFolk(s.folk); s.worn = readWorn(s.worn); s.brook = readBrook(s.brook);
   s.fishing = readFishing(s.fishing);
   s.tasted = readTasted(s.tasted); s.gifts = readGifts(s.gifts);
   s.cat = readCat(s.cat);

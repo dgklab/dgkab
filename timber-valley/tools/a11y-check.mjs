@@ -153,7 +153,7 @@ const tabs = await page.evaluate(async () => {
 for (const p of ['near', 'bag', 'plant', 'journal', 'settings', 'menu', 'board']) views.push([p, p, null]);
 for (const t of ['species', 'timber', 'places', 'people', 'wildlife', 'seasons', 'mastery', 'stats', 'album', 'friends']) views.push([`journal › ${t}`, 'journal', t]);
 views.push(['talk to a visitor', 'card', null], ['a painted stone', 'stone', null], ['setting something out', 'setout', null], ['set sail', 'dock', null], ['a marked-out house', 'frame', null]);
-for (const c of ['cat', 'naming the cat', 'water', 'waiting for a bite', 'a bite', 'a catch', 'a note', 'the green door', 'a letter', 'an empty bed', 'what to sow', 'a ripe bed', 'a sawmill', 'something to offer', 'asking over', 'playing', 'two by the fire', 'letters', 'whom you asked', 'a question', 'an answer', 'something that stands there', 'today', 'take one', 'a tale', 'something large', 'its colour', 'up in it', 'in use', 'dancing']) views.push([c, 'newer', c]);
+for (const c of ['cat', 'naming the cat', 'water', 'waiting for a bite', 'a bite', 'a catch', 'a note', 'the green door', 'a spring', 'the brook', 'leading the water', 'chimes', 'a letter', 'an empty bed', 'what to sow', 'a ripe bed', 'a sawmill', 'something to offer', 'asking over', 'playing', 'two by the fire', 'letters', 'whom you asked', 'a question', 'an answer', 'something that stands there', 'today', 'take one', 'a tale', 'something large', 'its colour', 'up in it', 'in use', 'dancing']) views.push([c, 'newer', c]);
 for (const t of tabs.craft) views.push([`craft › ${t}`, 'craft', t]);
 for (const t of [...tabs.build, 'plans']) views.push([`build › ${t}`, 'build', t]);
 views.push(['a wish', 'wish', null], ['journal › wishes', 'journal', 'goals']); // last: the goals are done from here on
@@ -163,7 +163,7 @@ const seen = new Set();
 for (const [name, panel, tab] of views) {
   await page.evaluate(([panel, tab]) => {
     const ui = window.__timberValley.ui;
-    document.querySelector('.ctx')?.remove();
+    document.querySelector('.ctx')?.remove(); if (['dig', 'chime'].includes(window.__timberValley.mode)) window.__timberValley.exitMode();
     if (!panel) { ui.close(true); return; }
     if (panel === 'card') { ui.close(true); ui.showContext('person', { patron: 'raskin', line: 'In a hundred years somebody will rest in that shade and never know our names. Good.' }); return; }
     if (panel === 'tools') { const a = window.__timberValley; ui.close(true); a.game.state.playTime = 3600; ui.refreshHud(); a.game.state.lately = [{ k: 'New plans', t: 'Carving Studio', go: ['build', 'craft'] }, { k: 'New species', t: 'Scots Pine', go: ['journal', 'species'] }]; return; }
@@ -200,6 +200,10 @@ for (const [name, panel, tab] of views) {
         'today': () => ui.showContext('today', { t: { key: 'x', says: 'Somebody has walked here in the night' }, r: { done: true, line: 'The tracks stop at a tin box under a stone. In it: three buttons, a blue feather and a note. “For whoever looks. Put something in for the next one.” You put in a pine cone.' } }),
         'take one': () => ui.showContext('today', { t: { key: 'x', says: 'A table with a sign' }, r: { line: '“Take one. Leave a good word.”', ways: [{ say: 'The jar of varnish' }, { say: 'The bag of seeds' }, { say: 'The ball of cord' }] } }),
         'a note': () => ui.showContext('note', { t: { says: 'you wrote: “Take what you like”' }, r: { line: 'On the paper it says: “I took the good feeling. Here is something for it.”', gift: { resin: 3 } } }),
+        'a spring': () => { const a = window.__timberValley, s2 = a.game.state, at = a.game.terrain.start; s2.brook = { spring: (at.z + 2) * a.game.terrain.W + at.x + 3, day: 0, links: [], bells: {}, sent: 0, away: 0, met: false }; ui.showContext('brook', { i: s2.brook.spring }); },
+        'the brook': () => { const a = window.__timberValley, b = a.game.state.brook, i = b.spring; b.links = [[i, i + 1, 0], [i + 1, i + 2, 0], [i + 2, i + 3, 0]]; b.bells = { [i + 1]: 2 }; b.away = 3; b.met = true; a.game.emit('brook', {}); ui.showContext('brook', { i }); },
+        'leading the water': () => { const a = window.__timberValley; a.startLeading(); a.past = [{}]; a.renderDigBar(); },
+        'chimes': () => { const a = window.__timberValley; a.startChimes(); },
         'the green door': () => (s.folk.door = { day: 1, n: 1, last: 1, out: null, had: [], more: 0, open: null, call: 0, called: 1, mine: false }) && ui.showContext('door', { t: { key: 'door' }, r: { line: 'On the step lies a note, and something beside it.', note: '“Thank you. I have built a very small fire, and told it about you.”', gift: { resin: 3 } }, step: null }),
         'a story': () => ui.showContext('person', { patron: 'raskin', tale: 'arc', v: { patron: 'raskin', state: 'home' }, line: 'It was a thrush. A very old one. It must have learned the tune from somebody who used to whistle on the way home, and never got further than the gate. There has been nobody here to finish it for a great many years. I think we both know who.', q: { ways: [{ say: 'Put two of them side by side' }, { say: 'Let them live by the water' }] } }),
         'a tale': () => ui.showContext('person', { patron: 'tobben', tale: true, v: { patron: 'tobben', state: 'home' }, line: 'I heard this at the kiln, at three in the morning, so it is as true as anything. They say that you did not fell 63 trees at all. You asked them, politely, and they lay down.', q: { ways: [{ say: 'That is exactly how it was' }, { say: 'It was not quite like that' }, { say: 'Say nothing, and smile' }] } }),

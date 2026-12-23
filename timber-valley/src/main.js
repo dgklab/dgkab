@@ -58,6 +58,7 @@ import { RECIPE_BY_ID } from './data/recipes.js';
 import { TILE } from './core/worldgen.js';
 import { give } from './systems/gifts.js';
 import { keepForOffline } from './core/home.js';
+import { leading } from './core/leading.js';
 
 const $ = (s) => document.querySelector(s);
 const WALK_SPEED = 2.7;
@@ -360,6 +361,10 @@ class App {
     g.on('item', ({ id }) => { if (/axe|saw/.test(id) && ['felling_axe', 'bow_saw'].includes(id)) { w.character.setTool(bestTool(g.state).id); w.character.cheer = 1.2; } });
     g.on('poi', ({ def }) => { w.character.cheer = 1.2; this.save(); if (PAGE_AT[def.id]) setTimeout(() => this.ui.toastNote('A page of somebody’s notebook'), 2600); });
     g.on('weather', () => this.ui.refreshHud());
+    g.on('spring', () => { this.toldSpring(); this.save(); });
+    g.on('chime', ({ n, soft, boat }) => { a.waterChime(n, soft ? 0.45 : 1); if (!soft && this.world.riding === boat) this.haptic('light'); });
+    g.on('boatAway', ({ boat }) => { a.plop(0.5); if (this.world.riding === boat) setTimeout(() => { if (this.world.riding === boat) this.world.riding = null; }, 3500); });
+    g.on('boatRest', ({ boat }) => { if (this.world.riding === boat) setTimeout(() => { if (this.world.riding === boat) this.world.riding = null; }, 2500); });
     g.on('sky', () => { for (const v of g.folk.list) v.wave = 1.6; a.discover?.(); this.haptic('light'); this.save(); });
     g.on('levelup', () => { w.character.cheer = 1.0; w.particles.sparkle(w.character.group.position.clone().setY(w.character.group.position.y + 0.9), '#e9f7c8', 18); });
   }
@@ -376,13 +381,14 @@ class App {
     this.wires = new AbortController();
     const el = this.world.renderer.domElement;
     const pointers = new Map();
-    let down = null, pinch = null;
+    let down = null, pinch = null, stroke = null;
     el.addEventListener('pointerdown', (e) => {
       this.audio.start();
       el.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 1) stroke = this.digDown(e.clientX, e.clientY);
       if (pointers.size === 1) down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
-      if (pointers.size === 2) { const [p, q] = [...pointers.values()]; pinch = { d: Math.hypot(p.x - q.x, p.y - q.y) }; down = null; }
+      if (pointers.size === 2) { const [p, q] = [...pointers.values()]; pinch = { d: Math.hypot(p.x - q.x, p.y - q.y) }; down = null; if (stroke) { this.digEnd(stroke); stroke = null; } }
     });
     el.addEventListener('pointermove', (e) => {
       const prev = pointers.get(e.pointerId);
@@ -400,12 +406,14 @@ class App {
       }
       if (down) {
         if (!down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 9) down.moved = true;
-        if (down.moved) this.world.pan(dx, dy);
+        if (down.moved && stroke) this.digMove(stroke, e.clientX, e.clientY);
+        else if (down.moved) { this.world.riding = null; this.world.pan(dx, dy); }
       }
     });
     const end = (e) => {
       pointers.delete(e.pointerId);
       if (pointers.size < 2) pinch = null;
+      if (stroke && pointers.size === 0) { if (down?.moved) this.digEnd(stroke); stroke = null; }
       if (down && !down.moved && pointers.size === 0 && e.type === 'pointerup') this.tap(e.clientX, e.clientY);
       if (pointers.size === 0) down = null;
     };
@@ -481,6 +489,9 @@ class App {
       this.moveGhostTo(x, y, hit); return;
     }
     if (this.mode === 'plant') { this.plantAt(hit.tile[0], hit.tile[1]); return; }
+    if (this.mode === 'dig') return this.digTap(this.world.tileUnder(x, y));
+    if (this.mode === 'chime') return this.chimeTap(this.world.tileUnder(x, y));
+    this.world.riding = null;
     // Timing tap during chopping: anywhere near the tree or the ring counts.
     if (this.chopping) {
       const ring = this.ringPos;
@@ -497,6 +508,7 @@ class App {
     if (hit.kind === 'touch' && (hit.touch.today || hit.touch.keep)) return this.goToday(hit.touch);
     if (hit.kind === 'touch') { this.select(null); this.ui.showContext('touch', hit.touch); if (hit.touch.kind !== 'water') this.walkNear(hit.touch.x, hit.touch.z, null); return; }
     if (hit.kind === 'tree') return this.onTreeTap(hit.tree);
+    if (hit.kind === 'brook') return this.goNear({ kind: 'brook', ref: { i: hit.i } });
     if (hit.kind === 'stone') { this.select(null); this.ui.showContext('stone', hit.stone); this.walkNear(hit.stone.x, hit.stone.z, null); return; }
     if (hit.kind === 'plant') { this.select(null); this.walkTo(hit.plant.x, hit.plant.z, { type: 'gather', patch: hit.plant }); return; }
     if (hit.kind === 'frame') { this.select(null); this.ui.showContext('frame', this.game.state.frame); this.walkTo(hit.tile[0], hit.tile[1]); return; }
@@ -659,6 +671,7 @@ class App {
     if (kind === 'building' || kind === 'stone' || (kind === 'module' && !ref.lv)) this.walkNear(ref.x, ref.z, null);
     if (kind === 'poi') { const p = this.game.terrain.pois[ref]; this.walkNear(p.x, p.z, null); if (!this.game.state.poi[ref]) return; }
     if (kind === 'site' || kind === 'frame') this.walkTo(ref.x, ref.z);
+    if (kind === 'brook') { const W = this.game.terrain.W; this.walkNear(ref.i % W, Math.floor(ref.i / W), null); }
     this.ui.showContext(kind, ref);
   }
   onTreeTap(tree) {
@@ -738,10 +751,11 @@ class App {
     this.setPath(path, action, null);
   }
   setPath(path, action, target) {
-    this.path = path.slice(1).map(([x, z, lv = 0]) => [x + 0.5, z + 0.5, lv]);
-    if (target && this.path.length) { const last = this.path[this.path.length - 1]; last[0] = target[0]; last[1] = target[1]; }
+    // Already there: no way to go is null, not an empty one, or the game believes one is walking for ever.
+    const way = path.slice(1).map(([x, z, lv = 0]) => [x + 0.5, z + 0.5, lv]); this.path = way.length ? way : null;
+    if (target && this.path) { const last = this.path[this.path.length - 1]; last[0] = target[0]; last[1] = target[1]; }
     this.action = action;
-    this.walkTarget = this.path.length ? this.path[this.path.length - 1] : null;
+    this.walkTarget = this.path ? this.path[this.path.length - 1] : null;
     this.world.follow = true;
   }
   // Walkable tiles on the player's side of the stream near (x, z), closest first.
@@ -1493,9 +1507,10 @@ class App {
       const company = this.game.visitors?.people().some((v) => v.state === 'sit' && Math.hypot(v.x - p.x, v.z - p.z) < 9);
       const wf = this.game.terrain.pois.waterfall;
       const dfall = wf ? Math.hypot(wf.x - p.x, wf.z - p.z) : 99;
+      this.game.beat = this.audio.eighth;
       this.audio.update(dt, {
         sky: this.world.sky.id, night: this.world.night, weather: this.game.state.weather.type, season: this.game.season.id, place: this.game.terrain.place, company,
-        waterNear: Math.max(Math.max(0, 1 - wd / 6), Math.max(0, 1.6 - dfall / 6)), fireNear: Math.max(0, fire), chimesNear: Math.max(0, chimes),
+        waterNear: Math.max(Math.max(0, 1 - wd / 6), this.brookNear(p), Math.max(0, 1.6 - dfall / 6)), fireNear: Math.max(0, fire), chimesNear: Math.max(0, chimes),
         birds: this.game.state.buildings.filter((b) => b.type === 'birdhouse').length,
         onOwl: () => { if (Math.random() < 0.5) this.game.seeWildlife('owl'); },
       });
@@ -1516,5 +1531,6 @@ class App {
   }
 }
 
+Object.assign(App.prototype, leading);
 const app = new App();
 app.boot();

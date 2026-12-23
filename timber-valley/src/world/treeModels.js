@@ -99,7 +99,7 @@ const builders = {
       const d = i === 0 ? 0 : 0.55 + r() * 0.35;
       const y = i === 0 ? 2.45 : 1.85 + r() * 0.6;
       const rad = (i === 0 ? 0.85 : 0.55 + r() * 0.25);
-      parts.push(tag(place(new THREE.IcosahedronGeometry(rad, 1), { x: Math.cos(a) * d, y, z: Math.sin(a) * d, sy: 0.82 }), leafColor(sp.leaf, r, 0.1), LEAF.DECIDUOUS, leafColor(sp.leafAutumn, r, 0.12)));
+      parts.push(tag(place(new THREE.IcosahedronGeometry(rad, round), { x: Math.cos(a) * d, y, z: Math.sin(a) * d, sy: 0.82 }), leafColor(sp.leaf, r, 0.1), LEAF.DECIDUOUS, leafColor(sp.leafAutumn, r, 0.12)));
     }
     return parts;
   },
@@ -109,7 +109,7 @@ const builders = {
     parts.push(tag(place(cyl(0.14, 0.24, h, 7), { rz: lean }), sp.bark));
     for (let i = 0; i < 3; i++) { const a = i * 2.1 + r(); parts.push(tag(place(new THREE.CylinderGeometry(0.05, 0.1, 0.8, 5), { x: -lean * h + Math.cos(a) * 0.28, y: h + 0.2, z: Math.sin(a) * 0.28, rx: Math.sin(a) * 0.8, rz: -Math.cos(a) * 0.8 }), sp.bark)); }
     const cx = -lean * h, top = h + 0.75;
-    parts.push(tag(place(new THREE.IcosahedronGeometry(0.78, 1), { x: cx, y: top, sy: 0.66 }), lighten(sp.leaf, 0.03), LEAF.DECIDUOUS, leafColor(sp.leafAutumn, r)));
+    parts.push(tag(place(new THREE.IcosahedronGeometry(0.78, round), { x: cx, y: top, sy: 0.66 }), lighten(sp.leaf, 0.03), LEAF.DECIDUOUS, leafColor(sp.leafAutumn, r)));
     // Hanging curtains: drops that start inside the dome and end near the ground.
     for (let ring = 0; ring < 3; ring++) {
       const n = [6, 10, 13][ring], d = [0.4, 0.66, 0.84][ring];
@@ -129,9 +129,9 @@ const builders = {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + r() * 0.7, d = 0.5 + r() * 0.2;
       parts.push(tag(place(new THREE.CylinderGeometry(0.035, 0.07, 1.0, 5), { x: Math.cos(a) * 0.3, y: 1.35, z: Math.sin(a) * 0.3, rx: Math.sin(a) * 0.62, rz: -Math.cos(a) * 0.62 }), sp.bark));
-      for (let j = 0; j < 2; j++) parts.push(tag(place(new THREE.IcosahedronGeometry(0.36 + r() * 0.14, 1), { x: Math.cos(a + j * 0.7) * (d + j * 0.12), y: 1.75 + j * 0.42 + r() * 0.15, z: Math.sin(a + j * 0.7) * (d + j * 0.12), sy: 0.82 }), leafColor(sp.leaf, r, 0.09), LEAF.BLOSSOM, leafColor(sp.leafAutumn, r, 0.12)));
+      for (let j = 0; j < 2; j++) parts.push(tag(place(new THREE.IcosahedronGeometry(0.36 + r() * 0.14, round), { x: Math.cos(a + j * 0.7) * (d + j * 0.12), y: 1.75 + j * 0.42 + r() * 0.15, z: Math.sin(a + j * 0.7) * (d + j * 0.12), sy: 0.82 }), leafColor(sp.leaf, r, 0.09), LEAF.BLOSSOM, leafColor(sp.leafAutumn, r, 0.12)));
     }
-    parts.push(tag(place(new THREE.IcosahedronGeometry(0.5, 1), { y: 2.4, sy: 0.8 }), lighten(sp.leaf, 0.04), LEAF.BLOSSOM, leafColor(sp.leafAutumn, r)));
+    parts.push(tag(place(new THREE.IcosahedronGeometry(0.5, round), { y: 2.4, sy: 0.8 }), lighten(sp.leaf, 0.04), LEAF.BLOSSOM, leafColor(sp.leafAutumn, r)));
     return parts;
   },
   silverwood(sp, r) {
@@ -178,6 +178,26 @@ function sproutParts(sp, stage, r) {
   }
   return parts;
 }
+
+// The same tree, with a plainer copy of itself behind it that only its shadow
+// is made of: nobody counts the facets of a shadow, and they were a third of
+// all that was drawn. `fine` and `coarse` say which part is which.
+let round = 1; // how round the crowns are made
+export function withShade(geo, spId, variant, stage) {
+  if (stage < 2) return geo;
+  const key = `shade|${geo.uuid}`; if (cache.has(key)) return cache.get(key);
+  const sp = SPECIES_BY_ID[spId]; round = 0;
+  const parts = (builders[sp.shape] || builders.oak)(sp, mulberry32(variant * 7919 + spId.length * 31 + 17)); round = 1;
+  const plain = mergeGeometries(parts, false), n = geo.attributes.position.count, both = mergeGeometries([geo, plain], false);
+  for (const g of [...parts, plain]) g.dispose();
+  both.userData = { fine: [0, n], coarse: [n, both.attributes.position.count - n] }; both.setDrawRange(0, n);
+  both.boundingSphere = geo.boundingSphere?.clone() ?? null; both.boundingBox = geo.boundingBox?.clone() ?? null;
+  cache.set(key, both); return both;
+}
+export const shadePlainly = (mesh) => {
+  const { fine, coarse } = mesh.geometry.userData; if (!coarse) return;
+  mesh.onBeforeShadow = (r, o, c, sc, g) => g.setDrawRange(...coarse); mesh.onAfterShadow = (r, o, c, sc, g) => g.setDrawRange(...fine);
+};
 
 // Geometry for a species at a stage: 0 sprout, 1 sapling, 2+ full model.
 export function treeGeometry(spId, variant = 0, stage = 3) {
