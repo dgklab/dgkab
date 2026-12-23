@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.71.0 – Light between the trees
+- After an hour or two the forest has grown in over the houses. Whoever lives in the valley asks how you would like it: let in the light, only what hides the houses, or let it grow. Any answer will do, and a year later they ask again.
+- The neighbours do it themselves: they walk to a tree with an axe, a few every day, and begin at your door. Some of the logs end up by your wall.
+- Nobody touches a tree that you planted, or a golden one. Wild seeds keep off the ground in front of a house.
+- Where light was let in there are flowers, between the trees there are lamps, and where it was to grow there are boxes for the birds.
+- In winter birches, oaks and cherries are white with frost, instead of autumn yellow under the snow.
+
 ## 1.70.0 – Seen in use
 - What you make for others no longer disappears when you hand it over. The morning after it is out there in the valley, in use, and usually for something you had not thought of.
 - Maren's ferry goes over and back on the water, with whatever you have given Maren on board.

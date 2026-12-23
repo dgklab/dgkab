@@ -305,7 +305,8 @@ class App {
       }
       this.haptic(clean ? 'medium' : 'light');
     });
-    g.on('fx', ({ type }) => {
+    g.on('fx', ({ type, tree }) => {
+      const pl = this.game.state.player; if (tree?.quiet && Math.hypot(tree.x - pl.x, tree.z - pl.z) > 12) return; // somebody else, far away
       if (type === 'creak') a.creak();
       if (type === 'thud') { a.thud(); this.haptic('heavy'); }
       if (type === 'pickup') a.pickup(Math.floor(Math.random() * 5));

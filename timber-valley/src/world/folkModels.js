@@ -257,6 +257,12 @@ export const TOUCH_MODELS = {
   },
   ...MARK_MODELS,
   t_storypost: storypost,
+  // Hung on a trunk, with somebody on the roof of every other one.
+  t_birdbox(k, m, { r = 0.15, i = 0 } = {}) {
+    const c = ['#cf5f43', '#5f8fae', '#e4b84f', '#efe6d2', '#6f9a58'][i % 5], y = 1.0 + (i % 3) * 0.1, z = r + 0.1; k.box(0.26, 0.28, 0.2, c, 0, y, z);
+    for (const s of [-1, 1]) k.box(0.2, 0.025, 0.28, DARK, s * 0.08, y + 0.3, z + 0.01, { rz: -s * 0.55 }); k.add(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 8), k.plainMat('#2f2a26'), 0, y + 0.17, z + 0.102, { rx: Math.PI / 2 }); k.box(0.02, 0.02, 0.09, DARK, 0, y + 0.08, z + 0.13);
+    if (i % 2) { k.add(new THREE.IcosahedronGeometry(0.055, 0), k.plainMat('#e9d9b0'), 0.02, y + 0.42, z, { sx: 1.3 }); k.add(new THREE.IcosahedronGeometry(0.038, 0), k.plainMat('#5f8fae'), 0.075, y + 0.47, z); }
+  },
   ...DAY_MODELS, ...WORK_MODELS, ...USE_MODELS,
   t_nets(k) {
     for (const z of [-0.45, 0.45]) k.cyl(0.03, 0.035, 0.95, wood('pine'), 0, 0, z);

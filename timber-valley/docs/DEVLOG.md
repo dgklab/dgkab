@@ -11,6 +11,15 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 1.71.0 · Light between the trees
+- **Why:** whole games played by the simulator were saved at seven points between minute 20 and hour 4 and opened on a phone screen. The valley filled up (411 trees at the last goal, 520 at the ceiling half an hour later), and the cabin and the neighbours' houses, which are the reward for everything done, could not be seen for leaves. Hour three looked like hour one, only denser.
+- **Question:** how much forest do you want to live in? It gives an old thing a new meaning: the trees that were timber, and then something to plant, are now also what stands between you and the others.
+- **How:** `data/clearing.js`, `systems/clearing.js`: a question among the others (`folk.ask = 'clear'`), asked when eight trees or more stand in front of houses. `inTheWay` measures from the camera's side. Neighbours walk there and fell; what is left of the day's work is done at nightfall, out of sight. The first version only took trees within three tiles and spared the ancient ones: photographed side by side the three answers looked the same, so it was widened.
+- **Also:** frost on leaves in winter (`materials.js`).
+- **Tests changed:** the limit for branches left lying in `pacing.test.js` went from 15 to 25. It had held for the three seeds of the test only; over eight seeds the number is 2–24 before this change (mean 14.6) and 3–22 after (mean 15.1).
+- **After:** new things per half hour after the goals 52/37/24/16/10 (seed 7), 44/31/22/15/11 (77), 43/27/20/14/11 (31337): about as before. This is a change to how the valley looks, not a new store of things.
+- **Tests:** 370/370 pass. **Playtests:** simulated only. **GQI:** unchanged.
+
 ## 2026-12-23 · 1.70.0 · Seen in use
 - **Why:** an errand ended in a number and a small gift. Then all errands are the same errand.
 - **Question:** “What did they do with it?” That turns the note on the board from a list of goods into a question, already with the first one. Step 4, and it changes what an older thing (the notice board, 0.8) means.

@@ -4,6 +4,7 @@ import { TOOLS } from '../data/tools.js';
 import { makeTree, TILE } from '../core/worldgen.js';
 import { addItem, addXp, discover, level, count } from './progress.js';
 import { GOLDEN_CHANCE } from './perks.js';
+import { keepsOff } from './clearing.js';
 import { inFrame } from './outline.js';
 import { isWorn } from './restoration.js';
 import { noteFelled } from './grown.js';
@@ -210,7 +211,7 @@ export function updateForest(game, dt) {
   for (const tree of removals) {
     removeTree(game, tree);
     // Stumps sometimes sprout again: the forest heals itself.
-    if (rnd.chance(0.45) && !game.isOccupied(tree.x, tree.z)) {
+    if (!tree.quiet && rnd.chance(0.45) && !game.isOccupied(tree.x, tree.z)) {
       const t = makeTree(s.nextId++, tree.sp, tree.x, tree.z, STAGE_SPROUT, rnd);
       t.g = 0; addTree(game, t);
     }
@@ -255,7 +256,7 @@ function naturalSeeding(game) {
     let neighbours = 0;
     for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) if (game.index.trees.has((z + dz) * game.terrain.W + x + dx)) neighbours++;
     if (neighbours > 5) continue;
-    if (game.nearBuilding(x, z, 1) || isWorn(s, x, z) || inFrame(game, x, z)) continue;
+    if (game.nearBuilding(x, z, 1) || isWorn(s, x, z) || inFrame(game, x, z) || keepsOff(game, x, z)) continue;
     const t = makeTree(s.nextId++, parent.sp, x, z, STAGE_SPROUT, rnd);
     t.g = 0; addTree(game, t);
     return;

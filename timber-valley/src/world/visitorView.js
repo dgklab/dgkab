@@ -26,6 +26,8 @@ class Figure {
     c.wave = v.wave; c.setRest(v.state !== 'sit' ? null : v.seat ? 'bench' : 'fire');
     if (v.seat && v.state === 'sit') c.group.position.set(v.seat.x, v.seat.y, v.seat.z);
     if (v.resident) { c.work = v.state === 'work' && !v.moving ? v.work : null; c.setCarry(v.carry); }
+    // Somebody who sees to a tree has brought an axe (systems/clearing.js).
+    const axe = c.work === 'axe'; if (axe) { c.work = null; if (c.toolId !== 'felling_axe') c.setTool('felling_axe'); if (c.swing < 0) c.startSwing(1.1); } if (v.resident) c.tool.visible = axe;
     c.update(dt, reduced);
   }
 }

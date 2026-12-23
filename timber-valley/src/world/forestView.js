@@ -28,6 +28,7 @@ export class ForestView {
     game.on('glory', ({ before, tree }) => { for (const t of [before, tree]) if (t && !t.stump) this.refresh(t); });
     game.on('strike', (e) => this.onStrike(e));
     game.on('felled', (e) => this.onFelled(e));
+    game.on('thinned', ({ tree, by }) => (by && tree.stage >= 3 ? this.onFelled({ tree, yields: {}, by }) : this.remove(tree)));
   }
 
   // Standing trees and stumps are drawn as instanced batches, one per model
@@ -152,11 +153,11 @@ export class ForestView {
     this.notch.rotation.set(0, Math.atan2(dir.x, dir.z), 0);
   }
 
-  onFelled({ tree, yields }) {
+  onFelled({ tree, yields, by = null }) {
     const proxy = this.meshes.get(tree.id);
     if (!proxy) return;
-    if (this.notch) { this.notch.removeFromParent(); this.notch = null; }
-    const p = this.game.state.player;
+    if (this.notch && !by) { this.notch.removeFromParent(); this.notch = null; }
+    const p = by ?? this.game.state.player;
     const away = new THREE.Vector3(tree.x + 0.5 - p.x, 0, tree.z + 0.5 - p.z).normalize();
     if (!isFinite(away.x)) away.set(1, 0, 0);
     // Detach the standing mesh for the fall animation and put a stump in its place.

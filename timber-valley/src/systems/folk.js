@@ -20,6 +20,7 @@ import { readMoments, updateMoments, marksOf, looks, echo, feastTouches, feastNo
 import { PATRONS } from '../data/commissions.js';
 import { SITE_R } from '../data/restoration.js';
 import { readWorks, updateWorks, workTouches, partNow } from './works.js';
+import { readClear, treeToday, thin, updateClearing, clearTouches, clearWord } from './clearing.js';
 import { readUses, rememberOld, useTouches, updateUses, lookAtUse } from './uses.js';
 import { readTales, updateTales, posts } from './tales.js';
 import { readDays, begin, follow, todayTouches, touchToday } from './days.js';
@@ -35,7 +36,7 @@ export function readFolk(o) {
     who[id] = { day: num(r.day), b: num(r.b), n: Math.min(99, num(r.n) | 0), g: num(r.g), spots: Object.fromEntries(Object.entries(obj(r.spots)).filter(([, p]) => Array.isArray(p) && p.length === 2 && p.every(Number.isInteger))) };
     if (Array.isArray(r.of)) who[id].of = r.of.filter((a) => CARVABLE.includes(a)).slice(0, 12);
   }
-  return { next: SETTLER_IDS.includes(f.next) && !who[f.next] ? f.next : null, offer: Array.isArray(f.offer) ? f.offer.filter((k) => SETTLER_IDS.includes(k) && !who[k]).slice(0, 3) : [], wait: num(f.wait), who, ...readMoments(f, who), ...readDays(f), ...readTales(f, who), ...readWorks(f), ...readUses(f) };
+  return { next: SETTLER_IDS.includes(f.next) && !who[f.next] ? f.next : null, offer: Array.isArray(f.offer) ? f.offer.filter((k) => SETTLER_IDS.includes(k) && !who[k]).slice(0, 3) : [], wait: num(f.wait), who, ...readMoments(f, who), ...readDays(f), ...readTales(f, who), ...readWorks(f), ...readUses(f), ...readClear(f) };
 }
 export const livesHere = (s, id) => !!s.folk?.who?.[id];
 export const neighbours = (s) => Object.keys(s.folk?.who ?? {});
@@ -150,7 +151,7 @@ export class Folk {
     }
     // What you have said, and what is hung up for an evening.
     const had = s.folk.marks, kept = {};
-    for (let t of [...workTouches(s), ...marksOf(s), ...feastTouches(s), ...posts(s), ...useTouches(s), ...todayTouches(s)]) {
+    for (let t of [...workTouches(s), ...marksOf(s), ...feastTouches(s), ...posts(s), ...useTouches(s), ...clearTouches(s), ...todayTouches(s)]) {
       const was = had[t.key] ?? t.at, door = [-9, -9]; let at = t.fixed ?? (was && (t.big ? this.stands(t, was) : this.fits(t, was, door, taken)) ? was : this.seek(t, taken));
       // No room by the water: then a little further off. And no water deep enough: then it stays on its blocks.
       if (!at && t.big) { if (t.kind === 'water') t = { ...t, kind: 'solid' }; at = this.seek({ ...t, where: 'open' }, taken); }
@@ -360,7 +361,7 @@ export class Folk {
     if (this.party === 'on' || v.guest) return feastLine(s, n + this.list.indexOf(v) * 2);
     if (this.party === 'after' && n === 0) return 'I am still a little tired. It was worth every minute.';
     // Now and then something you decided comes up again.
-    const old = n % 3 === 2 || (n === 0 && s.time.day % 2) ? echo(s, v.patron, n) : null; if (old) return old;
+    const old = n % 3 === 2 || (n === 0 && s.time.day % 2) ? (n % 2 ? clearWord(s, n + this.list.indexOf(v)) : null) ?? echo(s, v.patron, n) : null; if (old) return old;
     if (n === 1) return d.near[placeKind(g, v.patron)];
     const lines = d.lines[rec.n < 4 ? 0 : rec.n < 8 ? 1 : 2];
     return lines[(n > 1 ? n - 1 : 0) + s.time.day & 1];
@@ -377,7 +378,7 @@ export class Folk {
   update(dt) {
     if (!this.on) return;
     const s = this.game.state;
-    updateLetters(this.game, dt); updateMoments(this.game, dt); updateFeast(this.game); updateTales(this.game); updateWorks(this.game); updateUses(this.game, this); if (begin(this.game, this) || follow(s)) this.stale = true;
+    updateLetters(this.game, dt); updateMoments(this.game, dt); updateFeast(this.game); updateTales(this.game); updateWorks(this.game); updateClearing(this.game); updateUses(this.game, this); if (begin(this.game, this) || follow(s)) this.stale = true;
     if (feastNow(s) !== this.party) { this.stale = true; if (feastNow(s) === 'on') this.gather(); }
     if (this.stale) this.layout();
     for (const id of neighbours(s)) { const rec = this.rec(id); if (rec.n < LAST[id] && (rec.g += dt) >= GROW_EVERY) { rec.g = 0; this.grow(id); } }
@@ -466,6 +467,7 @@ export class Folk {
   }
   next(v, night, t) {
     const g = this.game, s = g.state, home = homeOf(s, v.patron), d = SETTLERS[v.patron]; v.t = 4;
+    if (v.fells) { const t = v.fells; v.fells = null; if (treeToday(g)) thin(g, t, v); }
     if (!home) return;
     if (night) { if (!this.go(v, besides(g, home).slice(0, 2), { kind: 'bed' })) { v.state = 'in'; } return; }
     if (t > 0.74) {
@@ -479,6 +481,9 @@ export class Folk {
     // And where something large is being built, everybody lends a hand.
     const big = s.folk.work && partNow(s) && this.touches.find((q) => q.work === s.folk.work.id);
     if (big && g.rnd() < 0.7 && this.go(v, [[2, 0], [-2, 0], [0, 2], [0, -2], [2, 1], [1, 2], [-2, -1], [-1, -2]].map(([x, z]) => [big.x + x, big.z + z]).filter((a) => g.walkable(...a) && !this.list.some((o) => o !== v && Math.hypot(o.x - a[0] - 0.5, o.z - a[1] - 0.5) < 0.8)), { kind: 'work', at: [big.x + 0.5, big.z + 0.5], pose: 'bench' })) return;
+    // The wood by the houses (systems/clearing.js): one tree each at a time.
+    const tree = g.rnd() < 0.6 ? treeToday(g) : null;
+    if (tree && !this.list.some((o) => o !== v && (o.fells === tree || o.goal?.fells === tree)) && this.go(v, [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].map(([x, z]) => [tree.x + x, tree.z + z]).filter((a) => g.walkable(...a)), { kind: 'work', at: [tree.x + 0.5, tree.z + 0.5], pose: 'axe', fells: tree })) return;
     const r = g.rnd();
     if (r < 0.4) {
       // By one of their own things.
@@ -503,7 +508,7 @@ export class Folk {
     if (goal.kind === 'bed') { v.state = 'in'; return; }
     if (goal.kind === 'fire') { v.state = 'sit'; v.fire = goal.fire; v.told = false; if (this.party === 'on') v.t = 8 + this.game.rnd() * 14; return; }
     if (goal.kind === 'work') {
-      v.state = 'work'; v.pose = goal.pose; v.t = 9 + this.game.rnd() * 12;
+      v.state = 'work'; v.pose = goal.pose; v.t = 9 + this.game.rnd() * 12; v.fells = goal.fells ?? null;
       if (goal.bring) { // and home again with something on the shoulder
         const g = this.game, home = homeOf(g.state, v.patron), was = v.t;
         if (home && this.go(v, besides(g, home).slice(0, 3), { kind: 'work', at: mid(home), pose: goal.pose })) { v.carry = '#7c5238'; v.pause = 0; v.t = was; }

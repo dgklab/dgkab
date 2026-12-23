@@ -166,7 +166,8 @@ export class UI {
     this.goal.addEventListener('click', openGoal);
     this.goal.querySelector('.goal-b').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openGoal(); } });
     const g = this.game;
-    g.on('item', (e) => { if (e.source !== 'refund' || true) this.toastItem(e.id, e.n, e.source); if (this.panel) this.rerender(); this.refreshDockBadges(); });
+    g.on('thinned', ({ by, logs, n }) => { if (logs && by && n === 1) this.toastNote(`${PATRONS[by.patron].name.replace('Old ', '')} has seen to a tree that stood in the way`); });
+    g.on('item', (e) => { if (e.source === 'thinned') { this.refreshDockBadges(); return; } if (e.source !== 'refund' || true) this.toastItem(e.id, e.n, e.source); if (this.panel) this.rerender(); this.refreshDockBadges(); });
     g.on('inventory', () => { if (this.panel) this.rerender(); });
     const discoverSound = () => this.app.audio.discover(), successSound = () => this.app.audio.success();
     g.on('unlock', (e) => {
@@ -222,7 +223,7 @@ export class UI {
     g.on('family', () => this.tell('family', 'Somebody has come ashore', HEDVIG.name, 'She is walking up to your cabin, and stays until the evening.', { sound: () => this.app.audio.discover?.() }));
     g.on('cup', () => this.tell('gift', 'From Aunt Hedvig', 'The second cup', 'Set it out on a table or a bookshelf, if you like.'));
     g.on('letters', ({ from }) => { const first = !folkHere(g.state).length; this.tell('friends', 'By the door', first ? 'Letters for you' : 'More letters', `${from.map((id) => PATRONS[id].name.replace('Old ', '')).join(', ').replace(/, ([^,]*)$/, ' and $1')} would like to live here.`, { go: ['letters'] }); });
-    g.on('asks', ({ id, by }) => { this.tell('friends', 'Somebody to talk to', `${PATRONS[by].name} has something to ask you`, id === 'feast' ? 'It is about an evening for everybody.' : id === 'work' ? 'It is about something large.' : 'Go and hear what it is, when you like. Any answer will do.'); this.refreshGoal(); });
+    g.on('asks', ({ id, by }) => { this.tell('friends', 'Somebody to talk to', `${PATRONS[by].name} has something to ask you`, id === 'feast' ? 'It is about an evening for everybody.' : id === 'work' ? 'It is about something large.' : id === 'clear' ? 'It is about the wood by the houses.' : 'Go and hear what it is, when you like. Any answer will do.'); this.refreshGoal(); });
     g.on('tale', ({ by, k }) => { this.tell('friends', 'They are talking about you', `${PATRONS[by].name.replace('Old ', '')} has heard something`, k ? 'It has grown a little since the last time.' : 'It may even be true.'); this.refreshGoal(); });
     g.on('taleTold', ({ id, done }) => { if (done) this.tell('legend', 'The story post', TALE_BY_ID[id].title, 'Finished, and carved into the post. All of it is in Journal › Story.', { go: ['journal', 'stats'] }); this.refreshGoal(); });
     g.on('inUse', ({ who }) => { if (g.state.stats.uses) this.toastNote(`${USES[who].name}: something there looks familiar.`); else this.tell('friends', 'Is that not yours?', USES[who].name, 'Something there looks familiar.'); this.refreshGoal(); });
@@ -439,7 +440,7 @@ export class UI {
     } else if (kind === 'touch') {
       // Something that stands by somebody’s home, or that you had a say in.
       const cap = (t) => t && t[0].toUpperCase() + t.slice(1);
-      html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(cap(obj.says) ?? 'Something new')}</div><div class="ctx-s">${obj.feast ? 'For one evening' : obj.post ? `${obj.opts.signs.length} ${obj.opts.signs.length === 1 ? 'tale' : 'tales'} about you, carved by whoever told ${obj.opts.signs.length === 1 ? 'it' : 'them'}` : obj.mark ? `You said “${esc(obj.said.replace(/[“”]/g, ''))}” on day ${obj.day + 1}` : `At ${esc(PATRONS[obj.id].name)}’s`}</div>${obj.opts?.words ? `<p class="ctx-say">${esc(obj.opts.words)}</p>` : ''}</div></div>`;
+      html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(cap(obj.says) ?? 'Something new')}</div><div class="ctx-s">${obj.feast ? 'For one evening' : obj.post ? `${obj.opts.signs.length} ${obj.opts.signs.length === 1 ? 'tale' : 'tales'} about you, carved by whoever told ${obj.opts.signs.length === 1 ? 'it' : 'them'}` : obj.mark || obj.clear ? `You said “${esc(obj.said.replace(/[“”]/g, ''))}” on day ${obj.day + 1}` : `At ${esc(PATRONS[obj.id].name)}’s`}</div>${obj.opts?.words ? `<p class="ctx-say">${esc(obj.opts.words)}</p>` : ''}</div></div>`;
     } else if (kind === 'cat') {
       const c = g.state.cat;
       html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(c.name ?? 'A cat')}</div><div class="ctx-s">${g.guest ? 'Lives here, and has seen visitors before' : c.name ? `Moved in on day ${c.day + 1}` : 'Nobody knows where it came from. It seems to live here now.'}</div>

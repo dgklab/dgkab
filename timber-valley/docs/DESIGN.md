@@ -135,6 +135,11 @@ What one makes for somebody must not vanish when it is handed over (`data/uses.j
 - It comes with the very first errand, long before anybody has moved in, so step 4 (what has it become?) begins early.
 - It gives nothing. It is there to be seen.
 
+## Light between the trees
+The forest grows by itself, and so it hides what has been built. The answer is not a limit but a question (`data/clearing.js`): let in the light, only what hides the houses, or let it grow. All three are good, all three are seen from far away, and it can be changed every year. Neighbours do the felling, with an axe and in daylight, and begin at your door. What the player planted, and golden trees, are never touched; an ancient tree only where it stands right in front of a house. Before anybody has asked, wild seeds only keep off the ground in front of houses.
+
+**Look at it after three hours.** Everything that grows, gathers or is added must be looked at in a valley that is several hours old, on a phone, and not only on the day it was made.
+
 ## What they say about you
 
 Ember’s legend is a story of how tales grow about somebody who only did ordinary things, one at a time. Now it happens to you (`data/tales.js`, `systems/tales.js`):
