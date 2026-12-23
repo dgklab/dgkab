@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.01.0 – Smoke across the water
+- There is smoke across the stream, from the first day, and a fire at night. Go down to the bank and somebody waves: Tobben, the charcoal burner. Tap them and they call to you over the water.
+- The bridge is now built **to somebody**. When there is a way, Tobben walks over it to meet you.
+- **Tobben helps with the logging.** Mark the trees you want down, and Tobben sees to a few of them each day and carries the logs to your rack. Only trees you have marked, and never the last of a kind.
+- Marking trees opens with the bridge, or when you know four kinds of tree, whichever comes first.
+- If a bridge comes ashore on your own side, Tobben tells you, and the light leads to a place where it reaches across.
+- A valley that already has a bridge gets a visit: Tobben comes over and says hello. If they live with you already, there is a ring of stones where the kiln was.
+
 ## 2.00.0 – The place shows the trade
 - Every building of the two trades can be built out twice, and you see it: a wind tower on the drying shed, a crane in the yard, a clock tower on the warehouse, lamps along the path to the showroom.
 - **Great orders** for the timber trade: a school, a long jetty, a hall for the people, a training ship and a street that burned down. Send what the yard has, whenever you like. There is no hurry.

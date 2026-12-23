@@ -26,6 +26,7 @@ import { DEFAULT_LOOK } from '../data/look.js';
 import { readGot } from '../systems/materials.js';
 import { readLooked } from '../systems/reading.js';
 import { readTrade } from '../systems/trade.js';
+import { readAcross } from '../systems/across.js';
 import { readTrack } from '../systems/buildbook.js';
 import { generateTerrain, generateTrees } from './worldgen.js';
 
@@ -96,6 +97,7 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     brook: null,      // the spring and where its water goes (systems/brook.js)
     grown: {},        // species -> { day, n }: timber you planted yourself (systems/grown.js)
     got: {},          // item -> how many you have had in all
+    across: null,     // Tobben, on the other side of the stream (systems/across.js)
     trade: readTrade(null), // the two ways to make a living (systems/trade.js)
     track: null,      // the building you have set your mind on (systems/buildbook.js)
     looked: {},       // species -> close looks (systems/reading.js)
@@ -235,7 +237,7 @@ export function validate(s) {
   if (!s.named && ['Everwood', 'Timber Valley'].includes(s.forestName)) s.forestName = 'Stillwood Valley';
   s.named = true;
   s.mastery = { forestry: 0, carpentry: 0, architecture: 0, cultivation: 0, exploration: 0, ...s.mastery };
-  readLooked(s); s.got = readGot(s); s.track = readTrack(s.track); s.trade = readTrade(s.trade); for (const l of [s.buildings, ...Object.values(s.elsewhere).map((p) => p.buildings)]) for (const b of l) if (b && b.up !== undefined && ![1, 2].includes(b.up)) delete b.up;
+  readLooked(s); s.got = readGot(s); s.track = readTrack(s.track); s.trade = readTrade(s.trade); s.across = readAcross(s.across); for (const l of [s.buildings, ...Object.values(s.elsewhere).map((p) => p.buildings)]) for (const b of l) if (b && b.up !== undefined && ![1, 2].includes(b.up)) delete b.up;
   return s;
 }
 

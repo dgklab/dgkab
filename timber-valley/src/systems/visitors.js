@@ -7,6 +7,7 @@
 // is cut off, the note is pinned anyway. Visits are never saved: a game closed
 // half-way simply lets the patron set out again.
 import { livesHere } from './folk.js';
+import { WHO, SAYS } from '../data/across.js';
 import { hearVersion } from '../data/legend.js';
 import { isDue, hedvigSays, CUP } from '../data/hedvig.js';
 import { addItem } from './progress.js';
@@ -45,7 +46,7 @@ export function tierOf(s, patron) {
 // them; `turn` steps through the rest, so a second hello is a new line.
 export function lineFor(s, patron, turn = 0) {
   const who = PEOPLE[patron], b = boardOf(s), n = b.by?.[patron] || 0, last = b.last?.[patron];
-  const lines = [...who.lines[tierOf(s, patron)]];
+  const lines = [...(patron === WHO && s.across?.over && !tierOf(s, patron) ? SAYS.knows : who.lines[tierOf(s, patron)])];
   const item = last && ITEM_BY_ID[last.item];
   if (item) lines.unshift(who.thanks[n % who.thanks.length].replace('{item}', item.name.toLowerCase()));
   // Raskin has replanted a ridge, and Ylva and Linnea see everything
@@ -110,7 +111,7 @@ export class Visitors {
     this.now = { patron: 'host', look: h.look, home: true, note: null, x: hx + 0.5, z: hz + 0.5, from: [hx, hz], heading: 0, state: 'home', path: [], t: 4, fade: 1, turn: 0, wave: 0, talk: 0, greeted: false, moving: false, stuck: 0 };
   }
 
-  people() { return [this.now, this.second, ...(this.game.folk?.people() ?? [])].filter(Boolean); }
+  people() { return [this.now, this.second, ...(this.game.folk?.people() ?? []), ...(this.game.across?.people() ?? [])].filter(Boolean); }
   gone(v) { if (v === this.second) this.second = null; else { this.now = this.second; this.second = null; } }
   // Everybody home at once: night has fallen, or you have.
   clear() { this.pin(); this.now = null; this.second = null; }
@@ -131,7 +132,7 @@ export class Visitors {
     if (!b) return false;
     const spots = this.standAt(b);
     if (!spots.length) return false;
-    const way = this.land(spots, b);
+    const way = this.land(spots, b, note.patron);
     if (!way) return false;
     this.now = { ...way, patron: note.patron, note, state: 'come' };
     g.emit('visitor', { patron: note.patron });
@@ -140,7 +141,8 @@ export class Visitors {
 
   // Somewhere to step ashore with a way to one of the spots, near `to` but
   // well away from the player: the start of a visit, or null.
-  land(spots, to) {
+  land(spots, to, patron = null) {
+    if (patron === WHO && this.game.across?.on) return this.game.across.setOut(spots); // no boat needed
     const g = this.game, p = g.state.player;
     const far = this.shore.filter(([x, z]) => g.walkable(x, z) && Math.hypot(x - p.x, z - p.z) >= SHY)
       .sort((m, n) => Math.hypot(m[0] - to.x, m[1] - to.z) - Math.hypot(n[0] - to.x, n[1] - to.z));
@@ -178,7 +180,7 @@ export class Visitors {
     const g = this.game, p = g.state.player;
     return g.state.modules.filter((m) => m.m === 'f_chair' && !m.lv && DIRS.some(([dx, dz]) => g.modules.furniture(m.x + dx, m.z + dz, 0)?.m === 'f_table') && Math.hypot(m.x + 0.5 - p.x, m.z + 0.5 - p.z) > 1.7 && !this.people().some((v) => v.fire === m));
   }
-  friends() { const s = this.game.state; return Object.keys(PATRONS).filter((k) => mayAsk(s, k) && !livesHere(s, k)); }
+  friends() { const s = this.game.state; return Object.keys(PATRONS).filter((k) => mayAsk(s, k) && !livesHere(s, k) && !(k === WHO && this.game.across?.on && !s.across.over)); }
   dusk() {
     const g = this.game, s = g.state, t = s.time.t;
     if (this.now || g.guest || g.folk?.party || (s.place ?? 'vale') !== 'vale' || t < DUSK[0] || t > DUSK[1] || this.asked === s.time.day) return;
@@ -189,7 +191,7 @@ export class Visitors {
     const near = (l) => l.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, 2), fires = near(this.fires()), chairs = near(this.chairs());
     // By the fire one evening, at your table the next.
     for (const fire of s.time.day % 2 ? [...chairs, ...fires] : [...fires, ...chairs]) {
-      const seats = this.seats(fire), way = seats.length ? this.land(seats, fire) : null;
+      const seats = this.seats(fire), way = seats.length ? this.land(seats, fire, patron) : null;
       if (!way) continue;
       this.now = { ...way, patron, note: null, evening: true, fire, state: 'come' };
       const other = asked.length ? asked[1] : friends.length > 1 && g.rnd() < TWO ? friends[(s.time.day + 1 + s.time.day % (friends.length - 1)) % friends.length] : null;
@@ -228,7 +230,7 @@ export class Visitors {
     if (!at) return;
     const seats = this.seats(at), apart = ([x, z]) => Math.hypot(x + 0.5 - first[0], z + 0.5 - first[1]);
     if (!fire.m) seats.sort((a, b) => apart(b) - apart(a));
-    const way = seats.length ? this.land(seats, at) : null;
+    const way = seats.length ? this.land(seats, at, patron) : null;
     if (way) this.second = { ...way, patron, note: null, evening: true, fire: at, state: 'come', later: 5 };
   }
 
@@ -240,6 +242,7 @@ export class Visitors {
   greet(v = this.now) {
     if (!v || v.state === 'gone') return null;
     v.greeted = true; v.talk = TALK_FOR; v.wave = 1.6;
+    if (v.across) { v.answer = null; return this.game.across.line(v); }
     if (v.resident && (v.state !== 'sit' || this.game.folk.party === 'on')) { v.answer = null; return this.game.folk.line(v); }
     if (v.patron === 'host') return HOST_LINES[v.turn++ % HOST_LINES.length];
     v.answer = null;

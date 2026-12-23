@@ -11,6 +11,17 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-23 · 2.01.0 · Smoke across the water
+**Why:** From the player: somebody should be on the far side, so that one understands that the bridge leads to a friend who can help with the logging. Until now the bridge led to “something pale”, and Tobben arrived by boat.
+**Question:** “Who else is out there, and what could we do together?” It changes what an older thing means: the bridge is no longer a way to a place but to a person, and a mark on a tree is no longer a note to oneself. It belongs to *who lives here*, long before the first house for a neighbour.
+**How:** `systems/across.js` chooses a camp by the best landing nearest the start, on ground that trees do not hide, and keeps it in `state.across`. The same actor waves, calls, crosses, fells, carries and sits by the kiln. `world/acrossModels.js` has the camp, `data/across.js` what is said.
+**Found on the way:** a bridge can be built that never reaches the other side, and the new step would then have had no end. Tobben says so, and the guide leads to one that does. Notes before the bridge now come from people who can get here, or the first visit would have been lost.
+**What the simulated newcomer caught:** nothing was lit inside the marking view, so somebody who only follows the light stopped there; and tapping Tobben on the way held them on the bridge for ever. With that mended it found two more: tapping the kiln raised an error, and an open Craft panel did not count logs that Tobben brought. A slow valley showed a fifth: for a moment after the bridge was built the light led to a second one. All are mended, and the newcomer now goes through marking too.
+**Kept calm:** at most three trees a day, only marked ones, two of each kind always left, nothing said if there are none.
+**Result:** in forty valleys the camp is there, one can call to it from the bank, and only a bridge leads to it. Three trees are felled and carried home within a day in the three valleys tried.
+**Not known:** whether a person understands from the smoke that somebody is there. Ask testers: “Why did you build the bridge?”
+**Tests:** 502/502 pass, eleven of them new. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-23 · 2.00.0 · The place shows the trade
 **Why:** In 1.99 coins had nowhere to go and the last step gave only its name. The development iteration asks that the property reflects what one has chosen, and that there is something left after the first hours.
 **Question:** “What have I put into the world?” It changes what an older thing means: a building one has is no longer finished, and a piece on the shelf may belong with four others. It belongs to *what do I want this place to become*.

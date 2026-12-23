@@ -12,8 +12,8 @@ import { WORN_FULL, WORN_SEEN } from '../systems/trodden.js';
 import { TILE } from '../core/worldgen.js';
 import { SITE_R } from '../data/restoration.js';
 
-const SMOKES = { t_kiln: 0.75, t_oven: 1.0, t_sauna: 1.5, t_smokehouse: 1.6, t_shorefire: 0.5, t_bonfire: 0.6 };
-const GLOWS = { t_lantern: [1.2, 5], t_float: [0.3, 3], t_shorefire: [0.4, 7], t_bonfire: [0.5, 9], t_sauna: [0.6, 3], t_boatroof: [0.9, 4], t_oven: [0.5, 3], t_tinydoor: [0.4, 2] };
+const SMOKES = { t_camp: 1.1, t_kiln: 0.75, t_oven: 1.0, t_sauna: 1.5, t_smokehouse: 1.6, t_shorefire: 0.5, t_bonfire: 0.6 };
+const GLOWS = { t_camp: [0.45, 7], t_lantern: [1.2, 5], t_float: [0.3, 3], t_shorefire: [0.4, 7], t_bonfire: [0.5, 9], t_sauna: [0.6, 3], t_boatroof: [0.9, 4], t_oven: [0.5, 3], t_tinydoor: [0.4, 2] };
 const FRONT = new Set(['t_seat', 't_sign', 't_ember', 't_wave', 't_bear', 't_bearhive', 't_scarecrow', 't_gallery', 't_potatoes', 't_face', 't_mask', 't_ribbon', 't_oven', 't_warmseat', 't_sauna', 't_smokehouse', 't_hollow', 't_mast', 't_storypost', 't_birdbox', 't_pies', 't_bell', 't_tinyhouse', 't_chimes', 't_oddtree', 't_owls', 't_tobben', 't_isa', 't_raskin', 't_halvard', 't_solve', 't_bunting', 't_lost', 't_tin', 't_nest', 't_napping', 't_snowhare', 't_hat', 't_pumpkin', 't_snowperson', 't_swing', 't_washing', 't_kitestuck', 't_kite', 't_initial', 't_tinydoor', 't_parcel', 't_picnic', 't_swap', 't_carved', 't_hives', 't_skeps', 't_jars', 't_stack']);
 const angleOf = (t) => (t.x * 73 + t.z * 31) % 8 * Math.PI / 4;
 
@@ -57,7 +57,7 @@ export class FolkView {
         if (!tree) tiles.add(t.z * this.game.terrain.W + t.x);
         if (t.use) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) tiles.add((t.z + dz) * this.game.terrain.W + t.x + dx);
       }
-      if (SMOKES[t.model]) this.smoke.push(Object.assign(new THREE.Vector3(x, y + SMOKES[t.model], z), { night: t.model === 't_kiln' && night }));
+      if (SMOKES[t.model]) this.smoke.push(Object.assign(new THREE.Vector3(x, y + SMOKES[t.model], z), { night: t.model === 't_kiln' && night, tall: t.model === 't_camp' }));
       if (GLOWS[t.model]) this.lights.push({ pos: new THREE.Vector3(x, y + GLOWS[t.model][0], z), color: new THREE.Color('#ffb766'), distance: 4.5, intensity: 0, max: GLOWS[t.model][1] });
       if (t.opts?.on && (t.model === 't_pumpkin' || t.model === 't_icelight')) this.lights.push({ pos: new THREE.Vector3(x, y + 0.4, z), color: new THREE.Color('#ffb766'), distance: 4, intensity: 0, max: 4 });
       if (t.model === 't_pair' && t.opts.as === 'light') this.lights.push({ pos: new THREE.Vector3(x, y + 0.26 + t.opts.parts.length * 0.4, z), color: new THREE.Color('#ffb766'), distance: 5.5, intensity: 0, max: 5 });
@@ -90,7 +90,7 @@ export class FolkView {
   placeOf(t) { const b = this.boats.find((q) => q.t.key === t.key); return b?.way ? b.group.position : { x: t.x + 0.5, y: this.heightAt(t.x + 0.5, t.z + 0.5), z: t.z + 0.5 }; }
   // Seats by the water look out over it; what has a front turns it to you.
   facing(t) {
-    if (t.model === 't_step') return t.opts.a;
+    if (t.model === 't_step' || t.across) return t.opts.a;
     if (t.door || t.stage || t.trace || t.turned) return Math.PI / 4; // they look at whoever looks at them
     if (t.work === 'ship') return Math.PI / 4 + (t.kind === 'water' ? 0.75 : 1.0);
     if (t.work) return Math.PI / 4 - 0.2;
@@ -155,7 +155,7 @@ export class FolkView {
       if (b.t.kind === 'water') { b.group.position.y = b.y + (reduced ? 0 : Math.sin(clock * 0.9) * 0.035); b.group.rotation.z = reduced ? 0 : Math.sin(clock * 0.7) * 0.03; }
       if (id === 'balloon' && b.t.opts.n >= 5) { this.up += ((this.aloft === 'balloon' ? 5.5 : 0) - this.up) * Math.min(1, dt * 0.7); b.group.position.y = b.y + this.up + (reduced ? 0 : Math.sin(clock * 0.6) * 0.05 * (1 + this.up)); b.group.rotation.z = reduced ? 0 : Math.sin(clock * 0.45) * 0.02; }
     }
-    for (const p of this.smoke) if ((!p.night || night > 0.5) && Math.random() < dt * (reduced ? 0.4 : 1.1)) this.particles.smoke(p.clone());
+    for (const p of this.smoke) if ((!p.night || night > 0.5) && Math.random() < dt * (reduced ? 0.4 : 1.1) * (p.tall ? 3 : 1)) this.particles[p.tall ? 'column' : 'smoke'](p.clone());
     for (const l of this.lights) l.intensity = l.max * night * 0.8;
   }
 }

@@ -39,6 +39,7 @@ const TARGETS = {
   g_sawmill: { build: 'sawmill' },
   g_beams: { make: 'oak_beam' },
   g_bridge: { build: 'bridge' },
+  g_tobben: { person: 'tobben' },
   g_workshop_ruin: { poi: 'workshop_ruin' },
   g_carpentry: { build: 'carpentry' },
   g_furniture: { make: 'furniture_set' },
@@ -223,6 +224,8 @@ export function guideFor(game, ctx = {}) {
 
   const follow = (target) => {
     if (target.fell) light(target.fell);
+    else if (target.person && s.across && !s.across.over && game.across?.stray) raise('bridge'); // the one there is does not lead across
+    else if (target.person) at(game.visitors?.people().find((v) => v.patron === target.person));
     else if (target.poi) visit(target.poi);
     else if (target.at) at(target.at);
     else if (target.want) apply(nextStep(game, target.want));

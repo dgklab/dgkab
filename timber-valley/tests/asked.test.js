@@ -12,6 +12,7 @@ function yard(by, withFire = true) {
   for (const t of [...g.state.trees]) if (Math.abs(t.x - fire.x) < 4 && Math.abs(t.z - fire.z) < 4) { g.state.trees.splice(g.state.trees.indexOf(t), 1); g.index.trees.delete(t.z * g.terrain.W + t.x); }
   if (withFire) { g.state.buildings.push(fire); g.indexBuilding(fire); }
   g.state.commissions.by = by; g.state.time.t = 0.5; g.rnd = Object.assign(() => 0.99, { pick: (a) => a[0], int: (a) => a, chance: () => false }); // nobody comes by themselves
+  g.across.on = false; // here Tobben comes by boat, as from a valley with no camp (tests/across.test.js has the bridge)
   g.visitors = new Visitors(g); return [g, fire];
 }
 const evening = (g) => { g.state.time.t = 0.71; g.visitors.update(0.1); };

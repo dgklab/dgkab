@@ -66,7 +66,7 @@ export function canPlace(game, defId, x, z, rot = 0, ignoreId = null) {
 
 // Which piece of dry land every tile belongs to, trees or no trees, and how
 // big each piece is. The ground never changes, so it is worked out once.
-function lands(game) {
+export function lands(game) {
   if (game.lands) return game.lands;
   const t = game.terrain, of = new Int32Array(t.W * t.H).fill(-1), sizes = [];
   const dry = (i) => t.tiles[i] !== TILE.WATER && !game.blockedPoi.has(i);

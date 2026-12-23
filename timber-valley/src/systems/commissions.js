@@ -3,6 +3,7 @@
 // Fulfilling one takes the wanted items (and graded timber, if asked) and
 // gives mastery XP and a small gift; every GIFT_EVERY commissions a patron
 // also sends a piece of figured timber, which leads on to a masterwork.
+import { WHO } from '../data/across.js';
 import { mulberry32, hashString } from '../core/rng.js';
 import { TEMPLATES, TEMPLATE_BY_ID, PATRONS, BOARD_SIZE, NOTE_EVERY, GIFT_EVERY } from '../data/commissions.js';
 import { handOver } from './uses.js';
@@ -26,8 +27,10 @@ export function draftNote(game) {
   if (b.open.length >= BOARD_SIZE) return null;
   const r = rngFor(s, b.seq);
   const busy = new Set(b.open.map((c) => c.patron));
-  let pool = TEMPLATES.filter((t) => t.needs(s) && !busy.has(t.patron));
-  if (!pool.length) pool = TEMPLATES.filter((t) => t.needs(s));
+  let may = TEMPLATES.filter((t) => t.needs(s));
+  // Somebody on the other side of the stream has no way here yet (systems/across.js).
+  if (game.across?.on && !s.across.over) { const near = may.filter((t) => t.patron !== WHO); if (near.length) may = near; }
+  const others = may.filter((t) => !busy.has(t.patron)), pool = others.length ? others : may;
   if (!pool.length) return null;
   // Nobody asks for the same thing twice in a short while, if it can be helped.
   let draft = null;

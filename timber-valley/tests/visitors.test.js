@@ -14,6 +14,7 @@ function village(seed = 12345) {
   const b = { id: 999, type: 'notice_board', x: s.x + 2, z: s.z + 1, rot: 0, day: 0 };
   for (const t of [...g.state.trees]) if (Math.abs(t.x - b.x) < 3 && Math.abs(t.z - b.z) < 3) { g.state.trees.splice(g.state.trees.indexOf(t), 1); g.index.trees.delete(t.z * g.terrain.W + t.x); }
   g.state.buildings.push(b); g.indexBuilding(b);
+  g.across.on = false; // everybody comes by boat here, Tobben too (tests/across.test.js has the bridge)
   g.visitors = new Visitors(g);
   updateCommissions(g, 0.1); // the two first notes
   return [g, b];

@@ -15,6 +15,7 @@ function yard(seed = 12345, by = { maren: 3 }) {
   for (const t of [...g.state.trees]) if (Math.abs(t.x - fire.x) < 4 && Math.abs(t.z - fire.z) < 4) { g.state.trees.splice(g.state.trees.indexOf(t), 1); g.index.trees.delete(t.z * g.terrain.W + t.x); }
   g.state.buildings.push(fire); g.indexBuilding(fire);
   g.state.commissions.by = by; g.state.time.t = 0.71; g.rnd = Object.assign(() => 0.1, { pick: (a) => a[0], int: (a) => a, chance: () => true });
+  g.across.on = false; // here Tobben comes by boat, as from a valley with no camp (tests/across.test.js has the bridge)
   g.visitors = new Visitors(g); return [g, fire];
 }
 const until = (g, fn, max = 300) => { let t = 0; for (; t < max && !fn(g.visitors.now); t += 0.1) { const v = g.visitors.now, at = v && [v.x, v.z]; g.visitors.update(0.1); g.state.time.t += 0.1 / 720; if (v && g.visitors.now === v) assert.ok(Math.hypot(v.x - at[0], v.z - at[1]) < 0.2, 'walks, never jumps'); } return t; };

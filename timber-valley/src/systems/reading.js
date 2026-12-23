@@ -90,7 +90,8 @@ export function ifLeft(game, tree) {
 export const lookedAt = (s, sp) => s.looked?.[sp] || 0;
 export const knows = (s, sp) => { const n = s.stats.felled?.[sp] || 0; return n >= KNOWN_BLIND || (n >= KNOWN_AT && lookedAt(s, sp) > 0); };
 export const knownKinds = (s) => SPECIES.filter((sp) => knows(s, sp.id)).map((sp) => sp.id);
-export const canMark = (s) => knownKinds(s).length >= MASTER_KINDS;
+// … or once there is somebody to mark for (systems/across.js).
+export const canMark = (s) => knownKinds(s).length >= MASTER_KINDS || !!s.across?.over;
 export const RANKS = ['Apprentice Forester', 'Experienced Forester', 'Master Forester'];
 export const rankOf = (s) => { const n = knownKinds(s).length; return n >= MASTER_KINDS ? 2 : n ? 1 : 0; };
 

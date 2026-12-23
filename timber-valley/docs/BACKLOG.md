@@ -179,8 +179,16 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 
 104. **The place shows the trade** – *done in 2.00*: buildings that grow, great orders, exhibitions, a work each season, visitors at home, clothes that come with the steps, evaluation from 5 minutes to 100 hours (docs/THE_TWO_TRADES_EVALUATED.md).
 
-105. **Watch somebody choose** – *next (2.01)*: put the trades in front of real players, and mend what they stumble on. Do the letters feel like an invitation; does the cart plan make sense the first time; are the visitors' hints readable.
+105. **Watch somebody choose** – *next (2.02)*: put the trades in front of real players, and mend what they stumble on. Do the letters feel like an invitation; does the cart plan make sense the first time; are the visitors' hints readable.
 
 106. **The trade is seen outdoors** – the cart leaves along the road and comes back, visitors walk up to the showroom, boards stand in the yard in the amount one really has.
 
 107. **What the works lead to** – somebody comes by from the school, the ship or an exhibition and tells how it went. A year later.
+
+108. **Smoke across the water** – *done in 2.01*: a camp with a pillar of smoke on the far bank, a fire at night, a wave and a voice that carries over the stream.
+
+109. **A bridge to somebody** – *done in 2.01*: the bridge is built to Tobben, who walks over it the moment there is a way. A bridge that comes ashore on one's own side is noticed and told.
+
+110. **Four hands** – *done in 2.01*: Tobben sees to a few marked trees a day and carries the logs home. Marking opens with the bridge. Open: planting where they have felled, together.
+
+111. **They remember the bridge** – *done in 2.01*: a line when they have moved in, and a ring of stones where the kiln was.

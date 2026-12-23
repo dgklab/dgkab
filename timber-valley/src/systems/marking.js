@@ -39,7 +39,7 @@ export function wanted(game) { const goal = game.aim(); return guideFor(game, { 
 // The nearest marked tree one can walk to, but for those in `not`.
 export function nextMarked(game, not = new Set()) {
   const p = game.state.player, d = (t) => Math.hypot(t.x + 0.5 - p.x, t.z + 0.5 - p.z);
-  for (const t of marked(game).filter((q) => !not.has(q.id)).sort((a, b) => d(a) - d(b))) {
+  for (const t of marked(game).filter((q) => !not.has(q.id) && q !== game.across?.busy).sort((a, b) => d(a) - d(b))) {
     const beside = game.roundabout(t.x, t.z);
     if (d(t) < 1.6 || (beside.length && game.path(p.x, p.z, beside, p.lv))) return t;
     not.add(t.id);
@@ -50,7 +50,7 @@ export function nextMarked(game, not = new Set()) {
 // Before breakfast: somebody who lives here has seen to a few of them.
 export function helpWithMarks(game) {
   const s = game.state, who = Object.keys(s.folk.who); if (game.guest || !who.length || s.time.t < 0.27 || s.time.t > 0.6) return false;
-  const old = marked(game).filter((t) => t.mark <= s.time.day && t.id !== game.chop.keys().next().value).slice(0, HELP); if (!old.length || s.folk.helped === s.time.day) return false;
+  const old = marked(game).filter((t) => t.mark <= s.time.day && t.id !== game.chop.keys().next().value && t !== game.across?.busy).slice(0, HELP); if (!old.length || s.folk.helped === s.time.day) return false;
   s.folk.helped = s.time.day; const by = who[s.time.day % who.length]; let logs = 0;
   for (const t of old) { const n = SPECIES_BY_ID[t.sp].logs[1]; logs += n; addItem(game, `${t.sp}_log`, n, 'thinned'); delete t.mark; t.stump = 200; game.emit('thinned', { tree: t, by: null, n: 9, logs: 0 }); }
   game.emit('sawToMarks', { by, n: old.length, logs, left: marked(game).length });

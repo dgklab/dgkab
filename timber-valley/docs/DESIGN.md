@@ -222,6 +222,14 @@ Ember’s legend is a story of how tales grow about somebody who only did ordina
 
 The family tells tall tales about Ember Stillwood; the valley remembers something smaller and kinder. Every part is that contrast, and each points towards the last two: Ember was no blood relation, and the next legend is you. No part is ever missed, timed or needed for anything else.
 
+## Somebody across the water
+
+A thing to build is better when somebody is waiting at the other end of it (`systems/across.js`). Before the bridge there is smoke, a wave and a voice; what the bridge gives is a person, and what the person gives is company at work.
+
+- One can see and hear what a bridge would mean before it has a price.
+- Whoever helps does only what one has asked for: marked trees, a few a day, never the last of a kind, never a kept one. No marks, no work, and no complaint.
+- Nobody is in two places. Until there is a way, they do not turn up on this side by boat either.
+
 ## The two trades
 
 Two ways to make a living from the same forest (`systems/trade.js`). They must differ in what the player *does*. The producer plans with everything in the open: room, racks, carts, terms. The artisan listens: people say what a thing is for, and the player works out what that means.

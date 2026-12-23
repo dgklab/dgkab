@@ -80,6 +80,8 @@ export class Particles {
   glint(at, slow = false) { this.glow.spawn({ pos: at.clone().add(v(rand(-0.12, 0.12), 0, rand(-0.12, 0.12))), vel: v(rand(-0.04, 0.04), slow ? 0.5 : rand(1.1, 1.6), rand(-0.04, 0.04)), size: rand(0.05, 0.085), age: 0, life: slow ? 4 : rand(2.4, 3.6), fade: 1.6, color: '#fff0b0', ry: rand(0, 6) }); }
   ember(at) { this.glow.spawn({ pos: at.clone().add(v(rand(-0.08, 0.08), 0, rand(-0.08, 0.08))), vel: v(rand(-0.1, 0.1), rand(0.6, 1.1), rand(-0.1, 0.1)), size: rand(0.015, 0.03), age: 0, life: rand(0.8, 1.6), fade: 0.5, color: '#ffae4a', wobble: 1 }); }
   smoke(at) { this.dust.spawn({ pos: at.clone(), vel: v(rand(0.05, 0.2), rand(0.3, 0.5), rand(-0.05, 0.05)), size: rand(0.06, 0.1), grow: 0.55, age: 0, life: 3.5, fade: 2, color: '#d9d6d0' }); }
+  // A signal more than a smoke: straight up, over the crowns, and slowly gone.
+  column(at) { this.dust.spawn({ pos: at.clone(), vel: v(rand(0.02, 0.1), rand(0.75, 0.95), rand(-0.03, 0.03)), size: rand(0.2, 0.27), grow: 0.24, age: 0, life: 9, fade: 4, color: '#f4f1ea' }); }
   firefly(at) { this.glow.spawn({ pos: at.clone(), vel: v(0, 0, 0), size: 0.03, age: 0, life: rand(4, 8), fade: 1.5, color: '#e9ff9a', wander: rand(0, 100), base: at.clone() }); }
   mote(at, color = '#fff6d8', size = 0.018) { this.glow.spawn({ pos: at.clone(), vel: v(rand(-0.05, 0.05), rand(0.02, 0.08), rand(-0.05, 0.05)), size, age: 0, life: rand(4, 7), fade: 2, color, wander: rand(0, 100), base: at.clone(), loose: true }); }
   mist(at) { this.dust.spawn({ pos: at.clone(), vel: v(rand(0.05, 0.15), rand(0, 0.03), rand(-0.05, 0.05)), size: rand(0.14, 0.3), grow: 0.3, age: 0, life: rand(2.5, 4), fade: 2, color: '#eef3f0' }); }

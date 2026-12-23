@@ -18,6 +18,7 @@ import { markOut, unmark, buildOn } from './systems/outline.js';
 import { nearestSpot } from './systems/spots.js';
 import { FrameMeter, Sharpness } from './core/pace.js';
 import { siteAt } from './systems/restoration.js';
+import { CALL } from './data/across.js';
 import { Visitors } from './systems/visitors.js';
 import { PART, cleanName } from './data/legend.js';
 import { PAGE_AT } from './data/notebook.js';
@@ -342,6 +343,17 @@ class App {
       setTimeout(() => { if (!this.chopping && !inYard(this.game.state, this.game.state.player.x, this.game.state.player.z)) { this.carry = { t: 0 }; w.character.setCarry(SPECIES_BY_ID[tree.sp].bark); } }, 4000);
       this.save();
     });
+    g.on('hail', () => { this.ui.tell('friends', 'Across the stream', 'Somebody is waving', 'There is a kiln over there, and somebody beside it. Tap them to call across.', { still: () => !g.state.across?.met && !g.state.across?.over }); this.audio.pluck?.(520, 0.05, this.audio.sfx, 0.3); });
+    g.on('crossing', () => this.ui.toastNote('Tobben is on the way over your bridge'));
+    g.on('crossed', ({ v, line }) => {
+      this.haptic('success'); this.audio.success(); this.save(); const p = g.state.player;
+      if (this.mode === 'normal' && !this.ui.panel && !this.chopping && !this.fishing && !this.playing && Math.hypot(p.x - v.x, p.z - v.z) < 8) { this.path = null; this.action = null; this.select(null); this.face({ x: Math.floor(v.x), z: Math.floor(v.z) }); this.ui.showContext('person', { patron: v.patron, line, v }); }
+      else this.ui.tell('friends', 'Over the bridge', 'Tobben has come across', `“${line}”`);
+      this.ui.refreshGoal();
+    });
+    g.on('brought', ({ sp, n, first, left }) => { const what = `${n} ${SPECIES_BY_ID[sp].short.toLowerCase()} logs`; if (first) this.ui.tell('friends', 'From Tobben', what, `By your rack, from a tree you marked.${left ? ` ${left} still marked.` : ''}`); else this.ui.toastNote(`Tobben has brought ${what}`); this.save(); });
+    // Logs that arrive while a list is open are counted in it at once.
+    for (const e of ['brought', 'sawToMarks']) g.on(e, () => { if (['craft', 'build', 'bag', 'board', 'trade'].includes(this.ui.panel)) this.ui.rerender(); });
     g.on('sawToMarks', ({ by, n, logs, left }) => { const name = PATRONS[by].name.replace('Old ', ''); this.ui.tell('friends', 'This morning', `${name} has seen to ${n === 1 ? 'one' : 'two'} of the trees you marked`, `${logs} logs, by your wall${left ? `. ${left} still marked` : ''}.`); this.save(); });
     g.on('neighbours', ({ a: one, b: two }) => {
       for (const b of [one, two]) { const [bw, bd] = footprint(BUILDING_BY_ID[b.type], b.rot), x = b.x + bw / 2, z = b.z + bd / 2; w.particles.sparkle(new (w.character.group.position.constructor)(x, this.game.heightAt(x, z) + 1, z), '#ffe9a8', 16); }
@@ -576,7 +588,9 @@ class App {
     const hums = v.resident && !v.guest && !asks && !tale && !arc && this.game.folk.party !== 'on' && !!this.game.state.hums[v.patron]; if (hums) { const w = humWord(this.game, v.patron); if (w) { line = w; hum(this.game, v); } }
     this.select(null);
     const p = this.game.state.player;
-    if (Math.hypot(p.x - v.x, p.z - v.z) > 1.9) this.walkNear(Math.floor(v.x), Math.floor(v.z), null);
+    const over = v.across && !this.game.state.across.over && Math.hypot(p.x - v.x, p.z - v.z) < CALL; // a shout across the water is enough
+    if (over) { this.stopChopping(); this.path = null; this.action = null; this.face({ x: Math.floor(v.x), z: Math.floor(v.z) }); this.save(); }
+    else if (Math.hypot(p.x - v.x, p.z - v.z) > 1.9) this.walkNear(Math.floor(v.x), Math.floor(v.z), null);
     this.ui.showContext('person', v.answer ? { patron: v.answer.by, line, answer: v.answer, v } : { patron: v.patron, line, v, q: asks ?? tale ?? arc, tale: tale ? 'tale' : arc ? 'arc' : false, hums });
   }
   // What you think, then. They answer, and something in the valley changes.

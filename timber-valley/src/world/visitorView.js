@@ -26,9 +26,9 @@ class Figure {
     c.moving = v.moving; c.pace = PACE / 2.4; c.targetHeading = v.heading;
     c.wave = v.wave; c.setRest(v.state !== 'sit' ? null : v.seat ? 'bench' : 'fire');
     if (v.seat && v.state === 'sit') c.group.position.set(v.seat.x, v.seat.y, v.seat.z);
-    if (v.resident) { c.work = v.state === 'work' && !v.moving ? v.work : null; c.setCarry(v.carry); }
+    if (v.resident || v.across) { c.work = v.state === 'work' && !v.moving ? v.work : null; c.setCarry(v.carry); }
     // Somebody who sees to a tree has brought an axe (systems/clearing.js).
-    const axe = c.work === 'axe'; if (axe) { c.work = null; if (c.toolId !== 'felling_axe') c.setTool('felling_axe'); if (c.swing < 0) c.startSwing(1.1); } if (v.resident) c.tool.visible = axe;
+    const axe = c.work === 'axe'; if (axe) { c.work = null; if (c.toolId !== 'felling_axe') c.setTool('felling_axe'); if (c.swing < 0) c.startSwing(1.1); } if (v.resident || v.across) c.tool.visible = axe;
     c.update(dt, reduced);
   }
 }
@@ -69,12 +69,12 @@ export class VisitorView {
   get shown() { return [...this.figures, ...this.folk.values()].filter((f) => f.v && f.who?.group.visible); }
 
   update(dt, reduced) {
-    const people = (this.game.visitors?.people() ?? []).filter((v) => !v.resident), [a, b] = this.figures;
+    const people = (this.game.visitors?.people() ?? []).filter((v) => !v.resident && !v.across), [a, b] = this.figures;
     // Whoever is left alone keeps their own figure.
     if (people.length === 1 && b.patron === people[0].patron) people.unshift(null);
     a.update(people[0], dt, reduced); b.update(people[1], dt, reduced);
     // Those who live here each have a figure of their own.
-    const list = this.game.folk?.list ?? []; for (const [id, f] of this.folk) if (!list.some((v) => v.patron === id)) f.update(null, dt, reduced);
+    const list = [...(this.game.folk?.list ?? []), ...(this.game.across?.people() ?? [])]; for (const [id, f] of this.folk) if (!list.some((v) => v.patron === id)) f.update(null, dt, reduced);
     for (const v of list) { if (!this.folk.has(v.patron)) this.folk.set(v.patron, this.make()); this.folk.get(v.patron).update(v, dt, reduced); }
     this.ask(dt, reduced); this.note(dt, reduced);
   }

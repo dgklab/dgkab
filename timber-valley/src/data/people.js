@@ -11,7 +11,7 @@ import { SKINS, HAIR_COLORS, HAT_COLORS, JACKET_COLORS, TROUSER_COLORS, SCARF_CO
 export const PEOPLE = {
   tobben: {
     look: { skin: SKINS[2], hairColor: HAIR_COLORS[4], hair: 'short', beard: 'full', hatStyle: 'cap', hat: HAT_COLORS[0], jacket: JACKET_COLORS[4], trousers: TROUSER_COLORS[1], coat: 'apron', pack: 'frame' },
-    about: 'Minds three charcoal kilns on the mainland shore and has not slept a whole night since spring.',
+    about: 'Minds three charcoal kilns on the mainland shore, and a small one across your stream, and has not slept a whole night since spring.',
     lines: [
       ['You must be the forester. Good smoke to you.', 'I follow the smoke home. It has never lied to me.'],
       ['The kilns burn evenly now. That is your doing.', 'Dry birch cracks when it talks. Pine only mutters.'],

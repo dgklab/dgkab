@@ -400,6 +400,8 @@ export class UI {
   // Banners show one at a time; systems/news.js decides which and when.
   // A plain banner() is a reply to something the player just did.
   banner(k, t, s) { return this.tell('answer', k, t, s); }
+  // Tobben fells what is marked (systems/across.js), so one can mark from their card.
+  marksFor(obj) { const g = this.game; return obj.patron === 'tobben' && !!g.state.across?.over && !g.guest && !obj.evening && canMark(g.state); }
   tell(kind, k, t, s, extra = {}) {
     if (this.game.guest && kind !== 'arrival') return false; // a guest is told nothing about their own journal
     const alone = this.news.offer({ kind, k, t, s, ...extra }, performance.now() / 1000);
@@ -494,7 +496,7 @@ export class UI {
         <div class="ctx-t">${esc(p.name)}</div><div class="ctx-s">${esc(p.role)}${PATRONS[obj.patron] ? ` · ${livesHere(g.state, obj.patron) ? 'lives here' : esc(TIER_NAMES[tierOf(g.state, obj.patron)].toLowerCase())}` : ''}</div>
         <p class="ctx-say">“${esc(obj.line)}”</p>${obj.saw ? `<p class="ctx-say">“${esc(obj.saw)}”</p>` : ''}${obj.q ? `<div class="says" role="group" aria-label="What do you say?">${obj.q.ways.map((w, i) => `<button class="pill" data-ctx="say" data-to="${i}">${esc(w.say)}</button>`).join('')}</div>` : ''}${obj.said?.at ? '<div class="ctx-actions"><button class="pill go" data-ctx="lookthere">Show me</button></div>' : ''}${this.mayDance(obj) ? '<div class="ctx-actions"><button class="pill go" data-ctx="dance">Join the ring</button></div>' : ''}${obj.answer ? `<p class="ctx-say"><b>${esc(PATRONS[obj.answer.patron].name)}:</b> “${esc(obj.answer.line)}”</p>` : ''}
         ${opts.offer ? `<div class="modebar-row offers">${[...(canOffer(g, obj.v) ? dishesIn(g.state).map((d) => d.id) : []), ...(canGive(g, obj.v) ? giftsFor(g.state, obj.patron).map((w) => whittledId(w.of)) : [])].map((id) => `<button class="mat-chip" data-ctx="offer" data-to="${id}" aria-label="${esc(itemName(id))}"><span class="mini">${itemIcon(id)}</span>${esc(itemName(id).replace('Whittled ', ''))}</button>`).join('')}</div>`
-          : !obj.q && !obj.said && !this.mayDance(obj) && (obj.hums || mayAccuse(g, obj.patron) || canOffer(g, obj.v) || canGive(g, obj.v) || this.canAsk(obj)) ? `<div class="ctx-actions">${mayAccuse(g, obj.patron) ? `<button class="pill go" data-ctx="wasit">${TRACE.ask}</button>` : ''}${obj.hums ? '<button class="pill" data-ctx="hum">Hum it again</button>' : ''}${canOffer(g, obj.v) || canGive(g, obj.v) ? '<button class="pill" data-ctx="offering">Offer something</button>' : ''}${this.canAsk(obj) ? '<button class="pill" data-ctx="askover">Ask over for an evening</button>' : ''}</div>` : ''}</div></div>`;
+          : !obj.q && !obj.said && !this.mayDance(obj) && (this.marksFor(obj) || obj.hums || mayAccuse(g, obj.patron) || canOffer(g, obj.v) || canGive(g, obj.v) || this.canAsk(obj)) ? `<div class="ctx-actions">${this.marksFor(obj) ? '<button class="pill go" data-ctx="marks">Mark trees</button>' : ''}${mayAccuse(g, obj.patron) ? `<button class="pill go" data-ctx="wasit">${TRACE.ask}</button>` : ''}${obj.hums ? '<button class="pill" data-ctx="hum">Hum it again</button>' : ''}${canOffer(g, obj.v) || canGive(g, obj.v) ? '<button class="pill" data-ctx="offering">Offer something</button>' : ''}${this.canAsk(obj) ? '<button class="pill" data-ctx="askover">Ask over for an evening</button>' : ''}</div>` : ''}</div></div>`;
     } else if (kind === 'large') {
       const { t, part, use, word, line, next, up, done } = obj, cap = (q) => q[0].toUpperCase() + q.slice(1), n = g.state.folk.work?.n ?? 0;
       html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(part ? part.title : cap(t.says))}</div>${part || word ? `<div class="ctx-s">${n ? `${['', 'One part', 'Two parts', 'Three parts', 'Four parts'][n]} of five done` : 'About to begin'}</div>` : ''}
@@ -526,7 +528,7 @@ export class UI {
     } else if (kind === 'touch') {
       // Something that stands by somebody’s home, or that you had a say in.
       const cap = (t) => t && t[0].toUpperCase() + t.slice(1);
-      html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(cap(obj.says) ?? 'Something new')}</div><div class="ctx-s">${obj.what ? esc(obj.line) : obj.turned ? esc(inUseNow(g.state, obj.turned) ? `${PATRONS[obj.turned.who].name.replace('Old ', '')}: “${wordOf(obj.turned)}”` : obj.turned.who ? `${PATRONS[obj.turned.who].name.replace('Old ', '')} is thinking about what it is.` : 'You made it. Nobody else has one.') : obj.feast ? 'For one evening' : obj.post ? `${obj.opts.signs.length} ${obj.opts.signs.length === 1 ? 'tale' : 'tales'} about you, carved by whoever told ${obj.opts.signs.length === 1 ? 'it' : 'them'}` : obj.arc ? `From “${esc(ARC_BY_ID[obj.arc].title)}”` : obj.mark || obj.clear ? `You said “${esc(obj.said.replace(/[“”]/g, ''))}” on day ${obj.day + 1}` : `At ${esc(PATRONS[obj.id].name)}’s`}</div>${obj.opts?.words ? `<p class="ctx-say">${esc(obj.opts.words)}</p>` : ''}</div></div>`;
+      html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(cap(obj.says) ?? 'Something new')}</div><div class="ctx-s">${obj.what ? esc(obj.line) : obj.turned ? esc(inUseNow(g.state, obj.turned) ? `${PATRONS[obj.turned.who].name.replace('Old ', '')}: “${wordOf(obj.turned)}”` : obj.turned.who ? `${PATRONS[obj.turned.who].name.replace('Old ', '')} is thinking about what it is.` : 'You made it. Nobody else has one.') : obj.feast ? 'For one evening' : obj.post ? `${obj.opts.signs.length} ${obj.opts.signs.length === 1 ? 'tale' : 'tales'} about you, carved by whoever told ${obj.opts.signs.length === 1 ? 'it' : 'them'}` : obj.arc ? `From “${esc(ARC_BY_ID[obj.arc].title)}”` : obj.across ? 'Across the stream' : obj.mark || obj.clear ? `You said “${esc(obj.said.replace(/[“”]/g, ''))}” on day ${obj.day + 1}` : `At ${esc(PATRONS[obj.id].name)}’s`}</div>${obj.opts?.words ? `<p class="ctx-say">${esc(obj.opts.words)}</p>` : ''}</div></div>`;
     } else if (kind === 'cat') {
       const c = g.state.cat;
       html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(c.name ?? 'A cat')}</div><div class="ctx-s">${g.guest ? 'Lives here, and has seen visitors before' : c.name ? `Moved in on day ${c.day + 1}` : 'Nobody knows where it came from. It seems to live here now.'}</div>
@@ -632,6 +634,7 @@ export class UI {
       if (a === 'fell') { this.app.fellTree(obj); return; }
       if (a === 'closer') { this.app.goLook(obj); return; }
       if (a === 'mark') { this.app.startMarking(obj); return; }
+      if (a === 'marks') { this.app.startMarking(); return; }
       if (a === 'keep') { this.app.keep(obj); return; }
       if (a === 'craft') { this.tab.craft = BUILDING_BY_ID[obj.type ?? obj.m].station; this.open('craft'); }
       if (a === 'board') this.open('board');

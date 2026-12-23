@@ -6,6 +6,7 @@ import { Emitter } from './events.js';
 import { mulberry32 } from './rng.js';
 import { generateTerrain, heightAt, poiTiles, TILE } from './worldgen.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
+import { Across, pitch } from '../systems/across.js';
 import { POIS, POI_BY_ID, DAYS_PER_SEASON, SEASONS, WILDLIFE_BY_ID } from '../data/world.js';
 import { WISHES, wishDone, wishKey } from '../data/wishes.js';
 import { GOALS } from '../data/goals.js';
@@ -72,7 +73,9 @@ export class Game extends Emitter {
     // A world from before the legend: what you have seen is in the journal at once.
     if (!guest && state.legend.letter === undefined) while (nextPart(state)) { /* quietly */ }
     this.legendTimer = 6;
+    if (!guest && (state.place ?? 'vale') === 'vale') state.across ??= pitch(this);
     new Folk(this); // sets this.folk
+    this.across = new Across(this);
     this.fleet = new Fleet(this);
     for (const e of ['built', 'demolished', 'moved', 'lifted', 'rebuilt', 'brook', 'newDay']) this.on(e, () => { this.turnAgain = true; });
     this.turnAgain = false; updateTurning(this);
@@ -295,6 +298,7 @@ export class Game extends Emitter {
     this.checkWishes(!!this.currentGoal());
     for (const g of GOALS) {
       if (this.state.goalsDone[g.id]) continue;
+      if (g.passed?.(this.state) && !g.check(this.state)) { this.state.goalsDone[g.id] = this.state.time.day + 1; continue; } // gone another way: no fuss
       if (g.check(this.state)) {
         this.state.goalsDone[g.id] = this.state.time.day + 1; noteGoal(this.state, g.id);
         this.emit('goal', { goal: g, next: this.currentGoal() ?? this.currentWish() });
@@ -333,7 +337,7 @@ export class Game extends Emitter {
     updateRestoration(this, dt);
     updateSeasonal(this, dt);
     updateGarden(this, dt); this.updateBrook(dt);
-    this.visitors?.update(dt); this.folk.update(dt);
+    this.visitors?.update(dt); this.folk.update(dt); this.across.update(dt);
     if (!s0.player.lv) this.trod = tread(this, s0.player.x, s0.player.z, this.trod);
     for (const v of this.folk.list) if (v.moving) v.trod = tread(this, v.x, v.z, v.trod, 0.5);
     this.cat?.update(dt);
