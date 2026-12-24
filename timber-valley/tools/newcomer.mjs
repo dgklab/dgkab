@@ -48,7 +48,7 @@ async function play(browser, seed, i) {
     let now = a.last, t = 0; const start = performance.now();
     const step = (sec) => { for (let i = 0; i < sec * 20; i++) { now += 50; t += 0.05; loop.call(a, now); } };
     const settle = () => { w.scene.updateMatrixWorld(); w.camera.updateMatrixWorld(); w.camera.matrixWorldInverse.copy(w.camera.matrixWorld).invert(); };
-    const log = [], done = [], trouble = {}, hist = []; let last = '', since = 0, waited = 0;
+    const log = [], done = [], trouble = {}, hist = []; let yarded = null, last = '', since = 0, waited = 0;
     const note = (what) => { trouble[what] = (trouble[what] || 0) + 1; };
     const at = (x, y) => document.elementFromPoint(x, y);
     const touch = (x, y) => { const el = at(x, y); if (!el) return false; const o = { clientX: x, clientY: y, pointerId: 1, pointerType: 'touch', bubbles: true, cancelable: true, isPrimary: true }; el.dispatchEvent(new PointerEvent('pointerdown', o)); el.dispatchEvent(new PointerEvent('pointerup', o)); el.dispatchEvent(new MouseEvent('click', o)); return true; };
@@ -94,6 +94,7 @@ async function play(browser, seed, i) {
     let turned = false;
     while (t < LIMIT && !g.state.goalsDone[UNTIL] && performance.now() - start < (ALL ? 1200000 : 300000)) {
       const goal = g.currentGoal()?.id;
+      if (yarded === null && (g.state.yards?.timber?.step ?? 0) >= 2) yarded = t / 60;
       if (goal !== log.at(-1)?.goal) { log.push({ goal, t }); since = t; }
       if (t - since > (ALL ? 1800 : 900)) break;
       step(0.5); await new Promise((ok) => setTimeout(ok, 0));
@@ -125,7 +126,8 @@ async function play(browser, seed, i) {
       waited += 0.5; if (waited > 30) { note(`nothing lit for half a minute at ${goal}`); if (since < t - 120) hist.push(`  dark at ${goal}: asked ${a.asked}, room ${g.ground().reduce((n, q) => n + q, 0)}, you ${g.state.player.x.toFixed(1)},${g.state.player.z.toFixed(1)}, “${a.waiting || ''}”, has ${JSON.stringify(Object.fromEntries(Object.entries(g.state.inventory).filter(([, n]) => n)))}`); waited = 0; }
     }
     settle(); if (!ALL) w.renderer.render = draw;
-    return { goals: (await import('/src/data/goals.js')).GOALS.length, words, closed: closed.size, lines: [...lines].map(([q, l]) => `${(l.t / 60).toFixed(1)} ${l.from}: ${q}`), early: [...lines.values()].reduce((q, l) => q + (l.t < 60 ? l.k : 0), 0), from: Object.fromEntries([...new Set([...lines.values()].map((l) => l.from))].map((f) => [f, [...lines.values()].reduce((q, l) => q + (l.from === f ? l.k : 0), 0)])), hist, done: !!g.state.goalsDone[UNTIL], min: t / 60, log, trouble, last, mode: a.mode, panel: a.ui.panel, hint: a.hint && { dock: a.hint.dock, card: a.hint.card, recipe: a.hint.recipe, tree: a.hint.tree?.sp ?? !!a.hint.tree }, goal: g.currentGoal()?.id, real: (performance.now() - start) / 1000 };
+    const yard = g.state.yards?.timber ?? {};
+    return { yard: { step: yard.step ?? 0, at: yarded }, goals: (await import('/src/data/goals.js')).GOALS.length, words, closed: closed.size, lines: [...lines].map(([q, l]) => `${(l.t / 60).toFixed(1)} ${l.from}: ${q}`), early: [...lines.values()].reduce((q, l) => q + (l.t < 60 ? l.k : 0), 0), from: Object.fromEntries([...new Set([...lines.values()].map((l) => l.from))].map((f) => [f, [...lines.values()].reduce((q, l) => q + (l.from === f ? l.k : 0), 0)])), hist, done: !!g.state.goalsDone[UNTIL], min: t / 60, log, trouble, last, mode: a.mode, panel: a.ui.panel, hint: a.hint && { dock: a.hint.dock, card: a.hint.card, recipe: a.hint.recipe, tree: a.hint.tree?.sp ?? !!a.hint.tree }, goal: g.currentGoal()?.id, real: (performance.now() - start) / 1000 };
   }, { UNTIL, LIMIT, ALL });
   if (SHOT) { await page.evaluate(() => { const a = window.__timberValley; a.world.renderer.render(a.world.scene, a.world.camera); }); await page.screenshot({ path: join(SHOT, `newcomer-${seed}.png`) }); }
   await page.close(); server.unref();
@@ -135,11 +137,11 @@ async function play(browser, seed, i) {
 const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let bad = 0;
 await Promise.all(seeds.map(async (seed, i) => {
-  const r = await play(browser, seed, i), much = ALL || process.env.BIG ? '' : r.words > (r.width > 700 ? MOST.wide : MOST.words) ? `more than ${r.width > 700 ? MOST.wide : MOST.words} words to read` : r.early > MOST.early ? `more than ${MOST.early} words in the first minute` : r.closed > MOST.closed ? `more than ${MOST.closed} cards to close` : Object.keys(r.trouble).join().includes('nothing said so') ? 'nothing said where the light was' : '', ok = r.done && !r.errors.length && !much;
+  const r = await play(browser, seed, i), much = ALL || process.env.BIG ? '' : r.words > (r.width > 700 ? MOST.wide : MOST.words) ? `more than ${r.width > 700 ? MOST.wide : MOST.words} words to read` : r.early > MOST.early ? `more than ${MOST.early} words in the first minute` : r.closed > MOST.closed ? `more than ${MOST.closed} cards to close` : Object.keys(r.trouble).join().includes('nothing said so') ? 'nothing said where the light was' : r.yard.step < 2 ? 'no yard before the cabin' : '', ok = r.done && !r.errors.length && !much;
   if (!ok) bad++;
   console.log(`${ok ? 'ok   ' : 'STUCK'} seed ${seed}, ${r.size}: ${r.done ? (ALL ? `all ${r.goals} goals` : 'a cabin') : `at ${r.goal}`} after ${r.min.toFixed(1)} min of play (${r.real.toFixed(0)} s)`);
   console.log(`      ${r.log.map((l) => `${l.goal?.slice(2)} ${(l.t / 60).toFixed(1)}`).join(' · ')}`);
-  if (!ALL) console.log(`      to read: ${r.words} words, ${r.early} of them in the first minute; ${r.closed} cards to close (${Object.entries(r.from).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${k} ${n}`).join(', ')})`);
+  if (!ALL) console.log(`      to read: ${r.words} words, ${r.early} of them in the first minute; ${r.closed} cards to close; a yard after ${r.yard.at?.toFixed(1)} min (${Object.entries(r.from).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${k} ${n}`).join(', ')})`);
   if (much) console.log(`      ${much}: LINES=1 shows them`);
   if (process.env.LINES) console.log(r.lines.map((l) => `        ${l}`).join('\n'));
   if (process.env.HIST && !ok) console.log(r.hist.slice(-40).join('\n'));

@@ -228,3 +228,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 128. **Light on the phone** – *done in 2.09* (what a real iPhone says is 122): a quicker start, less work while nothing moves, and 120, the notes a tester can choose to send.
 
 129. **Ready to show** – *done in 2.10* (docs/READY.md): the whole game looked through at all sizes, every point from testers answered, and a list for TestFlight.
+
+130. **A place of its own** – *done in 2.11*: a timber yard and a homestead that grow from being used, in three steps one can see, with three traces that ask something and a name from what happened there.
+
+131. **More yards, and where they meet** – *proposed*: the garden, the yard by the water, and a green that comes by itself between two yards. Also: yards in the other valleys, and guests who see them.

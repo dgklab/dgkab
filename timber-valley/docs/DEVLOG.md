@@ -11,6 +11,16 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-24 · 2.11.0 · A place of its own
+**Why:** One could build everything anywhere, so where something stood said nothing. The player chose “yards that grow” out of three proposals, and then the timber yard and the homestead to begin with.
+**Question:** “Whose hat is that?” And later: what will this place be called? It changes what the workbench means, the very first thing one builds.
+**How:** `data/yards.js` (what belongs, what is asked) and `systems/yards.js` (pure). A yard has a heart, the bench or the cabin, and all else is worked out from where things stand; `state.yards` keeps only the heart, the work done, the answers and the name. It is optional in the save, so the format stays at v10. What stands there goes through the same layout as the neighbours’ things, last in line, so that nothing has to make room and no way is shut. The ground is drawn with the worn paths.
+**Kept calm:** no bar, no number, no list of what is missing, no gain. A step is never lost. The next question needs another day and somebody who has come by.
+**Result:** the simulated newcomer has a yard after 1.7–2.0 minutes, long before the cabin (now part of the newcomer check). All 14 saved far-played worlds have a timber yard at once without moving anything. In six of them somebody works there 14–56 % of the day. In the same worlds every sign and every answer finds room, also among eleven houses (at first four signs did not). In 30 new worlds no tree stood before the logs that ask. Words to read for a newcomer upright: 929–1034 (959–1041 before); three descriptions were cut to make room.
+**Not known:** whether people notice the ground changing by themselves, and whether they read the three steps as one thing that grows. Only testers can say.
+**Limits:** only in the home valley, one yard of each kind; guests do not see them.
+**Tests:** 549/549 pass. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-24 · 2.10.2 · And on its side
 **Why:** The mistake from 2.10.1 was left in one more place. On a phone on its side the card by a tree is not centred, but kept the animation for something that is.
 **Question:** none new.

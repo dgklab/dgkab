@@ -40,7 +40,7 @@ import { SITE_BY_ID } from '../src/data/restoration.js';
 
 const WALK = 2.7, TAP = 1.5, PANEL = 6;
 
-const TOLD = ['spring', 'mail', 'hum', 'turns', 'whatNext', 'turnedOut', 'turnedUsed', 'pairBack', 'pairBecame', 'paintedToo', 'knownBy', 'stageUp', 'traceUp', 'letters', 'asks', 'tale', 'arc', 'arcTold', 'taleTold', 'inUse', 'workPart', 'door', 'sky', 'omen', 'today', 'feast', 'movedIn', 'season', 'grew', 'doorstep', 'thinned'];
+const TOLD = ['yardAsks', 'yardGrew', 'spring', 'mail', 'hum', 'turns', 'whatNext', 'turnedOut', 'turnedUsed', 'pairBack', 'pairBecame', 'paintedToo', 'knownBy', 'stageUp', 'traceUp', 'letters', 'asks', 'tale', 'arc', 'arcTold', 'taleTold', 'inUse', 'workPart', 'door', 'sky', 'omen', 'today', 'feast', 'movedIn', 'season', 'grew', 'doorstep', 'thinned'];
 export function play(seed, after = 0) {
   let g = new Game(createNewState({ seed }), { dayLength: 720 }); g.rnd = mulberry32(seed + 1);
   const rnd = mulberry32(seed + 2), news = [], goals = [], spent = { walking: 0, chopping: 0, waiting: 0, deciding: 0 };

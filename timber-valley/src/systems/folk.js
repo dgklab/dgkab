@@ -10,7 +10,7 @@
 // }
 // There is no limit of time to anything here, and nobody is ever disappointed.
 import { SETTLERS, SETTLER_IDS, ROOM, GROW_EVERY, NEXT_LETTERS, LAST, CARVABLE, touchesOf } from '../data/settlers.js';
-import { BUILDING_BY_ID } from '../data/buildings.js';
+import { BUILDING_BY_ID, footprint } from '../data/buildings.js';
 import { TILE } from '../core/worldgen.js';
 import { mulberry32, hashString } from '../core/rng.js';
 import { tilesOf } from './construction.js';
@@ -40,6 +40,7 @@ import { readTales, updateTales, posts } from './tales.js';
 import { readDays, begin, follow, todayTouches, touchToday } from './days.js';
 import { WORN_SEEN } from './trodden.js';
 import { hasBrook } from './brook.js';
+import { yardTouches, workplace, wordAt } from './yards.js';
 import { curious, hears, runOf } from './hums.js';
 
 const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
@@ -95,6 +96,7 @@ export const BETWEEN = 95, A_DAY = 3;
 export const homeOf = (s, id) => s.buildings.find((b) => b.id === s.folk?.who?.[id]?.b) ?? null;
 const RING = 1.75; // how far from the fire one dances
 const besidesOf = (g, { x, z }) => [[2, 0], [-2, 0], [0, 2], [0, -2], [2, 1], [-2, 1], [1, 2], [1, -2]].map(([a, b]) => [x + a, z + b]).filter((p) => g.walkable(...p));
+export const besidesAt = (g, { x, z }) => [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, b]) => [x + a, z + b]).filter((p) => g.walkable(...p));
 const mid = (b) => { const t = tilesOf(BUILDING_BY_ID[b.type], b.x, b.z, b.rot); return [t.reduce((n, q) => n + q[0], 0) / t.length + 0.5, t.reduce((n, q) => n + q[1], 0) / t.length + 0.5]; };
 // Tiles to stand on beside a building, those in front first.
 export function besides(game, b) {
@@ -174,10 +176,13 @@ export class Folk {
     const had = s.folk.marks, kept = {};
     // What came of your note is to stand by your door, however full the yard is.
     const tight = () => new Set([...solid, ...all.map((q) => q.z * W + q.x)]);
-    for (let t of [...campTouches(s), ...playTouches(s), ...traceTouches(s), ...workTouches(s), ...marksOf(s), ...feastTouches(s), ...posts(s), ...useTouches(s), ...clearTouches(s), ...whatTouches(s), ...turnedTouches(s), ...pairTouches(s), ...arcTouches(s), ...doorTouches(s), ...noteTouches(s), ...todayTouches(s)]) {
-      const was = had[t.key] ?? t.at, door = [-9, -9]; let at = t.fixed ?? (was && (t.big ? this.stands(t, was) : this.fits(t, was, door, t.note ? tight() : taken)) ? was : this.seek(t, t.note ? tight() : taken));
+    for (let t of [...campTouches(s), ...playTouches(s), ...traceTouches(s), ...workTouches(s), ...marksOf(s), ...feastTouches(s), ...posts(s), ...useTouches(s), ...clearTouches(s), ...whatTouches(s), ...turnedTouches(s), ...pairTouches(s), ...arcTouches(s), ...doorTouches(s), ...noteTouches(s), ...todayTouches(s), ...yardTouches(s).sort((a, b) => !had[a.key] - !had[b.key])]) {
+      let was = had[t.key] ?? t.at; const door = [-9, -9]; if (t.yard && was && Math.hypot(was[0] + 0.5 - t.mid[0], was[1] + 0.5 - t.mid[1]) > (t.main ? 11 : t.reach) + 0.5) was = null; // a yard goes where its heart goes
+      let at = t.fixed ?? (was && (t.big ? this.stands(t, was) : this.fits(t, was, door, t.note || t.yard ? tight() : taken)) ? was : this.seek(t, t.note ? tight() : taken));
       // No room by the water: then a little further off. And no water deep enough: then it stays on its blocks.
       if (!at && t.big) { if (t.kind === 'water') t = { ...t, kind: 'solid' }; at = this.seek({ ...t, where: 'open' }, taken); }
+      // A yard among many houses: closer to other things, or else a little further off.
+      if (!at && t.main) at = this.seek(t, tight()) ?? this.seek({ ...t, reach: 11 }, tight());
       if (!at) continue;
       kept[t.key] = at; settle(t, t.id, at);
     }
@@ -257,6 +262,7 @@ export class Folk {
   around(t) {
     const g = this.game, s = g.state, st = g.terrain.start, home = homeOf(s, t.id), other = t.with && homeOf(s, t.with), own = s.buildings.find((b) => b.type === 'cabin') ?? s.buildings.find((b) => b.type === 'workbench');
     const mine = own ? mid(own) : [st.x + 0.5, st.z + 0.5], a = home ? mid(home) : mine, along = (p, q) => [p[0] + (q[0] - p[0]) * t.f, p[1] + (q[1] - p[1]) * t.f];
+    if (t.where === 'yard') return { at: t.mid, from: t.from, reach: t.reach };
     if (t.where === 'fire') { const f = this.hearth(); return { at: f, from: t.feast ? 2.9 : 2.6, reach: 10 }; }
     if (t.where === 'wheel') { const w = theWheel(s); return { at: w ? [w.x + 0.5, w.z + 0.5] : mine, from: t.key === 'what:sign' ? 1 : 1.4, reach: 9 }; }
     if (t.where === 'moor') { const land = s.folk.marks['work:ship']; return { at: land ?? mine, from: 0, reach: 30 }; }
@@ -315,7 +321,7 @@ export class Folk {
       if (d > reach || d < from || (t.kind !== 'tree' && Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z) < 1.6) || this.list.some((v) => Math.hypot(x + 0.5 - v.x, z + 0.5 - v.z) < 1.2)) continue;
       // Ribbons and noses hang where one can see the trunk.
       const bushy = t.kind === 'tree' && !['pine', 'birch', 'silverwood'].includes(g.index.trees.get(z * g.terrain.W + x)?.sp) ? 8 : 0;
-      out.push([d + r() * loose + (t.door ? this.hidden(x, z) * 12 : t.model === 't_star' ? this.hidden(x, z) * 6 : t.note ? this.behind(x, z) * 2 + this.hidden(x, z) + d * 0.5 : this.behind(x, z)) + bushy, x, z]);
+      out.push([d + r() * loose + (t.yard && t.kind === 'solid' && t.model !== 'y_fence' ? this.behind(x, z) + this.hidden(x, z) * 3 + this.walled(x, z) : t.door ? this.hidden(x, z) * 12 : t.model === 't_star' ? this.hidden(x, z) * 6 : t.note ? this.behind(x, z) * 2 + this.hidden(x, z) + d * 0.5 : this.behind(x, z)) + bushy, x, z]);
     }
     out.sort((q, w) => q[0] - w[0]);
     // The audience comes on foot: not over on the other side of the water.
@@ -332,6 +338,8 @@ export class Folk {
     const b = this.touches.find((t) => t.model === 't_bonfire'); return b ? [b.x + 0.5, b.z + 0.5] : c;
   }
   // Young trees set out the way you wanted them. Returns where to look.
+  // Behind a house, from where one usually looks.
+  walled(x, z) { return this.game.state.buildings.some((b) => { const [w, d] = footprint(BUILDING_BY_ID[b.type], b.rot || 0), a = b.x + w / 2 - x - 0.5, c = b.z + d / 2 - z - 0.5; return w * d >= 4 && a + c > 0 && (a + c) / 2 < 4 && Math.abs(a - c) / 2 < 1.5; }) ? 15 : 0; }
   plantAs(q, { shape, n, where }) {
     const g = this.game, s = g.state, t = { id: q.by, with: q.with, where: where ?? 'home', f: 0.5 }, a = this.around(t), own = s.buildings.find((b) => b.type === 'cabin');
     const kinds = [...new Set(s.trees.filter((o) => !o.stump && o.stage >= 3).map((o) => o.sp))]; if (!kinds.length) return null;
@@ -401,6 +409,7 @@ export class Folk {
     const g = this.game, s = g.state, d = SETTLERS[v.patron], rec = this.rec(v.patron), n = v.turn++;
     if (this.party === 'on' || v.guest) return feastLine(s, n + this.list.indexOf(v) * 2);
     if (this.party === 'after' && n === 0) return 'I am still a little tired. It was worth every minute.';
+    const busy = v.state === 'work' && wordAt(g, v); if (busy) return busy;
     const over = skyNow(s), sky = over ? (n % 2 ? null : skyWord(s, n / 2 + this.list.indexOf(v))) : skyWord(s, n); if (sky) return sky;
     // Now and then something you decided comes up again.
     const old = n % 3 === 2 || (n === 0 && s.time.day % 2) ? (n % 2 ? clearWord(s, n + this.list.indexOf(v)) : (n + s.time.day) % 4 === 1 ? whatWord(s) : (n + s.time.day) % 4 === 3 ? playWord(s) : null) ?? echo(s, v.patron, n) : null; if (old) return old;
@@ -532,6 +541,9 @@ export class Folk {
     // And where something large is being built, everybody lends a hand.
     const big = s.folk.work && partNow(s) && this.touches.find((q) => q.work === s.folk.work.id);
     if (big && g.rnd() < 0.7 && this.go(v, [[2, 0], [-2, 0], [0, 2], [0, -2], [2, 1], [1, 2], [-2, -1], [-1, -2]].map(([x, z]) => [big.x + x, big.z + z]).filter((a) => g.walkable(...a) && !this.list.some((o) => o !== v && Math.hypot(o.x - a[0] - 0.5, o.z - a[1] - 0.5) < 0.8)), { kind: 'work', at: [big.x + 0.5, big.z + 0.5], pose: 'bench' })) return;
+    // The yard where you work, once it is a place of its own.
+    const yard = g.rnd() < 0.3 ? workplace(g) : null;
+    if (yard && this.go(v, besidesAt(g, yard), { kind: 'work', at: [yard.x + 0.5, yard.z + 0.5], pose: 'bench' })) return;
     // The wood by the houses (systems/clearing.js): one tree each at a time.
     const tree = g.rnd() < 0.6 ? treeToday(g) : null;
     if (tree && !this.list.some((o) => o !== v && (o.fells === tree || o.goal?.fells === tree)) && this.go(v, [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].map(([x, z]) => [tree.x + x, tree.z + z]).filter((a) => g.walkable(...a)), { kind: 'work', at: [tree.x + 0.5, tree.z + 0.5], pose: 'axe', fells: tree })) return;

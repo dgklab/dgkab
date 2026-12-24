@@ -12,6 +12,7 @@ import { WHO, A_DAY, LEAVE, HAIL, SAYS } from '../data/across.js';
 import { canPlace, lands, leadsAcross, tilesOf } from './construction.js';
 import { marked } from './marking.js';
 import { addItem } from './progress.js';
+import { workplace, wordAt } from './yards.js';
 
 const away = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz), RING = [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]];
 const RACKS = ['log_rack', 'sawmill', 'woodpile', 'workbench', 'cabin'];
@@ -144,6 +145,9 @@ export class Across {
       this.deliver(); return;
     }
     if (a.over && !night && t < 0.8) { const q = this.treeFor(v); if (q && this.go(q.spots, { kind: 'cut', at: [q.tree.x + 0.5, q.tree.z + 0.5], tree: q.tree })) { this.busy = q.tree; return; } }
+    // Where you work, once it is a place of its own (systems/yards.js).
+    const yard = a.over && !night && t < 0.8 && g.rnd() < 0.45 ? workplace(g) : null;
+    if (yard && this.go(RING.map(([x, z]) => [yard.x + x, yard.z + z]).filter((q) => g.walkable(...q)), { kind: 'yard', at: [yard.x + 0.5, yard.z + 0.5] })) return;
     const camp = away(v.x, v.z, cx + 0.5, cz + 0.5) < 6;
     if (!camp || night) { if (!this.go([a.stand], { kind: night ? 'sit' : 'kiln', at: [cx + 0.5, cz + 0.5] })) this.arriveAtCamp(); return; } // no way home: they find one of their own
     if (g.rnd() < 0.6) { this.go([a.stand], { kind: 'kiln', at: [cx + 0.5, cz + 0.5] }); return; }
@@ -154,6 +158,7 @@ export class Across {
     v.thin = false;
     if (goal.kind === 'you') { this.a.met ||= s.time.day + 1; this.a.over = s.time.day + 1; v.wave = 1.6; v.talk = 14; v.greeted = true; if (g.folk) g.folk.stale = true; g.emit('crossed', { v, line: SAYS.comes }); return; }
     if (goal.kind === 'cut') { v.state = 'work'; v.pose = 'axe'; v.t = 7; v.cuts = goal.tree; this.busy = goal.tree; return; }
+    if (goal.kind === 'yard') { v.state = 'work'; v.pose = 'axe'; v.t = 16 + g.rnd() * 16; return; }
     if (goal.kind === 'rack') { this.deliver(); v.t = 3; return; }
     if (goal.kind === 'sit') { v.state = 'sit'; return; }
     if (goal.kind === 'kiln') { v.state = 'work'; v.pose = 'stir'; v.t = 8 + g.rnd() * 10; return; }
@@ -165,6 +170,7 @@ export class Across {
     const g = this.game, s = g.state, a = this.a, n = v.turn++, pick = (l) => l[(n + s.time.day) % l.length], t = s.time.t;
     if (!a.over && v.path.length) return SAYS.coming[n % 2];
     if (!a.over) { if (!a.met) { a.met = s.time.day + 1; g.emit('hailed', {}); return SAYS.first; } return this.shut ? SAYS.blocked[0] : this.stray ? SAYS.wrong[0] : SAYS.calls[n % SAYS.calls.length]; }
+    const busy = v.state === 'work' && wordAt(g, { ...v, turn: n }); if (busy) return busy;
     if (a.load) return pick(SAYS.carry); if (this.busy) return pick(SAYS.busy);
     if (!s.buildings.some((b) => b.type === 'bridge')) return pick(SAYS.cut);
     if (t > 0.86 || t < 0.22) return pick(SAYS.night); if (a.n >= A_DAY) return pick(SAYS.done);

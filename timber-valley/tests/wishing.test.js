@@ -105,7 +105,7 @@ function follow(g0, w, steps) {
 }
 
 test('every wish has a way, and there is no way without a wish', () => {
-  assert.deepEqual(Object.keys(WAYS).filter((k) => !['asked', 'today', 'tale', 'arc', 'door', 'work', 'spring', 'mail'].includes(k)).sort(), WISHES.map((w) => w.id).sort());
+  assert.deepEqual(Object.keys(WAYS).filter((k) => !['asked', 'today', 'tale', 'arc', 'door', 'work', 'spring', 'mail', 'yard'].includes(k)).sort(), WISHES.map((w) => w.id).sort());
   for (const w of WISHES) assert.ok(canAsk(w.id)); assert.ok(!canAsk('constructor'));
 });
 

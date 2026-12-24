@@ -11,6 +11,7 @@ import { readHedvig } from '../data/hedvig.js';
 import { readCallers } from '../systems/callers.js';
 import { readLearnt } from '../systems/lessons.js';
 import { readFolk } from '../systems/folk.js';
+import { readYards } from '../systems/yards.js';
 import { readWorn } from '../systems/trodden.js';
 import { readBrook } from '../systems/brook.js';
 import { readPaint, cleanPaint } from '../systems/paint.js';
@@ -99,6 +100,7 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     bookmarks: [],
     folk: readFolk(null), // those who have moved in (systems/folk.js)
     worn: {},         // where people walk (systems/trodden.js)
+    yards: {},        // places that grew from being used (systems/yards.js)
     brook: null,      // the spring and where its water goes (systems/brook.js)
     grown: {},        // species -> { day, n }: timber you planted yourself (systems/grown.js)
     got: {},          // item -> how many you have had in all
@@ -225,7 +227,7 @@ export function validate(s) {
   s.player.lv = Number.isInteger(s.player.lv) && s.player.lv >= 0 && s.player.lv <= 3 ? s.player.lv : 0;
   const c = s.commissions && typeof s.commissions === 'object' ? s.commissions : {};
   s.commissions = { done: 0, seq: 0, wait: 0, ...c, recent: Array.isArray(c.recent) ? c.recent.filter((n) => typeof n === 'string').slice(-9) : [], open: Array.isArray(c.open) ? c.open.filter((n) => n && n.wants) : [] };
-  s.grown = readGrown(s.grown); s.folk = readFolk(s.folk); s.worn = readWorn(s.worn); s.brook = readBrook(s.brook); s.hums = readHums(s.hums); s.tunes = readTunes(s.tunes); s.turned = readTurned(s.turned); s.pairs = readPairs(s.pairs); s.paint = readPaint(s.paint); cleanPaint(s.buildings); cleanPaint(s.modules);
+  s.yards = readYards(s.yards); s.grown = readGrown(s.grown); s.folk = readFolk(s.folk); s.worn = readWorn(s.worn); s.brook = readBrook(s.brook); s.hums = readHums(s.hums); s.tunes = readTunes(s.tunes); s.turned = readTurned(s.turned); s.pairs = readPairs(s.pairs); s.paint = readPaint(s.paint); cleanPaint(s.buildings); cleanPaint(s.modules);
   s.fishing = readFishing(s.fishing);
   s.tasted = readTasted(s.tasted); s.gifts = readGifts(s.gifts);
   s.cat = readCat(s.cat);

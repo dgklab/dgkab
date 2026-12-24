@@ -9,11 +9,12 @@ import { vertexColorMaterial } from './merge.js';
 import { trunkRadius } from './treeModels.js';
 import { looks } from '../systems/moments.js';
 import { WORN_FULL, WORN_SEEN } from '../systems/trodden.js';
+import { yardGround } from '../systems/yards.js';
 import { TILE } from '../core/worldgen.js';
 import { SITE_R } from '../data/restoration.js';
 
 const SMOKES = { t_camp: 1.1, t_kiln: 0.75, t_oven: 1.0, t_sauna: 1.5, t_smokehouse: 1.6, t_shorefire: 0.5, t_bonfire: 0.6 };
-const GLOWS = { t_camp: [0.45, 7], t_lantern: [1.2, 5], t_float: [0.3, 3], t_shorefire: [0.4, 7], t_bonfire: [0.5, 9], t_sauna: [0.6, 3], t_boatroof: [0.9, 4], t_oven: [0.5, 3], t_tinydoor: [0.4, 2] };
+const GLOWS = { y_light: [0.9, 6], y_lamp: [0.5, 4], t_camp: [0.45, 7], t_lantern: [1.2, 5], t_float: [0.3, 3], t_shorefire: [0.4, 7], t_bonfire: [0.5, 9], t_sauna: [0.6, 3], t_boatroof: [0.9, 4], t_oven: [0.5, 3], t_tinydoor: [0.4, 2] };
 const FRONT = new Set(['t_seat', 't_sign', 't_ember', 't_wave', 't_bear', 't_bearhive', 't_scarecrow', 't_gallery', 't_potatoes', 't_face', 't_mask', 't_ribbon', 't_oven', 't_warmseat', 't_sauna', 't_smokehouse', 't_hollow', 't_mast', 't_storypost', 't_birdbox', 't_pies', 't_bell', 't_tinyhouse', 't_chimes', 't_oddtree', 't_owls', 't_tobben', 't_isa', 't_raskin', 't_halvard', 't_solve', 't_bunting', 't_lost', 't_tin', 't_nest', 't_napping', 't_snowhare', 't_hat', 't_pumpkin', 't_snowperson', 't_swing', 't_washing', 't_kitestuck', 't_kite', 't_initial', 't_tinydoor', 't_parcel', 't_picnic', 't_swap', 't_carved', 't_hives', 't_skeps', 't_jars', 't_stack']);
 const angleOf = (t) => (t.x * 73 + t.z * 31) % 8 * Math.PI / 4;
 
@@ -23,7 +24,7 @@ export class FolkView {
     this.root = new THREE.Group(); scene.add(this.root);
     this.meshes = []; this.boats = []; this.smoke = []; this.lights = []; this.large = new Map(); this.up = 0; this.hidden = new Set(); this.known = null;
     this.colors = terrainMesh.geometry.attributes.color; this.base = new Map(); this.at = null; this.pos = terrainMesh.geometry.attributes.position;
-    this.dirt = new THREE.Color('#c3a470'); this.worn = new Map(); this.timer = 0;
+    this.dirt = new THREE.Color('#c3a470'); this.saw = new THREE.Color('#d6b67e'); this.dust = new Map(); this.worn = new Map(); this.timer = 0;
     game.on('touches', ({ touches }) => this.build(touches));
     if (game.folk) this.build(game.folk.touches);
     this.wear(true);
@@ -90,6 +91,7 @@ export class FolkView {
   placeOf(t) { const b = this.boats.find((q) => q.t.key === t.key); return b?.way ? b.group.position : { x: t.x + 0.5, y: this.heightAt(t.x + 0.5, t.z + 0.5), z: t.z + 0.5 }; }
   // Seats by the water look out over it; what has a front turns it to you.
   facing(t) {
+    if (t.yard) return t.model === 'y_fence' ? Math.atan2(t.x + 0.5 - t.mid[0], t.z + 0.5 - t.mid[1]) : t.kind === 'flat' ? angleOf(t) : Math.PI / 4 + ((t.x * 7 + t.z * 5) % 5 - 2) * 0.12;
     if (t.model === 't_step' || t.across) return t.opts.a;
     if (t.door || t.stage || t.trace || t.turned) return Math.PI / 4; // they look at whoever looks at them
     if (t.work === 'ship') return Math.PI / 4 + (t.kind === 'water' ? 0.75 : 1.0);
@@ -118,15 +120,18 @@ export class FolkView {
       this.at = new Map();
       for (let i = 0; i < this.pos.count; i++) { const k = Math.round(this.pos.getZ(i)) * W1 + Math.round(this.pos.getX(i)); if (!this.at.has(k)) this.at.set(k, []); this.at.get(k).push(i); }
     }
-    let moved = false; const c = new THREE.Color();
-    for (const [key, n] of Object.entries(s.worn ?? {})) {
-      const k = +key, goal = Math.max(0, Math.min(1, (n - WORN_SEEN) / (WORN_FULL - WORN_SEEN))) * 0.88, have = this.worn.get(k) ?? 0;
+    let moved = false; const c = new THREE.Color(), yard = yardGround(this.game);
+    for (const k of new Set([...Object.keys(s.worn ?? {}).map(Number), ...yard.keys(), ...this.worn.keys()])) {
+      const have = this.worn.get(k) ?? 0, path = Math.max(0, Math.min(1, ((s.worn?.[k] ?? 0) - WORN_SEEN) / (WORN_FULL - WORN_SEEN))) * 0.88, [trod, kind] = yard.get(k) ?? [0];
+      // A yard comes little by little, a path as it is walked.
+      const to = Math.max(path, trod), goal = first || path >= trod ? to : have + Math.max(-0.12, Math.min(0.12, to - have));
+      if (trod > path) this.dust.set(k, kind); else if (path > 0) this.dust.delete(k);
       if (Math.abs(goal - have) < 0.03 && !(goal === 0 && have > 0)) continue;
       const x = k % W1, z = Math.floor(k / W1);
       if (s.sites?.some((q) => !q.done && Math.hypot(q.x + 0.5 - x, q.z + 0.5 - z) < SITE_R + 1.7)) continue; // that ground has colours of its own
       for (const i of this.at.get(k) ?? []) {
         if (!this.base.has(i)) this.base.set(i, [this.colors.getX(i), this.colors.getY(i), this.colors.getZ(i)]);
-        c.setRGB(...this.base.get(i)).lerp(this.dirt, goal); this.colors.setXYZ(i, c.r, c.g, c.b);
+        c.setRGB(...this.base.get(i)).lerp(this.dust.get(k) === 'timber' ? this.saw : this.dirt, goal); this.colors.setXYZ(i, c.r, c.g, c.b);
       }
       this.worn.set(k, goal); moved = true;
     }

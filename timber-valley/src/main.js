@@ -63,6 +63,7 @@ import { aimAt, endAt, outlineFor } from './systems/standing.js';
 import { moveBuilding, canPlace, leadsAcross, place, demolish, rotateBuilding } from './systems/construction.js';
 import { NEIGHBOURS } from './data/neighbours.js';
 import { neighboursOf, isFound } from './systems/neighbours.js';
+import { yardFor, nameOf, answerYard } from './systems/yards.js';
 import { hasAll, count, level, isKnown } from './systems/progress.js';
 import { RECIPE_BY_ID } from './data/recipes.js';
 import { TILE } from './core/worldgen.js';
@@ -441,6 +442,7 @@ class App {
     g.on('mail', (e) => this.mailCame(e)); g.on('tick', ({ tone, vol }) => a.tick(tone, vol));
     g.on('turns', ({ b }) => { const [x, z] = middle(b), V = w.character.group.position.constructor; w.particles.sparkle(new V(x, g.heightAt(x, z) + 0.9, z), '#cfeef0', 16); a.pickup(1); this.save(); });
     g.on('hum', ({ v, notes, low, first }) => { const p = g.state.player, d = Math.hypot(v.x - p.x, v.z - p.z); a.humTune(notes, low, Math.max(0.25, 1 - d / 11)); if (first) this.ui.tell('friends', FIRST_HUM.kicker, FIRST_HUM.title, FIRST_HUM.line, { still: () => !g.state.hums[v.patron]?.said }); });
+    g.on('yardGrew', ({ step, heart }) => { if (step > 1) { const V = w.character.group.position.constructor; for (let i = 0; i < 4; i++) { const x = heart.x + 0.5 + Math.cos(i * 1.6) * 2, z = heart.z + 0.5 + Math.sin(i * 1.6) * 2; w.particles.dustPuff(new V(x, this.game.heightAt(x, z), z), '#e3cfa2', 8, 0.3); } a.sparkle(); } this.save(); });
     g.on('spring', () => { this.toldSpring(); this.save(); });
     g.on('chime', ({ n, soft, boat }) => { a.waterChime(n, soft ? 0.45 : 1); if (!soft && this.world.riding === boat) this.haptic('light'); });
     g.on('boatAway', ({ boat }) => { a.plop(0.5); if (this.world.riding === boat) setTimeout(() => { if (this.world.riding === boat) this.world.riding = null; }, 3500); });
@@ -597,6 +599,7 @@ class App {
     if (hit.kind === 'touch' && hit.touch.door) return this.goDoor(hit.touch);
     if (hit.kind === 'touch' && hit.touch.trace && !this.game.guest) return this.goTrace(hit.touch);
     if (hit.kind === 'touch' && hit.touch.stage && !this.game.guest) return this.goStage(hit.touch);
+    if (hit.kind === 'touch' && hit.touch.yard) return this.goYard(hit.touch);
     if (hit.kind === 'touch' && hit.touch.note) return this.goNote(hit.touch);
     if (hit.kind === 'touch' && (hit.touch.today || hit.touch.keep)) return this.goToday(hit.touch);
     if (hit.kind === 'touch') { this.select(null); this.ui.showContext('touch', hit.touch); if (hit.touch.kind !== 'water') this.walkNear(hit.touch.x, hit.touch.z, null); return; }
@@ -703,6 +706,12 @@ class App {
     const r = accuse(this.game, id); if (!r) return null;
     if (r.yes) { this.audio.success(); this.haptic('success'); this.world.character.nod?.(); } else { this.audio.ui(); this.haptic('light'); } this.save(); return r;
   }
+  // Something in one of your yards (systems/yards.js).
+  goYard(t) { this.select(null); this.ui.showContext('yard', t); this.walkNear(t.x, t.z, null); }
+  answerYard(t, i) {
+    const w = answerYard(this.game, t.yard, i); if (!w) return null; this.game.folk.layout();
+    this.audio.build(); this.haptic('success'); this.world.character.cheer = 1; this.save(); this.ui.refreshGoal(); return w;
+  }
   goNote(t) { this.select(null); this.ui.hideContext(); this.walkNear(t.x, t.z, { type: 'note' }); }
   atNote() {
     const g = this.game, t = g.folk.touches.find((q) => q.note), r = t && lookNote(g); if (!r) return; this.stopChopping(); this.face(t);
@@ -773,6 +782,7 @@ class App {
     if (kind === 'use') return this.goUse(ref);
     if (kind === 'door') return this.goDoor(ref);
     if (kind === 'note') return this.goNote(ref);
+    if (kind === 'yard') return this.goYard(ref);
     if (kind === 'large') return this.goLarge(ref);
     this.select(null);
     if (kind === 'water') return this.goFishing(ref);
@@ -1412,11 +1422,11 @@ class App {
     const afford = hasAll(this.game.state, cost);
     // Whoever it would stand beside: a trail of dots, and a word about it.
     const near = c.ok ? neighboursOf(this.game.state, { id: pl.moving?.id, type: pl.type, x: pl.x, z: pl.z, rot: pl.rot }) : [];
-    const meets = near.map(({ pair }) => (isFound(this.game.state, pair.id) ? pair.name : 'Something may come of this'))[0];
-    this.world.buildings.showGhost(pl.type, pl.mat, pl.x, pl.z, pl.rot, c.ok && afford, near.map((n) => n.other));
+    const meets = near.map(({ pair }) => (isFound(this.game.state, pair.id) ? pair.name : 'Something may come of this'))[0], yard = c.ok && !this.home ? yardFor(this.game.state, { id: pl.moving?.id, type: pl.type, x: pl.x, z: pl.z, rot: pl.rot }) : null;
+    this.world.buildings.showGhost(pl.type, pl.mat, pl.x, pl.z, pl.rot, c.ok && afford, [...near.map((n) => n.other), ...(yard && !yard.own && !near.some((n) => n.other === yard.heart) ? [yard.heart] : [])]);
     const s = this.game.state;
     const mats = def.slot && !pl.moving ? def.slot.options.filter((sp) => s.seen[`${sp}_log`]).map((sp) => `<button class="mat-chip${sp === pl.mat ? ' on' : ''}${hasAll(s, buildingCost(def, sp)) ? '' : ' short'}" data-m="mat:${sp}"><i style="background:${SPECIES_BY_ID[sp].wood}"></i>${SPECIES_BY_ID[sp].short} <small>${count(s, `${sp}_${def.slot.tag}`)}/${def.slot.count}</small></button>`).join('') : '';
-    const msg = !c.ok ? `${c.reason} · tap the ground to move it` : !afford ? 'Not enough materials' : meets ? meets : def.place === 'bridge' ? (leadsAcross(this.game, pl.x, pl.z, pl.rot) ? 'Leads to the other side' : 'Both ends are on the same side') : 'Tap to move · tap twice to build';
+    const msg = !c.ok ? `${c.reason} · tap the ground to move it` : !afford ? 'Not enough materials' : meets ? meets : yard && !yard.own ? `Part of ${nameOf(this.game, yard.kind).replace('The ', 'the ')}` : def.place === 'bridge' ? (leadsAcross(this.game, pl.x, pl.z, pl.rot) ? 'Leads to the other side' : 'Both ends are on the same side') : 'Tap to move · tap twice to build';
     this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">${this.escape(def.name)}</span><span class="modebar-h${c.ok && afford ? '' : ' bad'}">${this.escape(msg)}</span></div>
       ${mats ? `<div class="modebar-row">${mats}</div>` : ''}
       <div class="modebar-row"><button class="pill" data-m="cancel">${glyph('close', 15)} Cancel</button><button class="pill" data-m="rot">${glyph('rotate', 15)} Rotate</button><span class="spacer"></span>${c.ok ? `<button class="pill go" data-m="place" ${afford ? '' : 'disabled'}>${glyph('check', 15)} ${pl.moving ? 'Put it here' : 'Build here'}</button>` : `<button class="pill go" data-m="spot">${glyph('pin', 15)} Find a place</button>`}</div>`,

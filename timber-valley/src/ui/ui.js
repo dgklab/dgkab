@@ -68,6 +68,8 @@ import { siteStatus } from '../systems/restoration.js';
 import { tierOf, mayAsk, askOver, ASK_MAX } from '../systems/visitors.js';
 import { count, hasAll, levelProgress, isKnown } from '../systems/progress.js';
 import { NEIGHBOURS } from '../data/neighbours.js';
+import { yardFor, nameOf as yardName, namesOf, whyOf, callYard, askOf } from '../systems/yards.js';
+import { YARD_IDS } from '../data/yards.js';
 import { neighboursOf, isFound } from '../systems/neighbours.js';
 import { canMove } from '../systems/construction.js';
 import { needs, canCraft, maxCraftable, stationCount, enqueue, cancelJob, scaled, jobSeconds } from '../systems/crafting.js';
@@ -318,6 +320,8 @@ export class UI {
     g.on('answered', ({ id, way }) => { if (way.says && id !== 'feast') this.toastNote(`From now on: ${way.says}`); this.refreshGoal(); });
     g.on('feast', ({ kind }) => this.tell('friends', 'This evening', FEAST.ways.find((w) => w.key === kind).says, 'Everybody is on their way to the fire. Come as you are.'));
     g.on('movedIn', ({ id }) => this.tell('friends', 'A new neighbour', `${PATRONS[id].name} has moved in`, 'They are at home from now on. Go and say hello when you like.'));
+    g.on('yardAsks', ({ kind, ask }) => { this.toastNote(`By the ${kind === 'home' ? 'cabin' : 'workbench'}: ${ask.says}`); this.refreshGoal(); });
+    g.on('yardGrew', ({ kind, step }) => { if (step === 3) this.tell('places', 'A place of its own', yardName(g, kind), whyOf(g, kind) ?? ''); else if (step === 2) this.toastNote(kind === 'home' ? 'It looks lived in here' : 'A timber yard, by the look of it'); });
     g.on('grew', ({ id, touch }) => { if (touch?.says) this.toastNote(`At ${PATRONS[id].name.replace('Old ', '')}’s: ${touch.says}`); });
     g.on('doorstep', ({ id, says }) => this.toastNote(`${PATRONS[id].name.replace('Old ', '')} ${says}`));
     g.on('catCame', () => this.toastNote('Somebody is sitting by your door'));
@@ -550,6 +554,10 @@ export class UI {
         : call && !r ? `<div class="says" role="group" aria-label="What do you put back?">${call.ways.map((w, i) => `<button class="pill" data-ctx="door" data-did="answer" data-to="${i}">${esc(w.say)}</button>`).join('')}</div>`
           : `<div class="ctx-actions">${step === 'back' ? '<button class="pill go" data-ctx="door" data-did="take">See what it is</button>' : ''}${mayKnock(s) && !call ? `<button class="pill${step ? '' : ' go'}" data-ctx="door" data-did="knock">${inside ? 'Go in' : 'Knock'}</button>` : ''}${couldLeave(s).length && !r ? '<button class="pill" data-ctx="door" data-did="choose">Leave something</button>' : ''}</div>`;
       html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${r?.open ? esc(OPEN.title) : 'The green door'}</div><p class="ctx-say">${esc(line)}</p>${r?.note ? `<p class="ctx-say"><i>${esc(r.note)}</i></p>` : ''}${gift ? `<div class="ctx-s">${esc(gift)}</div>` : ''}${acts}</div></div>`;
+    } else if (kind === 'yard') {
+      const cap = (t) => t[0].toUpperCase() + t.slice(1), r = g.state.yards[obj.yard], q = obj.ask ? askOf(g.state, obj.yard) : null, why = whyOf(g, obj.yard) ?? 'Your own name for it.';
+      if (obj.sign) html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(yardName(g, obj.yard))}</div>${opts.naming ? `<div class="modebar-row offers">${Object.entries(namesOf(g, obj.yard)).filter(([, [n]]) => n !== yardName(g, obj.yard)).map(([k, [n]]) => `<button class="mat-chip name" data-ctx="yardname" data-to="${k}">${esc(n)}</button>`).join('')}<button class="mat-chip name" data-ctx="yardname">Another name…</button></div>` : `${why ? `<p class="ctx-say">${esc(why)}</p>` : ''}<div class="ctx-actions"><button class="pill" data-ctx="yardnaming">Call it something else</button></div>`}</div></div>`;
+      else html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(cap(obj.says))}</div>${obj.line ? `<p class="ctx-say">${esc(obj.line)}</p>` : ''}${q ? `<div class="says" role="group" aria-label="What do you do?">${q.ways.map((w, i) => `<button class="pill" data-ctx="yardway" data-to="${i}">${esc(w.say)}</button>`).join('')}</div>` : ''}</div></div>`;
     } else if (kind === 'note') {
       const { t, r } = obj, gift = r.gift ? Object.entries(r.gift).map(([id, n]) => `${n} × ${itemName(id)}`).join(', ') : '';
       html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(t.says[0].toUpperCase() + t.says.slice(1))}</div><p class="ctx-say">${esc(r.line)}</p>${gift ? `<div class="ctx-s">${esc(gift)}</div>` : ''}${g.state.folk.note ? '' : '<div class="ctx-actions"><button class="pill" data-ctx="note">Write another note</button></div>'}</div></div>`;
@@ -642,6 +650,9 @@ export class UI {
       if (a === 'sowing') { this.showContext('building', obj, { sow: true }); return; }
       if (a === 'sow') { sow(this.game, obj, b.dataset.to); this.app.save(); this.showContext('building', obj); return; }
       if (a === 'pickbed') { if (pickAround(this.game, obj)) { this.app.audio.pickup(3); this.app.haptic('light'); this.app.save(); } this.showContext('building', obj); return; }
+      if (a === 'yardway') { const w = this.app.answerYard(obj, +b.dataset.to); if (w) this.showContext('yard', { ...obj, ask: false, says: w.says, line: w.reply }); return; }
+      if (a === 'yardnaming') { this.showContext('yard', obj, { naming: true }); return; }
+      if (a === 'yardname') { const key = b.dataset.to, name = key ? null : prompt('What do you call this place?', yardName(g, obj.yard)); if ((key || name) && callYard(g, obj.yard, { key, name })) { this.app.audio.success(); this.app.save(); } this.showContext('yard', obj); return; }
       if (a === 'naming') { this.showContext('cat', obj, { naming: true }); return; }
       if (a === 'catname') { const n = b.dataset.to ?? prompt('What is it called?', ''); if (n && this.game.cat.call(n)) { this.app.audio.purr(2.8); this.app.save(); this.showContext('cat', { line: `${this.game.state.cat.name}. It turns one ear. That will do.` }); } return; }
       if (a === 'wasit') { const r = this.app.accuse(obj.patron); if (r) { obj.v.talk = Math.max(obj.v.talk, 14); this.showContext('person', { ...obj, line: r.line, saw: r.saw, answer: null }); } return; }
@@ -710,7 +721,7 @@ export class UI {
     if (kind === 'lathe') this.wireLathe(this.ctx.querySelector('canvas.lathe'));
     if (kind === 'playing') this.wireStrings(this.ctx.querySelector('.strings'), obj);
     // Something to read rather than to do: it can be put away.
-    if (['poi', 'site', 'stone', 'person', 'large', 'today', 'use', 'door', 'note', 'brook'].includes(kind)) { this.ctx.classList.add('reads'); this.ctx.appendChild(h(`<button class="ctx-x" aria-label="Close">${glyph('close', 15)}</button>`)); }
+    if (['poi', 'site', 'stone', 'person', 'large', 'today', 'use', 'door', 'note', 'brook', 'yard'].includes(kind)) { this.ctx.classList.add('reads'); this.ctx.appendChild(h(`<button class="ctx-x" aria-label="Close">${glyph('close', 15)}</button>`)); }
     this.ctx.setAttribute('role', 'region');
     this.ctx.setAttribute('aria-label', this.ctx.querySelector('.ctx-t')?.textContent ?? (kind === 'playing' ? 'Kantele' : 'Selected'));
     this.root.appendChild(this.ctx);
@@ -1316,7 +1327,8 @@ export class UI {
   neighbourLine(b) {
     const s = this.game.state, near = neighboursOf(s, b).filter(({ pair }) => isFound(s, pair.id));
     const own = b.sown !== undefined ? `<div class="ctx-s own">Of ${esc(SPECIES_BY_ID[b.mat].short.toLowerCase())} you planted on day ${b.sown + 1}</div>` : '';
-    return own + this.turnLine(b) + (near.length ? `<div class="ctx-s near">${near.map(({ pair, other }) => `${esc(pair.name)} · ${esc(BUILDING_BY_ID[other.type].name.toLowerCase())}`).join('<br>')}</div>` : '');
+    const yard = yardFor(s, b), place = yard && s.yards[yard.kind].step >= 2 && !this.game.guest ? `<div class="ctx-s near">${esc(yardName(this.game, yard.kind))}</div>` : '';
+    return own + place + this.turnLine(b) + (near.length ? `<div class="ctx-s near">${near.map(({ pair, other }) => `${esc(pair.name)} · ${esc(BUILDING_BY_ID[other.type].name.toLowerCase())}`).join('<br>')}</div>` : '');
   }
   // How the wheel goes, and what it does to this.
   turnLine(b) {
@@ -1390,6 +1402,8 @@ export class UI {
       const here = placeOf(s), been = PLACES.filter((p) => !p.landing || s.poi[p.landing]);
       html = [here, ...been.filter((p) => p !== here)].map((pl) => `<div class="section-t">${esc(pl.name)}${pl === here && been.length > 1 ? ' · you are here' : ''}</div>${inside(pl.id)}`).join('');
       if (been.length < PLACES.length) html += `<div class="section-t">Beyond the water</div><div class="jentry unknown"><div><h4>${been.length > 1 ? 'Somewhere low and green' : 'Another valley'}</h4><p>${been.length > 1 ? 'From the High Valley you could see it to the south: water, and willows. A boat will take you from any dock.' : 'On clear mornings there are mountains to the north. Build a dock and a boat will take you.'}</p></div></div>`;
+      const yards = here.id === 'vale' ? YARD_IDS.filter((k) => s.yards?.[k]?.step >= 3) : [];
+      if (yards.length) html = `<div class="section-t">Yours</div>${yards.map((k) => `<div class="jentry"><div><h4>${esc(yardName(this.game, k))}</h4><p>${esc(whyOf(this.game, k) ?? '')}</p></div></div>`).join('')}` + html;
       html += `<div class="section-t">Worn places</div><p class="jnote">Bare patches where nothing seeds itself. Plant them, and they come back to life for good.</p>${(s.sites || []).map((c, i) => { const def = SITE_BY_ID[c.id];
         return !worn.includes(c) ? '' : `<div class="jentry"><div style="flex:1"><h4>${esc(def.name)}${c.done ? ' ✓' : ''}</h4><p>${esc(def.desc)}</p><p class="q">${esc(this.siteLine(c))}</p><div class="ctx-bar"><i style="width:${Math.round(c.heal * 100)}%"></i></div></div><button class="pill" data-a="site" data-id="${i}">Go</button></div>`; }).join('')}${rest(s.sites || [], worn, 'Bare ground shows from a long way off.')}`;
       html += `<div class="section-t">Favourite places</div>${s.bookmarks.map((b, i) => `<div class="goal-row"><span class="g-c">${glyph('pin', 16)}</span><div style="flex:1">${esc(b.name)}</div><button class="pill" data-a="goto" data-id="${i}">Go</button></div>`).join('')}<div class="row-btns"><button class="pill" data-a="bookmark">${glyph('pin', 14)} Save this spot</button></div>`;

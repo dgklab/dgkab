@@ -7,6 +7,7 @@ import { SPECIES_BY_ID } from '../data/species.js';
 import { DAY_MODELS } from './dayModels.js';
 import { ARC_MODELS } from './arcModels.js';
 import { USE_MODELS } from './useModels.js';
+import { YARD_MODELS } from './yardModels.js';
 import { WORK_MODELS } from './workModels.js';
 
 const tint = (hex, l, s = 0) => '#' + new THREE.Color(hex).offsetHSL(0, s, l).getHexString();
@@ -236,6 +237,7 @@ function storypost(k, m, { signs = [] } = {}) {
   k.cone(0.21, 0.16, CAP, 0, top + 0.08, 0, { seg: 9 }); k.add(new THREE.IcosahedronGeometry(0.05, 0), k.plainMat('#e4b84f'), 0, top + 0.27, 0);
 }
 export const TOUCH_MODELS = {
+  ...YARD_MODELS,
   t_trestle(k) {
     for (const z of [-0.26, 0.26]) { k.box(0.6, 0.05, 0.07, wood('oak'), 0, 0.36, z); for (const x of [-0.22, 0.22]) for (const s of [-1, 1]) k.box(0.05, 0.4, 0.04, wood('oak'), x, 0, z + s * 0.07, { rx: -s * 0.16 }); }
     for (let i = 0; i < 4; i++) k.box(0.12, 0.035, 1.0 - i * 0.05, tint(wood(i % 2 ? 'oak' : 'pine'), i * 0.01), -0.2 + i * 0.13, 0.41, 0.02 * i);

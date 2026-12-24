@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.11.0 – A place of its own
+- **Places that grow because you use them.** Work at your bench and the grass wears down around it. Sawdust gathers, a chopping block turns up, a low fence. The same happens by the door of your cabin. You choose the spot, as always, and one building is enough to begin.
+- **The place asks, and you answer.** Logs lie in the wet grass. Somebody has left a hat. There are two or three things to do about it, and each leaves something of its own.
+- **People come to it.** When it has become a place of its own, somebody works there with you, and a light is lit at dusk.
+- **It gets a name from what happened there**, on a sign. Call it something else if you like.
+- **Moving is as free as before.** The yard follows its bench or its cabin, and nothing is worse for standing by itself. When you place something, a trail of dots and a word tell you which yard it would be part of.
+- Worlds you have already get theirs at once, for the work that is done.
+
 ## 2.10.2 – And on its side
 - With the phone on its side, the card for a tree or a thing no longer slides in from outside the left edge either.
 

@@ -5,7 +5,7 @@ import { mulberry32, hashString } from '../core/rng.js';
 
 export const HOURS = [0.28, 0.38, 0.49, 0.6, 0.71]; // parts of a day
 export const ROOM = 75;                             // seconds between two things that want something of you
-export const WANTS = ['today', 'arc', 'tale', 'asks', 'sky', 'door', 'letters', 'omen', 'inUse'];
+export const WANTS = ['today', 'arc', 'tale', 'asks', 'sky', 'door', 'letters', 'omen', 'inUse', 'yardAsks'];
 // The hours of one day: { today, arc, tale, asks }, all different; null: not that day.
 export function shapeOf(seed, day) {
   const r = mulberry32(hashString(`${seed}:shape:${day}`)), left = [...HOURS], take = (last = 1) => { const could = left.filter((h) => h <= last), h = could[Math.floor(r() * could.length)]; left.splice(left.indexOf(h), 1); return h; };

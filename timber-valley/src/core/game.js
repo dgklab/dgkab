@@ -25,6 +25,7 @@ import { updateGarden } from '../systems/garden.js';
 import { nextPart } from '../data/legend.js';
 import { noteNeighbours, morningSeed } from '../systems/neighbours.js';
 import { updateSeasonal } from '../systems/seasonal.js';
+import { Yards, asking, askOf } from '../systems/yards.js';
 import { Folk } from '../systems/folk.js';
 import { partNow } from '../systems/works.js';
 import { teller } from '../systems/tales.js';
@@ -78,6 +79,7 @@ export class Game extends Emitter {
     if (!guest && state.legend.letter === undefined) while (nextPart(state)) { /* quietly */ }
     this.legendTimer = 6;
     if (!guest && (state.place ?? 'vale') === 'vale') state.across ??= pitch(this);
+    this.yards = new Yards(this); // before those whose things stand there
     new Folk(this); // sets this.folk
     this.across = new Across(this);
     this.fleet = new Fleet(this);
@@ -272,6 +274,8 @@ export class Game extends Emitter {
     const step = this.guest ? null : doorNews(this.state); if (step && !this.later.has('door')) return { id: 'door', title: step === 'new' ? 'There is a green door by the shore' : step === 'back' ? 'See what is on the step of the green door' : 'Somebody has been at the green door', hint: step === 'new' ? 'Somebody is humming behind it.' : step === 'back' ? 'What you left there is gone. Something else is not.' : 'Nobody is in. So it is you.', of: () => [0, 1] };
     // Or water that does not know where to go (systems/brook.js).
     if (!this.guest && this.state.brook && !this.state.brook.met && !this.later.has('spring')) return { id: 'spring', title: 'See to the spring', hint: 'Water has come up out of the grass near your cabin. Tap it, and lead it wherever you like.', of: () => [0, 1] };
+    // Or a place you have made has something lying in it (systems/yards.js).
+    const yard = this.guest ? null : asking(this.state); if (yard && !this.state.wish && !this.later.has('yard')) return { id: 'yard', title: `There are ${askOf(this.state, yard).says}`.replace('are a', 'is a'), hint: `By the ${yard === 'home' ? 'cabin' : 'workbench'}.`, of: () => [0, 1] };
     // Or something has come up out of it (systems/downstream.js).
     if (!this.guest && mailNow(this.state)?.read === false && !this.later.has('mail')) return { id: 'mail', title: 'There is a boat in the spring', hint: 'Somebody has written on the sail.', of: () => [0, 1] };
     // Then whatever is going on today (systems/days.js).
@@ -286,6 +290,7 @@ export class Game extends Emitter {
     if (this.currentWish()?.id === 'tale') { this.later.add('tale'); return this.currentWish(); }
     if (this.currentWish()?.id === 'door') { this.later.add('door'); return this.currentWish(); }
     if (this.currentWish()?.id === 'spring') { this.later.add('spring'); return this.currentWish(); }
+    if (this.currentWish()?.id === 'yard') { this.later.add('yard'); return this.currentWish(); }
     if (this.currentWish()?.id === 'mail') { this.later.add('mail'); return this.currentWish(); }
     if (this.currentWish()?.id === 'arc') { this.later.add('arc'); return this.currentWish(); }
     if (this.currentWish()?.id === 'today') { this.later.add(this.state.folk.today.id); return this.currentWish(); }
@@ -344,7 +349,7 @@ export class Game extends Emitter {
     updateRestoration(this, dt);
     updateSeasonal(this, dt);
     updateGarden(this, dt); this.updateBrook(dt);
-    this.visitors?.update(dt); this.folk.update(dt); this.across.update(dt);
+    this.visitors?.update(dt); this.folk.update(dt); this.across.update(dt); this.yards.update(dt);
     if (!s0.player.lv) this.trod = tread(this, s0.player.x, s0.player.z, this.trod);
     for (const v of this.folk.list) if (v.moving) v.trod = tread(this, v.x, v.z, v.trod, 0.5);
     this.cat?.update(dt);

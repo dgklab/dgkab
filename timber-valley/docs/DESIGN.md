@@ -240,6 +240,15 @@ The family tells tall tales about Ember Stillwood; the valley remembers somethin
 - **What one can make now comes first.** The rest is folded, and stays as one leaves it.
 - **It is counted.** `npm run newcomer` reads the screen as a newcomer does and fails above 1100 words before the cabin (1300 on an iPad), 460 in the first minute, or four cards to close. The limits only go down.
 
+## A place of its own (2.11)
+
+- **A place grows from being used, not from being completed.** One building is enough. A spot, a yard, a place: each step shows on the ground, never as a number.
+- **It asks, and there is more than one answer.** What lies there is a question about the place, not a list of what is missing. Every answer leaves something and has a name in it.
+- **It gives life, not gain.** People, light and a name. No yard makes anything go faster (the six good neighbours keep their small gains).
+- **Nothing is lost by moving, or by standing alone.** The yard follows its heart, and a step is never taken back.
+- **What comes later stands last.** New things never push away what is already there. What one is to find gets room before what is only pretty.
+- **A name is true.** It comes from something that happened in that world, and stays as it was given until the player changes it.
+
 ## Ready to show (2.10)
 
 - **What is not found yet is one line, never a row of empty cards.** Ten times “Unexplored” tells nothing except how much is left. The accessibility check fails when a page says the same thing three times.
