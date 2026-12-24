@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-24 · 2.10.2 · And on its side
+**Why:** The mistake from 2.10.1 was left in one more place. On a phone on its side the card by a tree is not centred, but kept the animation for something that is.
+**Question:** none new.
+**How:** its own animation name there; the find card says its own out loud too, instead of redefining a shared one.
+**Result:** measured in the browser at 667 × 375 and 390 × 760: cards, the thing card, finds, news and the build bar all begin within 4 px of where they end.
+**Tests:** 540/540 pass. `tests/motion.test.js` now also finds a rule that takes the centring away and keeps the animation. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-24 · 2.10.1 · Letters come up where they stand
 **Why:** GitHub’s slower machine failed the title check for 2.09.0: the greeting was measured while it was still partly outside the picture. That was not the machine’s fault: every card used the animation of the news banner, which begins half its own width to the left.
 **Question:** none new.

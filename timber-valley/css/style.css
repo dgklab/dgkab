@@ -588,7 +588,7 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 @media (max-height: 480px) and (min-width: 560px) {
   .dock { left: auto; right: calc(12px + var(--safe-r)); transform: none; }
   .dock button { width: 58px; height: 52px; }
-  .ctx { left: calc(12px + var(--safe-l)); bottom: calc(12px + var(--safe-b)); transform: none; width: min(300px, 44vw); max-height: calc(100vh - 124px - var(--safe-t) - var(--safe-b)); overflow-y: auto; }
+  .ctx { left: calc(12px + var(--safe-l)); bottom: calc(12px + var(--safe-b)); transform: none; animation-name: arrive; width: min(300px, 44vw); max-height: calc(100vh - 124px - var(--safe-t) - var(--safe-b)); overflow-y: auto; }
   /* Somebody who asks: room for the question and every answer, and the suggestion above stays free. */
   .ctx.person:has(.says) { width: min(372px, calc(100vw - 344px)); padding: 10px 14px 10px 12px; }
   .cam-ctrl { top: calc(66px + var(--safe-t)); bottom: auto; transform: none; gap: 4px; }
@@ -761,7 +761,7 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 .mat-page { grid-column: 1 / -1; padding: 12px 14px; border-radius: 15px; box-shadow: inset 0 0 0 1px rgba(60,45,30,.14); } .mat-page p { margin: 7px 0 0; font-size: calc(13px * var(--ts)); line-height: 1.42; } .mat-page .q { color: #4c6133; font-style: italic; }
 .mat-h { display: flex; align-items: center; gap: 11px; } .mat-h .ico { width: 48px; height: 48px; flex: none; } .mat-h .ico svg { width: 100%; height: 100%; } .mat-h h4 { margin: 0; font: 400 calc(18px * var(--ts))/1.15 var(--serif); }
 .mat-h dl { margin: 0 0 0 auto; display: flex; gap: 14px; text-align: center; } .mat-h dt { font-size: calc(11px * var(--ts)); color: var(--ink-2); } .mat-h dd { margin: 0; font: 400 calc(18px * var(--ts)) var(--serif); }
-@media (max-height: 480px) { .find { left: calc(12px + var(--safe-l)); transform: none; bottom: calc(12px + var(--safe-b)); max-height: calc(100dvh - 92px - var(--safe-t)); } @keyframes find { from { opacity: 0; } } }
+@media (max-height: 480px) { .find { left: calc(12px + var(--safe-l)); transform: none; animation-name: fade; bottom: calc(12px + var(--safe-b)); max-height: calc(100dvh - 92px - var(--safe-t)); } }
 @media (prefers-reduced-motion: reduce) { .find { animation: none; } }
 .modebar .marks { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; } .modebar .marks .mat-chip { flex: none; min-height: 40px; } .marks em { font-style: normal; font-size: .82em; color: #8a5a12; } .marks .on em { color: inherit; }
 .modebar .seg { width: 100%; } .modebar .seg button { flex: 1; min-height: 40px; }

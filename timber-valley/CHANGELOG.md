@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.10.2 – And on its side
+- With the phone on its side, the card for a tree or a thing no longer slides in from outside the left edge either.
+
 ## 2.10.1 – Letters come up where they stand
 - Letters, greetings and other cards rise softly in the middle. Until now they slid in from outside the left edge.
 
