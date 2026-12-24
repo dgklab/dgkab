@@ -11,6 +11,12 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-24 · 2.05.2 · Your name stays
+**Why:** GitHub’s slower machine failed the title check for 2.05.0 and 2.05.1: a written name was overwritten by the suggestion that was still on its way in. The fast machine here never saw it.
+**Question:** as in 2.05.0.
+**How:** writing in the field stops the change of name. The check in `npm run title` writes in the middle of the change, so it fails on any machine without the fix.
+**Tests:** 526/526 pass. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-24 · 2.05.1 · A clear view on the way in
 **Why:** The last pictures of 2.05.0 showed a world where an oak hid the forester at the very moment the game opens.
 **Question:** as in 2.05.0; it only has to be seen.

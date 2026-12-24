@@ -140,6 +140,10 @@ async function wayIn() {
   let page = await visit({});
   check('a name is there from the start, and it is not the name of the game', await page.evaluate(() => { const v = document.querySelector('#forest-name').value; return v.length > 2 && v !== 'Stillwood Valley'; }));
   check('no instructions before the game', await page.evaluate(() => !/pinch|drag|tap /i.test(document.querySelector('#boot').textContent)));
+  check('a name one writes is never replaced by a suggestion', await page.evaluate(async () => {
+    const i = document.querySelector('#forest-name'); document.querySelector('[data-go=name]').click(); i.value = 'My own'; i.dispatchEvent(new Event('input', { bubbles: true })); // before the other has come
+    const kept = !i.classList.contains('goes'); await new Promise((r) => setTimeout(r, 400)); return kept && i.value === 'My own';
+  }));
   await begin(page); await words(page); check('a line is said on the way in, with nothing else on the screen', await page.evaluate(() => !!document.querySelector('#ui.quiet') && !document.querySelector('.modal')));
   await free(page); await page.waitForFunction(() => Math.abs(window.__timberValley.world.elev - 0.62) < 0.01); check('and then it is your turn, with no letter yet', await page.evaluate(() => !document.querySelector('.modal')));
   await page.waitForSelector('.lesson:not(.out)'); check('a hint, that is no box to close', await page.evaluate(() => { const e = document.querySelector('.lesson'), r = e.getBoundingClientRect(); return /tree/.test(e.textContent) && getComputedStyle(e).pointerEvents === 'none' && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));

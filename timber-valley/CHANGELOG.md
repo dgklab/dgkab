@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.05.2 – Your name stays
+- Fixed: a forest name you wrote yourself could be replaced by a suggested one if you had just tapped the leaf.
+
 ## 2.05.1 – A clear view on the way in
 - The way into a new world begins from the side where you can see your forester, and a tree that still stands in front thins out while the view opens.
 

@@ -21,6 +21,8 @@ export class Title {
     this.menu = document.createElement('div'); this.menu.className = 'title-form';
     this.boot.querySelector('#boot-msg').replaceWith(this.menu);
     this.menu.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b && !this.gone) this.go(b.dataset.go, b.dataset.id, b); });
+    // What somebody writes themselves is never replaced by a suggestion on its way in.
+    this.menu.addEventListener('input', (e) => { if (e.target.id === 'forest-name') { clearTimeout(this.naming); e.target.classList.remove('goes', 'comes'); } });
     this.menu.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') this.go(this.view === 'who' ? 'begin' : 'who'); if (e.key === 'Escape' && this.view !== 'home') this.show('home'); });
     this.boot.addEventListener('click', (e) => {
       if (this.hurry) return this.hurry(); // a tap on the way in is a wish to be there
