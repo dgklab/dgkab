@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.05.1 – A clear view on the way in
+- The way into a new world begins from the side where you can see your forester, and a tree that still stands in front thins out while the view opens.
+
 ## 2.05.0 – The way in
 - **A new opening.** Mountains, mist, layered woods and a cabin with light in the windows, by a lake that mirrors it. It is morning, noon, golden hour, dusk or night, or it rains, and leaves, birds, smoke and embers keep their own time.
 - **It is your own valley you come back to**: your cabin and what you have built, in your season and your weather. Before the cabin is up, the ruin stands there.

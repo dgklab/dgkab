@@ -39,6 +39,7 @@ import { Wildlife, animalPortrait } from './wildlife.js';
 import { uniforms } from './materials.js';
 import { buildModel } from './buildingModels.js';
 import { treeGeometry } from './treeModels.js';
+import { clearTurn } from '../core/yard.js';
 import { treeMaterial, treeMaterialInstanced, treeMaterialThin } from './materials.js';
 
 // Sky keyframes over the day (t in 0..1).
@@ -268,9 +269,11 @@ export class World {
     // Looking at one spot on purpose: what stands in front of it thins out too.
     const look = !it && !room && this.glance; if (look && (this.follow || Math.hypot(this.targetGoal.x - look.x, this.targetGoal.z - look.z) > 4)) this.glance = null;
     else if (look) spot(new THREE.Vector3(look.x, this.heightAt(look.x, look.z) + 0.5, look.z), 1.7);
-    const thin = !!(it || room || this.glance);
+    // On the way in nothing may stand in front of the forester; it closes again as the view opens.
+    const a = !it && !room && !this.glance && this.arriving, me = this.game.state.player; if (a) spot(new THREE.Vector3(me.x, this.heightAt(me.x, me.z) + 0.6, me.z), 1.5 * a.open);
+    const thin = !!(it || room || this.glance || a);
     if (!thin && !this.thinned) return;
-    if ((room || this.glance) && !it && this.thinned && (this.thinTick = (this.thinTick ?? 0) + 1) % 30) return; // now and then, for new plants
+    if ((room || this.glance || a) && !it && this.thinned && (this.thinTick = (this.thinTick ?? 0) + 1) % 30) return; // now and then, for new plants
     this.thinned = thin;
     const [from, to] = thin ? [treeMaterialInstanced, treeMaterialThin] : [treeMaterialThin, treeMaterialInstanced];
     this.scene.traverse((o) => { if (o.material === from) o.material = to; });
@@ -295,11 +298,11 @@ export class World {
   // `near`: how close to come, for something small.
   // The first look at a world: close to the forester and low, as the picture on
   // the title screen left them, and then slowly back to where one plays from.
-  arrive(secs) { this.arriving = { t: 0, secs, turn: -0.3 }; this.target.set(this.game.state.player.x, 0, this.game.state.player.z); this.arrived(0); }
+  arrive(secs) { this.arriving = { t: 0, secs, turn: clearTurn(this.game.state.trees, this.game.state.player, this.azimuthTarget), open: 1 }; this.target.set(this.game.state.player.x, 0, this.game.state.player.z); this.arrived(0); }
   hurry() { const a = this.arriving; if (a) { a.secs = a.t + 0.5; a.quick = true; } }
   arrived(dt) {
     const a = this.arriving; if (!a) return; a.t += dt; const k = Math.min(1, a.t / a.secs), e = a.quick ? k : k * k * k * (k * (k * 6 - 15) + 10);
-    this.zoom = 2.35 * (this.zoomTarget / 2.35) ** e; this.elev = 0.46 + 0.16 * e; this.azimuth = this.azimuthTarget + a.turn * (1 - e); if (k === 1) { this.arriving = null; this.elev = 0.62; }
+    this.zoom = 2.35 * (this.zoomTarget / 2.35) ** e; this.elev = 0.46 + 0.16 * e; a.open = 1 - e * e; this.azimuth = this.azimuthTarget + a.turn * (1 - e); if (k === 1) { this.arriving = null; this.elev = 0.62; }
   }
   glide(x, z, hold = 2.6, near = 0) { this.lookAt(x, z, true); this.gliding = { x, z, t: 0, hold, zoom: this.zoomTarget }; if (near) this.zoomTarget = Math.max(near, this.zoomTarget); }
   endGlide() { if (!this.gliding) return false; this.zoomTarget = this.gliding.zoom; this.gliding = null; this.glance = null; this.follow = true; return true; }

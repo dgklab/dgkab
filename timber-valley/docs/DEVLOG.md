@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-24 · 2.05.1 · A clear view on the way in
+**Why:** The last pictures of 2.05.0 showed a world where an oak hid the forester at the very moment the game opens.
+**Question:** as in 2.05.0; it only has to be seen.
+**How:** `clearTurn` in `core/yard.js` (pure) chooses the side the camera begins from; `World.makeWay` thins what is left and lets it close again as the view opens.
+**Result:** a tree in front of the forester in 31 of 200 new worlds before, in 7 after, and there it thins out.
+**Tests:** 526/526 pass, one of them new. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-24 · 2.05.0 · The way in
 **Why:** From the player: the opening should feel like the start of a short animated film, with the cabin at its heart, and lead into the game without a break.
 **Question:** “Whose cabin is that, and could mine look like it?” The first visit shows a cabin that is lived in; the game opens in a wood without one. It changes what an older thing means: the title picture is no longer decoration but one’s own valley, ruin first.

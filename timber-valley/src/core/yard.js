@@ -18,3 +18,19 @@ export function yardOf(s) {
     bench: has('bench') || has('bench_two'), lantern: has('lantern'), rack: has('log_rack'), dock: has('dock'), boat: has('rowboat'), tower: has('watchtower'), pavilion: has('pavilion'), notice: has('notice_board'),
   };
 }
+
+// The way in begins close to the forester. From which side is the view clear?
+// A small turn is best; trees between the camera and the forester weigh more.
+export const TURNS = [-0.3, 0.3, -0.55, 0.55, -0.8, 0.8];
+export function clearTurn(trees, me, azimuth) {
+  let best = TURNS[0], least = Infinity;
+  for (const turn of TURNS) {
+    const sx = Math.sin(azimuth + turn), cz = Math.cos(azimuth + turn); let cost = Math.abs(turn);
+    for (const t of trees) {
+      const dx = t.x + 0.5 - me.x, dz = t.z + 0.5 - me.z, near = dx * sx + dz * cz, side = Math.abs(dx * cz - dz * sx);
+      if (t.stage >= 2 && near > 0.2 && near < 7 && side < 2) cost += (2 - side) * (near < 4 ? 2 : 1);
+    }
+    if (cost < least - 1e-9) { least = cost; best = turn; }
+  }
+  return best;
+}

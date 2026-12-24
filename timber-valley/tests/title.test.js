@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newGame, build } from './helpers.js';
 import { FOREST_NAMES, nameNext } from '../src/data/forestNames.js';
-import { DREAM, LIGHTS, lightFor, yardOf } from '../src/core/yard.js';
+import { DREAM, LIGHTS, TURNS, clearTurn, lightFor, yardOf } from '../src/core/yard.js';
 import { LESSONS, Lessons, STAYS, knowsAlready, readLearnt } from '../src/systems/lessons.js';
 import { summaryOf } from '../src/core/summary.js';
 import { upgradeSettings } from '../src/core/state.js';
@@ -37,4 +37,10 @@ test('a lesson is said when it is of use, once, and never if one knew', () => {
 test('what one has learnt is kept on the device, and whoever has played knows it', () => {
   assert.deepEqual(readLearnt({ tree: 1, evil: 1 }), { tree: 1 }); assert.deepEqual(upgradeSettings({}).learnt, {}); assert.deepEqual(upgradeSettings({ learnt: 'x' }).learnt, {});
   const s = newGame(1).state; assert.equal(knowsAlready(s), false); s.stats.felled = { pine: 9 }; assert.equal(knowsAlready(s), true);
+});
+test('the way in begins from a side where no tree stands in front of the forester', () => {
+  const me = { x: 10, z: 10 }, at = (turn, d = 3) => ({ x: 9.5 + Math.sin(0.7 + turn) * d, z: 9.5 + Math.cos(0.7 + turn) * d, stage: 3 });
+  assert.equal(clearTurn([], me, 0.7), -0.3); assert.ok(clearTurn([at(-0.3)], me, 0.7) > 0, 'the other way round');
+  assert.equal(clearTurn([{ ...at(-0.3), stage: 0 }], me, 0.7), -0.3, 'a sapling hides nobody'); assert.equal(clearTurn([at(-0.3, -3)], me, 0.7), -0.3, 'nor does what stands behind');
+  assert.ok(TURNS.includes(clearTurn(TURNS.map((t) => at(t)), me, 0.7)), 'and in a thicket it still begins somewhere');
 });
