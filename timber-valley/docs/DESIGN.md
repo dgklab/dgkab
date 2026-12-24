@@ -240,6 +240,11 @@ One should know what to do, what it is for and what all of it is for, without op
 - When a chapter opens the view glides to what one is now working towards, waits a moment and comes back. It happens once, only when the hands are free, and a tap ends it. With reduced motion it is one cut there and one back.
 - What the chapter will put up is seen as a faint outline where it could stand (`systems/standing.js`). It is a suggestion: nothing is kept free, and one can build anywhere. Building starts at that place. All of it goes away with the goals in Settings.
 
+## A chapter begins and ends
+
+- It begins with a person. Sölve and Maren come ashore by day, wait by the cabin with a small bubble over them, and ask (`call` in `data/chapters.js`). One can say yes or another day. They ask once; if nobody talks to them they come again, three times at most. The way is always on the leaf as well, so a missed visit costs nothing.
+- It ends with something to see, not with a reward. The buttons step aside, the view goes to what has changed (`endAt`), and the line one writes home stands under it for about five seconds. Then the next chapter is told about, never both at once.
+
 ## Somebody across the water
 
 A thing to build is better when somebody is waiting at the other end of it (`systems/across.js`). Before the bridge there is smoke, a wave and a voice; what the bridge gives is a person, and what the person gives is company at work.

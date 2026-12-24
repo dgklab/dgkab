@@ -80,7 +80,8 @@ import { summary } from '../systems/diary.js';
 import { HEDVIG, whoIs, lookOfPerson } from '../data/hedvig.js';
 import { errorLog, errorReport, clearErrors } from '../core/errlog.js';
 import { choices, choose, currentChapter, openChapters, progress, letterHome } from '../systems/chapters.js';
-import { WISH } from '../data/chapters.js';
+import { askNow } from '../systems/callers.js';
+import { WISH, WROTE_ALL } from '../data/chapters.js';
 import { guideFor } from '../systems/guide.js';
 import { FIGURES, SKINS, HAIR_COLORS, HAIR, BEARDS, HATS, HAT_COLORS, JACKET_COLORS, TROUSER_COLORS, FACES, NECKS, SCARF_COLORS, COATS, PACKS, PAINTS, lookOf } from '../data/look.js';
 import { FOLEY } from '../data/foley.js';
@@ -274,9 +275,12 @@ export class UI {
     g.on('goal', (e) => {
       this.refreshGoal();
       const next = e.next ? `Next, perhaps: ${e.next.title[0].toLowerCase()}${e.next.title.slice(1)}.` : 'The vale is yours. Build whatever you dream of.';
-      if (e.ends) { // the end of one chapter is how the next one begins
-        const o = e.opens, told = o?.says && (o.by ? `${PATRONS[o.by].name}: “${o.says}”` : o.says);
-        if (this.tell('goal', 'You write to Aunt Hedvig', `“${e.ends.wrote}”`, told ?? (e.ways ? 'Which way now? Have a look at the leaf when you like.' : next), { go: ['journal', 'goals'], sound: () => { if (o) this.app.showAim(o.id); } })) this.app.audio.success();
+      if (e.ends) { // what has changed, and then how the next one begins
+        const o = e.opens, wrote = e.ends.wrote, all = letterHome(g.state).at(-1), line = all === WROTE_ALL ? all : wrote;
+        this.app.showEnd(line, e.ends.id, (seen) => {
+          const k = seen ? (o ? (o.by ? PATRONS[o.by].name : 'What next?') : e.ways ? 'It is up to you' : 'Whenever you like') : 'You write to Aunt Hedvig', t = seen ? o?.title ?? (e.ways ? 'Which way now?' : 'The valley is yours') : `“${line}”`;
+          this.tell('goal', k, t, o?.says ? (o.by && seen ? `“${o.says}”` : o.by ? `${PATRONS[o.by].name}: “${o.says}”` : o.says) : e.ways ? 'Have a look at the leaf when you like.' : next, { go: ['journal', 'goals'], sound: () => { if (o) this.app.showAim(o.id); } });
+        });
       } else if (this.tell('goal', 'Done', e.goal.title, next, { fold: { group: 'goal', k: 'Done', s: next } })) this.app.audio.success();
       // Folded goals keep the newest "next" hint.
       // A home to show: from now on this is the first tab after Goals.
@@ -289,6 +293,7 @@ export class UI {
     g.on('jobStarted', () => this.refreshDockBadges());
     g.on('notice', (e) => this.banner('', e.text, ''));
     g.on('visitor', ({ patron, evening, chair, other }) => this.toastNote(other ? `${PATRONS[patron].name} and ${PATRONS[other].name} are on the way to sit ${chair ? 'at your table' : 'by your fire'}` : chair ? `${PATRONS[patron].name} is on the way to sit at your table` : evening ? `${PATRONS[patron].name} is on the way to sit by your fire` : `${PATRONS[patron].name} has come ashore`));
+    g.on('caller', ({ patron }) => this.tell('friends', 'Somebody has come ashore', PATRONS[patron].name, 'On the way to your cabin, with something to ask you.', { sound: () => this.app.audio.discover?.(), still: () => !!askNow(g.state) }));
     g.on('family', () => this.tell('family', 'Somebody has come ashore', HEDVIG.name, 'She is walking up to your cabin, and stays until the evening.', { sound: () => this.app.audio.discover?.() }));
     g.on('cup', () => this.tell('gift', 'From Aunt Hedvig', 'The second cup', 'Set it out on a table or a bookshelf, if you like.'));
     g.on('letters', ({ from }) => { const first = !folkHere(g.state).length; this.tell('friends', 'By the door', first ? 'Letters for you' : 'More letters', `${from.map((id) => PATRONS[id].name.replace('Old ', '')).join(', ').replace(/, ([^,]*)$/, ' and $1')} would like to live here.`, { go: ['letters'] }); });
@@ -422,11 +427,16 @@ export class UI {
     if (!this.bannerBusy) this.nextBanner();
     return alone;
   }
+  // The end of a chapter: everything steps aside but one line (App.showEnd).
+  quiet(line) {
+    this.root.classList.toggle('quiet', !!line); this.still?.remove(); this.still = null; if (!line) return;
+    this.still = h(`<div class="still"><div class="banner-k">You write to Aunt Hedvig</div><div class="banner-t">“${esc(line)}”</div></div>`); this.root.appendChild(this.still); this.say(`You write to Aunt Hedvig: ${line}`);
+  }
   nextBanner() {
     clearTimeout(this.bannerWait); this.bannerBusy = false;
     // News waits while a panel is open, rather than covering its heading, and
     // while everything is dark.
-    const b = this.panel || this.app.sailing ? null : this.news.take(performance.now() / 1000);
+    const b = this.panel || this.app.sailing || this.app.quiet ? null : this.news.take(performance.now() / 1000);
     if (!b) { if (this.news.queue.length) this.bannerWait = setTimeout(() => this.nextBanner(), 300); return; }
     this.bannerBusy = true;
     b.sound?.();

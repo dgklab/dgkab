@@ -251,10 +251,12 @@ export class BuildingView {
       if (it.kit.lustre && !reduced && Math.random() < dt * 0.5) { const p = it.group.position; this.particles.mote(new THREE.Vector3(p.x + (Math.random() - 0.5) * 1.6, p.y + 0.3 + Math.random() * 1.4, p.z + (Math.random() - 0.5) * 1.6)); }
       if (it.kit.fire && Math.random() < dt * 6) this.particles.ember(it.group.position.clone().add(new THREE.Vector3(0, it.def.id === 'torch' ? 1.2 : 0.45, 0)));
       if (it.kit.smoking && Math.random() < dt * (reduced ? 0.4 : 0.9)) this.particles.smoke(new THREE.Vector3(...it.kit.smoking).add(it.group.position));
-      if (it.kit.chimney && night > 0.2 && Math.random() < dt * 1.2) {
+      // By night from every chimney; by day where somebody lives.
+      const fresh = this.hearth === it.building.type; // the first fire in a new house (App.showEnd)
+      if (it.kit.chimney && Math.random() < dt * (fresh ? (reduced ? 1.5 : 4) : night > 0.2 ? 1.2 : it.def.id === 'cabin' || it.def.id.startsWith('home_') ? 0.7 : 0)) {
         const c = it.kit.chimney;
         const v = new THREE.Vector3(...c).applyAxisAngle(new THREE.Vector3(0, 1, 0), it.group.rotation.y).add(it.group.position);
-        this.particles.smoke(v);
+        this.particles[fresh ? 'column' : 'smoke'](v);
       }
       if (active && it.building.type === 'campfire' && Math.random() < dt * (reduced ? 0.5 : 1.6)) this.particles.smoke(it.group.position.clone().add(new THREE.Vector3(0, 0.8, 0)));
       if (active && it.def.station === 'sawmill' && Math.random() < dt * 8) this.particles.chipsBurst(it.group.position.clone().add(new THREE.Vector3(0, 0.7, 0)), '#e8d2a0', 1, null, 0.5);

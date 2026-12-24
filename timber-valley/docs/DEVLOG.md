@@ -11,6 +11,15 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-24 · 2.04.0 · A chapter begins and ends
+**Why:** From the player: Sölve and Maren should ask in person when their chapter opens (114), and a chapter should end with a quiet moment that shows what has changed (118).
+**Question:** “What would one make of a whole tree?” and “Where does the boat go?” were lines in a list. Now somebody has rowed over to ask. It changes what an older thing means: those who bring notes to the board turn out to have questions of their own.
+**How:** `systems/callers.js` (pure) says who comes, how often and what is answered; the visit is the one Aunt Hedvig makes (`Visitors.callOn`). `state.callers` is optional in the save. `endAt` in `systems/standing.js` says what to look at, `App.showEnd` waits for free hands, shows it and then lets the next chapter be told about.
+**Kept calm:** three visits at most, by day, never twice the same question. Whoever has already set out is cheered on instead. The end comes once for each chapter, a tap ends it, and it is skipped when the hands have been busy for 25 seconds.
+**Result:** played in two valleys, upright and sideways: the cabin, its smoke, the line, Sölve by the porch, the answer and the glide to the grove.
+**Not known:** whether anybody remembers who asked them, and what changed. Both are asked of testers.
+**Tests:** 519/519 pass, eight of them new. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-24 · 2.03.0 · Clear from the start
 **Why:** From the player: make the goals clearer. A step did not say what it was for, the reason was only there after a tap, and nothing said what the whole of it was about.
 **Question:** “What would it take for somebody to want to come home here?” It belongs to the first letter and is answered a line at a time. It changes what an older thing means: a finished chapter is something to tell, not a tick.

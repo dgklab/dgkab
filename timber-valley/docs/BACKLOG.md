@@ -197,7 +197,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 
 113. **Which way now?** – *done in 2.02*: after the cabin the way divides. The others wait, one can change at any time, and what is done elsewhere counts. Open: a way that comes from the trade one has taken up.
 
-114. **People open the chapters** – *done in 2.02, in words*: Tobben, Sölve and Maren. Tobben also says it when one talks to them. Open: Sölve and Maren telling it face to face.
+114. **People open the chapters** – *done in 2.02 (in words) and 2.04 (in person)*: Tobben calls across the stream, Sölve and Maren come ashore and ask.
 
 115. **What for, in the goal itself** – *done in 2.03*: “Fell an oak for the bridge” instead of “Fell an oak”, in at most 32 letters, so that the label stays small.
 
@@ -205,7 +205,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 
 117. **The goal seen in the valley** – *done in 2.03*: a look at the smoke, the grove or the shore when a chapter opens, and a faint outline of the bridge, the cabin and the dock where they could stand.
 
-118. **A chapter that begins and ends** – *proposed*: one line from whoever asks at the start, and at the end a moment to see what has changed.
+118. **A chapter that begins and ends** – *done in 2.04*: somebody asks at the start, and at the end there is a quiet moment to see what has changed.
 
 119. **A drawn map** – *proposed*: the valley as a sketch in the Journal, inked in chapter by chapter, with what comes later left blank.
 

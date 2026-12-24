@@ -56,7 +56,8 @@ import { STRINGS } from './data/strings.js';
 import { Fishing, canFish, fishingSpot, waterAt } from './systems/fishing.js';
 import { keepTree, lookClosely, tapMeans } from './systems/reading.js';
 import { canFell, strike, bestTool, cleanWindow, clearStump, plant, canPlant, treeHp } from './systems/forest.js';
-import { aimAt, outlineFor } from './systems/standing.js';
+import { answerAsk, callOf } from './systems/callers.js';
+import { aimAt, endAt, outlineFor } from './systems/standing.js';
 import { moveBuilding, canPlace, leadsAcross, place, demolish, rotateBuilding } from './systems/construction.js';
 import { NEIGHBOURS } from './data/neighbours.js';
 import { neighboursOf, isFound } from './systems/neighbours.js';
@@ -445,7 +446,7 @@ class App {
       if (down) {
         if (!down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 9) down.moved = true;
         if (down.moved && stroke) this.digMove(stroke, e.clientX, e.clientY);
-        else if (down.moved) { this.world.gliding = null; this.world.riding = null; this.world.pan(dx, dy); }
+        else if (down.moved) { this.world.gliding = null; this.endMoment(); this.world.riding = null; this.world.pan(dx, dy); }
       }
     });
     const end = (e) => {
@@ -518,7 +519,7 @@ class App {
   }
   tap(x, y) {
     if (this.mode === 'photo') return;
-    if (this.world.endGlide()) return; // the first tap brings one back
+    if (this.world.endGlide()) { this.endMoment(); return; } // the first tap brings one back
     let hit = this.world.pick(x, y);
     if (this.home) return this.stroll(hit);
     if (this.mode === 'normal' && !this.chopping) hit = this.litAt(x, y) ?? hit;
@@ -588,15 +589,21 @@ class App {
     const told = !asks && v.resident && !v.guest && this.game.folk.party !== 'on' ? taleNow(this.game.state) : null, tale = told?.by === v.patron ? told : null; if (tale) line = tale.line;
     const goes = !asks && !tale && v.resident && !v.guest && this.game.folk.party !== 'on' ? arcNow(this.game.state) : null, arc = goes?.by === v.patron ? goes : null; if (arc) line = arc.line;
     const hums = v.resident && !v.guest && !asks && !tale && !arc && this.game.folk.party !== 'on' && !!this.game.state.hums[v.patron]; if (hums) { const w = humWord(this.game, v.patron); if (w) { line = w; hum(this.game, v); } }
+    // Or who has come to ask about a chapter (systems/callers.js).
+    const call = !asks && !tale && !arc && !hums && !v.across && !v.guest && !v.family && !this.home ? callOf(this.game.state, v.patron) : null; if (call) { line = call.line; if (!call.ways) { this.save(); this.ui.refreshGoal(); } }
     this.select(null);
     const p = this.game.state.player;
     const over = v.across && !this.game.state.across.over && Math.hypot(p.x - v.x, p.z - v.z) < CALL; // a shout across the water is enough
     if (over) { this.stopChopping(); this.path = null; this.action = null; this.face({ x: Math.floor(v.x), z: Math.floor(v.z) }); this.save(); }
     else if (Math.hypot(p.x - v.x, p.z - v.z) > 1.9) this.walkNear(Math.floor(v.x), Math.floor(v.z), null);
-    this.ui.showContext('person', v.answer ? { patron: v.answer.by, line, answer: v.answer, v } : { patron: v.patron, line, v, q: asks ?? tale ?? arc, tale: tale ? 'tale' : arc ? 'arc' : false, hums });
+    this.ui.showContext('person', v.answer ? { patron: v.answer.by, line, answer: v.answer, v } : { patron: v.patron, line, v, q: asks ?? tale ?? arc ?? (call?.ways ? call : null), tale: tale ? 'tale' : arc ? 'arc' : call?.ways ? 'call' : false, hums });
   }
   // What you think, then. They answer, and something in the valley changes.
   say(i, v, tale = false) {
+    if (tale === 'call') {
+      const r = answerAsk(this.game, i); if (!r) return; this.haptic('light'); this.audio.pickup(i); if (v) { v.wave = 1; v.talk = 14; } this.save();
+      this.ui.showContext('person', { patron: r.by, line: r.reply, v, said: r }); this.ui.refreshGoal(); if (r.id) this.showAim(r.id, true); return;
+    }
     if (tale) {
       const r = (tale === 'arc' ? goOn : replyTo)(this.game, i); if (!r) return; this.haptic(r.done ? 'success' : 'light'); if (r.done) this.audio.success(); else this.audio.pickup(i); this.world.character.cheer = i === 0 ? 0.8 : 0; if (v) { v.wave = 1; v.talk = 14; } this.save();
       this.ui.showContext('person', { patron: r.by, line: r.reply, v, said: r }); this.ui.refreshGoal(); return;
@@ -1141,12 +1148,30 @@ class App {
 
   // When a chapter opens: a look at what one is now working towards, as soon as
   // the hands are free. A tap, a step or a drag ends it.
-  showAim(id) { this.aim = this.settings.showGoals && !this.home ? { id, left: 20 } : null; }
+  // `said`: somebody is telling about it, and what they say stays on the screen.
+  showAim(id, said = false) { this.aim = this.settings.showGoals && !this.home ? { id, said, left: 20 } : null; }
+  // And when one ends: the buttons step aside for a moment, and one sees what
+  // has changed. Then, and not before, the next chapter is told about.
+  showEnd(line, id, then) { this.ending = { line, id, then, left: 25 }; }
+  get quiet() { return !!(this.ending || this.moment); } // other news waits
+  endMoment() { const m = this.moment; if (!m) return; this.moment = null; this.ui.quiet(null); this.world.buildings.hearth = null; this.world.endGlide(); m.then(true); }
+  handsFree() { return this.mode === 'normal' && !this.path && !this.chopping && !this.fishing && !this.playing && !this.resting && !this.sailing && this.world.follow && !this.ui.root.querySelector('.modal'); }
   updateAim(dt) {
-    const a = this.aim; if (!a || document.hidden || this.ui.panel) return; if ((a.left -= dt) <= 0) { this.aim = null; return; }
-    if (this.mode !== 'normal' || this.path || this.chopping || this.fishing || this.playing || this.resting || this.sailing || !this.world.follow || this.ui.root.querySelector('.modal')) return;
+    if (this.moment && (!this.world.gliding || this.ui.panel || this.mode !== 'normal')) this.endMoment();
+    const e = this.ending;
+    if (e && !document.hidden && !this.ui.panel) {
+      const at = endAt(this.game, e.id);
+      if (!at || (e.left -= dt) <= 0) { this.ending = null; e.then(false); }
+      else if (this.handsFree() && !this.ui.bannerBusy) {
+        this.ending = null; this.moment = e; this.ui.hideContext(); this.world.glide(at.x, at.z, 4.2, 1.45); this.ui.quiet(e.line); this.world.buildings.hearth = { roof: 'cabin', people: at.type }[e.id] ?? null; this.audio.sparkle(); this.haptic('light');
+        this.world.particles.sparkle(new THREE.Vector3(at.x, this.world.heightAt(at.x, at.z) + 0.8, at.z), '#ffe9a8', 18);
+      }
+      return;
+    }
+    const a = this.aim; if (!a || this.moment || document.hidden || this.ui.panel) return; if ((a.left -= dt) <= 0) { this.aim = null; return; }
+    if (!this.handsFree()) return;
     this.aim = null; const p = this.game.state.player, at = aimAt(this.game, a.id); if (!at || Math.hypot(at.x - p.x, at.z - p.z) < 7) return;
-    this.ui.hideContext(); this.world.glide(at.x + 0.5, at.z + 0.5);
+    if (!a.said) this.ui.hideContext(); this.world.glide(at.x + 0.5, at.z + 0.5, a.said ? 4 : 2.6);
   }
   // ---------- Placement
   startPlacement(type, mat) {

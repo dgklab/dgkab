@@ -5,6 +5,7 @@
 //
 // title: the aim · why: one sentence · by/says: who opens it, in their words ·
 // wrote: the line about it in one's letter home ·
+// call: what they say when they come to ask in person (systems/callers.js) ·
 // ask: how it is offered when there is a choice · steps: goal → a short name
 export const CHAPTERS = [
   { id: 'start', title: 'A place to begin', why: 'A bench, a few planks, and a tree of your own in the ground.',
@@ -24,10 +25,16 @@ export const CHAPTERS = [
     steps: { g_yard: 'The yard', g_settler: 'A neighbour', g_board: 'A notice board', g_commission: 'A first request' } },
   { id: 'grove', free: true, title: 'What the misty grove is hiding', why: 'The pale trees over there answer to no axe. The blade from the old workshop might.', by: 'solve', ask: 'Why are the trees over there so pale?',
     says: 'I found a splinter that shines when it is dark. It came from the misty grove! What would one make of a whole tree?',
+    call: { line: 'You are the one with the new cabin! Look, I found this in the misty grove. It is only a splinter, but it shines when it is dark. What would one make of a whole tree?', way: 'Show me where',
+      yes: 'Over there, where the pale ones stand! You will need a saw with the old blade in it. An axe only slides off.', no: 'Of course! They have stood there for a hundred years. They can do one more day.',
+      glad: 'You are going to the pale trees? I knew it! I would come too, but Master has counted the splinters. Bring a saw. An axe only slides off.' },
     wrote: 'The pale trees ring when one builds with them. You must hear it.',
     steps: { g_saw: 'A bow saw', g_silverwood: 'A silverwood', g_carving: 'A carving studio', g_pavilion: 'The Moon Pavilion' } },
   { id: 'beyond', free: true, after: 1, title: 'See what lies beyond the lake', why: 'The ferry goes further than this shore, and somebody up there may need a forester.', by: 'maren', ask: 'Where does the boat go?',
     says: 'People ask where I row when I am not here. Up. Build a dock and I will show you.',
+    call: { line: 'People ask where I row when I am not here. Up. There is a valley behind the mountains, and trees that nobody sees to. Build a dock, and I will take you.', way: 'Show me where',
+      yes: 'Along the shore there, where it is deep enough. I shall see it from the boat.', no: 'The boat goes whether you are in it or not. I like it better with somebody in it.',
+      glad: 'So you want to see where the boat goes. Good. Build a dock, and leave the rest to me. Bring a warm jacket.' },
     wrote: 'I have been over the lake. They still remember a boat.',
     steps: { g_sail: 'The High Valley', g_restore: 'A worn place', g_commissions: 'Known beyond the vale' } },
 ];

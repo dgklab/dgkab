@@ -819,3 +819,9 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 .letter.home p { font-size: calc(15px * var(--ts)); line-height: 1.4; margin: 0 0 7px; } .letter.home .q { font-style: italic; } .letter.home .q span { white-space: nowrap; font-style: normal; } .letter.home .to { color: var(--ink-2); }
 @media (max-height: 480px) and (min-width: 560px) { .modal-card.post { max-width: 620px; padding: 16px 22px; } .modal-card.post .letter p { font-size: calc(15px * var(--ts)); line-height: 1.38; margin-bottom: 7px; } .modal-card.post .btn-primary { margin-top: 8px; } }
 .banner-s { margin-left: auto; margin-right: auto; }
+/* The end of a chapter: the buttons step aside, and one line stays. */
+#ui > * { transition: opacity .5s; }
+#ui.quiet > *:not(.still, .modal, .sr-only) { opacity: 0; pointer-events: none; }
+.still { position: absolute; left: 50%; bottom: calc(64px + var(--safe-b)); transform: translateX(-50%); width: max-content; max-width: min(440px, calc(100vw - 48px)); padding: 14px 24px 16px; border-radius: 20px; background: rgba(36, 33, 27, .82); color: #f7f0e0; text-align: center; pointer-events: none; animation: stillIn 1.2s ease both; }
+@keyframes stillIn { from { opacity: 0; } 35% { opacity: 0; } }
+@media (max-height: 480px) { .still { bottom: calc(18px + var(--safe-b)); } }

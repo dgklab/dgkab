@@ -292,8 +292,9 @@ export class World {
   rotate(dir) { this.azimuthTarget += dir * Math.PI / 2; }
   recenter() { this.follow = true; }
   // A look at what one is working towards, and back again. `hold`: seconds there.
-  glide(x, z, hold = 2.6) { this.lookAt(x, z, true); this.gliding = { x, z, t: 0, hold }; }
-  endGlide() { if (!this.gliding) return false; this.gliding = null; this.glance = null; this.follow = true; return true; }
+  // `near`: how close to come, for something small.
+  glide(x, z, hold = 2.6, near = 0) { this.lookAt(x, z, true); this.gliding = { x, z, t: 0, hold, zoom: this.zoomTarget }; if (near) this.zoomTarget = Math.max(near, this.zoomTarget); }
+  endGlide() { if (!this.gliding) return false; this.zoomTarget = this.gliding.zoom; this.gliding = null; this.glance = null; this.follow = true; return true; }
   lookAt(x, z, through = false) { this.targetGoal.set(x, 0, z); this.follow = false; this.glance = through ? { x, z } : null; }
   // Where on the screen the guiding light stands, if there is one.
   lightAt() { return this.beacon.visible ? this.project(this.beacon.position) : null; }
@@ -493,8 +494,8 @@ export class World {
     const p = this.game.state.player;
     if (this.riding) this.targetGoal.set(this.riding.x, 0, this.riding.z); // the camera goes along with a boat
     else if (this.perch) { this.targetGoal.set(this.perch.x, 0, this.perch.z); this.follow = true; } else if (this.follow) this.targetGoal.set(p.x, 0, p.z);
-    const gl = this.gliding; if (gl && this.follow) this.gliding = this.glance = null; // one has walked on
-    else if (gl && ((Math.hypot(this.target.x - gl.x, this.target.z - gl.z) < 1 && (gl.t += dt) > gl.hold) || (gl.all = (gl.all ?? 0) + dt) > 9)) this.endGlide();
+    const gl = this.gliding; if (gl && this.follow) this.endGlide(); // one has walked on
+    else if (gl && ((Math.hypot(this.target.x - gl.x, this.target.z - gl.z) < 1 && (gl.t += dt) > gl.hold) || (gl.all = (gl.all ?? 0) + dt) > gl.hold + 6)) this.endGlide();
     if (reduced && gl) this.target.copy(this.targetGoal); // there and back in one cut each
     this.target.lerp(this.targetGoal, Math.min(1, dt * (this.gliding ? 2.4 : this.follow ? 4 : 10)));
     // With reduced motion the camera turns and zooms in one quick cut rather

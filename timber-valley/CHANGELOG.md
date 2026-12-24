@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.04.0 – A chapter begins and ends
+- **Sölve and Maren come and ask you themselves.** When there is something new to find, they step ashore, walk up to your cabin and tell you about it. Say yes and the view shows you where, or say “another day”: nothing is lost, and nobody asks twice.
+- **A quiet moment when a chapter ends.** The buttons step aside, the view goes to what has changed, and you see the line you write home. A tap ends it.
+- **Your own chimney smokes by day**, and the first fire in a new cabin can be seen from far away. So can your neighbours’ chimneys.
+
 ## 2.03.0 – Clear from the start
 - Goals now say **what for**: “Fell an oak for the bridge”, “Make a saw for the pale trees”. The label is as small as before.
 - Aunt Hedvig’s first letter has a wish: **make it a place people come home to**. Every chapter you finish becomes a line in your letter home, under Journal › Goals.

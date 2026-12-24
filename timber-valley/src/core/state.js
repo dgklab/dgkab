@@ -8,6 +8,7 @@
 import { cleanName, readLegend, readHeard } from '../data/legend.js';
 import { readDiary } from '../systems/diary.js';
 import { readHedvig } from '../data/hedvig.js';
+import { readCallers } from '../systems/callers.js';
 import { readFolk } from '../systems/folk.js';
 import { readWorn } from '../systems/trodden.js';
 import { readBrook } from '../systems/brook.js';
@@ -59,6 +60,7 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     seed,
     forestName,
     forester: cleanName(forester), // what the forester is called, or '' (data/legend.js)
+    callers: {}, // who has been to ask about a chapter (systems/callers.js)
     hedvig: readHedvig(null), // Aunt Hedvig's visits (data/hedvig.js)
     diary: readDiary(null), // when goals were reached, for “How it went” (systems/diary.js)
     heard: [],        // neighbours who have told their version of it
@@ -226,7 +228,7 @@ export function validate(s) {
   s.fishing = readFishing(s.fishing);
   s.tasted = readTasted(s.tasted); s.gifts = readGifts(s.gifts);
   s.cat = readCat(s.cat);
-  s.forester = cleanName(s.forester); s.legend = readLegend(s.legend); s.heard = readHeard(s.heard); s.diary = readDiary(s.diary); s.hedvig = readHedvig(s.hedvig);
+  s.forester = cleanName(s.forester); s.legend = readLegend(s.legend); s.heard = readHeard(s.heard); s.diary = readDiary(s.diary); s.hedvig = readHedvig(s.hedvig); s.callers = readCallers(s.callers);
   s.asked = Array.isArray(s.asked) ? [...new Set(s.asked.filter((k) => typeof k === 'string'))].slice(0, 2) : [];
   s.forage = s.forage && Number.isInteger(s.forage.n) ? { n: s.forage.n, picked: { ...s.forage.picked }, tree: s.forage.tree ?? null, met: !!s.forage.met } : null;
   s.plans = Array.isArray(s.plans) ? s.plans.filter((p) => p && typeof p.code === 'string').map((p) => ({ code: p.code })) : [];
