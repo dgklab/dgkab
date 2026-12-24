@@ -281,6 +281,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .banner-s { font-size: calc(13px * var(--ts)); opacity: .8; margin-top: 4px; max-width: 380px; line-height: 1.45; }
 .banner.out { opacity: 0; transform: translate(-50%, -10px); transition: opacity .6s, transform .6s; }
 @keyframes bannerIn { from { opacity: 0; transform: translate(-50%, -14px) scale(.96); } }
+@keyframes cardIn { from { opacity: 0; transform: translateY(14px) scale(.98); } }
 
 /* ---------- Panels (sheet) */
 .scrim { position: absolute; inset: 0; background: rgba(25, 22, 16, .12); animation: fade .25s ease; }
@@ -423,7 +424,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
 /* Welcome back */
 .modal { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(25, 22, 16, .3); animation: fade .3s; z-index: 30; padding: 20px; }
-.modal-card { background: var(--paper-solid); border-radius: 24px; box-shadow: var(--shadow); padding: 24px; max-width: 380px; width: 100%; text-align: center; animation: bannerIn .5s ease; }
+.modal-card { background: var(--paper-solid); border-radius: 24px; box-shadow: var(--shadow); padding: 24px; max-width: 380px; width: 100%; text-align: center; animation: cardIn .5s ease; }
 .modal-card h3 { font-family: var(--serif); font-weight: 500; font-size: calc(26px * var(--ts)); margin: 0 0 6px; }
 .modal-card p { color: var(--ink-2); line-height: 1.55; margin: 6px 0; font-size: calc(14px * var(--ts)); }
 .modal-card .btn-primary { background: var(--moss); color: #fbf6ea; margin-top: 14px; }

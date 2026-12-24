@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.10.1 – Letters come up where they stand
+- Letters, greetings and other cards rise softly in the middle. Until now they slid in from outside the left edge.
+
 ## 2.10.0 – Ready to show
 - **You can see yourself.** When a tree would stand in front of your forester as the game opens, the picture turns to a side where it does not.
 - **The way to the light is always shown.** The little arrow at the edge used to stay away while there was news at the top.

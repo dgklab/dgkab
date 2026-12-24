@@ -11,6 +11,12 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-24 · 2.10.1 · Letters come up where they stand
+**Why:** GitHub’s slower machine failed the title check for 2.09.0: the greeting was measured while it was still partly outside the picture. That was not the machine’s fault: every card used the animation of the news banner, which begins half its own width to the left.
+**Question:** none new.
+**How:** `cardIn` instead of `bannerIn` for `.modal-card`.
+**Tests:** 540/540 pass. `tests/motion.test.js` goes through every animation in the stylesheet for the same mistake, and fails on the old one. The title check waits until the card has come to rest. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-24 · 2.10.0 · Ready to show
 **Why:** The last step of 2.06 → 2.10: the whole game looked through in pictures, upright, sideways and on an iPad, from the title to a valley in its twenty-second day.
 **Question:** “Who is the someone beyond the vale?” One line that asks, instead of eight that count.
