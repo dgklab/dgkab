@@ -45,7 +45,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   background: linear-gradient(180deg, #2f3f6e 0%, #a56a78 24%, #f0ad80 42%, #3c5058 58%, #1d2a22 100%);
   color: #fff6e4; transition: opacity 1.2s ease; text-align: center; padding: calc(26px + var(--safe-t)) calc(18px + var(--safe-r)) calc(18px + var(--safe-b)) calc(18px + var(--safe-l)); }
 .boot.fade { opacity: 0; pointer-events: none; }
-.title-scene { position: absolute; inset: 0; opacity: 0; transition: opacity 1.1s ease; }
+.title-scene { position: absolute; inset: 0; opacity: 0; }
 .title-scene.on { opacity: 1; }
 .title-scene canvas { display: block; width: 100%; height: 100%; }
 .boot::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(24, 26, 30, .34) 0%, rgba(24, 26, 30, .12) 20%, transparent 32%, transparent 56%, rgba(20, 27, 20, .5) 73%, rgba(16, 22, 16, .86) 100%); }

@@ -11,6 +11,7 @@ import { FORESTERS, hasLook, lookOf } from '../data/look.js';
 import { Choosing } from '../world/choosing.js';
 import { cleanName } from '../data/legend.js';
 import { VERSION } from '../data/version.js';
+import { loadedTo, loadingDone } from './loading.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const FIRST = 'Stillwood Valley';
@@ -47,16 +48,20 @@ export class Title {
   picture() {
     const w = this.worlds.find((x) => !x.broken), q = new URLSearchParams(location.search).get('sky'), light = LIGHTS.includes(q) ? q : lightFor(w?.t), holder = document.createElement('div');
     holder.className = 'title-scene'; this.boot.prepend(holder);
-    // The words come first; the picture fades in behind them.
+    // All of it is shown at once: the loading screen stays until the picture has been
+    // drawn and the lettering is here. If either is very late, one can begin without it.
+    let shown = false; const show = () => { if (shown) return; shown = true; clearTimeout(late); loadingDone(() => this.expect()); }, late = setTimeout(show, 15000);
+    const letters = document.fonts?.load('16px "Chelsea Market"').catch(() => {});
     setTimeout(() => {
       if (this.gone) return;
       try {
         this.scene = new TitleScene(holder, { season: w?.season ?? 'summer', light, rain: w?.rain || q === 'rain', look: this.app.settings, cat: w ? w.cat : 'ginger', ...(w?.yard && { yard: w.yard }), still: !!this.app.settings.reducedMotion, plain: this.app.settings.quality === 'low' });
         this.scene.onTick = (dt) => this.hear(dt); this.boot.dataset.light = light;
         this.clear(); this.onSize = () => this.clear(); window.addEventListener('resize', this.onSize);
-        requestAnimationFrame(() => holder.classList.add('on'));
-        setTimeout(() => this.expect(), 700);
-      } catch (e) { console.warn('title picture', e); holder.remove(); this.expect(); }
+        loadedTo(0.88);
+        // The first frame draws it, and takes its time; the one after that has it on the screen.
+        requestAnimationFrame(() => { this.scene?.settled(); holder.classList.add('on'); requestAnimationFrame(async () => { await letters; show(); }); });
+      } catch (e) { console.warn('title picture', e); holder.remove(); show(); }
     }, 60);
   }
 

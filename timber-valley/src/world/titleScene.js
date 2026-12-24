@@ -363,6 +363,8 @@ export class TitleScene {
     if (document.hidden || (!this.going && now - this.last < FRAME)) return;
     const dt = Math.min(0.1, (now - (this.last || now)) / 1000); this.last = now; this.draw(dt); this.tend(now); this.onTick?.(dt);
   }
+  // Waits until what was drawn has really been drawn (reading one dot of it back).
+  settled() { try { const g = this.renderer.getContext(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); } catch { /* then it is only a little earlier */ } }
   // Back where one was, if the way in was not to be. And the coat one has chosen.
   back() { this.going = null; this.person.setRest('fire'); }
   wear(look) { this.person.setLook(look); }

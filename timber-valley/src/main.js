@@ -77,6 +77,7 @@ import { staging } from './core/staging.js';
 import { marking } from './core/marking.js';
 import { isPlay, openPlay } from './systems/play.js';
 import { showTour } from './ui/tour.js';
+import { loadedTo, loadingDone, loadingSays } from './ui/loading.js';
 
 const $ = (s) => document.querySelector(s);
 const WALK_SPEED = 2.7;
@@ -103,8 +104,8 @@ class App {
 
   // ---------- Boot & title
   boot() {
-    const msg = $('#boot-msg');
-    if (!this.webglOk()) { msg.textContent = 'Kinwood needs WebGL, which this browser does not offer.'; return; }
+    loadedTo(0.7);
+    if (!this.webglOk()) return loadingSays('Kinwood needs WebGL, which this browser does not offer.');
     // Allow ?autostart for automated testing and demos.
     const q = new URLSearchParams(location.search);
     if (q.has('autostart')) {
@@ -157,7 +158,7 @@ class App {
     this.stage = null;
     sitDown(state, away);
     this.settleIn(ready?.world);
-    const boot = $('#boot');
+    const boot = $('#boot'); loadingDone();
     boot.classList.add('fade');
     setTimeout(() => boot.remove(), 1300);
     this.last = performance.now();

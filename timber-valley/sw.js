@@ -178,6 +178,7 @@ const FILES = [
   'src/ui/harvest.js',
   'src/ui/icons.js',
   'src/ui/latheDraw.js',
+  'src/ui/loading.js',
   'src/ui/materialsView.js',
   'src/ui/postcard.js',
   'src/ui/potDraw.js',

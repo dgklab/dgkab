@@ -23,7 +23,22 @@
   <meta name="apple-mobile-web-app-title" content="Kinwood">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="css/fonts/chelsea-market.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=137">
+  <style>
+    /* The loading screen (src/ui/loading.js), here so that it needs nothing else. */
+    html { background: #2f3a2c; }
+    #loading { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; background: radial-gradient(circle at 50% 44%, #43523d, #2f3a2c 62%); color: #f6ecd6; font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; text-align: center; --p: 0; }
+    #loading.away { opacity: 0; pointer-events: none; transition: opacity .7s ease; }
+    #loading p { margin: 0; padding: 0 28px; max-width: 340px; }
+    #loading button { font: inherit; color: #33220f; background: #f0cf8f; border: 0; border-radius: 14px; min-height: 48px; padding: 0 24px; }
+    .grows { position: relative; width: 132px; height: 158px; }
+    .grows svg { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 50% 90%; transition: transform .9s cubic-bezier(.2, 1.2, .4, 1), opacity .4s ease; }
+    /* Each part comes when its share of the way (--at) has been covered. */
+    .grows svg.part { --on: clamp(0, (var(--p) - var(--at)) * 1000, 1); opacity: var(--on); transform: scale(calc(.35 + .65 * var(--on))); }
+    .far { width: 148px; height: 6px; border-radius: 3px; background: rgba(246, 236, 214, .2); overflow: hidden; }
+    .far i { display: block; height: 100%; border-radius: 3px; background: #f0cf8f; transform-origin: 0 50%; transform: scaleX(var(--p)); transition: transform .8s ease-out; }
+    #loading.stuck .far { display: none; }
+    @media (prefers-reduced-motion: reduce) { .grows svg, .far i { transition: none; } }
+  </style>
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.js" } }
   </script>
@@ -192,6 +207,7 @@
   <link rel="modulepreload" href="src/ui/harvest.js">
   <link rel="modulepreload" href="src/ui/icons.js">
   <link rel="modulepreload" href="src/ui/latheDraw.js">
+  <link rel="modulepreload" href="src/ui/loading.js">
   <link rel="modulepreload" href="src/ui/materialsView.js">
   <link rel="modulepreload" href="src/ui/postcard.js">
   <link rel="modulepreload" href="src/ui/potDraw.js">
@@ -250,11 +266,34 @@
   <!-- /modules -->
 </head>
 <body>
+  <div id="loading">
+    <div class="grows" aria-hidden="true">
+        <svg viewBox="0 0 132 158"><path d="M8 144L38 135L92 134L124 143L96 154L34 155Z" fill="#6f8a5d"/><path d="M8 144L34 155L96 154L124 143L92 149L40 149Z" fill="#57704a"/></svg>
+        <svg class="part" style="--at: 0.04" viewBox="0 0 132 158"><path d="M60 142L63 104H69L72 142Z" fill="#8a5a38"/><path d="M66 104H69L72 142H66Z" fill="#6f452b"/></svg>
+        <svg class="part" style="--at: 0.22" viewBox="0 0 132 158"><path d="M66 84L112 122L72 129Z" fill="#4c6d43"/><path d="M66 84L72 129L20 122Z" fill="#5f8450"/></svg>
+        <svg class="part" style="--at: 0.44" viewBox="0 0 132 158"><path d="M66 56L103 90L72 97Z" fill="#587b4b"/><path d="M66 56L72 97L29 90Z" fill="#6d9459"/></svg>
+        <svg class="part" style="--at: 0.66" viewBox="0 0 132 158"><path d="M66 30L94 61L72 68Z" fill="#668a53"/><path d="M66 30L72 68L38 61Z" fill="#7ca463"/></svg>
+        <svg class="part" style="--at: 0.86" viewBox="0 0 132 158"><path d="M66 10L83 34L72 41Z" fill="#769c5d"/><path d="M66 10L72 41L49 34Z" fill="#90b872"/></svg>
+        <svg class="part" style="--at: 0.97" viewBox="0 0 132 158"><circle cx="104" cy="132" r="4" fill="#d9573f"/><path d="M102.500 134h3v7h-3z" fill="#f6ecd6"/><path d="M26 143l3-9 3 9z" fill="#90b872"/><path d="M31 144l4-7 1 7z" fill="#7ca463"/></svg>
+    </div>
+    <div class="far" aria-hidden="true"><i></i></div>
+    <p role="status">Growing the forest…</p>
+  </div>
+  <script>
+    // The files, as they come: the first six tenths of the way.
+    (() => {
+      const l = document.getElementById('loading'), all = document.querySelectorAll('link[rel=modulepreload]').length + 3; let n = 0;
+      const seen = (list) => { n += list.getEntries().length; const p = Math.min(1, n / all) * 0.6; if (p > (+l.dataset.p || 0)) { l.dataset.p = p; l.style.setProperty('--p', p); } };
+      try { new PerformanceObserver(seen).observe({ type: 'resource', buffered: true }); } catch { /* then it grows in fewer steps */ }
+      window.notHere = () => { if (l.querySelector('button')) return; l.classList.add('stuck'); l.querySelector('p').textContent = 'The forest could not be reached. Are you connected?'; const b = document.createElement('button'); b.textContent = 'Try again'; b.onclick = () => location.reload(); l.append(b); };
+    })();
+  </script>
+  <link rel="stylesheet" href="css/style.css?v=137">
   <div id="app">
     <div id="world" role="img" aria-label="The forest, seen from above. The button Around you lists what is near."></div>
     <div id="ui"></div>
     <div id="boot" class="boot">
-      <div class="boot-inner">
+      <div class="boot-inner" inert>
         <div class="boot-head">
         <h1><svg class="sign" viewBox="0 0 354 92" role="img" aria-label="Kinwood">
           <defs><linearGradient id="sign-wood" x2="0" y2="1"><stop offset="0" stop-color="#cf9558"/><stop offset=".55" stop-color="#bb7d45"/><stop offset="1" stop-color="#9c6132"/></linearGradient><linearGradient id="sign-lit" x1="0" y1="0" x2="1" y2=".5"><stop offset="0" stop-color="#ffd99c" stop-opacity=".32"/><stop offset=".5" stop-color="#ffd99c" stop-opacity="0"/><stop offset="1" stop-color="#2a1420" stop-opacity=".22"/></linearGradient></defs>
@@ -263,11 +302,11 @@
         </svg></h1>
         <p class="boot-sub">A little forest. A lifetime of possibilities.</p>
         </div>
-        <p class="boot-loading" id="boot-msg">Growing the forest…</p>
+        <p class="boot-loading" id="boot-msg"></p>
       </div>
     </div>
   </div>
   <noscript>Kinwood needs JavaScript and WebGL to grow its forest.</noscript>
-  <script type="module" src="src/main.js?v=137"></script>
+  <script type="module" src="src/main.js?v=137" onerror="notHere()"></script>
 </body>
 </html>
