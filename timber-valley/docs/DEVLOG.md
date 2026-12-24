@@ -11,6 +11,15 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-24 · 2.08.0 · Something of yours is waiting
+**Why:** Played as somebody who comes back after 14 hours, at five stages. The greeting said “6 hours” (the time that is counted, not the time that went) and “218 young trees, 184 seedlings”; before the first neighbour nothing said what one was in the middle of; news lay on top of the greeting. And a game that was put away without being closed, which is what one does with a phone, had no night at all.
+**Question:** one for each of the 27 steps, such as “Two chairs make a home. Who is the other one for?”
+**How:** `systems/homecoming.js` (pure) and `data/threads.js`; `comeBack` in `main.js` when the page is seen again; news waits for every letter and greeting.
+**Kept calm:** no gift for coming back, no number, no word about how long it was. Nothing is lost by not coming.
+**Result:** a thread at 27 of 27 steps (before: from the first letters on). Catching up nine hours takes 0.8 s here, on a slow processor without a graphics card.
+**Not known:** whether anybody comes back because of it. Only a test over two days can tell. How long catching up takes on an old iPhone.
+**Tests:** 534/534 pass, and `npm run title` plays the day after and a phone that was put away. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-24 · 2.07.0 · Less to read
 **Why:** Played as a new player: about 1300 words and 8 to 10 cards to close before the cabin, 420 to 530 words of it in the first minute. Most of the cards were about bark, seeds and branches.
 **Question:** “What is this good for?” An everyday find says one thing about itself and leaves the rest to be looked up or found out.

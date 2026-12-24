@@ -164,6 +164,22 @@ async function wayIn() {
 
   page = await visit({}, true); check('whoever comes back sees their own name and one way on', await page.evaluate(() => /Old friend/.test(document.querySelector('#boot').textContent) && /Continue your story/.test(document.querySelector('[data-go=continue]').textContent)));
   const from = Date.now(); await page.click('[data-go=continue]'); await page.waitForFunction(() => window.__timberValley?.world); await free(page); check(`and is home without words or hints (${Math.round((Date.now() - from) / 100) / 10} s here)`, await page.evaluate(() => !document.querySelector('.lesson:not(.out)')?.textContent && !/single tree/.test(document.querySelector('#ui').textContent) && !document.querySelector('.modal'))); await page.close();
+
+  // The day after: one's own tree, one thread, no numbers, and nothing on top of it.
+  page = await visit({});
+  await page.evaluate(async () => {
+    const { createNewState, serialize } = await import('/src/core/state.js'), { Game } = await import('/src/core/game.js'), { GOALS } = await import('/src/data/goals.js'), s = createNewState({ seed: 12345, forestName: 'Day two' }); new Game(s, { dayLength: 720 });
+    for (const g of GOALS.slice(0, 16)) s.goalsDone[g.id] = 1; s.legend.letter = 0; s.stats.felled.pine = 6; const x = Math.floor(s.player.x), z = Math.floor(s.player.z);
+    s.buildings.push({ id: 900, type: 'cabin', x: x - 5, z: z + 1, rot: 0, mat: 'pine' }); Object.assign(s.trees.find((t) => t.stage === 3), { planted: true, day: 0, stage: 0, g: 0 });
+    localStorage.setItem('timbervalley.save', JSON.stringify({ ...JSON.parse(serialize(s)), savedAt: Date.now() - 14 * 3600e3 }));
+  });
+  await page.goto('about:blank'); await page.goto(url); await title(page); check('the front page has a thread to pick up', (await page.textContent('.title-go .next')).length > 12);
+  await page.click('[data-go=continue]'); await page.waitForSelector('.modal.back');
+  const back = async (when) => { await page.waitForTimeout(900); const r = await page.evaluate(() => { const c = document.querySelector('.modal.back .modal-card'), b = c.getBoundingClientRect(); return { text: c.innerText, on: !!document.querySelector('.banner'), fits: b.left >= 0 && b.right <= innerWidth && b.top >= innerHeight * 0.3 && b.bottom <= innerHeight }; }); check(`${when}: a greeting without numbers, with the valley over it`, !/\d/.test(r.text) && r.fits && !r.on, JSON.stringify(r)); return r.text; };
+  check('one’s own tree is told of', /you planted/.test(await back('the day after'))); await page.click('.modal.back .btn-primary');
+  // Put away without being closed, as one does with a phone.
+  await page.evaluate(() => { const a = window.__timberValley; a.DAY = a.game.state.time.day; Object.defineProperty(document, 'hidden', { value: true, configurable: true }); window.dispatchEvent(new Event('visibilitychange')); a.put -= 9 * 3600e3; Object.defineProperty(document, 'hidden', { value: false, configurable: true }); window.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForSelector('.modal.back'); await back('put away and taken out'); check('and a new day has come', await page.evaluate(() => window.__timberValley.game.state.time.day > window.__timberValley.DAY)); await page.close();
 }
 const only = process.env.ONLY; // ONLY=story, sizes or way for one part
 await Promise.all([(only && only !== 'story') || story().catch((e) => { check('the story', false, e.stack.slice(0, 700)); return stood(); }), (only && only !== 'sizes') || sizes().catch((e) => check('the sizes', false, e.message.slice(0, 500))), (only && only !== 'way') || wayIn().catch((e) => { check('the way in', false, e.stack.slice(0, 700)); return stood(); })]);

@@ -2,7 +2,7 @@
 import { SEASONS, DAYS_PER_SEASON } from '../data/world.js';
 import { PLACE_BY_ID } from '../data/places.js';
 import { yardOf } from './yard.js';
-import { underway } from '../systems/underway.js';
+import { threadOf } from '../systems/homecoming.js';
 
 export function summaryOf(s) {
   const places = [s, ...Object.values(s.elsewhere)], here = PLACE_BY_ID[s.place] ?? PLACE_BY_ID.vale;
@@ -10,7 +10,7 @@ export function summaryOf(s) {
     name: s.forestName, forester: s.forester, seed: s.seed, savedAt: s.savedAt || 0, day: s.time.day, t: s.time.t,
     season: SEASONS[Math.floor(s.time.day / DAYS_PER_SEASON) % 4].id, place: here.id, placeName: here.name,
     buildings: places.reduce((n, p) => n + p.buildings.length + p.modules.length, 0),
-    trees: s.trees.filter((t) => !t.stump).length, cat: s.cat?.coat ?? null, playTime: s.playTime || 0, next: underway(s), rain: s.weather?.type === 'rain', yard: yardOf(s),
+    trees: s.trees.filter((t) => !t.stump).length, cat: s.cat?.coat ?? null, playTime: s.playTime || 0, next: threadOf(s), rain: s.weather?.type === 'rain', yard: yardOf(s),
   };
 }
 export const wordsOf = (w) => [`Day ${w.day + 1}`, SEASONS.find((x) => x.id === w.season).name, w.buildings ? `${w.buildings} built` : 'just begun'].join(' · ');

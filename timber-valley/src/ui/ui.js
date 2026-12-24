@@ -439,9 +439,9 @@ export class UI {
   }
   nextBanner() {
     clearTimeout(this.bannerWait); this.bannerBusy = false;
-    // News waits while a panel is open, rather than covering its heading, and
+    // News waits while a panel or a letter is open, rather than covering its heading, and
     // while everything is dark.
-    const b = this.panel || this.app.sailing || this.app.quiet ? null : this.news.take(performance.now() / 1000);
+    const b = this.panel || this.app.sailing || this.app.quiet || this.root.querySelector('.modal') ? null : this.news.take(performance.now() / 1000);
     if (!b) { if (this.news.queue.length) this.bannerWait = setTimeout(() => this.nextBanner(), 300); return; }
     this.bannerBusy = true;
     b.sound?.();

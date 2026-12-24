@@ -216,6 +216,9 @@ Ember’s legend is a story of how tales grow about somebody who only did ordina
 
 - After some hours it is **morning** when you return, with whatever that morning has in it, and one neighbour has done something while you were gone (`data/away.js`). After a short break the light is as you left it.
 - The front page and the greeting mention **one** thing that is under way (`systems/underway.js`). It is an invitation, never a debt: nothing is late, nothing has been lost, nobody has been waiting.
+- **At the most two things and one thread** (`systems/homecoming.js`, 2.08). What is yours comes first: the tree you planted, and the view rests on it. Never a number, and never how long you were away.
+- **There is a thread at every step** (`data/threads.js`), one for each goal, mostly a question. A test keeps it so. After less than a quarter of an hour nobody is greeted.
+- **Put away is away.** A phone does not close a game. When it is taken out again the time has passed here too.
 - No streaks, no rewards for coming every day, no count of days missed. Whoever comes back after a year has missed nothing.
 
 ## The legend

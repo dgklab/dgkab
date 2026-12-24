@@ -862,3 +862,9 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 .more { margin-top: 6px; } .more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: #4c6133; font-size: calc(14px * var(--ts)); text-decoration: underline; text-underline-offset: 3px; list-style: none; } .more summary::-webkit-details-marker { display: none; }
 @media (max-height: 480px) { .find.small { left: 50%; transform: translateX(-50%); top: calc(12px + var(--safe-t)); bottom: auto; } }
 @media (max-height: 480px) { .ctx.treecard:not(.near) { width: min(344px, calc(100vw - 24px)); } .ctx.treecard .ctx-actions { flex-wrap: nowrap; } .ctx.treecard .ctx-actions .pill { white-space: nowrap; } }
+
+/* Welcome back: the valley is the greeting, and the words lie under it. */
+.modal.back { place-items: end center; padding: 12px 12px calc(20px + var(--safe-b)); background: linear-gradient(transparent 45%, rgba(25, 22, 16, .34)); }
+.modal.back .modal-card { max-width: 360px; padding: 18px 20px 16px; } .modal.back h3 { font-size: calc(22px * var(--ts)); }
+.modal.back p { margin: 4px 0; } .modal.back .thread { margin-top: 9px; font: italic 400 calc(16px * var(--ts))/1.4 var(--serif); color: #4c6133; } .modal.back .btn-primary { margin-top: 10px; }
+@media (max-height: 480px) { .modal.back { place-items: end start; padding: 12px calc(12px + var(--safe-l)) calc(12px + var(--safe-b)); background: none; } .modal.back .modal-card { max-width: 320px; padding: 12px 16px; } .modal.back p { font-size: calc(13px * var(--ts)); } .modal.back .thread { font-size: calc(15px * var(--ts)); } }

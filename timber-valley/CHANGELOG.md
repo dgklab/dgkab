@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.08.0 – Something of yours is waiting
+- **Coming back begins with your own tree.** The view rests on the one you planted, with a few words about what has happened in the night. No more counts of trees and hours.
+- **There is always one thread to pick up**, on the front page and in the greeting, from the first day on.
+- **The valley lives while the phone is in your pocket**, also when the game was only put away and not closed.
+- After a short break you simply go on, without a greeting.
+- Fixed: “You were away 6 hours” could be said after a whole day, and news could lie on top of the greeting or a letter.
+
 ## 2.07.0 – Less to read
 - **Everyday finds are one line** that goes by itself. Tap it to read more in the journal. Only rare finds have a card to close.
 - **Your first trees have a small card**: what the tree gives, and the axe. The rest comes once you have felled a few.

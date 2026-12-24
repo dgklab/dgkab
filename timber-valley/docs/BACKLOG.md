@@ -223,4 +223,8 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 
 126. **Less to read** – *done in 2.07*: one-line finds, a small card for the first trees, recipes folded, and a limit that the newcomer check keeps.
 
-127. **Something of yours is waiting** – *next, 2.08*: a true and personal greeting, and one thread to pick up at every stage of the game, before the first neighbour too.
+127. **Something of yours is waiting** – *done in 2.08*: a true and personal greeting, and one thread to pick up at every stage of the game, before the first neighbour too.
+
+128. **Light on the phone** – *next, 2.09*: a quicker start, less work while nothing moves, and 120, the notes a tester can choose to send.
+
+129. **Ready to show** – *2.10*: the whole game looked through at all sizes, every point from testers answered, and a list for TestFlight.

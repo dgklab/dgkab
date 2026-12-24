@@ -30,6 +30,7 @@ import { partNow } from '../systems/works.js';
 import { teller } from '../systems/tales.js';
 import { arcNow } from '../systems/arcs.js';
 import { AWAY, LONG_AWAY } from '../data/away.js';
+import { heights, myTree } from '../systems/homecoming.js';
 import { leaveTrace } from '../systems/traces.js';
 import { answerNote } from '../systems/note.js';
 import { doorNews } from '../systems/door.js';
@@ -363,7 +364,7 @@ export class Game extends Emitter {
   catchUp(seconds) {
     const capped = Math.min(seconds, 6 * 3600);
     if (capped < 5) return null;
-    const before = { trees: this.state.trees.filter((t) => t.stage >= 3).length, jobs: this.state.jobs.length, sprouts: this.state.trees.length };
+    const before = { trees: this.state.trees.filter((t) => t.stage >= 3).length, jobs: this.state.jobs.length, sprouts: this.state.trees.length, mine: heights(this.state), work: this.state.jobs.map((j) => [j.id, j.recipe]) };
     const collected = {};
     const off = this.on('item', ({ id, n }) => { collected[id] = (collected[id] || 0) + n; });
     awayEverywhere(this.state, capped);
@@ -387,7 +388,9 @@ export class Game extends Emitter {
       if (!did && who.length) { const id = who[t.day % who.length]; did = { id, line: AWAY[id][Math.floor(t.day / who.length) % AWAY[id].length] }; }
     }
     return {
-      did,
+      did, night: seconds >= LONG_AWAY,
+      mine: myTree(this.state, before.mine)?.id ?? null,
+      made: before.work.findLast(([id]) => !this.state.jobs.some((j) => j.id === id))?.[1] ?? null,
       seconds: capped, settled,
       matured: this.state.trees.filter((t) => t.stage >= 3).length - before.trees,
       newTrees: Math.max(0, this.state.trees.length - before.sprouts),

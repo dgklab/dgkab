@@ -50,7 +50,7 @@ import { taleNow, replyTo } from './systems/tales.js';
 import { knock, leave, takeBack, answerCall, onStep } from './systems/door.js';
 import { DOOR } from './data/door.js';
 import { arcNow, goOn } from './systems/arcs.js';
-import { underway } from './systems/underway.js';
+import { homecoming } from './systems/homecoming.js';
 import { question, answer } from './systems/moments.js';
 import { STRINGS } from './data/strings.js';
 import { Fishing, canFish, fishingSpot, waterAt } from './systems/fishing.js';
@@ -70,8 +70,7 @@ import { keepForOffline } from './core/home.js';
 import { leading } from './core/leading.js';
 import { turnery } from './core/turnery.js';
 import { dyeing } from './core/dyeing.js';
-import { TRACE } from './data/traces.js';
-import { lookAtTrace, accuse, traceWord } from './systems/traces.js';
+import { lookAtTrace, accuse } from './systems/traces.js';
 import { staging } from './core/staging.js';
 import { marking } from './core/marking.js';
 import { isPlay, openPlay } from './systems/play.js';
@@ -79,6 +78,7 @@ import { showTour } from './ui/tour.js';
 
 const $ = (s) => document.querySelector(s);
 const WALK_SPEED = 2.7;
+const GREET = 900; // seconds away before one is greeted; the trees grow all the same
 
 // Settings that change the page itself: text size and reduced motion.
 function applyComfort(settings) {
@@ -167,15 +167,15 @@ class App {
     // How long that took, once it is on the screen (“How it went”).
     if (fresh && this.tapped) requestAnimationFrame(() => requestAnimationFrame(() => { state.diary.wait = (performance.now() - this.tapped) / 1000; }));
     const back = () => {
-      if (post && !fresh) bring(() => { if (summary?.seconds > 90) this.welcomeBack(summary); });
-      else if (summary && summary.seconds > 90) this.welcomeBack(summary);
+      if (post && !fresh) bring(() => { if (away > GREET && summary) this.welcomeBack(summary); });
+      else if (summary && away > GREET) this.welcomeBack(summary);
     };
     if (ready) this.arrive(fresh, back); else back();
     // The letter from home comes when one has set to work, not before.
     if (post && fresh) this.post = { t: 0, bring };
     if (fromBackup) this.ui.banner('Restored', 'Your world was recovered from a backup save.', '');
     if (fresh && !ready) setTimeout(() => this.ui.banner(state.forestName, FIRST_WORDS, ''), 1400);
-    window.addEventListener('visibilitychange', () => { if (document.hidden) this.save(); else { this.audio.start(); this.last = performance.now(); } });
+    window.addEventListener('visibilitychange', () => { if (document.hidden) { this.save(); this.put = Date.now(); } else { this.audio.start(); this.last = performance.now(); if (this.put) this.comeBack((Date.now() - this.put) / 1000); this.put = 0; } });
     window.addEventListener('pagehide', () => this.save());
     this.save();
     window.__timberValley = this; // handy for debugging and automated tests
@@ -311,23 +311,30 @@ class App {
     await wait(quick ? 60 : 500); veil.classList.remove('on'); await wait(900); veil.remove();
   }
 
+  // The view rests on what has happened, and a few words lie under it
+  // (systems/homecoming.js). News waits until it has been read.
   welcomeBack(s) {
-    const mins = Math.round(s.seconds / 60);
-    const span = mins >= 120 ? `${Math.round(mins / 60)} hours` : `${mins} minutes`;
-    const lines = [];
-    if (s.matured > 0) lines.push(`${s.matured} young ${s.matured === 1 ? 'tree has' : 'trees have'} grown tall.`);
-    if (s.newTrees > 0) lines.push(`${s.newTrees} new ${s.newTrees === 1 ? 'seedling has' : 'seedlings have'} taken root.`);
-    if (s.jobsDone > 0) lines.push(`Your workshops finished ${s.jobsDone} ${s.jobsDone === 1 ? 'job' : 'jobs'}.`);
-    for (const { id, says } of s.settled ?? []) lines.unshift(`At ${PATRONS[id].name.replace('Old ', '')}’s: ${says}.`);
-    if (s.did) lines.unshift(`${s.did.wrote ? `<i>“${this.escape(s.did.wrote)}”, said the note on your door.</i><br>` : ''}${this.escape(s.did.line)}`);
-    const next = underway(this.game.state); if (next && !/ at home$/.test(next)) lines.push(`<b>${this.escape(next)}.</b>`);
-    if (traceWord(this.game.state) && !(next ?? '').startsWith(TRACE.under)) lines.push(this.escape(TRACE.back));
-    if (!lines.length) lines.push('Everything is just as you left it.');
+    const who = this.game.state.forester, { lines, thread, at } = homecoming(this.game.state, s), e = (q) => this.escape(q);
     const el = document.createElement('div');
-    el.className = 'modal';
-    el.innerHTML = `<div class="modal-card"><h3>Welcome back${this.game.state.forester ? `, ${this.escape(this.game.state.forester)}` : ''}</h3><p>You were away ${span}.</p>${lines.map((l) => `<p>${l}</p>`).join('')}<button class="btn-primary">Into the forest</button></div>`;
-    el.addEventListener('click', (e) => { if (e.target.closest('button') || e.target === el) el.remove(); });
-    $('#ui').appendChild(el);
+    el.className = 'modal back';
+    el.innerHTML = `<div class="modal-card"><h3>Welcome back${who ? `, ${e(who)}` : ''}</h3>${lines.map((l) => `<p>${l.wrote ? `<i>“${e(l.wrote)}”, said the note on your door.</i><br>` : ''}${e(l.says)}</p>`).join('')}<p class="thread">${e(thread.replace(/([^.?!…”])$/, "$1."))}</p><button class="btn-primary">Into the forest</button></div>`;
+    if (at) { // a glimmer now and then, so that one sees which it is
+      // Beside the words: above them upright, to the right of them sideways.
+      const a = this.world.azimuthTarget, tall = innerWidth < innerHeight, down = tall ? 2.4 : 0.8, left = tall ? 0 : 3.2;
+      this.world.glide(at.x + Math.sin(a) * down - Math.cos(a) * left, at.z + Math.cos(a) * down + Math.sin(a) * left, 1e6, 1.5);
+      const glint = () => { if (!el.isConnected) return; this.world.particles.sparkle(new THREE.Vector3(at.x, this.world.heightAt(at.x, at.z) + 0.9, at.z), '#ffe9a8', 14); setTimeout(glint, 2600); }; setTimeout(glint, 1300);
+    }
+    el.addEventListener('click', () => { el.remove(); if (at) this.world.endGlide(); });
+    $('#ui .banner')?.remove(); $('#ui').appendChild(el); this.ui.say(`Welcome back. ${lines.map((l) => l.says).join(' ')} ${thread}`);
+  }
+  // Put away and taken out again without having been closed, as one does with a
+  // phone: the time has passed here all the same.
+  comeBack(seconds) {
+    const g = this.game; if (seconds < 90 || g.guest || this.fair || this.paused || this.sailing || this.home || this.coming) return null;
+    this.stopChopping(); this.path = null;
+    const summary = g.catchUp(seconds); this.last = performance.now();
+    if (summary && seconds > GREET) { this.ui.close(true); this.ui.hideContext(); this.ui.finds.close(); this.welcomeBack(summary); }
+    this.save(); return summary;
   }
 
   computeWaterDistance() {
