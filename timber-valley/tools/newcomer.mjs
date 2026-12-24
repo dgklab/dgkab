@@ -83,8 +83,8 @@ async function play(browser, seed, i) {
       const shut = document.querySelector('.ctx-x'); if (shut && at(p.x, p.y) !== canvas) { await press(shut, 'Close the card'); step(0.2); }
       if (p.x < 0 || p.y < 0 || p.x > innerWidth || p.y > innerHeight - 90) {
         const lamp = document.querySelector('.toward:not([hidden])');
-        if (!lamp) note('the light was outside the picture, and nothing said so');
-        else if (await press(lamp, 'the lamp at the edge')) { note('followed the lamp at the edge (fine)'); step(1.5); settle(); p = w.project(new V(x, y + 0.3, z)); }
+        if (!lamp && !w.gliding) note('the light was outside the picture, and nothing said so');
+        else if (lamp && await press(lamp, 'the lamp at the edge')) { note('followed the lamp at the edge (fine)'); step(1.5); settle(); p = w.project(new V(x, y + 0.3, z)); }
       }
       while (at(p.x, p.y) !== canvas && drags++ < 40) { w.pan(Math.max(-90, Math.min(90, innerWidth / 2 - p.x)), Math.max(-90, Math.min(90, innerHeight * 0.42 - p.y))); step(0.3); settle(); p = w.project(new V(x, y + 0.3, z)); }
       if (at(p.x, p.y) !== canvas) { note(`${name} could not be brought into view`); return; }
@@ -135,7 +135,7 @@ async function play(browser, seed, i) {
 const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let bad = 0;
 await Promise.all(seeds.map(async (seed, i) => {
-  const r = await play(browser, seed, i), much = ALL || process.env.BIG ? '' : r.words > (r.width > 700 ? MOST.wide : MOST.words) ? `more than ${r.width > 700 ? MOST.wide : MOST.words} words to read` : r.early > MOST.early ? `more than ${MOST.early} words in the first minute` : r.closed > MOST.closed ? `more than ${MOST.closed} cards to close` : '', ok = r.done && !r.errors.length && !much;
+  const r = await play(browser, seed, i), much = ALL || process.env.BIG ? '' : r.words > (r.width > 700 ? MOST.wide : MOST.words) ? `more than ${r.width > 700 ? MOST.wide : MOST.words} words to read` : r.early > MOST.early ? `more than ${MOST.early} words in the first minute` : r.closed > MOST.closed ? `more than ${MOST.closed} cards to close` : Object.keys(r.trouble).join().includes('nothing said so') ? 'nothing said where the light was' : '', ok = r.done && !r.errors.length && !much;
   if (!ok) bad++;
   console.log(`${ok ? 'ok   ' : 'STUCK'} seed ${seed}, ${r.size}: ${r.done ? (ALL ? `all ${r.goals} goals` : 'a cabin') : `at ${r.goal}`} after ${r.min.toFixed(1)} min of play (${r.real.toFixed(0)} s)`);
   console.log(`      ${r.log.map((l) => `${l.goal?.slice(2)} ${(l.t / 60).toFixed(1)}`).join(' · ')}`);

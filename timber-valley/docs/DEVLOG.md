@@ -11,6 +11,15 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-24 · 2.10.0 · Ready to show
+**Why:** The last step of 2.06 → 2.10: the whole game looked through in pictures, upright, sideways and on an iPad, from the title to a valley in its twenty-second day.
+**Question:** “Who is the someone beyond the vale?” One line that asks, instead of eight that count.
+**How:** `restTurn` and `hides` in `core/yard.js` (pure); `showToward` steps below the news where the two would meet; the journal gathers what is not found.
+**Kept calm:** nobody is told how much is left.
+**Result:** hidden behind a tree when the game opens: 34 of 100 new worlds before, 5 after; 8 of 14 grown valleys before, 6 after, since the woods there are thick on all sides. The dotted outline still shows you there.
+**Not known:** whether anybody notices that the picture begins from another side. Everything in docs/READY.md that needs a real phone or a real player.
+**Tests:** 539/539 pass. New checks: no page says the same thing three times; the newcomer fails when the light is outside the picture and nothing shows the way. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-24 · 2.09.0 · Light on the phone
 **Why:** Testers have said that it takes long to load. And the next test should tell where people stop, without anybody having to remember it.
 **Question:** none new for the player. For us: “Where do they stop, and what did they want to do next?”

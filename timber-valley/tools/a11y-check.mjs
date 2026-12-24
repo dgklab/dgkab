@@ -285,6 +285,9 @@ for (const [name, panel, tab] of views) {
     }
   });
   const r = await inspect();
+  // Rows that all say the same thing tell nothing: gather them in one.
+  const same = await page.evaluate(() => { const n = {}; for (const e of document.querySelectorAll('.sheet .jentry')) { const t = e.textContent.replace(/\s+/g, ' ').trim(); if (t) n[t] = (n[t] ?? 0) + 1; } return Object.entries(n).filter(([, k]) => k > 2).map(([t, k]) => `${k} rows say the same: “${t.slice(0, 50)}”`); });
+  r.spills.push(...same);
   if (panel && !/fair|price/.test(panel) && !['card', 'stone', 'setout', 'dock', 'frame', 'wish', 'ways', 'tools', 'newer'].includes(panel) && !(panel === 'chapter' && tab !== 'journal') && r.sheet < 2) r.spills.push(`the panel itself was not measured (${r.sheet} of its texts read)`);
   const fresh = [...r.spills.map((x) => x.startsWith('the panel') ? x : `spills off screen: ${x}`), ...r.low.map((x) => `low contrast: ${x}`)].filter((x) => !seen.has(x));
   fresh.forEach((x) => seen.add(x));

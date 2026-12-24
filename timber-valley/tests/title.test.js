@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newGame, build } from './helpers.js';
 import { FOREST_NAMES, nameNext } from '../src/data/forestNames.js';
-import { DREAM, LIGHTS, TURNS, clearTurn, lightFor, yardOf } from '../src/core/yard.js';
+import { DREAM, LIGHTS, TURNS, clearTurn, restTurn, hides, lightFor, yardOf } from '../src/core/yard.js';
 import { LESSONS, Lessons, STAYS, knowsAlready, readLearnt } from '../src/systems/lessons.js';
 import { summaryOf } from '../src/core/summary.js';
 import { upgradeSettings } from '../src/core/state.js';
@@ -43,4 +43,6 @@ test('the way in begins from a side where no tree stands in front of the foreste
   assert.equal(clearTurn([], me, 0.7), -0.3); assert.ok(clearTurn([at(-0.3)], me, 0.7) > 0, 'the other way round');
   assert.equal(clearTurn([{ ...at(-0.3), stage: 0 }], me, 0.7), -0.3, 'a sapling hides nobody'); assert.equal(clearTurn([at(-0.3, -3)], me, 0.7), -0.3, 'nor does what stands behind');
   assert.ok(TURNS.includes(clearTurn(TURNS.map((t) => at(t)), me, 0.7)), 'and in a thicket it still begins somewhere');
+  // And where the picture stays: as always, unless you would stand behind a tree.
+  assert.equal(restTurn([], me, 0.7), 0); const front = [at(0)], turn = restTurn(front, me, 0.7); assert.ok(turn !== 0 && hides(front, me, 0.7 + turn) < hides(front, me, 0.7));
 });

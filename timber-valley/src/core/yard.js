@@ -22,15 +22,23 @@ export function yardOf(s) {
 // The way in begins close to the forester. From which side is the view clear?
 // A small turn is best; trees between the camera and the forester weigh more.
 export const TURNS = [-0.3, 0.3, -0.55, 0.55, -0.8, 0.8];
-export function clearTurn(trees, me, azimuth) {
-  let best = TURNS[0], least = Infinity;
-  for (const turn of TURNS) {
-    const sx = Math.sin(azimuth + turn), cz = Math.cos(azimuth + turn); let cost = Math.abs(turn);
-    for (const t of trees) {
-      const dx = t.x + 0.5 - me.x, dz = t.z + 0.5 - me.z, near = dx * sx + dz * cz, side = Math.abs(dx * cz - dz * sx);
-      if (t.stage >= 2 && near > 0.2 && near < 7 && side < 2) cost += (2 - side) * (near < 4 ? 2 : 1);
-    }
+export function clearTurn(trees, me, azimuth, turns = TURNS) {
+  let best = turns[0], least = Infinity;
+  for (const turn of turns) {
+    const cost = Math.abs(turn) * (turns === TURNS ? 1 : 0.5) + hides(trees, me, azimuth + turn);
     if (cost < least - 1e-9) { least = cost; best = turn; }
   }
   return best;
 }
+// How much stands between you and somebody looking from there: 0 is nothing.
+export function hides(trees, me, azimuth) {
+  const sx = Math.sin(azimuth), cz = Math.cos(azimuth); let much = 0;
+  for (const t of trees) {
+    const dx = t.x + 0.5 - me.x, dz = t.z + 0.5 - me.z, near = dx * sx + dz * cz, side = Math.abs(dx * cz - dz * sx);
+    if (t.stage >= 2 && near > 0.2 && near < 7 && side < 2) much += (2 - side) * (near < 4 ? 2 : 1);
+  }
+  return much;
+}
+// The side the picture stays on once you are in: the usual one, unless you
+// would stand behind a tree there. Then the nearest side where you do not.
+export const restTurn = (trees, me, azimuth) => hides(trees, me, azimuth) < 1 ? 0 : clearTurn(trees, me, azimuth, [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2, -2, 2.4, -2.4, 2.8, -2.8]);

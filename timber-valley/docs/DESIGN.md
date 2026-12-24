@@ -240,6 +240,12 @@ The family tells tall tales about Ember Stillwood; the valley remembers somethin
 - **What one can make now comes first.** The rest is folded, and stays as one leaves it.
 - **It is counted.** `npm run newcomer` reads the screen as a newcomer does and fails above 1100 words before the cabin (1300 on an iPad), 460 in the first minute, or four cards to close. The limits only go down.
 
+## Ready to show (2.10)
+
+- **What is not found yet is one line, never a row of empty cards.** Ten times “Unexplored” tells nothing except how much is left. The accessibility check fails when a page says the same thing three times.
+- **Nothing is listed that is not in the game.**
+- **You can be seen.** Where a tree would hide the forester when the game opens, the picture stays on the nearest side where it does not (`restTurn`).
+
 ## Light on the phone (2.09)
 
 - **Nobody needs sixty pictures of a panel.** Behind one, and after twenty seconds without a touch, half as many are drawn. The first touch brings them all back. Never more than sixty.

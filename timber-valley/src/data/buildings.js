@@ -73,7 +73,7 @@ export const BUILDINGS = [
   { id: 'workbench', name: 'Workbench', category: 'craft', size: [1, 1], station: 'workbench', xp: 10,
     desc: 'A sturdy bench with a vice. Hand-saw planks and make your first tools.', cost: { pine_log: 4 } },
   { id: 'campfire', name: 'Campfire', category: 'garden', size: [1, 1], station: 'cooking', light: { color: '#ff9a4a', intensity: 9, height: 0.6, flicker: true }, xp: 6,
-    desc: 'A ring of stones and a crackling fire. The forest gathers round it at night, and there is room for a pot.', cost: { branch: 6, pine_log: 2 } },
+    desc: 'A ring of stones and a crackling fire, with room for a pot.', cost: { branch: 6, pine_log: 2 } },
   // What the water can do (data/turning.js).
   { id: 'little_wheel', name: 'Little Wheel', category: 'garden', size: [1, 1], place: 'brookside', xp: 14, unlock: { flows: true },
     desc: 'A wheel for the brook, no bigger than a barrel lid. It turns whatever stands beside it. What that is, is up to you.', cost: { pine_plank: 4, branch: 4, cord: 1 } },
@@ -162,7 +162,7 @@ export const BUILDINGS = [
   ...[['halvard', 'Halvard’s House', 'A slate roof, a blue door and an oar above it. Give it some room: there will be boats.'], ['isa', 'Isa’s House', 'Straw on the roof and something climbing by the door. Bees will move in before the furniture does.'], ['tobben', 'Tobben’s House', 'Low and dark and warm, with wood along the wall. The lamp by the door is always lit.'], ['raskin', 'Raskin’s House', 'Turf on the roof. Two small trees have already settled there, and are allowed to stay.'], ['solve', 'Sölve’s House', 'The sign is a little crooked. It is supposed to be, now.']]
     .map(([who, name, desc]) => ({ id: `home_${who}`, settler: who, name, desc, category: 'home', size: [2, 2], light: { color: '#ffb766', intensity: 5, height: 0.9, windows: true }, xp: 50, cost: { oak_beam: 2, cedar_shingle: 6 }, slot: { tag: 'plank', count: 8, label: 'Wall timber', options: TIMBER } })),
   { id: 'bridge', name: 'Footbridge', category: 'utility', size: [1, 4], place: 'bridge', walkable: true, xp: 30,
-    desc: 'An arched oak bridge with branches under the boards. Place it across the stream to reach the far bank.', cost: { oak_beam: 4, cord: 2, branch: 10 },
+    desc: 'An arched oak bridge. Place it across the stream to reach the far bank.', cost: { oak_beam: 4, cord: 2, branch: 10 },
     slot: { tag: 'plank', count: 6, label: 'Deck boards', options: TIMBER } },
   { id: 'dock', name: 'Lakeside Dock', category: 'utility', size: [1, 3], place: 'dock', walkable: true, xp: 25,
     desc: 'A cedar jetty reaching out over the water. Perfect for watching the sunset.', cost: { oak_beam: 3, cedar_plank: 6, branch: 12 } },

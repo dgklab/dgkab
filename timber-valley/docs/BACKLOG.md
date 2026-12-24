@@ -227,4 +227,4 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 
 128. **Light on the phone** – *done in 2.09* (what a real iPhone says is 122): a quicker start, less work while nothing moves, and 120, the notes a tester can choose to send.
 
-129. **Ready to show** – *2.10*: the whole game looked through at all sizes, every point from testers answered, and a list for TestFlight.
+129. **Ready to show** – *done in 2.10* (docs/READY.md): the whole game looked through at all sizes, every point from testers answered, and a list for TestFlight.

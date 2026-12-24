@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.10.0 – Ready to show
+- **You can see yourself.** When a tree would stand in front of your forester as the game opens, the picture turns to a side where it does not.
+- **The way to the light is always shown.** The little arrow at the edge used to stay away while there was news at the top.
+- **A tidier journal.** Places and people you have not met are one line instead of a row of empty cards, and a tree that is not in the game yet is no longer listed.
+- Fewer words in Build, Craft and Plant.
+- “Trade” stands level with the others in the bar.
+
 ## 2.09.0 – Light on the phone
 - **Less to load**: about a fifth less over the network, and a third less for the phone to read.
 - **Easier on the battery**: half as many pictures are drawn behind an open panel, and when you have not touched anything for a while.

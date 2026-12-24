@@ -39,7 +39,7 @@ import { Wildlife, animalPortrait } from './wildlife.js';
 import { uniforms } from './materials.js';
 import { buildModel } from './buildingModels.js';
 import { treeGeometry } from './treeModels.js';
-import { clearTurn } from '../core/yard.js';
+import { clearTurn, restTurn } from '../core/yard.js';
 import { treeMaterial, treeMaterialInstanced, treeMaterialThin } from './materials.js';
 
 // Sky keyframes over the day (t in 0..1).
@@ -298,7 +298,10 @@ export class World {
   // `near`: how close to come, for something small.
   // The first look at a world: close to the forester and low, as the picture on
   // the title screen left them, and then slowly back to where one plays from.
-  arrive(secs) { this.arriving = { t: 0, secs, turn: clearTurn(this.game.state.trees, this.game.state.player, this.azimuthTarget), open: 1 }; this.target.set(this.game.state.player.x, 0, this.game.state.player.z); this.arrived(0); }
+  arrive(secs) {
+    const { trees, player } = this.game.state; this.azimuthTarget += restTurn(trees.filter((t) => !t.stump), player, this.azimuthTarget);
+    this.arriving = { t: 0, secs, turn: clearTurn(this.game.state.trees, this.game.state.player, this.azimuthTarget), open: 1 }; this.target.set(this.game.state.player.x, 0, this.game.state.player.z); this.arrived(0);
+  }
   hurry() { const a = this.arriving; if (a) { a.secs = a.t + 0.5; a.quick = true; } }
   arrived(dt) {
     const a = this.arriving; if (!a) return; a.t += dt; const k = Math.min(1, a.t / a.secs), e = a.quick ? k : k * k * k * (k * (k * 6 - 15) + 10);

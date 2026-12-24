@@ -473,7 +473,7 @@ export class UI {
   // the way there. A tap looks that way.
   showToward(at) {
     const W = innerWidth, H = innerHeight, out = at && (at.x < 4 || at.x > W - 4 || at.y < 60 || at.y > H - 96);
-    if (!out || this.app.world.gliding || this.root.querySelector('.banner') || !this.ctx?.classList.contains('hidden') && this.ctx?.isConnected) { if (this.toward) this.toward.hidden = true; return; }
+    if (!out || this.app.world.gliding || !this.ctx?.classList.contains('hidden') && this.ctx?.isConnected) { if (this.toward) this.toward.hidden = true; return; }
     if (!this.toward) {
       this.toward = h('<button class="toward" aria-label="Look towards the light"><i></i></button>');
       this.toward.addEventListener('click', () => { const t = this.hint?.tree; if (t) this.app.world.lookAt(t.x + 0.5, t.z + 0.5); });
@@ -482,7 +482,10 @@ export class UI {
     const x = Math.max(30, Math.min(W - 30, at.x));
     // Never on top of what the label says.
     const now = performance.now(); if (!(now - this.towardAt < 500)) { this.towardAt = now; const r = this.goal.getBoundingClientRect(); this.towardTop = r.width && r.top < H / 2 ? [r.right + 26, r.bottom + 30] : [0, 0]; }
-    const y = Math.max(x < this.towardTop[0] ? Math.max(112, this.towardTop[1]) : 112, Math.min(H - 190, at.y));
+    let y = Math.max(x < this.towardTop[0] ? Math.max(112, this.towardTop[1]) : 112, Math.min(H - 190, at.y));
+    // Below the news, where the two would meet.
+    const news = this.root.querySelector('.banner')?.getBoundingClientRect();
+    if (news && y - 30 < news.bottom && y + 30 > news.top && x + 30 > news.left && x - 30 < news.right) y = news.bottom + 30;
     this.toward.hidden = false; this.toward.style.transform = `translate(${x}px, ${y}px)`;
     this.toward.firstChild.style.transform = `rotate(${Math.atan2(at.y - y, at.x - x)}rad)`;
   }
@@ -1191,7 +1194,7 @@ export class UI {
     };
     html += (later.length ? now : known).map(card).join('');
     if (later.length) html += `<details class="more"${this.moreCraft ? ' open' : ''}><summary>${later.length} more you know, with something missing</summary>${later.map(card).join('')}</details>`;
-    if (hidden) html += `<div class="empty">${hidden} more ${hidden === 1 ? 'recipe waits' : 'recipes wait'} to be discovered here.</div>`;
+    if (hidden) html += `<div class="empty">More will come to you as you work.</div>`; // not how much: nothing counts what is to come
     if (!known.length && !hidden) html += `<div class="empty">No recipes match.</div>`;
     return { title: 'Craft', tabs, html };
   }
@@ -1255,7 +1258,7 @@ export class UI {
     const s = this.game.state;
     const seeds = SPECIES.filter((sp) => count(s, `${sp.id}_seed`) > 0);
     const plan = canMark(s) && !this.game.guest ? `<div class="setting"><label>Plan a felling<small>Mark trees by kind, by age or one by one, and fell them in one round</small></label><button class="pill" data-a="marks">Mark trees</button></div>` : '';
-    const html = plan + (seeds.length ? `<p style="color:var(--ink-2);font-size:calc(13.5px * var(--ts));line-height:1.5;margin:0 4px 12px">Choose a seed, then tap open ground. Saplings near a nursery or the Elder Oak grow faster. Nothing you plant will ever wither.</p>
+    const html = plan + (seeds.length ? `<p style="color:var(--ink-2);font-size:calc(13.5px * var(--ts));line-height:1.5;margin:0 4px 12px">Choose a seed, then tap open ground. Nothing you plant will ever wither.</p>
       <div class="grid">${seeds.map((sp) => `<button class="slot" data-a="plant" data-id="${sp.id}"><div class="ico">${itemIcon(`${sp.id}_seed`)}</div><div class="nm">${esc(sp.short)}</div><div class="ct">${count(s, `${sp.id}_seed`)}</div></button>`).join('')}</div>`
       : `<div class="empty">You have no seeds yet.<br>Felled trees often drop them.</div>`);
     return { title: 'Plant', tabs: [], html };
@@ -1356,11 +1359,11 @@ export class UI {
         <p class="empty" style="padding:20px">Goals are only suggestions. The vale has no clock and no ending.</p>`;
     } else if (tab === 'species') {
       const kn = knownKinds(s).length;
-      html = `<div class="section-t">${RANKS[rankOf(s)]}</div><p class="jnote">${kn ? `You know ${kn} ${kn === 1 ? 'kind of tree' : 'kinds of tree'} by heart.` : 'A tree is known by working with it. Look closely, and fell a few.'}</p><div class="jgrid">${SPECIES.map((sp) => {
+      html = `<div class="section-t">${RANKS[rankOf(s)]}</div><p class="jnote">${kn ? `You know ${kn} ${kn === 1 ? 'kind of tree' : 'kinds of tree'} by heart.` : 'A tree is known by working with it. Look closely, and fell a few.'}</p><div class="jgrid">${SPECIES.filter((sp) => sp.inSlice).map((sp) => {
         const k = J[`species:${sp.id}`] !== undefined;
-        return `<div class="jcard${k ? '' : ' unknown'}"><div class="thumb">${sp.inSlice ? `<img alt="" loading="lazy" src="${thumbnail('tree', sp.id)}">` : `<span style="font-family:var(--serif);font-size:calc(34px * var(--ts));color:var(--muted)">?</span>`}</div>
-          <h5>${k ? esc(sp.name) : sp.inSlice ? 'Undiscovered' : esc(sp.name)}</h5><small class="rar ${sp.rarity}">${RARITY_LABEL[sp.rarity]}</small>
-          <small>${k ? `${s.stats.felled[sp.id] || 0} felled${knows(s, sp.id) ? ' · known' : ''}` : sp.inSlice ? (sp.place ? `Grows in ${esc(PLACE_BY_ID[sp.place].name.replace('The', 'the'))}` : 'Grows in Stillwood Valley') : esc(sp.region)}</small></div>`;
+        return `<div class="jcard${k ? '' : ' unknown'}"><div class="thumb"><img alt="" loading="lazy" src="${thumbnail('tree', sp.id)}"></div>
+          <h5>${k ? esc(sp.name) : 'Undiscovered'}</h5><small class="rar ${sp.rarity}">${RARITY_LABEL[sp.rarity]}</small>
+          <small>${k ? `${s.stats.felled[sp.id] || 0} felled${knows(s, sp.id) ? ' · known' : ''}` : sp.place ? `Grows in ${esc(PLACE_BY_ID[sp.place].name.replace('The', 'the'))}` : 'Grows in Stillwood Valley'}</small></div>`;
       }).join('')}</div>
       <div class="section-t">Field notes</div>${SPECIES.filter((sp) => J[`species:${sp.id}`] !== undefined).map((sp) => `<div class="jentry"><div class="ico">${itemIcon(`${sp.id}_log`)}</div><div><h4>${esc(sp.name)}</h4><p class="q">${esc(sp.epithet)}</p><p>${esc(sp.desc)}</p><p><b>Uses:</b> ${esc(sp.uses)}</p>${WOOD[sp.id] ? `<p><b>The wood:</b> ${esc(WOOD[sp.id].note)}</p><div class="t-traits">${Object.keys(TRAITS).map((k) => `<span>${TRAITS[k]} <b>${WOOD[sp.id][k]}</b></span>`).join('')}</div>` : ''}</div></div>`).join('') || '<div class="empty">Fell a tree to begin your field notes.</div>'}`;
     } else if (tab === 'materials') {
@@ -1372,20 +1375,23 @@ export class UI {
         return `<div class="goal-row"><span class="g-c"><i class="sw" style="background:${sp.wood}"></i></span><div style="flex:1">${esc(sp.short)}<div style="color:var(--ink-2);font-size:calc(12.5px * var(--ts));margin-top:2px">Best felled: ${GRADES[best]}</div></div><div class="grade-stock">${st[0] ? `<span class="g1">${st[0]} fine</span>` : ''}${st[1] ? `<span class="g2">${st[1]} exquisite</span>` : ''}${!st[0] && !st[1] ? '<span>none set aside</span>' : ''}</div></div>`;
       }).join('');
       html = `<div class="section-t">Timber quality</div><p class="jnote">Clean strikes and old trees give Fine or Exquisite timber. It is set aside and goes into your next building of that wood, giving it a richer colour.</p>${graded || '<div class="empty">Fell a tree to see its grade.</div>'}`
-        + `<div class="section-t">Figured timber</div>` + SPECIES.filter((sp) => sp.inSlice).map((sp) => {
+        + `<div class="section-t">Figured timber</div>` + (graded ? '' : '<p class="jnote">Some trees hide a rare grain. It shows when they are felled.</p>') + SPECIES.filter((sp) => sp.inSlice && (s.stats.felled[sp.id] || J[`figured:${sp.id}`] !== undefined)).map((sp) => {
         const k = J[`figured:${sp.id}`] !== undefined;
         const mw = ITEMS.find((it) => it.tags.includes('masterwork') && it.species === sp.id);
         return `<div class="jentry${k ? '' : ' unknown'}"><div class="ico">${itemIcon(`${sp.id}_figured`)}</div><div><h4>${k ? esc(sp.figured.name) : '???'}</h4><p>${k ? esc(sp.figured.desc) : `A rare grain hides in some ${esc(sp.short.toLowerCase())} trees. Clean strikes help you find it.`}</p>
           ${mw ? `<p><b>Masterwork:</b> ${s.stats.crafted[mw.id] ? `✓ ${esc(mw.name)}` : k ? esc(mw.name) : '???'}</p>` : ''}</div></div>`;
       }).join('') + `<div class="section-t">Ancient trees</div>` + `<div class="jentry"><div><p>${SPECIES.filter((sp) => J[`ancient:${sp.id}`] !== undefined).map((sp) => `Ancient ${esc(sp.short)}`).join(', ') || 'None found yet. Very old trees sometimes become ancient; they are huge, and always hold figured timber.'}</p></div></div>`;
     } else if (tab === 'places') {
-      const card = (p) => { const k = !!s.poi[p.id]; return `<div class="jentry${k ? '' : ' unknown'}"><div><h4>${k ? esc(p.name) : 'Unexplored'}</h4><p>${k ? esc(p.desc) : 'Somewhere here…'}</p>${k ? `<p class="q">${esc(p.found)}</p>` : ''}</div></div>`; };
+      const card = (p) => `<div class="jentry"><div><h4>${esc(p.name)}</h4><p>${esc(p.desc)}</p><p class="q">${esc(p.found)}</p></div></div>`;
+      // What is left to find is one line, not a row of empty cards.
+      const rest = (all, known, text) => all.length > known.length ? `<div class="jentry unknown"><div><h4>${known.length ? 'And more' : 'Not found yet'}</h4><p>${text}</p></div></div>` : '';
+      const inside = (id) => { const all = POIS.filter((p) => (p.place ?? 'vale') === id), known = all.filter((p) => s.poi[p.id]); return known.map(card).join('') + rest(all, known, 'Somewhere you have not walked yet.'); };
+      const worn = (s.sites || []).filter((c) => J[`site:${c.id}`] !== undefined);
       const here = placeOf(s), been = PLACES.filter((p) => !p.landing || s.poi[p.landing]);
-      html = [here, ...been.filter((p) => p !== here)].map((pl) => `<div class="section-t">${esc(pl.name)}${pl === here && been.length > 1 ? ' · you are here' : ''}</div>${POIS.filter((p) => (p.place ?? 'vale') === pl.id).map(card).join('')}`).join('');
+      html = [here, ...been.filter((p) => p !== here)].map((pl) => `<div class="section-t">${esc(pl.name)}${pl === here && been.length > 1 ? ' · you are here' : ''}</div>${inside(pl.id)}`).join('');
       if (been.length < PLACES.length) html += `<div class="section-t">Beyond the water</div><div class="jentry unknown"><div><h4>${been.length > 1 ? 'Somewhere low and green' : 'Another valley'}</h4><p>${been.length > 1 ? 'From the High Valley you could see it to the south: water, and willows. A boat will take you from any dock.' : 'On clear mornings there are mountains to the north. Build a dock and a boat will take you.'}</p></div></div>`;
-      html += `<div class="section-t">Worn places</div><p class="jnote">Bare patches where nothing seeds itself. Plant them, and they come back to life for good.</p>${(s.sites || []).map((c, i) => { const def = SITE_BY_ID[c.id], known = J[`site:${c.id}`] !== undefined;
-        return known ? `<div class="jentry"><div style="flex:1"><h4>${esc(def.name)}${c.done ? ' ✓' : ''}</h4><p>${esc(def.desc)}</p><p class="q">${esc(this.siteLine(c))}</p><div class="ctx-bar"><i style="width:${Math.round(c.heal * 100)}%"></i></div></div><button class="pill" data-a="site" data-id="${i}">Go</button></div>`
-          : `<div class="jentry unknown"><div><h4>Unexplored</h4><p>${def.region ? 'Somewhere across the stream…' : 'Somewhere in the vale…'}</p></div></div>`; }).join('')}`;
+      html += `<div class="section-t">Worn places</div><p class="jnote">Bare patches where nothing seeds itself. Plant them, and they come back to life for good.</p>${(s.sites || []).map((c, i) => { const def = SITE_BY_ID[c.id];
+        return !worn.includes(c) ? '' : `<div class="jentry"><div style="flex:1"><h4>${esc(def.name)}${c.done ? ' ✓' : ''}</h4><p>${esc(def.desc)}</p><p class="q">${esc(this.siteLine(c))}</p><div class="ctx-bar"><i style="width:${Math.round(c.heal * 100)}%"></i></div></div><button class="pill" data-a="site" data-id="${i}">Go</button></div>`; }).join('')}${rest(s.sites || [], worn, 'Bare ground shows from a long way off.')}`;
       html += `<div class="section-t">Favourite places</div>${s.bookmarks.map((b, i) => `<div class="goal-row"><span class="g-c">${glyph('pin', 16)}</span><div style="flex:1">${esc(b.name)}</div><button class="pill" data-a="goto" data-id="${i}">Go</button></div>`).join('')}<div class="row-btns"><button class="pill" data-a="bookmark">${glyph('pin', 14)} Save this spot</button></div>`;
     } else if (tab === 'album') {
       html = this.renderAlbum();
@@ -1397,11 +1403,11 @@ export class UI {
     } else if (tab === 'people') {
       const by = boardOf(s).by || {};
       const aunt = s.hedvig.n ? `<div class="jentry"><div class="ico who"><img alt="" src="${portraitOf(HEDVIG.look)}"></div><div><h4>${HEDVIG.name}</h4><p class="q">${s.hedvig.n === 1 ? 'Has been to see you' : `Has been to see you ${s.hedvig.n} times`}</p><p>${HEDVIG.about}</p></div></div>` : '';
-      html = aunt + Object.entries(PEOPLE).map(([id, who]) => {
-        const n = by[id] || 0, p = PATRONS[id];
-        if (!n) return `<div class="jentry unknown"><div><h4>Someone beyond the vale</h4><p>You have not done anything for them yet.</p></div></div>`;
+      const met = Object.entries(PEOPLE).filter(([id]) => by[id]);
+      html = aunt + met.map(([id, who]) => {
+        const n = by[id], p = PATRONS[id];
         return `<div class="jentry"><div class="ico who"><img alt="" src="${portraitOf(who.look)}"></div><div><h4>${esc(p.name)}</h4><p class="q">${esc(p.role)} · ${esc(TIER_NAMES[tierOf(s, id)].toLowerCase())}</p><p>${esc(who.about)}</p><p>${n} ${n === 1 ? 'commission' : 'commissions'} fulfilled${n >= 3 ? ` · gave you the plans for: ${esc(BUILDINGS.find((b) => b.from === id).name)}` : ''}.</p>${J[`favourite:${id}`] !== undefined ? `<p>Would cross the water for: ${esc(Object.values(DISH_BY_ID).find((d) => d.fan === id).name.toLowerCase())}.</p>` : ''}${keptBy(s, id).length ? `<p class="kept">${keptBy(s, id).map((a) => `<span class="mini">${itemIcon(whittledId(a))}</span>`).join('')}<span>Keeps your whittled ${esc(keptBy(s, id).join(', ').replace(/, (?=[^,]*$)/, ' and '))}.</span></p>` : ''}${this.askRow(id)}</div></div>`;
-      }).join('');
+      }).join('') + (met.length < Object.keys(PEOPLE).length ? `<div class="jentry unknown"><div><h4>Someone beyond the vale</h4><p>You get to know people by doing something for them. They pin notes on the notice board.</p></div></div>` : '');
     } else if (tab === 'seasons') {
       html = `<p class="jnote">Each season has a plant of its own, and one tree in its glory. They come back every year.</p>${SEASONAL.map((d) => {
         const now = g.season.id === d.season, plant = J[`plant:${d.plant}`] !== undefined, tree = J[`glory:${d.season}`] !== undefined;
