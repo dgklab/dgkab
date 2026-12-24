@@ -9,6 +9,7 @@ import { cleanName, readLegend, readHeard } from '../data/legend.js';
 import { readDiary } from '../systems/diary.js';
 import { readHedvig } from '../data/hedvig.js';
 import { readCallers } from '../systems/callers.js';
+import { readLearnt } from '../systems/lessons.js';
 import { readFolk } from '../systems/folk.js';
 import { readWorn } from '../systems/trodden.js';
 import { readBrook } from '../systems/brook.js';
@@ -44,7 +45,7 @@ export const DEFAULT_SETTINGS = {
 
 // Settings saved by an older version, brought up to date.
 export function upgradeSettings(saved) {
-  const s = { ...DEFAULT_SETTINGS, ...saved };
+  const s = { ...DEFAULT_SETTINGS, ...saved, learnt: readLearnt(saved.learnt) };
   // 0.9: music took the place of the wind and rustle. The old levels are
   // replaced once; whatever is chosen after that is kept.
   if (!saved.soundV) Object.assign(s, { music: DEFAULT_SETTINGS.music, ambience: DEFAULT_SETTINGS.ambience, soundV: DEFAULT_SETTINGS.soundV });

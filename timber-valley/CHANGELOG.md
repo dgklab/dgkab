@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.05.0 – The way in
+- **A new opening.** Mountains, mist, layered woods and a cabin with light in the windows, by a lake that mirrors it. It is morning, noon, golden hour, dusk or night, or it rains, and leaves, birds, smoke and embers keep their own time.
+- **It is your own valley you come back to**: your cabin and what you have built, in your season and your weather. Before the cabin is up, the ruin stands there.
+- **A new sign**, smaller, with grain and carved letters, that hangs from its ropes and moves a little.
+- **Your forest already has a name**, from more than a hundred. Tap the leaf for another, or write your own.
+- **You walk in without a break**: the sign is drawn up, the view goes to the forester by the fire and opens out over the woods. One tap and you are there.
+- **Help comes when it is of use**, a line at a time, and never for what you already know. Aunt Hedvig’s letter waits until you have felled your first tree.
+- Fixed: a pale box could show above a card when the phone was held sideways, and worlds with buildings were a little jerky in their first seconds.
+
 ## 2.04.0 – A chapter begins and ends
 - **Sölve and Maren come and ask you themselves.** When there is something new to find, they step ashore, walk up to your cabin and tell you about it. Say yes and the view shows you where, or say “another day”: nothing is lost, and nobody asks twice.
 - **A quiet moment when a chapter ends.** The buttons step aside, the view goes to what has changed, and you see the line you write home. A tap ends it.

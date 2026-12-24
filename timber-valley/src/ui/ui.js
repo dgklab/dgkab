@@ -428,9 +428,14 @@ export class UI {
     return alone;
   }
   // The end of a chapter: everything steps aside but one line (App.showEnd).
-  quiet(line) {
+  quiet(line, kicker = 'You write to Aunt Hedvig') {
     this.root.classList.toggle('quiet', !!line); this.still?.remove(); this.still = null; if (!line) return;
-    this.still = h(`<div class="still"><div class="banner-k">You write to Aunt Hedvig</div><div class="banner-t">“${esc(line)}”</div></div>`); this.root.appendChild(this.still); this.say(`You write to Aunt Hedvig: ${line}`);
+    this.still = h(`<div class="still"><div class="banner-k">${esc(kicker)}</div><div class="banner-t">${kicker === 'You write to Aunt Hedvig' ? `“${esc(line)}”` : esc(line)}</div></div>`); if (!line.trim()) return; this.root.appendChild(this.still); this.say(`${kicker}: ${line}`);
+  }
+  // A line of help, low on the screen, that goes away by itself (systems/lessons.js).
+  lesson(line) {
+    if (line === (this.taught ?? null)) return; this.taught = line; this.tip?.classList.add('out'); const old = this.tip; setTimeout(() => old?.remove(), 400); this.tip = null;
+    if (line) { this.tip = h(`<div class="lesson">${esc(line)}</div>`); this.root.appendChild(this.tip); this.say(line); }
   }
   nextBanner() {
     clearTimeout(this.bannerWait); this.bannerBusy = false;

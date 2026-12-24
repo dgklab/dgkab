@@ -3,7 +3,7 @@
 // same world.
 import { mulberry32 } from '../core/rng.js';
 
-const SKY = { night: ['#1a2748', '#475a86'], dawn: ['#8fa3c4', '#ffd9ae'], day: ['#8fbfdf', '#e6efdc'], dusk: ['#54568a', '#f5a878'] };
+const SKY = { night: ['#1a2748', '#475a86'], dawn: ['#8fa3c4', '#ffd9ae'], day: ['#8fbfdf', '#e6efdc'], golden: ['#8fa9c4', '#ffdc9a'], dusk: ['#54568a', '#f5a878'] };
 const LAND = { spring: ['#8fae62', '#7a9c54', '#5f8a4c'], summer: ['#7f9f52', '#6b8f4a', '#4c7a45'], autumn: ['#b39a55', '#9c8449', '#6d7440'], winter: ['#e6ecf4', '#d3dcea', '#aebfd2'] };
 const CROWN = { spring: ['#7fae5a', '#e9a9b8', '#5f9450'], summer: ['#5f9450', '#6fa052', '#4a8050'], autumn: ['#d98a3c', '#c8643a', '#dcb04a'], winter: ['#dfe7f1', '#6f8f86', '#c6d3e2'] };
 

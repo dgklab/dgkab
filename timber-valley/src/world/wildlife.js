@@ -55,7 +55,7 @@ export function foxModel() {
   return g;
 }
 
-function birdModel(color = '#6b5a4a', breast = '#d8743a') {
+export function birdModel(color = '#6b5a4a', breast = '#d8743a') {
   const g = new THREE.Group();
   const add = (geo, m, x, y, z) => { const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); g.add(mesh); return mesh; };
   add(new THREE.SphereGeometry(0.05, 6, 4), mat(color), 0, 0, 0).scale.set(1, 0.9, 1.4);

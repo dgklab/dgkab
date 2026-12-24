@@ -54,6 +54,9 @@ export class AudioEngine {
     this.started = true;
   }
 
+  // Up from silence, the first time anything is heard; and the small sound of setting out.
+  rise(secs) { if (!this.ctx) return; const t = this.ctx.currentTime, g = this.master.gain; g.cancelScheduledValues(t); g.setValueAtTime(0, t); g.linearRampToValueAtTime(this.settings.master, t + secs); }
+  leaving() { if (!this.started) return; [0, 7, 12].forEach((n, i) => this.pluck(midi(62 + n), 0.05, this.sfx, 2.6, i * 0.32)); }
   applyVolumes() {
     if (!this.ctx) return;
     const s = this.settings, t = this.ctx.currentTime;

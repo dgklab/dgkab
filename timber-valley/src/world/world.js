@@ -208,7 +208,7 @@ export class World {
   // middle of it, and draw once unseen, so that the first picture is quick.
   async warm() {
     await this.renderer.compileAsync(this.scene, this.camera);
-    this.update(0, {});
+    this.update(0, { activeStations: new Set() });
   }
   // Got ready, but another world was chosen: hand back the renderer.
   retire() {
@@ -293,6 +293,14 @@ export class World {
   recenter() { this.follow = true; }
   // A look at what one is working towards, and back again. `hold`: seconds there.
   // `near`: how close to come, for something small.
+  // The first look at a world: close to the forester and low, as the picture on
+  // the title screen left them, and then slowly back to where one plays from.
+  arrive(secs) { this.arriving = { t: 0, secs, turn: -0.3 }; this.target.set(this.game.state.player.x, 0, this.game.state.player.z); this.arrived(0); }
+  hurry() { const a = this.arriving; if (a) { a.secs = a.t + 0.5; a.quick = true; } }
+  arrived(dt) {
+    const a = this.arriving; if (!a) return; a.t += dt; const k = Math.min(1, a.t / a.secs), e = a.quick ? k : k * k * k * (k * (k * 6 - 15) + 10);
+    this.zoom = 2.35 * (this.zoomTarget / 2.35) ** e; this.elev = 0.46 + 0.16 * e; this.azimuth = this.azimuthTarget + a.turn * (1 - e); if (k === 1) { this.arriving = null; this.elev = 0.62; }
+  }
   glide(x, z, hold = 2.6, near = 0) { this.lookAt(x, z, true); this.gliding = { x, z, t: 0, hold, zoom: this.zoomTarget }; if (near) this.zoomTarget = Math.max(near, this.zoomTarget); }
   endGlide() { if (!this.gliding) return false; this.zoomTarget = this.gliding.zoom; this.gliding = null; this.glance = null; this.follow = true; return true; }
   lookAt(x, z, through = false) { this.targetGoal.set(x, 0, z); this.follow = false; this.glance = through ? { x, z } : null; }
@@ -502,6 +510,7 @@ export class World {
     // than a sweep: a short jump is easier on the stomach than a swing.
     this.zoom += (this.zoomTarget - this.zoom) * (reduced ? 1 : Math.min(1, dt * 8));
     this.azimuth += (this.azimuthTarget - this.azimuth) * (reduced ? 1 : Math.min(1, dt * 6));
+    this.arrived(dt);
     const liftGoal = this.perch ? this.perch.y * 0.6 : this.follow ? Math.max(0, (ctx.onBridge || 0) - 0.3) : (this.lift || 0);
     this.lift = (this.lift || 0) + (liftGoal - (this.lift || 0)) * Math.min(1, dt * 4);
     this.updateNudge(ctx.realDt ?? dt);

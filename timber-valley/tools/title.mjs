@@ -1,6 +1,7 @@
 // Goes through the title screen the way people do, in a real browser: a first
 // visit, a second world, back and forth, a copy, a world from elsewhere, the
-// same game in two windows. `npm run title`.
+// same game in two windows, and the way in from the picture to the forester.
+// `npm run title`.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,10 +22,14 @@ try { ({ chromium } = await import('playwright')); } catch { ({ chromium } = cre
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let failed = false;
 const check = (what, ok, more = '') => { failed ||= !ok; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${more && !ok ? `: ${more}` : ''}`); };
-const watch = (page) => { page.setDefaultTimeout(90000); page.setDefaultNavigationTimeout(90000); page.on('pageerror', (e) => check('no errors', false, e.message)); page.on('console', (m) => { if (m.type() === 'error') check('nothing in the error log', false, m.text().slice(0, 300)); }); };
+const WAIT = +(process.env.WAIT ?? 90000);
+const open = new Set(); // so that a failure can say how things stood
+const stood = async () => { for (const p of open) if (!p.isClosed()) console.log('      then:', await p.evaluate(() => { const a = window.__timberValley; return JSON.stringify({ boot: document.querySelector('#boot')?.className, busy: a && { coming: a.coming?.t, moment: !!a.moment, ending: !!a.ending, hidden: document.hidden }, ui: document.querySelector('#ui')?.className, says: document.querySelector('.modal, .still, .banner')?.textContent.slice(0, 80) }); }).catch((e) => e.message)); };
+const watch = (page) => { open.add(page); page.setDefaultTimeout(WAIT); page.setDefaultNavigationTimeout(90000); page.on('pageerror', (e) => check('no errors', false, e.message)); page.on('console', (m) => { if (m.type() === 'error') check('nothing in the error log', false, m.text().slice(0, 300)); }); };
 const playing = async (page) => {
   await page.waitForFunction(() => window.__timberValley?.world && !document.querySelector('#boot'), null, { timeout: 90000 });
-  const letter = page.locator('.modal.modal .post button'); if (await letter.count()) await letter.click(); // the first thing in a new world
+  await page.waitForFunction(() => !window.__timberValley.coming); // the way in
+  const letter = page.locator('.modal.modal .post button'); if (await letter.count()) await letter.click(); // waits for whoever left before the first tree
 };
 const title = (page) => page.waitForSelector('#boot .title-form [data-go]', { timeout: 90000 });
 const name = (page) => page.evaluate(() => window.__timberValley.game.state.forestName);
@@ -118,6 +123,40 @@ async function sizes() {
     check(`${width} × ${height}, text ${size * 100} %`, !bad.length, bad.slice(0, 6).join('; ')); await page.close();
   }
 }
-const only = process.env.ONLY; // ONLY=story or ONLY=sizes for one half
-await Promise.all([only === 'sizes' || story().catch((e) => check('the story', false, e.message.slice(0, 500))), only === 'story' || sizes().catch((e) => check('the sizes', false, e.message.slice(0, 500)))]);
+// From the picture into the woods: words, a hint, and the letter after the first tree.
+async function wayIn() {
+  const visit = async (settings, save) => {
+    const page = await browser.newPage({ viewport: { width: 320, height: 568 } }); watch(page); await page.goto(`${url}css/style.css`);
+    await page.evaluate(async ([settings, save]) => {
+      localStorage.setItem('timbervalley.settings', JSON.stringify({ quality: 'low', ...settings }));
+      if (save) { const { createNewState, serialize } = await import('/src/core/state.js'), one = createNewState({ seed: 5, forestName: 'Old friend' }); one.stats.felled = { pine: 9 }; one.legend.letter = 1; localStorage.setItem('timbervalley.save', serialize(one)); }
+    }, [settings, save]);
+    await page.goto(url); await title(page); await page.waitForSelector('.title-scene.on canvas'); return page;
+  };
+  const begin = async (page) => { await page.click('[data-go=name]'); await page.click('[data-go=who]'); await page.waitForSelector('.who-stage canvas, .who-two.plain'); await page.click('[data-go=begin]'); await page.waitForFunction(() => window.__timberValley?.world); };
+  const words = (page) => page.waitForFunction(() => /begins with a single tree/.test(document.querySelector('#ui')?.textContent ?? ''));
+  const free = (page) => page.waitForFunction(() => !window.__timberValley.quiet && !document.querySelector('#ui.quiet') && !document.querySelector('#boot'));
+
+  let page = await visit({});
+  check('a name is there from the start, and it is not the name of the game', await page.evaluate(() => { const v = document.querySelector('#forest-name').value; return v.length > 2 && v !== 'Stillwood Valley'; }));
+  check('no instructions before the game', await page.evaluate(() => !/pinch|drag|tap /i.test(document.querySelector('#boot').textContent)));
+  await begin(page); await words(page); check('a line is said on the way in, with nothing else on the screen', await page.evaluate(() => !!document.querySelector('#ui.quiet') && !document.querySelector('.modal')));
+  await free(page); await page.waitForFunction(() => Math.abs(window.__timberValley.world.elev - 0.62) < 0.01); check('and then it is your turn, with no letter yet', await page.evaluate(() => !document.querySelector('.modal')));
+  await page.waitForSelector('.lesson:not(.out)'); check('a hint, that is no box to close', await page.evaluate(() => { const e = document.querySelector('.lesson'), r = e.getBoundingClientRect(); return /tree/.test(e.textContent) && getComputedStyle(e).pointerEvents === 'none' && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));
+  await page.evaluate(async () => { const a = window.__timberValley, { fell } = await import('/src/systems/forest.js'); fell(a.game, a.hint.tree); });
+  const card = page.locator('[data-find=ok]'); await card.click().catch(() => {}); await page.waitForSelector('.modal .post'); check('the letter comes when the first tree is down', /Ember/.test(await page.textContent('.modal .post')));
+  await page.close();
+
+  page = await visit({ showGoals: false }); await begin(page); await page.waitForFunction(() => window.__timberValley.coming); await page.waitForTimeout(400); await page.mouse.click(160, 280); check('one tap and you are there', await page.evaluate(() => !window.__timberValley.coming && !window.__timberValley.quiet));
+  await page.evaluate(async () => { const a = window.__timberValley, { fell } = await import('/src/systems/forest.js'); fell(a.game, a.game.state.trees.find((t) => t.stage >= 3)); });
+  await card2(page); check('without hints the letter comes all the same, and no hint does', await page.evaluate(() => !document.querySelector('.lesson:not(.out)')?.textContent)); await page.close();
+
+  page = await visit({ reducedMotion: true }); await begin(page); await words(page); check('with less motion the camera does not move, and the line is said', await page.evaluate(() => !window.__timberValley.coming && !document.querySelector('#boot.leaving'))); await page.close();
+
+  page = await visit({}, true); check('whoever comes back sees their own name and one way on', await page.evaluate(() => /Old friend/.test(document.querySelector('#boot').textContent) && /Continue your story/.test(document.querySelector('[data-go=continue]').textContent)));
+  const from = Date.now(); await page.click('[data-go=continue]'); await page.waitForFunction(() => window.__timberValley?.world); await free(page); check(`and is home without words or hints (${Math.round((Date.now() - from) / 100) / 10} s here)`, await page.evaluate(() => !document.querySelector('.lesson:not(.out)')?.textContent && !/single tree/.test(document.querySelector('#ui').textContent) && !document.querySelector('.modal'))); await page.close();
+}
+const card2 = async (page) => { await page.locator('[data-find=ok]').click().catch(() => {}); await page.waitForSelector('.modal .post'); };
+const only = process.env.ONLY; // ONLY=story, sizes or way for one part
+await Promise.all([(only && only !== 'story') || story().catch((e) => { check('the story', false, e.stack.slice(0, 700)); return stood(); }), (only && only !== 'sizes') || sizes().catch((e) => check('the sizes', false, e.message.slice(0, 500))), (only && only !== 'way') || wayIn().catch((e) => { check('the way in', false, e.stack.slice(0, 700)); return stood(); })]);
 await browser.close(); server.close(); process.exit(failed ? 1 : 0);

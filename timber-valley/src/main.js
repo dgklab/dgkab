@@ -56,6 +56,7 @@ import { STRINGS } from './data/strings.js';
 import { Fishing, canFish, fishingSpot, waterAt } from './systems/fishing.js';
 import { keepTree, lookClosely, tapMeans } from './systems/reading.js';
 import { canFell, strike, bestTool, cleanWindow, clearStump, plant, canPlant, treeHp } from './systems/forest.js';
+import { FIRST_WORDS, Lessons, knowsAlready } from './systems/lessons.js';
 import { answerAsk, callOf } from './systems/callers.js';
 import { aimAt, endAt, outlineFor } from './systems/standing.js';
 import { moveBuilding, canPlace, leadsAcross, place, demolish, rotateBuilding } from './systems/construction.js';
@@ -160,20 +161,52 @@ class App {
     requestAnimationFrame((t) => this.loop(t));
     // The first thing in a new world is a letter (data/legend.js). In one from
     // before there were letters, it is waiting when you come back.
-    const post = ready && state.legend.letter === undefined;
-    state.legend.letter ??= state.time.day;
-    const hello = () => this.ui.banner(state.forestName, 'The forest is quiet, and entirely yours.', 'Tap a tree to begin.');
+    const post = ready && state.legend.letter === undefined, bring = (done) => { state.legend.letter ??= state.time.day; this.ui.showLetter(PART.letter, done); };
+    if (!ready) state.legend.letter ??= state.time.day;
+    this.lessons = new Lessons(this.settings.learnt ??= {}); if (knowsAlready(state)) for (const id of ['tree', 'walk', 'look', 'bag', 'build', 'place']) this.lessons.did(id);
     // How long that took, once it is on the screen (“How it went”).
     if (fresh && this.tapped) requestAnimationFrame(() => requestAnimationFrame(() => { state.diary.wait = (performance.now() - this.tapped) / 1000; }));
-    if (post) this.ui.showLetter(PART.letter, () => { if (fresh) setTimeout(hello, 500); else if (summary?.seconds > 90) this.welcomeBack(summary); });
-    else if (summary && summary.seconds > 90) this.welcomeBack(summary);
+    const back = () => {
+      if (post && !fresh) bring(() => { if (summary?.seconds > 90) this.welcomeBack(summary); });
+      else if (summary && summary.seconds > 90) this.welcomeBack(summary);
+    };
+    if (ready) this.arrive(fresh, back); else back();
+    // The letter from home comes when one has set to work, not before.
+    if (post && fresh) this.post = { t: 0, bring };
     if (fromBackup) this.ui.banner('Restored', 'Your world was recovered from a backup save.', '');
-    if (fresh && !post) setTimeout(hello, 1400);
+    if (fresh && !ready) setTimeout(() => this.ui.banner(state.forestName, FIRST_WORDS, ''), 1400);
     window.addEventListener('visibilitychange', () => { if (document.hidden) this.save(); else { this.audio.start(); this.last = performance.now(); } });
     window.addEventListener('pagehide', () => this.save());
     this.save();
     window.__timberValley = this; // handy for debugging and automated tests
   }
+
+  // Into the world (ui/title.js is the other half): the view draws back from the
+  // forester, and in a new world a line is said before the buttons come. A tap
+  // is enough to be there at once.
+  arrive(fresh, then) {
+    if (this.settings.reducedMotion || this.hurried) { if (fresh) this.ui.banner(this.game.state.forestName, FIRST_WORDS, ''); then(); return; }
+    this.world.arrive(fresh ? 5.6 : 2.4); if (fresh) this.world.character.wave = 0.8;
+    this.coming = { t: fresh ? 6.2 : 2.2, after: then, say: fresh ? 0.9 : 0 }; this.ui.quiet(' ', '');
+    const c = this.coming; setTimeout(() => { if (this.coming === c) this.endArrival(); }, c.t * 1000 + 900); // on a slow device too
+  }
+  updateArrival(dt) {
+    const c = this.coming; if (!c) return;
+    if (c.say && (c.say -= dt) <= 0) { c.say = 0; this.ui.quiet(FIRST_WORDS, this.game.state.forestName); }
+    if ((c.t -= dt) <= 0) this.endArrival();
+  }
+  endArrival() { const c = this.coming; if (!c) return false; this.coming = null; this.world.hurry(); this.ui.quiet(null); c.after(); return true; }
+  // One line at a time, and only when nothing else is to be read.
+  updateLessons(dt) {
+    const s = this.game.state, c = this.lessons; if (!c || this.home) return this.ui.lesson(null);
+    const felled = Object.values(s.stats.felled).reduce((n, k) => n + k, 0), placing = this.mode === 'place';
+    if (this.chopping) this.lessonDid('tree'); if (s.buildings.length) { this.lessonDid('build'); if (!placing) this.lessonDid('place'); } if (this.ui.panel === 'bag') this.lessonDid('bag'); if (placing || this.ui.panel === 'build') this.lessonDid('build');
+    const free = !this.quiet && !this.ui.bannerBusy && !this.ui.panel && !this.chopping && !this.ui.harvest.now && !this.ui.root.querySelector('.modal, .find, .ctx:not(.hidden)') && (placing || this.mode === 'normal');
+    this.ui.lesson(!this.settings.showGoals ? null : c.update(dt, { felled, built: s.buildings.length, placing, canBuild: hasAll(s, buildingCost(BUILDING_BY_ID.workbench)), light: !!this.hint?.tree, touch: matchMedia('(pointer: coarse)').matches }, free));
+    const p = this.post; // the letter from home
+    if (p && felled > 0 && free && this.handsFree() && !this.ui.finds.line.length && (p.t += dt) > 2.5) { this.post = null; this.audio.discover(); p.bring(() => this.save()); }
+  }
+  lessonDid(id) { if (this.lessons?.did(id)) saveSettings(this.settings); }
 
   // Everything that is seen and touched, for the place the game is in now.
   settleIn(world = null) {
@@ -446,7 +479,7 @@ class App {
       if (down) {
         if (!down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 9) down.moved = true;
         if (down.moved && stroke) this.digMove(stroke, e.clientX, e.clientY);
-        else if (down.moved) { this.world.gliding = null; this.endMoment(); this.world.riding = null; this.world.pan(dx, dy); }
+        else if (down.moved) { this.world.gliding = null; this.endMoment(); this.world.riding = null; this.lessonDid('look'); this.world.pan(dx, dy); }
       }
     });
     const end = (e) => {
@@ -519,6 +552,7 @@ class App {
   }
   tap(x, y) {
     if (this.mode === 'photo') return;
+    if (this.endArrival()) return;
     if (this.world.endGlide()) { this.endMoment(); return; } // the first tap brings one back
     let hit = this.world.pick(x, y);
     if (this.home) return this.stroll(hit);
@@ -576,7 +610,7 @@ class App {
     this.select(null); this.ui.hideContext();
     const site = siteAt(this.game.state, hit.point.x, hit.point.z, 3);
     if (site && this.game.state.journal[`site:${site.id}`] !== undefined && !site.done) this.ui.showContext('site', site);
-    this.walkTo(hit.tile[0], hit.tile[1]);
+    this.lessonDid('walk'); this.walkTo(hit.tile[0], hit.tile[1]);
   }
 
   // Walk over to the visitor and hear what they have to say.
@@ -1153,7 +1187,7 @@ class App {
   // And when one ends: the buttons step aside for a moment, and one sees what
   // has changed. Then, and not before, the next chapter is told about.
   showEnd(line, id, then) { this.ending = { line, id, then, left: 25 }; }
-  get quiet() { return !!(this.ending || this.moment); } // other news waits
+  get quiet() { return !!(this.ending || this.moment || this.coming); } // other news waits
   endMoment() { const m = this.moment; if (!m) return; this.moment = null; this.ui.quiet(null); this.world.buildings.hearth = null; this.world.endGlide(); m.then(true); }
   handsFree() { return this.mode === 'normal' && !this.path && !this.chopping && !this.fishing && !this.playing && !this.resting && !this.sailing && this.world.follow && !this.ui.root.querySelector('.modal'); }
   updateAim(dt) {
@@ -1597,7 +1631,7 @@ class App {
       // Somebody plays all through the evening, loudest by the fire.
       if (this.revels) { const [hx, hz] = this.game.folk.hearth(), q = this.game.state.player; if (this.game.folk.party !== 'on') this.revels = null; else if (Math.hypot(hx - q.x, hz - q.z) < 13) this.revels.update(dt, 0.34); }
       this.updateFishing(dt); this.updatePlaying(dt); this.updateLathe(dt); this.updatePot(dt); this.updateStage(dt);
-      this.updateChopping(dt); this.updateRound(dt); this.updateAim(dt);
+      this.updateChopping(dt); this.updateRound(dt); this.updateAim(dt); this.updateArrival(dt); this.updateLessons(dt);
       this.hintTimer = (this.hintTimer || 0) - dt;
       if (this.hintTimer <= 0) {
         this.hintTimer = 0.4;

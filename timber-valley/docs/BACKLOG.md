@@ -210,3 +210,11 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 119. **A drawn map** – *proposed*: the valley as a sketch in the Journal, inked in chapter by chapter, with what comes later left blank.
 
 120. **Notes from a tester** – *proposed*: which goal, where one stood still and when one stopped, kept on the device and sent only by the tester (Menu › How it went has the beginning of it).
+
+121. **The way in** – *done in 2.05*: a new opening, one’s own valley on the title picture, no break into the game, help when it is of use.
+
+122. **The opening on real phones** – *proposed*: frame rate, heat and battery measured on an older and a newer iPhone, and the picture tuned to that.
+
+123. **The choice of forester in the picture** – *proposed*: the two stand by the fire in the scene itself, instead of on two cards over it.
+
+124. **The friends one has made, by the fire** – *proposed*: whoever has moved in may sit there on the title picture.

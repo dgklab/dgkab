@@ -222,6 +222,14 @@ Ember’s legend is a story of how tales grow about somebody who only did ordina
 
 The family tells tall tales about Ember Stillwood; the valley remembers something smaller and kinder. Every part is that contrast, and each points towards the last two: Ember was no blood relation, and the next legend is you. No part is ever missed, timed or needed for anything else.
 
+## The way in
+
+- **The opening is a place, not a menu.** The cabin is the brightest thing in it, everything else leads the eye there, and nothing moves more than it would on a still evening.
+- **It is yours.** Whoever comes back sees their own valley as it stands: a ruin, then a cabin, then a village. Nothing is shown that they have not built.
+- **No seam.** The picture goes up to the forester, and the game opens by the same forester. A tap is always enough to be there at once.
+- **Do first, read later.** One line on the way in, then a tree in the light. The letter comes when the first tree is down.
+- **Help is said when it is of use** (`systems/lessons.js`): one line, once, without a box to close, and never for what somebody has already done.
+
 ## What am I working towards?
 
 The goals say what to do next. A chapter (`data/chapters.js`) says why, and is a person or a place one can picture, never a category such as “Crafting”.

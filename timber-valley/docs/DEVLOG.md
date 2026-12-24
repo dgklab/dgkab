@@ -11,6 +11,16 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-24 · 2.05.0 · The way in
+**Why:** From the player: the opening should feel like the start of a short animated film, with the cabin at its heart, and lead into the game without a break.
+**Question:** “Whose cabin is that, and could mine look like it?” The first visit shows a cabin that is lived in; the game opens in a wood without one. It changes what an older thing means: the title picture is no longer decoration but one’s own valley, ruin first.
+**How:** `core/yard.js` (pure) says what stands in the picture and in which light; the summary of a world carries it, so older saves have it at once. `TitleScene.enter` goes up to the forester, `World.arrive` opens close to the same forester and draws back. `systems/lessons.js` (pure) holds the six hints; what has been learnt is kept with the settings on the device. The letter waits for the first felled tree, or for the next visit.
+**Kept calm:** about 31 pictures a second while the title waits; what is far off is not mirrored; the pixel ratio follows the load. With less motion there is no camera move. Help is one line, never over a button, and lets taps through.
+**Found on the way:** an opaque sticky row in a scrolling card made Chromium leave a hole in the picture above it (the find card, sideways). `World.warm` failed for every world with buildings. A field called `then` made an object look like a promise.
+**Measured** (software drawing, so only for comparison): menu 235 → 255 ms, first picture 4.3 → 4.7 s, one picture 86 → 87 ms, draw calls 96 → 154, triangles 161k → 211k, download 2410 → 2478 kB. From tap to world 0.9 → 3.2 s, on purpose, and then about 6 s until the buttons come; a tap ends both.
+**Not known:** the frame rate and battery on a real phone, whether anybody taps through the way in, and whether a letter after the first tree is read more or less. Asked of testers.
+**Tests:** 525/525 pass, six of them new, and eleven new steps in `npm run title`. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-24 · 2.04.0 · A chapter begins and ends
 **Why:** From the player: Sölve and Maren should ask in person when their chapter opens (114), and a chapter should end with a quiet moment that shows what has changed (118).
 **Question:** “What would one make of a whole tree?” and “Where does the boat go?” were lines in a list. Now somebody has rowed over to ask. It changes what an older thing means: those who bring notes to the board turn out to have questions of their own.
