@@ -18,7 +18,7 @@ export class FindCards {
   show(card) { this.line.push({ ...card, at: performance.now() }); this.next(); }
   next() {
     if (this.el || !this.line.length) return;
-    if (this.ui.panel || this.ui.app.round || this.ui.harvest.el?.dataset.round || this.ui.root.querySelector('.modal') || this.ui.app.mode !== 'normal') { clearTimeout(this.t); this.t = setTimeout(() => this.next(), 700); return; }
+    if (this.ui.panel || this.ui.app.letterDue?.() || this.ui.app.round || this.ui.harvest.el?.dataset.round || this.ui.root.querySelector('.modal') || this.ui.app.mode !== 'normal') { clearTimeout(this.t); this.t = setTimeout(() => this.next(), 700); return; }
     // An everyday thing is told when it happens, or not at all: it is in the journal.
     this.line = this.line.filter((q) => !q.short || performance.now() - q.at < STALE); if (!this.line.length) return;
     const c = this.line.shift(), rare = c.k === 'A rare find';

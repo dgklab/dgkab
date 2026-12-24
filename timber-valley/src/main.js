@@ -104,7 +104,7 @@ class App {
 
   // ---------- Boot & title
   boot() {
-    loadedTo(0.7);
+    loadedTo(0.5);
     if (!this.webglOk()) return loadingSays('Kinwood needs WebGL, which this browser does not offer.');
     // Allow ?autostart for automated testing and demos.
     const q = new URLSearchParams(location.search);
@@ -210,8 +210,16 @@ class App {
     if (this.chopping) this.lessonDid('tree'); if (s.buildings.length) { this.lessonDid('build'); if (!placing) this.lessonDid('place'); } if (this.ui.panel === 'bag') this.lessonDid('bag'); if (placing || this.ui.panel === 'build') this.lessonDid('build');
     const free = !this.quiet && !this.ui.bannerBusy && !this.ui.panel && !this.chopping && !this.ui.harvest.now && !this.ui.root.querySelector('.modal, .find, .ctx:not(.hidden)') && (placing || this.mode === 'normal');
     this.ui.lesson(!this.settings.showGoals ? null : c.update(dt, { felled, built: s.buildings.length, placing, canBuild: hasAll(s, buildingCost(BUILDING_BY_ID.workbench)), light: !!this.hint?.tree, touch: matchMedia('(pointer: coarse)').matches }, free));
-    const p = this.post; // the letter from home
-    if (p && felled > 0 && free && this.handsFree() && !this.ui.finds.line.length && (p.t += dt) > 2.5) { this.post = null; this.audio.discover(); p.bring(() => this.save()); }
+  }
+  // The letter from home comes when the first tree is down and one has seen what
+  // it gave, whatever one is on the way to by then. The cards for new things wait
+  // for it (ui/materialsView.js), and not the other way round.
+  letterDue() { return !!this.post && Object.values(this.game.state.stats.felled).some((n) => n > 0); }
+  updatePost(dt) {
+    const p = this.post; if (!p || this.home || !this.letterDue()) return;
+    if (this.ui.harvest.now) { p.t = 0; return; }
+    if (this.quiet || this.ui.panel || this.mode !== 'normal' || this.sailing || this.ui.root.querySelector('.modal, .find:not(.small)')) return;
+    if ((p.t += dt) > 2.2) { this.post = null; this.ui.harvest.end(); this.ui.hideContext(); this.audio.discover(); p.bring(() => this.save()); }
   }
   lessonDid(id) { if (this.lessons?.did(id)) saveSettings(this.settings); }
 
@@ -1661,7 +1669,7 @@ class App {
       // Somebody plays all through the evening, loudest by the fire.
       if (this.revels) { const [hx, hz] = this.game.folk.hearth(), q = this.game.state.player; if (this.game.folk.party !== 'on') this.revels = null; else if (Math.hypot(hx - q.x, hz - q.z) < 13) this.revels.update(dt, 0.34); }
       this.updateFishing(dt); this.updatePlaying(dt); this.updateLathe(dt); this.updatePot(dt); this.updateStage(dt);
-      this.updateChopping(dt); this.updateRound(dt); this.updateAim(dt); this.updateArrival(dt); this.updateLessons(dt);
+      this.updateChopping(dt); this.updateRound(dt); this.updateAim(dt); this.updateArrival(dt); this.updateLessons(dt); this.updatePost(dt);
       this.hintTimer = (this.hintTimer || 0) - dt;
       if (this.hintTimer <= 0) {
         this.hintTimer = 0.4;

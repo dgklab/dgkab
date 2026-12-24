@@ -230,7 +230,8 @@ The family tells tall tales about Ember Stillwood; the valley remembers somethin
 - **The opening is a place, not a menu.** The cabin is the brightest thing in it, everything else leads the eye there, and nothing moves more than it would on a still evening.
 - **It is yours.** Whoever comes back sees their own valley as it stands: a ruin, then a cabin, then a village. Nothing is shown that they have not built.
 - **No seam.** The picture goes up to the forester, and the game opens by the same forester. A tap is always enough to be there at once.
-- **Do first, read later.** One line on the way in, then a tree in the light. The letter comes when the first tree is down.
+- **Do first, read later.** One line on the way in, then a tree in the light. The letter comes when the first tree is down and one has seen what it gave, before any card about things (2.11.1).
+- **The start is shown whole.** A tree grows on the loading screen until the title, its picture and its lettering are all there (2.11.1).
 - **Help is said when it is of use** (`systems/lessons.js`): one line, once, without a box to close, and never for what somebody has already done.
 
 ## Less to read (2.07)

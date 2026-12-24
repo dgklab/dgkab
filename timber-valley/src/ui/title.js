@@ -52,15 +52,14 @@ export class Title {
     // drawn and the lettering is here. If either is very late, one can begin without it.
     let shown = false; const show = () => { if (shown) return; shown = true; clearTimeout(late); loadingDone(() => this.expect()); }, late = setTimeout(show, 15000);
     const letters = document.fonts?.load('16px "Chelsea Market"').catch(() => {});
-    setTimeout(() => {
+    setTimeout(async () => {
       if (this.gone) return;
       try {
         this.scene = new TitleScene(holder, { season: w?.season ?? 'summer', light, rain: w?.rain || q === 'rain', look: this.app.settings, cat: w ? w.cat : 'ginger', ...(w?.yard && { yard: w.yard }), still: !!this.app.settings.reducedMotion, plain: this.app.settings.quality === 'low' });
         this.scene.onTick = (dt) => this.hear(dt); this.boot.dataset.light = light;
         this.clear(); this.onSize = () => this.clear(); window.addEventListener('resize', this.onSize);
-        loadedTo(0.88);
-        // The first frame draws it, and takes its time; the one after that has it on the screen.
-        requestAnimationFrame(() => { this.scene?.settled(); holder.classList.add('on'); requestAnimationFrame(async () => { await letters; show(); }); });
+        loadedTo(0.6); await new Promise((r) => requestAnimationFrame(r));
+        await this.scene.ready((p) => (p < 1 ? loadedTo(0.6 + 0.22 * p) : loadedTo(0.97, true))); holder.classList.add('on'); await letters; show();
       } catch (e) { console.warn('title picture', e); holder.remove(); show(); }
     }, 60);
   }

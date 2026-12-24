@@ -36,6 +36,8 @@
     .grows svg.part { --on: clamp(0, (var(--p) - var(--at)) * 1000, 1); opacity: var(--on); transform: scale(calc(.35 + .65 * var(--on))); }
     .far { width: 148px; height: 6px; border-radius: 3px; background: rgba(246, 236, 214, .2); overflow: hidden; }
     .far i { display: block; height: 100%; border-radius: 3px; background: #f0cf8f; transform-origin: 0 50%; transform: scaleX(var(--p)); transition: transform .8s ease-out; }
+    #loading.last .far i { transition: transform 4s cubic-bezier(.1, .7, .3, 1); }
+    #loading.away .far i { transition: transform .3s ease-out; }
     #loading.stuck .far { display: none; }
     @media (prefers-reduced-motion: reduce) { .grows svg, .far i { transition: none; } }
   </style>
@@ -280,15 +282,15 @@
     <p role="status">Growing the forest…</p>
   </div>
   <script>
-    // The files, as they come: the first six tenths of the way.
+    // The files, as they come: the first four tenths of the way.
     (() => {
       const l = document.getElementById('loading'), all = document.querySelectorAll('link[rel=modulepreload]').length + 3; let n = 0;
-      const seen = (list) => { n += list.getEntries().length; const p = Math.min(1, n / all) * 0.6; if (p > (+l.dataset.p || 0)) { l.dataset.p = p; l.style.setProperty('--p', p); } };
+      const seen = (list) => { n += list.getEntries().length; const p = Math.min(1, n / all) * 0.4; if (p > (+l.dataset.p || 0)) { l.dataset.p = p; l.style.setProperty('--p', p); } };
       try { new PerformanceObserver(seen).observe({ type: 'resource', buffered: true }); } catch { /* then it grows in fewer steps */ }
       window.notHere = () => { if (l.querySelector('button')) return; l.classList.add('stuck'); l.querySelector('p').textContent = 'The forest could not be reached. Are you connected?'; const b = document.createElement('button'); b.textContent = 'Try again'; b.onclick = () => location.reload(); l.append(b); };
     })();
   </script>
-  <link rel="stylesheet" href="css/style.css?v=137">
+  <link rel="stylesheet" href="css/style.css?v=138">
   <div id="app">
     <div id="world" role="img" aria-label="The forest, seen from above. The button Around you lists what is near."></div>
     <div id="ui"></div>
@@ -307,6 +309,6 @@
     </div>
   </div>
   <noscript>Kinwood needs JavaScript and WebGL to grow its forest.</noscript>
-  <script type="module" src="src/main.js?v=137" onerror="notHere()"></script>
+  <script type="module" src="src/main.js?v=138" onerror="notHere()"></script>
 </body>
 </html>

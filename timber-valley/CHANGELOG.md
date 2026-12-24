@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.11.1 – All at once
+- **A loading screen.** A small tree grows while the game is made ready, and then the whole start screen is there at once: sign, picture and buttons. Before, they came one after another.
+- If the game cannot be reached, it says so, and there is a button to try again.
+- **Aunt Hedvig’s letter comes right after your first tree**, even if you are already on your way to the next. Before, it waited behind the cards about new things.
+
 ## 2.11.0 – A place of its own
 - **Places that grow because you use them.** Work at your bench and the grass wears down around it. Sawdust gathers, a chopping block turns up, a low fence. The same happens by the door of your cabin. You choose the spot, as always, and one building is enough to begin.
 - **The place asks, and you answer.** Logs lie in the wet grass. Somebody has left a hat. There are two or three things to do about it, and each leaves something of its own.

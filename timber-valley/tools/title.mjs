@@ -31,7 +31,7 @@ const playing = async (page) => {
   await page.waitForFunction(() => !window.__timberValley.coming); // the way in
   const letter = page.locator('.modal.modal .post button'); if (await letter.count()) await letter.click(); // waits for whoever left before the first tree
 };
-const title = (page) => page.waitForSelector('#boot .title-form [data-go]', { timeout: 90000 });
+const title = async (page) => { await page.waitForSelector('#boot .title-form [data-go]', { timeout: 90000 }); await page.waitForFunction(() => !document.querySelector('#loading'), null, { timeout: 90000 }); };
 const name = (page) => page.evaluate(() => window.__timberValley.game.state.forestName);
 // Out through the button in Settings, as a player would.
 const out = async (page, to) => { await page.evaluate(() => { const a = window.__timberValley; a.world.renderer.setPixelRatio(0.2); a.ui.open('settings'); }); await page.click(`.sheet [data-a=${to}]`); await page.waitForFunction(() => !window.__timberValley); await title(page); };
@@ -40,8 +40,9 @@ const worlds = (page) => page.$$eval('.world b', (l) => l.map((x) => x.textConte
 async function story() {
   const ctx = await browser.newContext({ viewport: { width: 320, height: 568 } }), page = await ctx.newPage(); watch(page);
   await page.goto(`${url}css/style.css`); await page.evaluate(() => localStorage.setItem('timbervalley.settings', JSON.stringify({ quality: 'low' })));
-  await page.goto(url); await title(page);
-  await page.waitForSelector('.title-scene.on canvas', { timeout: 90000 });
+  await page.goto(url); await page.waitForSelector('#boot .title-form [data-go]', { state: 'attached', timeout: 90000 });
+  check('the loading screen covers a title that is not finished', await page.evaluate(() => { const l = document.querySelector('#loading'), on = document.querySelector('.title-scene.on'); return !!on || (!!l && !l.classList.contains('away') && getComputedStyle(l).opacity === '1' && document.querySelector('.boot-inner').inert); }));
+  await page.waitForSelector('.title-scene.on canvas', { timeout: 90000 }); await page.waitForFunction(() => !document.querySelector('#loading')); check('and is gone when all of it is there', await page.evaluate(() => !document.querySelector('.boot-inner').inert && document.fonts.check('16px "Chelsea Market"')));
   check('a first visit asks for a name', await page.isVisible('#forest-name'));
   await page.click('.boot-head');
   await page.click('[data-go=name]'); check('another name is suggested', (await page.inputValue('#forest-name')) !== 'Kinwood');
@@ -115,10 +116,10 @@ async function sizes() {
     }
     // A play that somebody has sent: it opens, can be played, and fits.
     const sent = 'TVP1.' + Buffer.from(JSON.stringify({ n: 'A valley with quite a long n', m: ['birch', '4555554444566654'], h: '#b5563f', c: ['#445566'], k: 0, t: [], e: 'thanks', s: [['pair'], ['night']] })).toString('base64url');
-    await page.goto('about:blank'); await page.goto(`${url}#play=${sent}`); await page.waitForSelector('.tour');
+    await page.goto('about:blank'); await page.goto(`${url}#play=${sent}`); await page.waitForSelector('.tour'); await page.waitForFunction(() => !document.querySelector('#loading'));
     const fits = async (when) => bad.push(...await page.evaluate((v) => [...document.querySelectorAll('.tour button, .tour canvas')].flatMap((el) => { el.scrollIntoView({ block: 'nearest' }); const r = el.getBoundingClientRect(); return r.height < 43.5 || r.width < 43.5 || r.left < 0 || r.right > innerWidth + 0.5 || r.top < -0.5 || r.bottom > innerHeight + 0.5 || el.scrollWidth > el.clientWidth + 1 ? [`the play, ${v}: ${el.textContent || 'the stage'} ${Math.round(r.width)} × ${Math.round(r.height)}`] : []; }), when));
     await fits('before'); await page.click('.tour .go');
-    for (let i = 0; i < 3; i++) { for (let k = 0; k < 9 && await page.$('.tour .go[disabled]'); k++) { await page.focus('.tour canvas'); await page.keyboard.press(i % 2 ? 'ArrowLeft' : 'ArrowRight'); await page.waitForTimeout(250); } await page.click('.tour .go', { timeout: 9000 }); }
+    for (let i = 0; i < 3; i++) { for (let k = 0; k < 9 && await page.$('.tour .go[disabled]'); k++) { await page.focus('.tour canvas'); await page.keyboard.press(i % 2 ? 'ArrowLeft' : 'ArrowRight'); await page.waitForTimeout(250); } await page.click('.tour .go', { timeout: 40000 }); }
     await fits('the last line'); await page.click('.tour-acts .pill'); await fits('after'); if (!await page.$('.tour-tell')) bad.push('there is no way to answer'); await page.click('.tour .go'); if (await page.$('.tour')) bad.push('the play does not end');
     check(`${width} × ${height}, text ${size * 100} %`, !bad.length, bad.slice(0, 6).join('; ')); await page.close();
   }
@@ -153,6 +154,7 @@ async function wayIn() {
   await free(page); await page.waitForFunction(() => Math.abs(window.__timberValley.world.elev - 0.62) < 0.01); check('and then it is your turn, with no letter yet', await page.evaluate(() => !document.querySelector('.modal')));
   await page.waitForSelector('.lesson:not(.out)'); check('a hint, that is no box to close', await page.evaluate(() => { const e = document.querySelector('.lesson'), r = e.getBoundingClientRect(); return /tree/.test(e.textContent) && getComputedStyle(e).pointerEvents === 'none' && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));
   await page.evaluate(async () => { const a = window.__timberValley, { fell } = await import('/src/systems/forest.js'); fell(a.game, a.hint.tree); });
+  await page.waitForFunction(() => document.querySelector('.modal .post, .find'), null, { polling: 50 }); check('and before any card about what it gave', await page.evaluate(() => !document.querySelector('.find')));
   await letter(page); check('the letter comes when the first tree is down', /Ember/.test(await page.textContent('.modal .post')));
   await page.close();
 

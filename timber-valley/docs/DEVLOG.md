@@ -11,6 +11,15 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-24 · 2.11.1 · All at once
+**Why:** From the player: started from the Home Screen, the title came in pieces (sign, then buttons, then the picture), and Aunt Hedvig’s letter came so late that they asked whether it was meant to.
+**Question:** “What is this place to me?” The letter asks it, and now it does so while the first tree is still in one’s hands. It changes what that tree means: it was Ember’s.
+**How:** `#loading` lies in `index.html` with its own few styles, before the style sheet, so that it is the first thing drawn. A few lines there count the files as they come; `ui/loading.js` does the rest. `TitleScene.ready` makes the picture ready a few pieces at a time, so that the bar can move, and draws it once before the screen is taken away. After 15 seconds one is let in without the picture. The letter: `updatePost` in `main.js`; the cards for new things wait for it instead of the other way round.
+**Found on the way:** the letter waited for hands that were free *and* for every card about a new thing, one after another, about five seconds each.
+**Result:** a player who never stands still has the letter 5.8 s after the first tree. The start is not faster: the picture is there after about as long as before (warm, on a slowed processor without a graphics card: 5.7–6.0 s).
+**Not known:** how long it takes on a real phone, and what iOS itself shows in the moment before the page begins.
+**Tests:** 549/549 pass; the title check has three more. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-24 · 2.11.0 · A place of its own
 **Why:** One could build everything anywhere, so where something stood said nothing. The player chose “yards that grow” out of three proposals, and then the timber yard and the homestead to begin with.
 **Question:** “Whose hat is that?” And later: what will this place be called? It changes what the workbench means, the very first thing one builds.

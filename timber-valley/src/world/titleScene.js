@@ -69,7 +69,17 @@ export class TitleScene {
     this.resize(); this.onResize = () => { this.resize(); this.draw(); };
     window.addEventListener('resize', this.onResize);
     this.last = 0;
-    if (still) this.draw(); else this.tick = requestAnimationFrame((t) => this.loop(t));
+  }
+  // Made ready to be seen, a piece at a time, so that the loading screen can move
+  // meanwhile (`on` is told how far, 0..1). Then the first picture, truly drawn.
+  async ready(on = () => {}) {
+    const r = this.renderer, all = [...this.scene.children], pause = () => new Promise((f) => requestAnimationFrame(f));
+    for (let i = 0; i < all.length; i += 4) {
+      for (const o of all.slice(i, i + 4)) r.compile(o, this.camera, this.scene);
+      for (const p of r.info.programs) p.getUniforms(); // waits for it here, and not all at once below
+      on(Math.min(1, (i + 4) / all.length)); await pause(); if (this.over) return;
+    }
+    this.draw(); this.settled(); if (!this.still) this.tick = requestAnimationFrame((t) => this.loop(t));
   }
   keep(...x) { this.own.push(...x); return x[0]; }
 
@@ -376,7 +386,7 @@ export class TitleScene {
   }
   // The forester looks up and waves.
   hello() { this.person.wave = 2.2; if (this.still) this.draw(0.4); }
-  stop() { cancelAnimationFrame(this.tick); this.tick = null; window.removeEventListener('resize', this.onResize); }
+  stop() { this.over = true; cancelAnimationFrame(this.tick); this.tick = null; window.removeEventListener('resize', this.onResize); }
   dispose() {
     this.stop();
     for (const x of this.own) x.dispose?.();
