@@ -149,6 +149,30 @@ export class ForestView {
     }
   }
 
+  // “This kind”: a few of them stir and light up, one after another, as if a
+  // wind had asked for them. No words. Each has a coat of light for a moment.
+  stir(trees) { this.quietDown(); this.stirring = trees.map((tree, i) => ({ tree, t: -0.25 - i * 0.2, n: 0 })); }
+  quietDown() { for (const q of this.stirring ?? []) this.uncoat(q); this.stirring = []; }
+  uncoat(q) { if (!q.coat) return; q.coat.removeFromParent(); q.coat.material.dispose(); q.coat = null; }
+  updateStir(dt, reduced) {
+    if (!this.stirring?.length) return;
+    const LASTS = 2.6;
+    this.stirring = this.stirring.filter((q) => {
+      const from = this.meshes.get(q.tree.id); q.t += dt;
+      if (!from || q.tree.stump || q.t > LASTS) { this.uncoat(q); return false; }
+      if (q.t < 0) return true;
+      if (!q.coat) {
+        q.coat = new THREE.Mesh(treeGeometry(q.tree.sp, q.tree.variant, q.tree.stage), new THREE.MeshBasicMaterial({ color: '#ffd978', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, fog: false }));
+        q.coat.renderOrder = 3; this.root.add(q.coat);
+        if (!this.shakes.has(q.tree.id)) this.shakes.set(q.tree.id, { t: 0, amp: 0.04, soft: true, dir: new THREE.Vector3(0.8, 0, 0.6) });
+      }
+      q.coat.position.copy(from.position); q.coat.quaternion.copy(from.quaternion); q.coat.scale.copy(from.scale).multiplyScalar(1.035);
+      const x = q.t / LASTS; q.coat.material.opacity = 0.55 * (x < 0.25 ? x * 4 : ((1 - x) / 0.75) ** 1.5); // up quickly, and slowly out
+      while (!reduced && q.n < 8 && q.n < q.t * 7) { q.n++; const a = Math.random() * 6.3, d = Math.random() * 0.8, k = from.scale.y; this.particles.glint(from.position.clone().add(new THREE.Vector3(Math.cos(a) * d * k, (1.6 + Math.random() * 1.7) * k, Math.sin(a) * d * k)), true); }
+      return true;
+    });
+  }
+
   onStrike({ tree, clean, progress }) {
     const mesh = this.meshes.get(tree.id);
     if (!mesh) return;
@@ -205,12 +229,13 @@ export class ForestView {
       if (t >= 1) { delete mesh.userData.pop; mesh.scale.setScalar(target); }
       this.dirty = true;
     }
+    this.updateStir(dt, reduced);
     // Shake on strike
     for (const [id, s] of this.shakes) {
       const mesh = this.meshes.get(id);
       s.t += dt;
-      if (!mesh || s.t > 0.7) { if (mesh) { mesh.rotation.x = 0; mesh.rotation.z = 0; this.dirty = true; } this.shakes.delete(id); continue; }
-      const k = Math.sin(s.t * 18) * s.amp * (1 - s.t / 0.7) ** 2 * (reduced ? 0.3 : 1);
+      if (!mesh || s.t > (s.soft ? 1.8 : 0.7)) { if (mesh) { mesh.rotation.x = 0; mesh.rotation.z = 0; this.dirty = true; } this.shakes.delete(id); continue; }
+      const k = s.soft ? (reduced ? 0 : Math.sin(s.t * 6.5) * s.amp * (1 - s.t / 1.8)) : Math.sin(s.t * 18) * s.amp * (1 - s.t / 0.7) ** 2 * (reduced ? 0.3 : 1);
       mesh.rotation.x = -s.dir.z * k; mesh.rotation.z = s.dir.x * k;
       this.dirty = true;
     }

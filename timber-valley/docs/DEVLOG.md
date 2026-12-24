@@ -11,6 +11,16 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-25 · 2.12.0 · Know your trees
+**Why:** From the player: it is hard to tell the trees apart. Seen without colour, pine and oak were both a ball on a stick.
+**Question:** “Which of them is an oak?” It is answered by the wood itself. It changes what the forest is: not a green mass any more, but kinds one can look for.
+**How:** New `pine`, `birch` and `oak` in `world/treeModels.js`. `someOf` in `systems/guide.js` (pure) picks up to seven of the kind, `ForestView.stir` gives each a coat of light for 2.6 seconds, and `pointAtKind` in `main.js` asks for it when the kind that is wanted changes.
+**Kept calm:** once for each change, never while one is chopping, reading or choosing. With less motion they light up without swaying.
+**Result:** drawn as shadows, the most alike pair went from 56 % (pine and birch) to 48 % (birch and cedar); pine and oak from 38 % to 17 %. No more triangles in the fullest picture (376k of 380k).
+**Not known:** whether a new player learns the names this way, and whether the light is noticed. Ask testers to point at an oak.
+**Limits:** nothing lights up if none of the kind stands within thirteen steps; then the light at the edge shows the way, as before.
+**Tests:** 550/550 pass, one of them new; the a11y check compares the outlines. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-25 · 2.11.2 · Whose tree was that?
 **Why:** On GitHub one of three simulated newcomers pressed Fell for fifteen minutes and nothing happened.
 **Question:** none new; one that should not be asked is gone (“Why does nothing happen?”).

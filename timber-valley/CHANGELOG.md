@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.12.0 – Know your trees
+- **Pine, oak and birch look like themselves.** The pine is tall with a bare orange trunk and flat layers on top. The oak is low and wide. The birch is slim, with leaves in long drops. They can be told apart without their colours.
+- **The forest shows you which kind you need.** When it is another kind than before, those close by light up for a moment, one after another. Tap Show me on the goal to see it again.
+- The same trees stand on the start screen and in the journal.
+
 ## 2.11.2 – Whose tree was that?
 - Fixed: if Tobben or a neighbour felled the tree you had tapped, its card stayed, and Fell did nothing. Now the card goes with the tree.
 

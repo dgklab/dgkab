@@ -250,6 +250,11 @@ The family tells tall tales about Ember Stillwood; the valley remembers somethin
 - **What comes later stands last.** New things never push away what is already there. What one is to find gets room before what is only pretty.
 - **A name is true.** It comes from something that happened in that world, and stays as it was given until the player changes it.
 
+## Know your trees (2.12)
+
+- **A kind is known by its outline.** Not by colour alone, which changes with season and light and is not seen alike by everybody. A check draws each kind as a shadow and compares them.
+- **The wood answers, not a label.** When another kind is wanted, those close by light up one after another, once. No names over the trees.
+
 ## Ready to show (2.10)
 
 - **What is not found yet is one line, never a row of empty cards.** Ten times “Unexplored” tells nothing except how much is left. The accessibility check fails when a page says the same thing three times.

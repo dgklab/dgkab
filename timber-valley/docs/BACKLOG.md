@@ -232,3 +232,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 130. **A place of its own** – *done in 2.11*: a timber yard and a homestead that grow from being used, in three steps one can see, with three traces that ask something and a name from what happened there.
 
 131. **More yards, and where they meet** – *proposed*: the garden, the yard by the water, and a green that comes by itself between two yards. Also: yards in the other valleys, and guests who see them.
+
+132. **Know your trees** – *done in 2.12*: pine, oak and birch have outlines of their own, and the kind that is wanted lights up close by, once.
+
+133. **Ember’s cabin** – *next (2.13)*: the ruin is mended in three repairs (roof, door and window, hearth), each with a choice, and each showing something of Ember. One’s own cabin can still be built anywhere.

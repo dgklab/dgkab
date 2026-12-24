@@ -24,23 +24,20 @@ const leafColor = (hex, r, amt = 0.08) => new THREE.Color(hex).offsetHSL((r() - 
 const lighten = (hex, l) => new THREE.Color(hex).offsetHSL(0, 0, l).getStyle();
 
 const builders = {
+  // Each kind has an outline of its own, so that they can be told apart without
+  // their colours (tests/trees.test.js). Pine: a tall bare trunk, and a few flat
+  // layers with air between them.
   pine(sp, r) {
-    const parts = [];
-    const h = 2.7 + r() * 0.5;
-    parts.push(tag(cyl(0.1, 0.15, h * 0.55), sp.bark));
-    parts.push(tag(place(cyl(0.07, 0.1, h * 0.5), { y: h * 0.5 }), sp.barkUpper));
-    // A few bare stubs low on the trunk.
-    for (let i = 0; i < 2; i++) parts.push(tag(place(new THREE.CylinderGeometry(0.015, 0.03, 0.35, 4), { y: 1 + i * 0.4, rz: 1.2, ry: r() * 6, x: 0.12 }), sp.barkUpper));
-    const n = 4 + Math.floor(r() * 3);
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + r();
-      const y = h * 0.72 + r() * h * 0.32;
-      const d = i === 0 ? 0 : 0.25 + r() * 0.3;
-      const rad = 0.42 + r() * 0.2;
-      parts.push(tag(place(new THREE.IcosahedronGeometry(rad, 0), { x: Math.cos(a) * d, y, z: Math.sin(a) * d, sy: 0.55, ry: r() * 3 }), leafColor(sp.leaf, r), LEAF.EVERGREEN));
-      if (d > 0) parts.push(tag(place(new THREE.CylinderGeometry(0.02, 0.035, d, 4), { x: Math.cos(a) * d / 2, y: y - 0.12, z: Math.sin(a) * d / 2, rz: Math.PI / 2, ry: -a }), sp.barkUpper));
+    const parts = [], h = 3.4 + r() * 0.45, lean = (r() - 0.5) * 0.07;
+    parts.push(tag(place(cyl(0.11, 0.16, h * 0.4), { rz: lean }), sp.bark));
+    parts.push(tag(place(cyl(0.055, 0.108, h * 0.62), { y: h * 0.38, x: -lean * h * 0.38, rz: lean }), sp.barkUpper));
+    for (let i = 0; i < 2; i++) parts.push(tag(place(new THREE.CylinderGeometry(0.015, 0.03, 0.4, 4), { y: h * (0.38 + i * 0.12), rz: 1.2, ry: r() * 6, x: 0.12 }), sp.barkUpper));
+    const turn = r() * 6.3;
+    for (const [i, [y, d, rad]] of [[0.66, 0.44, 0.54], [0.78, 0.4, 0.62], [0.89, 0.2, 0.7], [1, 0.02, 0.5]].entries()) {
+      const a = turn + i * 2.5, x = Math.cos(a) * d - lean * h * y, z = Math.sin(a) * d;
+      parts.push(tag(place(new THREE.IcosahedronGeometry(rad + r() * 0.08, 0), { x, y: h * y, z, sy: 0.27, ry: r() * 3 }), i === 3 ? lighten(sp.leaf, 0.04) : leafColor(sp.leaf, r), LEAF.EVERGREEN));
+      if (d > 0.1) parts.push(tag(place(new THREE.IcosahedronGeometry(rad * 0.55, 0), { x: x + Math.cos(a + 1.9) * 0.42, y: h * y - 0.06, z: z + Math.sin(a + 1.9) * 0.42, sy: 0.32, ry: r() * 3 }), leafColor(sp.leaf, r), LEAF.EVERGREEN), tag(place(new THREE.CylinderGeometry(0.02, 0.035, d, 4), { x: Math.cos(a) * d / 2 - lean * h * y, y: h * y - 0.1, z: Math.sin(a) * d / 2, rz: Math.PI / 2, ry: -a }), sp.barkUpper));
     }
-    parts.push(tag(place(new THREE.IcosahedronGeometry(0.36, 0), { y: h + 0.12, sy: 0.6 }), lighten(sp.leaf, 0.04), LEAF.EVERGREEN));
     return parts;
   },
   cedar(sp, r) {
@@ -65,41 +62,34 @@ const builders = {
     }
     return parts;
   },
+  // Birch: slim and upright, white to the top, with leaves that hang in long drops.
   birch(sp, r) {
-    const parts = [];
-    const lean = (r() - 0.5) * 0.12;
-    const segs = 6, h = 2.6 + r() * 0.5;
+    const parts = [], lean = (r() - 0.5) * 0.1, segs = 6, h = 3 + r() * 0.45;
     for (let i = 0; i < segs; i++) {
-      const y0 = (i / segs) * h, sh = h / segs;
-      const rr = 0.085 - i * 0.008;
+      const y0 = (i / segs) * h, sh = h / segs, rr = 0.095 - i * 0.011;
       parts.push(tag(place(new THREE.CylinderGeometry(rr * 0.92, rr, sh, 6), { y: y0 + sh / 2, x: lean * y0 }), sp.bark));
       if (r() < 0.75) parts.push(tag(place(new THREE.CylinderGeometry(rr * 1.02, rr * 1.03, 0.035 + r() * 0.03, 6), { y: y0 + sh * (0.3 + r() * 0.4), x: lean * y0 }), '#3b3631'));
     }
-    const n = 6 + Math.floor(r() * 3);
+    const n = 7, turn = r() * 6.3;
     for (let i = 0; i < n; i++) {
-      const a = r() * Math.PI * 2;
-      const d = 0.12 + r() * 0.42;
-      const y = h * 0.55 + r() * h * 0.5;
-      parts.push(tag(place(new THREE.IcosahedronGeometry(0.28 + r() * 0.16, 0), { x: Math.cos(a) * d + lean * y, y, z: Math.sin(a) * d, sy: 1.15 }), leafColor(sp.leaf, r, 0.12), LEAF.DECIDUOUS, leafColor(sp.leafAutumn, r, 0.1)));
+      const t = i / (n - 1), a = turn + i * 2.4, d = (i === n - 1 ? 0 : 0.34 - t * 0.16), y = h * (0.52 + t * 0.5);
+      parts.push(tag(place(new THREE.IcosahedronGeometry(0.27 - t * 0.09 + r() * 0.03, 0), { x: Math.cos(a) * d + lean * y, y, z: Math.sin(a) * d, sy: 1.75, ry: r() * 3 }), leafColor(sp.leaf, r, 0.12), LEAF.DECIDUOUS, leafColor(sp.leafAutumn, r, 0.1)));
     }
     return parts;
   },
+  // Oak: short and stout, and wider than it is tall.
   oak(sp, r) {
-    const parts = [tag(cyl(0.2, 0.3, 1.3, 8), sp.bark)];
+    const parts = [tag(cyl(0.2, 0.31, 1.05, 8), sp.bark)];
     // Roots flare
     for (let i = 0; i < 4; i++) parts.push(tag(place(new THREE.ConeGeometry(0.1, 0.45, 4), { x: Math.cos(i * 1.6) * 0.25, z: Math.sin(i * 1.6) * 0.25, y: 0.1, rx: Math.sin(i * 1.6) * 1.2, rz: -Math.cos(i * 1.6) * 1.2 }), sp.bark));
-    const branches = 3;
-    for (let i = 0; i < branches; i++) {
-      const a = (i / branches) * Math.PI * 2 + r();
-      parts.push(tag(place(new THREE.CylinderGeometry(0.06, 0.12, 0.9, 5), { x: Math.cos(a) * 0.3, y: 1.55, z: Math.sin(a) * 0.3, rx: Math.sin(a) * 0.7, rz: -Math.cos(a) * 0.7 }), sp.bark));
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 + r();
+      parts.push(tag(place(new THREE.CylinderGeometry(0.06, 0.12, 0.95, 5), { x: Math.cos(a) * 0.36, y: 1.2, z: Math.sin(a) * 0.36, rx: Math.sin(a) * 0.95, rz: -Math.cos(a) * 0.95 }), sp.bark));
     }
-    const n = 6 + Math.floor(r() * 3);
+    const n = 6 + Math.floor(r() * 2);
     for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + r() * 0.6;
-      const d = i === 0 ? 0 : 0.55 + r() * 0.35;
-      const y = i === 0 ? 2.45 : 1.85 + r() * 0.6;
-      const rad = (i === 0 ? 0.85 : 0.55 + r() * 0.25);
-      parts.push(tag(place(new THREE.IcosahedronGeometry(rad, round), { x: Math.cos(a) * d, y, z: Math.sin(a) * d, sy: 0.82 }), leafColor(sp.leaf, r, 0.1), LEAF.DECIDUOUS, leafColor(sp.leafAutumn, r, 0.12)));
+      const a = (i / n) * Math.PI * 2 + r() * 0.5, d = i === 0 ? 0 : 0.84 + r() * 0.24, y = i === 0 ? 1.95 : 1.48 + r() * 0.3, rad = i === 0 ? 0.86 : 0.56 + r() * 0.14;
+      parts.push(tag(place(new THREE.IcosahedronGeometry(rad, round), { x: Math.cos(a) * d, y, z: Math.sin(a) * d, sy: 0.7 }), leafColor(sp.leaf, r, 0.1), LEAF.DECIDUOUS, leafColor(sp.leafAutumn, r, 0.12)));
     }
     return parts;
   },

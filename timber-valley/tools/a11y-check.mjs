@@ -386,6 +386,16 @@ const reach = await page.evaluate(async () => {
   wide.remove(); known.near = known.kept = undefined; ui.showContext('tree', known); ui.goal.classList.remove('open', 'hidden');
   const goal = ui.goal.getBoundingClientRect();
 
+  { // Told apart by their outline alone: each kind drawn as a shadow on squares, and no two kinds too much alike.
+    const { treeGeometry } = await import('/src/world/treeModels.js'), N = 28, shadow = (sp, v) => {
+      const p = treeGeometry(sp, v, 3).attributes.position, c = Object.assign(document.createElement('canvas'), { width: N, height: N }), x = c.getContext('2d', { willReadFrequently: true });
+      for (let i = 0; i < p.count; i += 3) { x.beginPath(); for (let j = i; j < i + 3; j++) x.lineTo((p.getX(j) / 4.2 + 0.5) * N, (1 - p.getY(j) / 4.2) * N); x.fill(); }
+      return [...x.getImageData(0, 0, N, N).data].filter((_, i) => i % 4 === 3).map((a) => a > 127);
+    }, like = (a, b) => a.reduce((n, q, i) => n + (q && b[i]), 0) / a.reduce((n, q, i) => n + (q || b[i]), 0);
+    const kinds = ['pine', 'oak', 'birch', 'cedar'], all = Object.fromEntries(kinds.map((k) => [k, [0, 1, 2].map((v) => shadow(k, v))])), pairs = [];
+    kinds.forEach((a, i) => kinds.slice(i + 1).forEach((b) => pairs.push([`${a} and ${b}`, all[a].reduce((n, p) => n + all[b].reduce((m, q) => m + like(p, q), 0), 0) / 9])));
+    const most = pairs.sort((a, b) => b[1] - a[1])[0]; out[`the kinds differ in outline (most alike: ${most[0]}, ${Math.round(most[1] * 100)} %)`] = most[1] < 0.5;
+  }
   { // Tobben and the neighbours fell trees too, also the one you are looking at.
     const t = s.trees.find((q) => q.sp === 'pine' && q.stage >= 3 && !q.stump), was = t.stump; a.select(t); ui.showContext('tree', t); ui.tick(); const there = !!ui.ctx; t.stump = 150; ui.tick(); out['a card goes when somebody else has felled its tree'] = there && !ui.ctx; if (was === undefined) delete t.stump; else t.stump = was;
   }

@@ -37,7 +37,7 @@ import { BUILDING_BY_ID, BUILDINGS, buildingCost, footprint } from './data/build
 import { wayOut } from './systems/shutin.js';
 import { sitDown } from './systems/diary.js';
 import { Notes } from './systems/notes.js';
-import { guideFor } from './systems/guide.js';
+import { guideFor, someOf } from './systems/guide.js';
 import { installErrorLog, logError } from './core/errlog.js';
 import { LEVEL_H, planModule, placeModule, turnFurniture, wayToFace, removeModule, standHeight, touchedTiles, DIRS, makeLevels, moduleTransform } from './systems/modules.js';
 import { drawPlan, turnPlan, inWood, planHouse, planCost, buildHouse, keepPlan } from './systems/blueprints.js';
@@ -220,6 +220,14 @@ class App {
     if (this.ui.harvest.now) { p.t = 0; return; }
     if (this.quiet || this.ui.panel || this.mode !== 'normal' || this.sailing || this.ui.root.querySelector('.modal, .find:not(.small)')) return;
     if ((p.t += dt) > 2.2) { this.post = null; this.ui.harvest.end(); this.ui.hideContext(); this.audio.discover(); p.bring(() => this.save()); }
+  }
+  // A kind of tree is wanted that was not wanted a moment ago: the ones close by
+  // stir and shine, once. The light stands by one of them all the while.
+  pointAtKind() {
+    const sp = this.hint?.tree?.sp; if (!sp) return; // while one is busy with something else it is still the same kind
+    if (sp === this.pointed || this.quiet || this.ui.panel || this.mode !== 'normal' || this.chopping || this.ui.root.querySelector('.modal, .find:not(.small)')) return;
+    const list = someOf(this.game, sp); if (!list.length) return; // far away: when one gets there
+    this.pointed = sp; this.world.forest.stir(list);
   }
   lessonDid(id) { if (this.lessons?.did(id)) saveSettings(this.settings); }
 
@@ -551,7 +559,7 @@ class App {
   // “Show me”: the light of the first goals, for this one goal.
   askTheWay() {
     const goal = this.game.aim();
-    this.asked = this.asked === goal?.id ? null : goal?.id;
+    this.asked = this.asked === goal?.id ? null : goal?.id; if (this.asked) this.pointed = null;
     this.hintTimer = 0;
   }
   // The same for a wish picked in the journal.
@@ -1679,6 +1687,7 @@ class App {
         this.shimmer = this.home ? null : shimmerSpots(this.game);
         this.hint = this.settings.showGoals && !this.home ? guideFor(this.game, { panel: this.ui.panel, mode: this.mode, choppingId: this.chopping?.tree.id, prevTree: this.hint?.tree, ask: this.asked, seed: this.plantSp }) : null;
         this.ui.applyHint(this.hint);
+        this.pointAtKind();
         // Asked, and nothing to point at: say so on the card.
         const h = this.hint, still = !!this.asked && !!h && !this.fishing && !this.playing && this.mode === 'normal' && !this.ui.panel && !this.chopping && !h.tree && !h.dock;
         const waiting = still && (h.say ?? 'Nothing to show just now: some things only take time.');

@@ -68,6 +68,11 @@ const SOURCE = { bark: ['pine', 'birch', 'oak', 'cedar'], branch: ['pine', 'birc
 
 // The nearest standing tree of a species the player can fell and get to. If
 // every one of them stands behind other trees, one that can be cleared the way to.
+// Some trees of one kind, the closest first: what is shown when a new kind is wanted.
+export function someOf(game, spId, n = 7, maxDist = 13) {
+  const p = game.state.player, far = (t) => Math.hypot(t.x + 0.5 - p.x, t.z + 0.5 - p.z);
+  return game.state.trees.filter((t) => t.sp === spId && !t.stump && t.stage >= 3 && far(t) <= maxDist).sort((a, b) => far(a) - far(b)).slice(0, n);
+}
 export function nearestFellable(game, spId, maxDist = 18) {
   const s = game.state, p = s.player;
   let best = null, bd = maxDist, behind = null, hd = maxDist;
