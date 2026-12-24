@@ -240,6 +240,11 @@ The family tells tall tales about Ember Stillwood; the valley remembers somethin
 - **What one can make now comes first.** The rest is folded, and stays as one leaves it.
 - **It is counted.** `npm run newcomer` reads the screen as a newcomer does and fails above 1100 words before the cabin (1300 on an iPad), 460 in the first minute, or four cards to close. The limits only go down.
 
+## Light on the phone (2.09)
+
+- **Nobody needs sixty pictures of a panel.** Behind one, and after twenty seconds without a touch, half as many are drawn. The first touch brings them all back. Never more than sixty.
+- **What a tester’s pocket remembers** (`systems/notes.js`) is kept beside the worlds, on the device: the length of each sitting, the step one stopped at, and where one stood still. It goes nowhere unless the player reads it and sends it, under Menu › How it went.
+
 ## What am I working towards?
 
 The goals say what to do next. A chapter (`data/chapters.js`) says why, and is a person or a place one can picture, never a category such as “Crafting”.

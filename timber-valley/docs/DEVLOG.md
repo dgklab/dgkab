@@ -11,6 +11,15 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-24 · 2.09.0 · Light on the phone
+**Why:** Testers have said that it takes long to load. And the next test should tell where people stop, without anybody having to remember it.
+**Question:** none new for the player. For us: “Where do they stop, and what did they want to do next?”
+**How:** the library in `vendor/` is the official one without comments and spaces (docs/ARCHITECTURE.md); `restful` in `main.js`; trees take longer steps in `Game.catchUp`; `systems/notes.js`, kept under its own key and not in the saved world.
+**Kept calm:** the notes have no names and no dates, and are not sent.
+**Result:** to read 4405 → 3024 kB, over the network 1235 → 1008 kB (gzip). Catching up nine hours 0.7 → 0.24 s in node. The first picture 7.6 → 6.9 s and a frame 120 → 111 ms here, drawn by the processor: within what differs from run to run.
+**Not known:** all of this on a real iPhone: seconds, frames, heat and battery. Whether anybody notices the calmer picture.
+**Tests:** 539/539 pass. The size of the library has a limit, and `npm run title` counts the pictures. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-24 · 2.08.0 · Something of yours is waiting
 **Why:** Played as somebody who comes back after 14 hours, at five stages. The greeting said “6 hours” (the time that is counted, not the time that went) and “218 young trees, 184 seedlings”; before the first neighbour nothing said what one was in the middle of; news lay on top of the greeting. And a game that was put away without being closed, which is what one does with a phone, had no night at all.
 **Question:** one for each of the 27 steps, such as “Two chairs make a home. Who is the other one for?”

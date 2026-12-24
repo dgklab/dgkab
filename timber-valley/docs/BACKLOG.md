@@ -209,7 +209,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 
 119. **A drawn map** – *proposed*: the valley as a sketch in the Journal, inked in chapter by chapter, with what comes later left blank.
 
-120. **Notes from a tester** – *proposed*: which goal, where one stood still and when one stopped, kept on the device and sent only by the tester (Menu › How it went has the beginning of it).
+120. **Notes from a tester** – *done in 2.09*: which goal, where one stood still and when one stopped, kept on the device and sent only by the tester (Menu › How it went has the beginning of it).
 
 121. **The way in** – *done in 2.05*: a new opening, one’s own valley on the title picture, no break into the game, help when it is of use.
 
@@ -225,6 +225,6 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 
 127. **Something of yours is waiting** – *done in 2.08*: a true and personal greeting, and one thread to pick up at every stage of the game, before the first neighbour too.
 
-128. **Light on the phone** – *next, 2.09*: a quicker start, less work while nothing moves, and 120, the notes a tester can choose to send.
+128. **Light on the phone** – *done in 2.09* (what a real iPhone says is 122): a quicker start, less work while nothing moves, and 120, the notes a tester can choose to send.
 
 129. **Ready to show** – *2.10*: the whole game looked through at all sizes, every point from testers answered, and a list for TestFlight.

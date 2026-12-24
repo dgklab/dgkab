@@ -186,7 +186,7 @@ export function updateForest(game, dt) {
   const s = game.state, rnd = game.rnd;
   const removals = [];
   // How much room each tree has changes slowly: counted now and then.
-  if (!game.room || (game.roomFor -= dt) <= 0) { game.roomFor = 12; game.room = new Map(); for (const t of s.trees) if (!t.stump) game.room.set(t.id, healthOf(crowding(game, t)).grow); }
+  if (!game.room || (game.roomFor -= dt) <= 0) { game.roomFor = dt > 5 ? 120 : 12; game.room = new Map(); for (const t of s.trees) if (!t.stump) game.room.set(t.id, healthOf(crowding(game, t)).grow); }
   for (const tree of s.trees) {
     if (tree.stump) {
       tree.stump -= dt;

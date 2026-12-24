@@ -122,3 +122,11 @@ https://stillwood-valley.netlify.app (Netlify project `stillwood-valley`) holds 
 ## Getting ready behind the title screen
 
 `App.prepare()` grows the likeliest world (the one to continue, or a new one) while the title screen is up: game, scene, shader programs (`World.warm()`) and one unseen picture. `start()` takes it over. If another world is chosen, it is built with the same renderer, which keeps its programs. `index.html` lists every module as `modulepreload` (written by `tools/offline.mjs`), and the offline copy is fetched twelve seconds later, out of the way.
+
+## The library, made small (2.09)
+
+`vendor/` holds the official files of `three@0.188.0`, passed once through esbuild so that a phone has less to read: 2.2 MB became 0.8 MB, and about 430 kB over the network became 200. The game’s own files are still served as they are written, and nothing has to be built to run it. After a new version of the library, for each of `build/three.core.js`, `build/three.module.js` and `examples/jsm/utils/BufferGeometryUtils.js`:
+
+```
+npx esbuild FILE --minify --format=esm --target=es2022 --legal-comments=inline --outfile=vendor/…
+```

@@ -179,7 +179,17 @@ async function wayIn() {
   check('one’s own tree is told of', /you planted/.test(await back('the day after'))); await page.click('.modal.back .btn-primary');
   // Put away without being closed, as one does with a phone.
   await page.evaluate(() => { const a = window.__timberValley; a.DAY = a.game.state.time.day; Object.defineProperty(document, 'hidden', { value: true, configurable: true }); window.dispatchEvent(new Event('visibilitychange')); a.put -= 9 * 3600e3; Object.defineProperty(document, 'hidden', { value: false, configurable: true }); window.dispatchEvent(new Event('visibilitychange')); });
-  await page.waitForSelector('.modal.back'); await back('put away and taken out'); check('and a new day has come', await page.evaluate(() => window.__timberValley.game.state.time.day > window.__timberValley.DAY)); await page.close();
+  await page.waitForSelector('.modal.back'); await back('put away and taken out'); check('and a new day has come', await page.evaluate(() => window.__timberValley.game.state.time.day > window.__timberValley.DAY));
+  // Fewer pictures while nothing happens, and all of them again at the first touch.
+  await page.click('.modal.back .btn-primary');
+  const drawn = await page.evaluate(async () => {
+    const a = window.__timberValley, loop = Object.getPrototypeOf(a).loop; a.loop = () => {}; await new Promise((r) => setTimeout(r, 300)); a.world.endGlide(); a.exitMode();
+    const was = a.world.update; let n = 0; a.world.update = () => { n++; }; let now = performance.now(); a.last = now; a.touched = now;
+    const count = (hz) => { n = 0; for (let i = 0; i < hz; i++) loop.call(a, now += 1000 / hz); return n; }, out = { sixty: count(60), fast: count(120) };
+    a.ui.open('menu'); out.panel = count(60); a.ui.close(true); out.shut = count(60); a.touched = now - 30000; out.idle = count(60); a.touched = now; out.touched = count(60);
+    a.world.update = was; return out;
+  });
+  check('half the pictures behind a panel and when nobody touches it, and never more than sixty', drawn.sixty >= 58 && drawn.fast <= 62 && drawn.panel <= 32 && drawn.panel >= 28 && drawn.shut >= 58 && drawn.idle <= 32 && drawn.touched >= 58, JSON.stringify(drawn)); await page.close();
 }
 const only = process.env.ONLY; // ONLY=story, sizes or way for one part
 await Promise.all([(only && only !== 'story') || story().catch((e) => { check('the story', false, e.stack.slice(0, 700)); return stood(); }), (only && only !== 'sizes') || sizes().catch((e) => check('the sizes', false, e.message.slice(0, 500))), (only && only !== 'way') || wayIn().catch((e) => { check('the way in', false, e.stack.slice(0, 700)); return stood(); })]);

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.09.0 – Light on the phone
+- **Less to load**: about a fifth less over the network, and a third less for the phone to read.
+- **Easier on the battery**: half as many pictures are drawn behind an open panel, and when you have not touched anything for a while.
+- **Quicker back in**: the time that passed while you were away is caught up in a third of the time.
+- **For testers**: Menu › How it went now also tells how long you played each time, where you stopped and where you stood still, with three questions to answer if you like. It stays on your device until you send it yourself.
+
 ## 2.08.0 – Something of yours is waiting
 - **Coming back begins with your own tree.** The view rests on the one you planted, with a few words about what has happened in the night. No more counts of trees and hours.
 - **There is always one thread to pick up**, on the front page and in the greeting, from the first day on.

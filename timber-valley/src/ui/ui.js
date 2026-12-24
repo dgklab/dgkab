@@ -77,6 +77,7 @@ import { SEASONAL } from '../data/seasonal.js';
 import { READY_PLANS, MAX_PLANS, decodePlan, keepPlan, planCost, inWood } from '../systems/blueprints.js';
 import { boardOf, canFulfil, gradedOk, fulfil, setAside, PATRONS } from '../systems/commissions.js';
 import { summary } from '../systems/diary.js';
+import { ASKS } from '../systems/notes.js';
 import { HEDVIG, whoIs, lookOfPerson } from '../data/hedvig.js';
 import { errorLog, errorReport, clearErrors } from '../core/errlog.js';
 import { choices, choose, currentChapter, openChapters, progress, letterHome } from '../systems/chapters.js';
@@ -735,8 +736,8 @@ export class UI {
   // For testers: the whole text, to read and then share (systems/diary.js).
   renderWent() {
     const { meter, sharp } = this.app, r = meter.of(Object.keys(meter.kinds).filter((w) => meter.of(w)).sort((a, b) => meter.kinds[b].n - meter.kinds[a].n)[0]);
-    const text = summary(this.game, { version: VERSION, speed: r ? `${r.fps} pictures a second, ${r.low} at the slowest${sharp.scale < 1 ? `, sharpness ${Math.round(sharp.scale * 100)} %` : ''}` : '', errors: errorLog().reduce((n, e) => n + (e.n || 1), 0) });
-    return { title: 'How it went', tabs: [], html: `<div class="menu-list"><p class="jnote">This is all of it. There are no names in it, and nothing is sent until you do it yourself. Write a few words of your own in it if you like!</p>
+    const text = summary(this.game, { version: VERSION, speed: r ? `${r.fps} pictures a second, ${r.low} at the slowest${sharp.scale < 1 ? `, sharpness ${Math.round(sharp.scale * 100)} %` : ''}` : '', errors: errorLog().reduce((n, e) => n + (e.n || 1), 0) }) + [...this.app.notes.lines(), '', ...ASKS.map((q) => `${q}\n`)].map((l) => `\n${l}`).join('');
+    return { title: 'How it went', tabs: [], html: `<div class="menu-list"><p class="jnote">This is all of it. There are no names in it, and nothing is sent until you do it yourself. If you like, answer the questions at the end in your own words.</p>
       <textarea class="save-box went" aria-label="How it went">${esc(text)}</textarea><button class="btn-primary" data-a="wentshare">${canShare() ? 'Share' : 'Copy'}</button><button class="btn-quiet" data-a="open" data-id="menu">Back</button></div>` };
   }
   mayDance(obj) { const f = this.game.folk; return obj.v?.state === 'dance' && f.party === 'on' && !f.joined; }

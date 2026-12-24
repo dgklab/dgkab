@@ -46,6 +46,8 @@ import { updateTurning } from '../systems/turning.js';
 import { updateHums } from '../systems/hums.js';
 import { updateCommissions } from '../systems/commissions.js';
 
+// Trees are in no hurry: when much time has passed they take it in longer steps.
+const FAR = 15;
 export class Game extends Emitter {
   // `guest`: in somebody else's valley, where time passes but nothing grows,
   // is found or is made (systems/visits.js).
@@ -356,7 +358,7 @@ export class Game extends Emitter {
   // were in another valley. The clock itself went on running.
   growFor(seconds) {
     const step = 5;
-    for (let t = 0; t < Math.min(seconds, 6 * 3600); t += step) { updateForest(this, step); updateCrafting(this, step); updateRestoration(this, step); updateGarden(this, step); updateTrade(this, step); }
+    for (let t = 0; t < Math.min(seconds, 6 * 3600); t += step) { if (t % FAR === 0) updateForest(this, FAR); updateCrafting(this, step); updateRestoration(this, step); updateGarden(this, step); updateTrade(this, step); }
   }
 
   // Simulate time that passed while the game was closed. Nothing is ever lost
@@ -370,7 +372,7 @@ export class Game extends Emitter {
     awayEverywhere(this.state, capped);
     const step = 5;
     for (let t = 0; t < capped; t += step) {
-      updateForest(this, step);
+      if (t % FAR === 0) updateForest(this, FAR);
       updateCrafting(this, step);
       updateCommissions(this, step, true);
       updateRestoration(this, step); updateGarden(this, step); updateTrade(this, step);

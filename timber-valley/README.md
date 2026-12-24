@@ -59,7 +59,7 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 npm test
 ```
 
-Runs Node's built-in test runner (534 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, a scripted player that completes every goal, and one that reaches the cabin by following only the in-world guidance.
+Runs Node's built-in test runner (539 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, a scripted player that completes every goal, and one that reaches the cabin by following only the in-world guidance.
 
 ```
 npm run budget
@@ -82,7 +82,7 @@ Renders the game's sounds offline and fails if any of them is harsh (more than 5
 - `src/audio/` – the WebAudio soundscape.
 - `src/ui/` – interface and SVG item illustrations.
 - `docs/` – design, architecture, backlog.
-- `vendor/` – Three.js r188 (MIT).
+- `vendor/` – Three.js r188 (MIT), without comments and spaces (see docs/ARCHITECTURE.md).
 
 ## On an iPhone, without a Mac
 

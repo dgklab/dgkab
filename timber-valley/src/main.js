@@ -36,6 +36,7 @@ import { SPECIES_BY_ID } from './data/species.js';
 import { BUILDING_BY_ID, BUILDINGS, buildingCost, footprint } from './data/buildings.js';
 import { wayOut } from './systems/shutin.js';
 import { sitDown } from './systems/diary.js';
+import { Notes } from './systems/notes.js';
 import { guideFor } from './systems/guide.js';
 import { installErrorLog, logError } from './core/errlog.js';
 import { LEVEL_H, planModule, placeModule, turnFurniture, wayToFace, removeModule, standHeight, touchedTiles, DIRS, makeLevels, moduleTransform } from './systems/modules.js';
@@ -78,6 +79,7 @@ import { showTour } from './ui/tour.js';
 
 const $ = (s) => document.querySelector(s);
 const WALK_SPEED = 2.7;
+const RESTFUL = 20000; // ms without a touch before the picture takes it easier
 const GREET = 900; // seconds away before one is greeted; the trees grow all the same
 
 // Settings that change the page itself: text size and reduced motion.
@@ -175,8 +177,10 @@ class App {
     if (post && fresh) this.post = { t: 0, bring };
     if (fromBackup) this.ui.banner('Restored', 'Your world was recovered from a backup save.', '');
     if (fresh && !ready) setTimeout(() => this.ui.banner(state.forestName, FIRST_WORDS, ''), 1400);
-    window.addEventListener('visibilitychange', () => { if (document.hidden) { this.save(); this.put = Date.now(); } else { this.audio.start(); this.last = performance.now(); if (this.put) this.comeBack((Date.now() - this.put) / 1000); this.put = 0; } });
-    window.addEventListener('pagehide', () => this.save());
+    window.addEventListener('visibilitychange', () => { if (document.hidden) { this.save(); this.notes.put(); this.put = Date.now(); } else { this.audio.start(); this.last = performance.now(); if (this.put) this.comeBack((Date.now() - this.put) / 1000); this.put = 0; } });
+    window.addEventListener('pagehide', () => { this.save(); this.notes.put(); });
+    let store = null; try { store = localStorage; } catch { /* private mode */ }
+    this.notes = new Notes(store); for (const e of ['pointerdown', 'pointermove', 'keydown', 'wheel']) window.addEventListener(e, () => { this.touched = performance.now(); }, { capture: true, passive: true });
     this.save();
     window.__timberValley = this; // handy for debugging and automated tests
   }
@@ -1620,13 +1624,20 @@ class App {
   }
 
   // ---------- Loop
+  restful(now) {
+    if (this.path || this.chopping || this.coming || this.moment || this.fishing || this.playing || this.lathe || this.pot || this.stage || this.sailing || this.world.gliding || this.mode !== 'normal') return false;
+    return !!this.ui.panel || now - (this.touched ??= now) > RESTFUL;
+  }
   loop(now) {
     if (this.paused || this.fair) { this.last = now; requestAnimationFrame((t) => this.loop(t)); return; }
     // Easy on the battery: every other picture is enough. A little early
     // counts, since frames never arrive exactly on time.
     const gap = now - this.last;
-    if (this.settings.saver && gap < 29) { requestAnimationFrame((t) => this.loop(t)); return; }
-    if (!document.hidden && !this.ui.panel && this.mode === 'normal') {
+    // A screen that shows more than sixty gets sixty, and half of it is enough
+    // while a panel is open or nobody has touched anything for a while.
+    const still = this.restful(now);
+    if (gap < (this.settings.saver || still ? 29 : 12)) { requestAnimationFrame((t) => this.loop(t)); return; }
+    if (!still && !document.hidden && !this.ui.panel && this.mode === 'normal') {
       this.meter.frame(gap, `${this.home ? 'visit' : { vale: 'vale', alpine: 'high valley', meadow: 'water meadows' }[this.game.terrain.place]}, ${this.game.isNight ? 'night' : 'day'}`);
       if (this.sharp.frame(gap, 1000 / (this.settings.saver ? 30 : 60))) this.world.setSharpness(this.sharp.scale);
     }
@@ -1684,7 +1695,7 @@ class App {
       });
       this.ui.showToward(this.mode === 'normal' && !this.ui.panel && !this.path && !this.chopping ? this.world.lightAt() : null);
       this.hudTimer -= dt;
-      if (this.hudTimer <= 0) { this.hudTimer = 1; this.ui.refreshHud(); }
+      if (this.hudTimer <= 0) { this.hudTimer = 1; this.ui.refreshHud(); if (!this.home) this.notes.tick(1, this.game.currentGoal()?.id ?? null, this.touched > now - 1500, !!(this.path || this.chopping)); }
       this.ui.tick();
       // Panel pictures, one at a time, while the forester stands still.
       this.aheadTimer = (this.aheadTimer ?? 3) - dt;
