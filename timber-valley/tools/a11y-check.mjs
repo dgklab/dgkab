@@ -386,6 +386,9 @@ const reach = await page.evaluate(async () => {
   wide.remove(); known.near = known.kept = undefined; ui.showContext('tree', known); ui.goal.classList.remove('open', 'hidden');
   const goal = ui.goal.getBoundingClientRect();
 
+  { // Tobben and the neighbours fell trees too, also the one you are looking at.
+    const t = s.trees.find((q) => q.sp === 'pine' && q.stage >= 3 && !q.stump), was = t.stump; a.select(t); ui.showContext('tree', t); ui.tick(); const there = !!ui.ctx; t.stump = 150; ui.tick(); out['a card goes when somebody else has felled its tree'] = there && !ui.ctx; if (was === undefined) delete t.stump; else t.stump = was;
+  }
   out[`a tree's card is slim (${Math.round(card.width)} × ${Math.round(card.height)})`] = card.height <= 76 && card.width <= 351;
   out[`the goal is a small tag (${Math.round(goal.width)} × ${Math.round(goal.height)}): ${ui.goal.querySelector(".goal-t").textContent}`] = goal.height <= 44 && goal.width <= 300;
   return out;

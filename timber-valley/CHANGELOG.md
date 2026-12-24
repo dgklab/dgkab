@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.11.2 – Whose tree was that?
+- Fixed: if Tobben or a neighbour felled the tree you had tapped, its card stayed, and Fell did nothing. Now the card goes with the tree.
+
 ## 2.11.1 – All at once
 - **A loading screen.** A small tree grows while the game is made ready, and then the whole start screen is there at once: sign, picture and buttons. Before, they came one after another.
 - If the game cannot be reached, it says so, and there is a button to try again.

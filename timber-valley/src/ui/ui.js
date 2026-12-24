@@ -641,7 +641,7 @@ export class UI {
     if (!html) return;
     this.ctx = h(html);
     this.ctx.dataset.kind = kind;
-    this.ctxObj = obj;
+    this.ctxObj = obj; this.wasStump = !!obj?.stump;
     this.ctx.addEventListener('click', (e) => {
       if (e.target.closest('.ctx-x')) { this.app.audio.ui(); this.app.select(null); return; }
       const b = e.target.closest('[data-ctx]'); if (!b) return;
@@ -820,6 +820,8 @@ export class UI {
   updateContext() {
     if (!this.ctx || this.ctx.dataset.kind !== 'tree') return;
     const tree = this.ctxObj;
+    // Somebody else may have felled it meanwhile: then there is nothing left to say, or to press.
+    if (this.game.treeAt(tree.x, tree.z) !== tree || !!tree.stump !== this.wasStump) { this.app.select(null); return; }
     const bar = this.ctx.querySelector('.ctx-bar i');
     const chop = this.game.chop.get(tree.id);
     if (bar && chop) bar.style.width = `${Math.min(100, chop.dmg / this.app.treeHp(tree) * 100)}%`;

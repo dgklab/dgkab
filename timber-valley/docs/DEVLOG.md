@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-25 · 2.11.2 · Whose tree was that?
+**Why:** On GitHub one of three simulated newcomers pressed Fell for fifteen minutes and nothing happened.
+**Question:** none new; one that should not be asked is gone (“Why does nothing happen?”).
+**How:** The card of a tree was closed only when the player felled it. `updateContext` in `ui/ui.js` now looks every time whether the tree still stands as it did when the card was opened.
+**Result:** reproduced before (the card stayed in all cases), gone after. It is the likely cause on GitHub, not a proven one: six runs of the same world here did not get stuck.
+**Tests:** 549/549 pass; one more in the a11y check. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-24 · 2.11.1 · All at once
 **Why:** From the player: started from the Home Screen, the title came in pieces (sign, then buttons, then the picture), and Aunt Hedvig’s letter came so late that they asked whether it was meant to.
 **Question:** “What is this place to me?” The letter asks it, and now it does so while the first tree is still in one’s hands. It changes what that tree means: it was Ember’s.
