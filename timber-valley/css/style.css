@@ -814,3 +814,8 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 .goal-ways { display: grid; gap: 8px; margin-top: 10px; } .sheet .goal-ways { margin: 0 0 14px; } .goal.open > div { min-width: 0; }
 .way { display: block; text-align: left; min-height: 44px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink); font: inherit; cursor: pointer; }
 .way b { display: block; font-family: var(--serif); font-weight: 500; font-size: calc(15px * var(--ts)); } .way span { display: block; margin-top: 2px; font-size: calc(12.5px * var(--ts)); line-height: 1.4; color: var(--ink-2); }
+/* One's letter home, first in Journal › Goals. */
+.letter.home { background: #fffdf6; border: 1px solid var(--line, #e6dfcf); border-radius: 14px; padding: 12px 15px 3px; }
+.letter.home p { font-size: calc(15px * var(--ts)); line-height: 1.4; margin: 0 0 7px; } .letter.home .q { font-style: italic; } .letter.home .q span { white-space: nowrap; font-style: normal; } .letter.home .to { color: var(--ink-2); }
+@media (max-height: 480px) and (min-width: 560px) { .modal-card.post { max-width: 620px; padding: 16px 22px; } .modal-card.post .letter p { font-size: calc(15px * var(--ts)); line-height: 1.38; margin-bottom: 7px; } .modal-card.post .btn-primary { margin-top: 8px; } }
+.banner-s { margin-left: auto; margin-right: auto; }

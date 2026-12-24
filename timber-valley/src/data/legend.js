@@ -11,7 +11,7 @@ export const LEGEND = [
   { id: 'letter', title: 'A letter from Aunt Hedvig', check: () => true,
     letter: (n) => [`Dear ${n || 'forester'},`,
       'The cabin in the valley is yours now, or what is left of it. It belonged to Ember Stillwood, your great-grandparent, and the greatest forester who ever lived. So we say at every birthday: Ember felled a hundred pines before breakfast, and was on first-name terms with the bears.',
-      'Not one of us has been there in all these years. Go and see how much of it is true, will you? And write.'] },
+      'Not one of us has been there in all these years. Go and see how much of it is true, will you? And make it a place people come home to again. Write and tell me how it goes.'] },
   { id: 'pines', title: 'A hundred pines before breakfast', hint: 'Fell ten trees, and see how your arms feel.', check: (s) => felledIn(s) >= 10,
     tale: 'Ember felled a hundred pines before breakfast, and plates fell from the shelves in the next valley.',
     truth: 'You have felled ten, and your arms have opinions. On an old stump somebody has cut two rows of small marks: trees felled, and trees planted. The second row is twice as long.' },

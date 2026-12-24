@@ -5,6 +5,11 @@ import { GOALS } from '../src/data/goals.js';
 import { CHAPTERS } from '../src/data/chapters.js';
 import { PATRONS } from '../src/data/commissions.js';
 import { choices, choose, currentChapter, openChapters, progress } from '../src/systems/chapters.js';
+import { WISH, WROTE_ALL } from '../src/data/chapters.js';
+import { LEGEND } from '../src/data/legend.js';
+import { letterHome } from '../src/systems/chapters.js';
+import { aimAt, outlineFor } from '../src/systems/standing.js';
+import { canPlace, leadsAcross } from '../src/systems/construction.js';
 import { deserialize, serialize } from '../src/core/state.js';
 import { canAsk, guideFor, GUIDED_GOALS } from '../src/systems/guide.js';
 
@@ -35,4 +40,27 @@ test('what one has chosen is kept, and a strange or old save is no trouble', () 
   for (const bad of ['x', 3, {}, undefined, '__proto__', 'constructor']) { const o = JSON.parse(serialize(g.state)); o.focus = bad; const s = deserialize(JSON.stringify(o)); assert.equal(s.focus, null); assert.equal(openChapters(s).length, 2); }
   // From before the chapters, with steps taken here and there.
   const old = newGame(); for (const id of ['g_fell_pine', 'g_workbench', 'g_planks', 'g_plant', 'g_saw', 'g_silverwood', 'g_board']) old.state.goalsDone[id] = 1; assert.equal(old.aim().id, 'g_near');
+});
+test('a title says what to do and fits on the small label', () => {
+  for (const g of GOALS) assert.ok(g.title.length <= 32, `${g.title} (${g.title.length})`);
+  assert.equal(new Set(GOALS.map((g) => g.title)).size, GOALS.length);
+});
+test('the letter wishes for something, and every chapter one finishes is a line in the answer', () => {
+  assert.match(LEGEND[0].letter('').join(' '), /a place people come home to/); assert.match(WISH, /a place people come home to/);
+  const g = newGame(), s = g.state; assert.deepEqual(letterHome(s), []); finish(g, 'start'); assert.deepEqual(letterHome(s), [CHAPTERS[0].wrote]);
+  // In the order they were finished, not the order they are listed in.
+  finish(g, 'smoke', 'roof'); for (const id of Object.keys(CHAPTERS[4].steps)) s.goalsDone[id] = 5; for (const id of Object.keys(CHAPTERS[3].steps)) s.goalsDone[id] = 9;
+  assert.deepEqual(letterHome(s).slice(3), [CHAPTERS[4].wrote, CHAPTERS[3].wrote]); finish(g, 'beyond'); assert.equal(letterHome(s).at(-1), WROTE_ALL); assert.equal(letterHome(s).length, CHAPTERS.length + 1);
+  for (const c of CHAPTERS) assert.ok(c.wrote.length <= 66, c.wrote);
+});
+test('what one is working towards can be seen in the valley, and is only a suggestion', () => {
+  for (const seed of [1, 7, 12, 777, 12345]) {
+    const g = newGame(seed), s = g.state; assert.equal(outlineFor(g), null); assert.equal(aimAt(g), null); finish(g, 'start');
+    const q = outlineFor(g); assert.equal(q.type, 'bridge', `seed ${seed}`); assert.ok(canPlace(g, 'bridge', q.x, q.z, q.rot).ok && leadsAcross(g, q.x, q.z, q.rot)); assert.equal(outlineFor(g), q, 'it stays where it is');
+    assert.deepEqual(aimAt(g), { x: s.across.at[0], z: s.across.at[1] }); assert.ok(Math.hypot(q.x - s.across.end[0], q.z - s.across.end[1]) < 8, 'by the smoke');
+    s.buildings.push({ id: 901, type: 'bridge', x: q.x, z: q.z, rot: q.rot }); g.indexBuilding(s.buildings.at(-1)); assert.equal(outlineFor(g), null, 'the real one stands there');
+    finish(g, 'smoke'); assert.ok(aimAt(g)); assert.equal(outlineFor(g), null, 'first a workshop'); s.buildings.push({ id: 902, type: 'carpentry', x: 2, z: 2, rot: 0 });
+    const c = outlineFor(g); assert.equal(c.type, 'cabin'); assert.ok(canPlace(g, 'cabin', c.x, c.z, c.rot).ok);
+    finish(g, 'roof', 'people', 'grove'); assert.equal(outlineFor(g).type, 'dock'); assert.ok(aimAt(g, 'beyond') && aimAt(g, 'grove')); s.place = 'alpine'; assert.equal(outlineFor(g), null); assert.equal(aimAt(g, 'grove'), null);
+  }
 });

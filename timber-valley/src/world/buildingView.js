@@ -15,6 +15,9 @@ import { tilesOf } from '../systems/construction.js';
 
 const KIND_OF_POI = { elder_oak: 'elderOak', old_cabin: 'ruinCabin', workshop_ruin: 'ruinWorkshop', waterfall: 'waterfall', lookout: 'lookout', mist_pool: 'pool', alpine_landing: 'landing', mountain_hut: 'refuge', old_mill: 'ruinMill', glacier: 'glacier', high_cairn: 'highCairn', meadow_landing: 'landing', weaver_hut: 'weaverHut', grandmother_willow: 'grandmotherWillow', heron_hide: 'heronHide', ring_stones: 'ringStones' };
 
+const FAINT = new THREE.MeshBasicMaterial({ color: '#fff6dc', transparent: true, opacity: 0.34 });
+// The same through whatever stands in front of it, fainter still.
+const BEHIND = new THREE.MeshBasicMaterial({ color: '#fff6dc', transparent: true, opacity: 0.18, depthWrite: false, depthFunc: THREE.GreaterDepth });
 const FENCES = new Set(['fence', 'wattle']), SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 export class BuildingView {
@@ -207,6 +210,15 @@ export class BuildingView {
     this.ghost.ok = ok;
     this.ghost.marker.material.color.set(ok ? '#bfe8a8' : '#f0a08a');
     this.ghost.group.traverse((o) => { if (o.isMesh && o.userData.baseColor) o.material.color.copy(o.userData.baseColor).lerp(new THREE.Color(ok ? '#ffffff' : '#ff8a70'), ok ? 0 : 0.45); });
+  }
+  // Where something could stand one day: the same model as one pale shape.
+  showOutline(o) {
+    const key = o ? `${o.type}|${o.x}|${o.z}|${o.rot}` : null; if ((this.faint?.key ?? null) === key) return;
+    if (this.faint) { this.faint.mesh.removeFromParent(); this.faint.mesh.geometry.dispose(); this.faint = null; } if (!o) return;
+    const group = buildModel(o.type, o.mat, 0).group, parts = []; group.updateMatrixWorld(true);
+    group.traverse((m) => { if (!m.isMesh) return; const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); g.applyMatrix4(m.matrixWorld); parts.push(g); });
+    const mesh = new THREE.Mesh(mergeGeometries(parts), FAINT); for (const g of parts) g.dispose(); mesh.renderOrder = 2; const behind = new THREE.Mesh(mesh.geometry, BEHIND); behind.renderOrder = 1; mesh.add(behind);
+    this.placeGroup(mesh, BUILDING_BY_ID[o.type], o.x, o.z, o.rot); this.scene.add(mesh); this.faint = { key, mesh };
   }
   hideGhost() {
     if (this.dots) this.dots.visible = false;

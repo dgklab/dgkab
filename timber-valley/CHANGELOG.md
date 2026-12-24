@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.03.0 – Clear from the start
+- Goals now say **what for**: “Fell an oak for the bridge”, “Make a saw for the pale trees”. The label is as small as before.
+- Aunt Hedvig’s first letter has a wish: **make it a place people come home to**. Every chapter you finish becomes a line in your letter home, under Journal › Goals.
+- When a new chapter opens, the view glides to what you are now working towards, and back again. A tap ends it.
+- A **faint outline** shows where the bridge, the cabin and the dock could stand. You can still build wherever you like.
+- The current goal comes first in Journal › Goals.
+- The guiding light at the edge of the screen no longer covers the label or the news, and the letter fits on a phone held sideways.
+
 ## 2.02.3 – Room for the words
 - The card of a tree you know is smaller and no longer shows a picture of the tree you just tapped. On phones with a wide typeface it could grow by half.
 

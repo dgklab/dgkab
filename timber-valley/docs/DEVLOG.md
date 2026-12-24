@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-24 · 2.03.0 · Clear from the start
+**Why:** From the player: make the goals clearer. A step did not say what it was for, the reason was only there after a tap, and nothing said what the whole of it was about.
+**Question:** “What would it take for somebody to want to come home here?” It belongs to the first letter and is answered a line at a time. It changes what an older thing means: a finished chapter is something to tell, not a tick.
+**How:** New titles in `data/goals.js`. `wrote` in `data/chapters.js` and `letterHome` in `systems/chapters.js`, worked out from the goals, so nothing new is saved and older worlds have their lines at once. `systems/standing.js` (pure) says where to look and what could stand where; `World.glide` and `BuildingView.showOutline` show it.
+**Kept calm:** once for each chapter, only when the hands are free, ended by a tap. The outline is one pale shape, and shines faintly through a tree in front of it.
+**Not known:** whether anybody can tell what the game is about after ten minutes, and whether the outline is taken for something that is already there. Both are asked of testers.
+**Tests:** 511/511 pass, three of them new. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-23 · 2.02.3 · Room for the words
 **Why:** The tree card still failed on GitHub after 2.02.1. The words were not the cause: each system has a serif of its own, and with a wide one more than half of the trees got a taller card. An iPhone has its own too.
 **Question:** none new.

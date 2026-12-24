@@ -56,6 +56,7 @@ import { STRINGS } from './data/strings.js';
 import { Fishing, canFish, fishingSpot, waterAt } from './systems/fishing.js';
 import { keepTree, lookClosely, tapMeans } from './systems/reading.js';
 import { canFell, strike, bestTool, cleanWindow, clearStump, plant, canPlant, treeHp } from './systems/forest.js';
+import { aimAt, outlineFor } from './systems/standing.js';
 import { moveBuilding, canPlace, leadsAcross, place, demolish, rotateBuilding } from './systems/construction.js';
 import { NEIGHBOURS } from './data/neighbours.js';
 import { neighboursOf, isFound } from './systems/neighbours.js';
@@ -444,7 +445,7 @@ class App {
       if (down) {
         if (!down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 9) down.moved = true;
         if (down.moved && stroke) this.digMove(stroke, e.clientX, e.clientY);
-        else if (down.moved) { this.world.riding = null; this.world.pan(dx, dy); }
+        else if (down.moved) { this.world.gliding = null; this.world.riding = null; this.world.pan(dx, dy); }
       }
     });
     const end = (e) => {
@@ -517,6 +518,7 @@ class App {
   }
   tap(x, y) {
     if (this.mode === 'photo') return;
+    if (this.world.endGlide()) return; // the first tap brings one back
     let hit = this.world.pick(x, y);
     if (this.home) return this.stroll(hit);
     if (this.mode === 'normal' && !this.chopping) hit = this.litAt(x, y) ?? hit;
@@ -1137,6 +1139,15 @@ class App {
     if (this.mode === 'plant') { if (count(this.game.state, `${sp}_seed`) <= 0) this.exitMode(); else this.renderPlantBar(); }
   }
 
+  // When a chapter opens: a look at what one is now working towards, as soon as
+  // the hands are free. A tap, a step or a drag ends it.
+  showAim(id) { this.aim = this.settings.showGoals && !this.home ? { id, left: 20 } : null; }
+  updateAim(dt) {
+    const a = this.aim; if (!a || document.hidden || this.ui.panel) return; if ((a.left -= dt) <= 0) { this.aim = null; return; }
+    if (this.mode !== 'normal' || this.path || this.chopping || this.fishing || this.playing || this.resting || this.sailing || !this.world.follow || this.ui.root.querySelector('.modal')) return;
+    this.aim = null; const p = this.game.state.player, at = aimAt(this.game, a.id); if (!at || Math.hypot(at.x - p.x, at.z - p.z) < 7) return;
+    this.ui.hideContext(); this.world.glide(at.x + 0.5, at.z + 0.5);
+  }
   // ---------- Placement
   startPlacement(type, mat) {
     this.exitMode();
@@ -1159,7 +1170,9 @@ class App {
     this.placing = { type, mat: def.slot ? (mat || def.slot.options[0]) : null, rot: 0, x: Math.floor(p.x) + 2, z: Math.floor(p.z) + 1 };
     // Bridges & docks: start the ghost near the closest water. Anything else
     // starts on the nearest free spot, so "Build here" is ready to tap.
-    if (def.place) this.placing = { ...this.placing, ...this.findWaterSpot(type) };
+    const o = this.outline?.type === type ? this.outline : null; // where one has seen it stand
+    if (o) { this.placing = { ...this.placing, x: o.x, z: o.z, rot: o.rot }; if (Math.hypot(o.x - p.x, o.z - p.z) > 4) { this.world.follow = false; this.world.targetGoal.set(o.x + 1, 0, o.z + 1); } }
+    else if (def.place) this.placing = { ...this.placing, ...this.findWaterSpot(type) };
     else this.placing = { ...this.placing, ...(this.besideNeighbour(type) ?? this.findFreeSpot(type, this.placing.x, this.placing.z)) };
     this.updateGhost();
   }
@@ -1559,12 +1572,13 @@ class App {
       // Somebody plays all through the evening, loudest by the fire.
       if (this.revels) { const [hx, hz] = this.game.folk.hearth(), q = this.game.state.player; if (this.game.folk.party !== 'on') this.revels = null; else if (Math.hypot(hx - q.x, hz - q.z) < 13) this.revels.update(dt, 0.34); }
       this.updateFishing(dt); this.updatePlaying(dt); this.updateLathe(dt); this.updatePot(dt); this.updateStage(dt);
-      this.updateChopping(dt); this.updateRound(dt);
+      this.updateChopping(dt); this.updateRound(dt); this.updateAim(dt);
       this.hintTimer = (this.hintTimer || 0) - dt;
       if (this.hintTimer <= 0) {
         this.hintTimer = 0.4;
         this.updateStorey();
         if (this.wayOut) { const o = this.home ? null : wayOut(this.game); this.wayOut = o && (o.building ?? o.module); }
+        this.outline = this.settings.showGoals && !this.home ? outlineFor(this.game) : null; this.world.buildings.showOutline(this.mode === 'normal' ? this.outline : null);
         this.shimmer = this.home ? null : shimmerSpots(this.game);
         this.hint = this.settings.showGoals && !this.home ? guideFor(this.game, { panel: this.ui.panel, mode: this.mode, choppingId: this.chopping?.tree.id, prevTree: this.hint?.tree, ask: this.asked, seed: this.plantSp }) : null;
         this.ui.applyHint(this.hint);

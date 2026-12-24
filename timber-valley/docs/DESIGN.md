@@ -231,6 +231,15 @@ The goals say what to do next. A chapter (`data/chapters.js`) says why, and is a
 - From the cabin on there is a choice, put as questions (“Where does the boat go?”). Nothing closes behind a choice, nothing is lost by changing one's mind, and nobody is reminded to choose.
 - Every goal belongs to exactly one chapter, in the same order (a test holds this).
 
+## Clear from the start
+
+One should know what to do, what it is for and what all of it is for, without opening anything. Clearer means better words and things to see, never a louder label.
+
+- A goal's title says what to do and, in a word or two, what for. At most 32 letters (a test holds this).
+- All of it is for one thing: the wish in Aunt Hedvig's first letter, that it becomes a place people come home to. A finished chapter is a line in one's answer (`wrote` in `data/chapters.js`), in Journal › Goals.
+- When a chapter opens the view glides to what one is now working towards, waits a moment and comes back. It happens once, only when the hands are free, and a tap ends it. With reduced motion it is one cut there and one back.
+- What the chapter will put up is seen as a faint outline where it could stand (`systems/standing.js`). It is a suggestion: nothing is kept free, and one can build anywhere. Building starts at that place. All of it goes away with the goals in Settings.
+
 ## Somebody across the water
 
 A thing to build is better when somebody is waiting at the other end of it (`systems/across.js`). Before the bridge there is smoke, a wave and a voice; what the bridge gives is a person, and what the person gives is company at work.

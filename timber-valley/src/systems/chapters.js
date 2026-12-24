@@ -2,7 +2,7 @@
 // (data/chapters.js). Pure: no DOM. `state.focus` is the chapter one has
 // chosen, or null. Nothing is lost by changing one's mind: a step counts
 // whichever chapter one is in when it is taken.
-import { CHAPTERS, CHAPTER_BY_ID } from '../data/chapters.js';
+import { CHAPTERS, CHAPTER_BY_ID, WROTE_ALL } from '../data/chapters.js';
 
 const left = (s, c) => Object.keys(c.steps).filter((id) => !s.goalsDone[id]);
 export const isDone = (s, c) => left(s, c).length === 0;
@@ -24,4 +24,11 @@ export function choose(game, id) { const s = game.state; if (id !== null && !ope
 export function progress(s, c = currentChapter(s)) {
   if (!c) return null; const ids = Object.keys(c.steps), now = ids.find((id) => !s.goalsDone[id]);
   return { n: ids.length - left(s, c).length, of: ids.length, steps: ids.map((id) => ({ id, name: c.steps[id], done: !!s.goalsDone[id], now: id === now })) };
+}
+// One's letter home so far: a line for each chapter, in the order they were
+// finished, and the last one when there is nothing left to tell.
+export function letterHome(s) {
+  const done = CHAPTERS.filter((c) => isDone(s, c)), when = (c) => Math.max(...Object.keys(c.steps).map((id) => s.goalsDone[id]));
+  const lines = done.map((c, i) => [when(c), i, c.wrote]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((l) => l[2]);
+  return done.length === CHAPTERS.length ? [...lines, WROTE_ALL] : lines;
 }
