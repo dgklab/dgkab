@@ -251,6 +251,7 @@ for (const [name, panel, tab] of views) {
         'a tree you know': () => { const a = window.__timberValley, s = a.game.state; for (const k of ['pine', 'birch', 'oak', 'cedar']) s.stats.felled[k] = 9; s.inventory.bow_saw = 1; ui.showContext('tree', s.trees.find((t) => t.sp === 'cedar' && t.stage === 3 && !t.kept)); },
         'what a tree gave': () => ui.harvest.sum({ pine_log: 14, branch: 6, bark: 7, resin: 2, pine_seed: 4, pine_figured: 1 }, '5 trees felled, 2 still marked'),
         'something new': () => { ui.harvest.end(); ui.hideContext(); ui.finds.show(ui.finds.sample('resin')); },
+        'a rare find': () => { ui.finds.close(); ui.finds.line = []; ui.finds.show(ui.finds.sample('oak_figured')); },
         'marking': () => { const a = window.__timberValley; ui.finds.close(); a.startMarking(); a.counted(3); a.exitMode; },
         'a tale': () => ui.showContext('person', { patron: 'tobben', tale: true, v: { patron: 'tobben', state: 'home' }, line: 'I heard this at the kiln, at three in the morning, so it is as true as anything. They say that you did not fell 63 trees at all. You asked them, politely, and they lay down.', q: { ways: [{ say: 'That is exactly how it was' }, { say: 'It was not quite like that' }, { say: 'Say nothing, and smile' }] } }),
         'something large': () => ui.showContext('large', { t: { work: 'mill', says: 'the mill' }, part: { title: 'The sails of the mill', hint: 'Four of them. Everybody has wet a finger and is holding it up in the air.' } }),
@@ -269,7 +270,7 @@ for (const [name, panel, tab] of views) {
     if (panel === 'stone') { ui.close(true); ui.showContext('stone', { p: 'vale', x: 30, z: 30, line: 2, name: 'A Forest With Quite A Long Name', look: {} }); return; }
     if (panel === 'setout') { ui.close(true); Object.assign(ui.game.state.inventory, { carved_owl: 1, wreath_spring: 1, anemone: 3, mw_amber_fox: 1 }); ui.showContext('module', { m: 'f_table', x: 30, z: 30, lv: 0, mat: 'oak', y: 0, dir: 0, on: 'silver_chime' }, { choose: true }); return; }
     if (panel === 'dock') { ui.close(true); ui.showContext('building', { type: 'dock', day: 0 }); return; }
-    ui.open(panel);
+    ui.moreCraft = true; ui.open(panel); // the fold is open, so that all of it is looked at
     if (tab) { ui.tab[panel] = tab; ui.rerender(); }
   }, [panel, tab]);
   // Wait for the panel to finish sliding in, however slow the machine is:

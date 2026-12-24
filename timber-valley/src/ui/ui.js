@@ -919,6 +919,7 @@ export class UI {
     this.sheet.querySelector('[data-close]').addEventListener('click', () => { this.app.audio.ui(); this.close(); });
     this.sheet.addEventListener('click', (e) => this.onSheetClick(e));
     this.sheet.addEventListener('input', (e) => this.onSheetInput(e));
+    this.sheet.addEventListener('toggle', (e) => { if (e.target.matches?.('.more') && e.target.isConnected) this.moreCraft = e.target.open; }, true); // stays as you left it when the panel is drawn again
     this.layer.append(this.scrim, this.sheet); this.root.classList.add('paneled');
     this.root.querySelector('.banner')?.classList.add('out');
     this.hideContext();
@@ -1167,23 +1168,28 @@ export class UI {
       const def = BUILDINGS.find((b) => b.station === tab);
       html += `<div class="station-missing"><img alt="" src="${thumbnail('building', def.id, 'pine')}" style="width:72px;height:54px;object-fit:contain">${isKnown(s, def) ? `Build a <b>${esc(def.name)}</b> to work here.` : 'You have not discovered how to build this yet.'}</div>`;
     }
-    html += `<input class="search" placeholder="Search recipes" value="${esc(this.search)}" aria-label="Search recipes">`;
+    const many = RECIPES.filter((r) => r.station === tab && isKnown(s, r)).length > 6;
+    if (many || this.search) html += `<input class="search" placeholder="Search recipes" value="${esc(this.search)}" aria-label="Search recipes">`;
     const q = this.search.trim().toLowerCase();
     const list = RECIPES.filter((r) => r.station === tab && (q ? (r.name + Object.keys(r.out).map(itemName).join(' ')).toLowerCase().includes(q) : true));
     const known = list.filter((r) => isKnown(s, r));
     if (tab === 'furnish') html = `<p class="jnote">Furniture stands on the floors you have laid, on the storey you are on. Plans you share bring it along.</p>` + html;
     const hidden = list.length - known.length;
     known.sort((a, b) => (canCraft(s, b).ok - canCraft(s, a).ok));
-    html += known.map((r) => {
+    // What you can make now comes first, with whatever is lit. The rest is folded away, unless that is all there is.
+    const lit = this.app.hint?.recipe, now = known.filter((r) => canCraft(s, r).ok || r.id === lit || this.fresh.has(r.id)), later = q || !now.length || known.length - now.length < 2 ? [] : known.filter((r) => !now.includes(r));
+    const card = (r) => {
       const ok = canCraft(s, r).ok;
       const max = maxCraftable(s, r);
       const out = Object.entries(r.out)[0];
       const sawn = Object.entries(needs(s, r).sawn).map(([id, n]) => `${n} ${itemName(id).toLowerCase()}`).join(', ');
       const reqs = Object.entries(r.in).map(([id, n]) => { const have = count(s, id); return `<span class="req${have < n ? ' short' : ''}"><span class="mini">${itemIcon(id)}</span><b>${have}</b>/${n} ${esc(itemName(id))}</span>`; }).join('');
       return `<div class="recipe${ok ? '' : ' locked'}"><div class="ico">${itemIcon(out[0])}</div><div><div class="recipe-t">${esc(r.name)} ${out[1] > 1 ? `<span class="x">→ ${out[1]}</span>` : ''}${this.fresh.has(r.id) ? '<span class="new-tag">NEW</span>' : ''}</div>
-        <div class="reqs">${reqs}</div>${sawn ? `<div class="wish-h">Straight from the saw: uses ${esc(sawn)}</div>` : ''}${this.growsNote(r.in)}<div class="recipe-m">${Math.max(1, Math.round(jobSeconds(s, r)))} s, and half that for each one more</div></div>
+        <div class="reqs">${reqs}</div>${sawn ? `<div class="wish-h">Straight from the saw: uses ${esc(sawn)}</div>` : ''}${this.growsNote(r.in)}<div class="recipe-m">${Math.max(1, Math.round(jobSeconds(s, r)))} s</div></div>
         <div class="recipe-a"><button class="pill go" data-a="craft" data-id="${r.id}" data-n="1" ${ok ? '' : 'disabled'}>Make</button>${max >= 3 ? `<button class="pill" data-a="craft" data-id="${r.id}" data-n="${max}">× ${max}</button>` : ''}</div></div>`;
-    }).join('');
+    };
+    html += (later.length ? now : known).map(card).join('');
+    if (later.length) html += `<details class="more"${this.moreCraft ? ' open' : ''}><summary>${later.length} more you know, with something missing</summary>${later.map(card).join('')}</details>`;
     if (hidden) html += `<div class="empty">${hidden} more ${hidden === 1 ? 'recipe waits' : 'recipes wait'} to be discovered here.</div>`;
     if (!known.length && !hidden) html += `<div class="empty">No recipes match.</div>`;
     return { title: 'Craft', tabs, html };

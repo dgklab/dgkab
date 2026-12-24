@@ -188,13 +188,14 @@ class App {
     if (this.settings.reducedMotion || this.hurried) { if (fresh) this.ui.banner(this.game.state.forestName, FIRST_WORDS, ''); then(); return; }
     this.world.arrive(fresh ? 5.6 : 2.4); if (fresh) this.world.character.wave = 0.8;
     this.coming = { t: fresh ? 6.2 : 2.2, after: then, say: fresh ? 0.9 : 0 }; this.ui.quiet(' ', '');
-    const c = this.coming; setTimeout(() => { if (this.coming === c) this.endArrival(); }, c.t * 1000 + 900); // on a slow device too
+    const c = this.coming; if (fresh) setTimeout(() => { if (this.coming === c) this.firstWords(c); }, 1600); setTimeout(() => { if (this.coming === c) this.endArrival(); }, c.t * 1000 + 900); // on a slow device too
   }
   updateArrival(dt) {
     const c = this.coming; if (!c) return;
-    if (c.say && (c.say -= dt) <= 0) { c.say = 0; this.ui.quiet(FIRST_WORDS, this.game.state.forestName); }
+    if (c.say && (c.say -= dt) <= 0) this.firstWords(c, true);
     if ((c.t -= dt) <= 0) this.endArrival();
   }
+  firstWords(c, now = false) { if (c.say || now) { c.say = 0; this.ui.quiet(FIRST_WORDS, this.game.state.forestName); } }
   endArrival() { const c = this.coming; if (!c) return false; this.coming = null; this.world.hurry(); this.ui.quiet(null); c.after(); return true; }
   // One line at a time, and only when nothing else is to be read.
   updateLessons(dt) {

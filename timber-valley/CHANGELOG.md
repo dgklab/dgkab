@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.07.0 – Less to read
+- **Everyday finds are one line** that goes by itself. Tap it to read more in the journal. Only rare finds have a card to close.
+- **Your first trees have a small card**: what the tree gives, and the axe. The rest comes once you have felled a few.
+- **Craft shows what you can make now.** What lacks something is folded away under it, and stays open if you open it.
+- Shorter links in Build, and tree cards that say the age and the crowding in one line.
+- Fixed: on a slow device the line on the way into a new world could be left out.
+
 ## 2.06.0 – Kinwood
 - **The game is now called Kinwood**, with a new sign on the title screen. The valley in the story is still Stillwood Valley, and Ember is still Ember Stillwood.
 - Your worlds, names and settings are as you left them.

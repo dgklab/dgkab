@@ -220,3 +220,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 124. **The friends one has made, by the fire** – *proposed*: whoever has moved in may sit there on the title picture.
 
 125. **Kinwood** – *done in 2.06*, decided by the player: the new name of the game. The valley in the story is still Stillwood Valley, and Ember is still a Stillwood. The address stillwood-valley.netlify.app is kept, since worlds are saved in the browser for that address. Left to do: check that the name is free, and choose an address.
+
+126. **Less to read** – *done in 2.07*: one-line finds, a small card for the first trees, recipes folded, and a limit that the newcomer check keeps.
+
+127. **Something of yours is waiting** – *next, 2.08*: a true and personal greeting, and one thread to pick up at every stage of the game, before the first neighbour too.

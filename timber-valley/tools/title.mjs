@@ -127,6 +127,8 @@ async function sizes() {
 async function wayIn() {
   const visit = async (settings, save) => {
     const page = await browser.newPage({ viewport: { width: 320, height: 568 } }); watch(page); await page.goto(`${url}css/style.css`);
+    // The line on the way in is short: it is written down the moment it comes, however slow the machine is.
+    await page.addInitScript(() => new MutationObserver(() => { if (!window.SAID && /begins with a single tree/.test(document.querySelector('#ui')?.textContent ?? '')) window.SAID = { quiet: !!document.querySelector('#ui.quiet'), modal: !!document.querySelector('.modal') }; }).observe(document, { childList: true, subtree: true, characterData: true }));
     await page.evaluate(async ([settings, save]) => {
       localStorage.setItem('timbervalley.settings', JSON.stringify({ quality: 'low', ...settings }));
       if (save) { const { createNewState, serialize } = await import('/src/core/state.js'), one = createNewState({ seed: 5, forestName: 'Old friend' }); one.stats.felled = { pine: 9 }; one.legend.letter = 1; localStorage.setItem('timbervalley.save', serialize(one)); }
@@ -134,7 +136,9 @@ async function wayIn() {
     await page.goto(url); await title(page); await page.waitForSelector('.title-scene.on canvas'); return page;
   };
   const begin = async (page) => { await page.click('[data-go=name]'); await page.click('[data-go=who]'); await page.waitForSelector('.who-stage canvas, .who-two.plain'); await page.click('[data-go=begin]'); await page.waitForFunction(() => window.__timberValley?.world); };
-  const words = (page) => page.waitForFunction(() => /begins with a single tree/.test(document.querySelector('#ui')?.textContent ?? ''));
+  const words = (page) => page.waitForFunction(() => window.SAID);
+  // A rare find in the first tree has a card to close first, as for anybody.
+  const letter = (page) => page.waitForFunction(() => { document.querySelector('[data-find=ok]')?.click(); return document.querySelector('.modal .post'); }, null, { polling: 300 });
   const free = (page) => page.waitForFunction(() => !window.__timberValley.quiet && !document.querySelector('#ui.quiet') && !document.querySelector('#boot'));
 
   let page = await visit({});
@@ -145,23 +149,22 @@ async function wayIn() {
     const i = document.querySelector('#forest-name'); document.querySelector('[data-go=name]').click(); i.value = 'My own'; i.dispatchEvent(new Event('input', { bubbles: true })); // before the other has come
     const kept = !i.classList.contains('goes'); await new Promise((r) => setTimeout(r, 400)); return kept && i.value === 'My own';
   }));
-  await begin(page); await words(page); check('a line is said on the way in, with nothing else on the screen', await page.evaluate(() => !!document.querySelector('#ui.quiet') && !document.querySelector('.modal')));
+  await begin(page); await words(page); check('a line is said on the way in, with nothing else on the screen', await page.evaluate(() => window.SAID.quiet && !window.SAID.modal));
   await free(page); await page.waitForFunction(() => Math.abs(window.__timberValley.world.elev - 0.62) < 0.01); check('and then it is your turn, with no letter yet', await page.evaluate(() => !document.querySelector('.modal')));
   await page.waitForSelector('.lesson:not(.out)'); check('a hint, that is no box to close', await page.evaluate(() => { const e = document.querySelector('.lesson'), r = e.getBoundingClientRect(); return /tree/.test(e.textContent) && getComputedStyle(e).pointerEvents === 'none' && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));
   await page.evaluate(async () => { const a = window.__timberValley, { fell } = await import('/src/systems/forest.js'); fell(a.game, a.hint.tree); });
-  const card = page.locator('[data-find=ok]'); await card.click().catch(() => {}); await page.waitForSelector('.modal .post'); check('the letter comes when the first tree is down', /Ember/.test(await page.textContent('.modal .post')));
+  await letter(page); check('the letter comes when the first tree is down', /Ember/.test(await page.textContent('.modal .post')));
   await page.close();
 
   page = await visit({ showGoals: false }); await begin(page); await page.waitForFunction(() => window.__timberValley.coming); await page.waitForTimeout(400); await page.mouse.click(160, 280); check('one tap and you are there', await page.evaluate(() => !window.__timberValley.coming && !window.__timberValley.quiet));
   await page.evaluate(async () => { const a = window.__timberValley, { fell } = await import('/src/systems/forest.js'); fell(a.game, a.game.state.trees.find((t) => t.stage >= 3)); });
-  await card2(page); check('without hints the letter comes all the same, and no hint does', await page.evaluate(() => !document.querySelector('.lesson:not(.out)')?.textContent)); await page.close();
+  await letter(page); check('without hints the letter comes all the same, and no hint does', await page.evaluate(() => !document.querySelector('.lesson:not(.out)')?.textContent)); await page.close();
 
   page = await visit({ reducedMotion: true }); await begin(page); await words(page); check('with less motion the camera does not move, and the line is said', await page.evaluate(() => !window.__timberValley.coming && !document.querySelector('#boot.leaving'))); await page.close();
 
   page = await visit({}, true); check('whoever comes back sees their own name and one way on', await page.evaluate(() => /Old friend/.test(document.querySelector('#boot').textContent) && /Continue your story/.test(document.querySelector('[data-go=continue]').textContent)));
   const from = Date.now(); await page.click('[data-go=continue]'); await page.waitForFunction(() => window.__timberValley?.world); await free(page); check(`and is home without words or hints (${Math.round((Date.now() - from) / 100) / 10} s here)`, await page.evaluate(() => !document.querySelector('.lesson:not(.out)')?.textContent && !/single tree/.test(document.querySelector('#ui').textContent) && !document.querySelector('.modal'))); await page.close();
 }
-const card2 = async (page) => { await page.locator('[data-find=ok]').click().catch(() => {}); await page.waitForSelector('.modal .post'); };
 const only = process.env.ONLY; // ONLY=story, sizes or way for one part
 await Promise.all([(only && only !== 'story') || story().catch((e) => { check('the story', false, e.stack.slice(0, 700)); return stood(); }), (only && only !== 'sizes') || sizes().catch((e) => check('the sizes', false, e.message.slice(0, 500))), (only && only !== 'way') || wayIn().catch((e) => { check('the way in', false, e.stack.slice(0, 700)); return stood(); })]);
 await browser.close(); server.close(); process.exit(failed ? 1 : 0);

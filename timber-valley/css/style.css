@@ -723,7 +723,7 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 .ico-pill.on { color: #b0432a; }
 .treecard .tree-h { display: flex; gap: 10px; align-items: center; }
 .treecard dl { margin: 9px 0 0; display: flex; flex-wrap: wrap; gap: 5px 14px; font-size: calc(13px * var(--ts)); }
-.treecard dl > div { display: flex; gap: 7px; flex: 1 1 100%; min-width: 0; } .treecard dl > div:nth-child(-n+2) { flex: 1 1 calc(128px * var(--ts)); }
+.treecard dl > div { display: flex; gap: 7px; flex: 1 1 100%; min-width: 0; }
 .treecard dt { color: var(--ink-2); flex: none; min-width: calc(58px * var(--ts)); } .treecard dd { margin: 0; min-width: 0; }
 .treecard .rare dd, .treecard .signs .rare { color: #8a5a12; font-weight: 600; }
 .treecard .signs { margin: 8px 0 0; padding-left: 18px; font-size: calc(13px * var(--ts)); line-height: 1.4; } .treecard .signs li + li { margin-top: 3px; }
@@ -854,3 +854,11 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 @media (max-height: 480px) { .lesson { left: calc(16px + var(--safe-l)); bottom: calc(16px + var(--safe-b)); transform: none; max-width: 44vw; } }
 /* The sign hangs in the same light as the rest. */
 .boot[data-light=night] .sign { filter: brightness(.8) saturate(.9) drop-shadow(0 7px 7px rgba(8, 10, 16, .5)); }
+
+/* An everyday find: one line under the label, clear of every button, gone by itself. */
+.find.small { top: calc(124px * var(--ts) + var(--safe-t)); bottom: auto; display: flex; align-items: center; gap: 12px; width: max-content; max-width: min(360px, calc(100vw - 24px)); min-height: 56px; padding: 8px 18px 8px 10px; border: 0; text-align: left; color: var(--ink); font: inherit; }
+.find.small .ico { flex: none; width: 40px; height: 40px; display: grid; place-items: center; } .find.small .ico svg { width: 36px; height: 36px; }
+.find.small b { display: block; font: 400 calc(17px * var(--ts))/1.2 var(--serif); } .find.small small { display: block; font-size: calc(13px * var(--ts)); line-height: 1.35; color: var(--ink-2); }
+.more { margin-top: 6px; } .more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: #4c6133; font-size: calc(14px * var(--ts)); text-decoration: underline; text-underline-offset: 3px; list-style: none; } .more summary::-webkit-details-marker { display: none; }
+@media (max-height: 480px) { .find.small { left: 50%; transform: translateX(-50%); top: calc(12px + var(--safe-t)); bottom: auto; } }
+@media (max-height: 480px) { .ctx.treecard:not(.near) { width: min(344px, calc(100vw - 24px)); } .ctx.treecard .ctx-actions { flex-wrap: nowrap; } .ctx.treecard .ctx-actions .pill { white-space: nowrap; } }

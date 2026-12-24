@@ -54,7 +54,7 @@ export function cardFor(game, id) {
   const others = Object.keys(s.seen).filter((k) => k !== id && kindOf(k) === kind).length;
   if (others && kind !== 'log' && kind !== 'figured') return null;
   const sp = SPECIES_BY_ID[it.species], uses = usesOf(s, id).filter((u) => u.known), wood = kind === 'log' && others;
-  return { id, k: kind === 'figured' ? 'A rare find' : wood ? 'A new timber' : 'Something new', name: it.name, from: kind === 'log' && sp ? `The trunk of a ${sp.name}` : fam.from,
+  return { id, k: kind === 'figured' ? 'A rare find' : wood ? 'A new timber' : 'Something new', name: it.name, short: kind === 'figured' ? '' : wood ? `${sp.uses}.` : fam.short ?? '', from: kind === 'log' && sp ? `The trunk of ${/^[AEIOU]/.test(sp.name) ? 'an' : 'a'} ${sp.name}` : fam.from,
     text: wood ? sp.desc : kind === 'figured' ? sp.figured.desc : fam.text, matters: wood ? `${sp.uses}. ${sp.epithet}` : fam.matters, uses: uses.slice(0, 4).map((u) => u.name), more: Math.max(0, uses.length - 4) };
 }
 export function readGot(s) {

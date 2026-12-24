@@ -25,6 +25,9 @@ try { pw = await import('playwright'); } catch { pw = createRequire(join(execSyn
 
 // ALL=1 goes on to the last of the goals, asking “Show me” for each.
 const ALL = !!process.env.ALL, UNTIL = ALL ? 'g_commissions' : 'g_cabin', LIMIT = (ALL ? 4 : 1) * 3600; // hours of play that would be far too long
+// Do first, read later (docs/DESIGN.md): before 2.07 it was about 1300 words, 480 in the first minute, and 8 to 10 cards.
+// A large screen shows more at once.
+const MOST = { words: 1100, wide: 1300, early: 460, closed: 4 };
 const seeds = process.argv.slice(2).map(Number).filter(Boolean);
 if (!seeds.length) seeds.push(12345, 777, 12); // the last one gives no seed at first
 const SHOT = process.env.SHOT; // a folder for a picture of where it got stuck
@@ -59,6 +62,19 @@ async function play(browser, seed, i) {
       if (!b.width || !top || (top !== el && !el.contains(top))) { note(`${name.replace(/\s+/g, ' ')} is covered by ${top?.className || top?.tagName}`); return false; }
       last = name; hist.push(`${(t/60).toFixed(1)} press ${name}`); touch(x, y); return true;
     };
+    // What there is to read: every line the first time it is on the screen. In a sheet, only what shows without scrolling.
+    const lines = new Map(), closed = new Set(); let words = 0;
+    const reads = () => {
+      const walk = document.createTreeWalker(a.ui.root, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        const text = n.data.replace(/[\d\s·/×–.,:]+/g, ' ').trim(), el = n.parentElement; if (text.length < 3 || lines.has(text) || el.closest('.sr-only, .hidden, [hidden], script')) continue;
+        const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
+        const sheet = el.closest('.sheet'); if (sheet) { const b = sheet.getBoundingClientRect(); if (r.top > b.bottom - 4 || r.left > b.right - 4) continue; }
+        const from = el.closest('.sheet') ? `panel ${a.ui.panel}` : el.closest('.ctx') ? 'card by a thing' : el.closest('.find') ? 'find' : el.closest('.modal') ? 'letter' : 'rest', k = text.split(' ').length;
+        lines.set(text, { from, k, t }); words += k;
+      }
+      for (const el of a.ui.root.querySelectorAll('.modal, .find:not(.small)')) closed.add(el);
+    };
     let canvas = w.renderer.domElement;
     // Looks for the light, the way one drags a map, and taps it.
     const reach = async (x, z, name) => {
@@ -82,6 +98,7 @@ async function play(browser, seed, i) {
       if (t - since > (ALL ? 1800 : 900)) break;
       step(0.5); await new Promise((ok) => setTimeout(ok, 0));
       swap(); const h = a.hint, ui = a.ui;
+      if (!ALL) reads();
       if (a.sailing || document.querySelector(".veil")) { await new Promise((ok) => setTimeout(ok, 200)); continue; }
       if (a.chopping || a.path) { waited = 0; if (a.chopping) { while (a.chopping && !a.chopping.resolved && a.chopping.t < a.chopping.interval * 0.6) step(0.05); if (a.chopping && a.ringPos && at(a.ringPos.x, a.ringPos.y) === canvas) touch(a.ringPos.x, a.ringPos.y); } continue; }
       if (a.mode !== 'normal' && !ui.dock.classList.contains('hidden')) note('the dock shows under another bar');
@@ -95,7 +112,7 @@ async function play(browser, seed, i) {
         if (b) { await press(b, `${b.textContent.trim()} › ${(card ?? b).textContent.trim().slice(0, 24)}`); step(1); } else { step(0.6); if (!ui.layer.querySelector('.hint')) await press(ui.layer.querySelector('[data-close],.x,.close,[aria-label=Close]'), 'Close'); }
         continue;
       }
-      if (ui.finds.el) { await press(ui.finds.el.querySelector('[data-find=ok]'), 'Good to know'); await new Promise((ok) => setTimeout(ok, 320)); continue; }
+      if (ui.finds.el && !ui.finds.el.matches('.small')) { await press(ui.finds.el.querySelector('[data-find=ok]'), 'Good to know'); await new Promise((ok) => setTimeout(ok, 320)); continue; }
       const axe = ui.ctx?.isConnected && ui.ctx.dataset.kind === 'tree' && ui.ctx.querySelector('[data-ctx=fell]');
       if (axe) { await press(axe, 'Fell'); step(0.5); continue; }
       if (g.aim()?.ways) { if (!ui.goal.classList.contains('open')) await press(ui.goal.querySelector('.goal-b'), 'Which way now?'); else await press(ui.goalWays.querySelector('.way'), 'A way'); step(0.4); continue; }
@@ -108,20 +125,23 @@ async function play(browser, seed, i) {
       waited += 0.5; if (waited > 30) { note(`nothing lit for half a minute at ${goal}`); if (since < t - 120) hist.push(`  dark at ${goal}: asked ${a.asked}, room ${g.ground().reduce((n, q) => n + q, 0)}, you ${g.state.player.x.toFixed(1)},${g.state.player.z.toFixed(1)}, “${a.waiting || ''}”, has ${JSON.stringify(Object.fromEntries(Object.entries(g.state.inventory).filter(([, n]) => n)))}`); waited = 0; }
     }
     settle(); if (!ALL) w.renderer.render = draw;
-    return { goals: (await import('/src/data/goals.js')).GOALS.length, hist, done: !!g.state.goalsDone[UNTIL], min: t / 60, log, trouble, last, mode: a.mode, panel: a.ui.panel, hint: a.hint && { dock: a.hint.dock, card: a.hint.card, recipe: a.hint.recipe, tree: a.hint.tree?.sp ?? !!a.hint.tree }, goal: g.currentGoal()?.id, real: (performance.now() - start) / 1000 };
+    return { goals: (await import('/src/data/goals.js')).GOALS.length, words, closed: closed.size, lines: [...lines].map(([q, l]) => `${(l.t / 60).toFixed(1)} ${l.from}: ${q}`), early: [...lines.values()].reduce((q, l) => q + (l.t < 60 ? l.k : 0), 0), from: Object.fromEntries([...new Set([...lines.values()].map((l) => l.from))].map((f) => [f, [...lines.values()].reduce((q, l) => q + (l.from === f ? l.k : 0), 0)])), hist, done: !!g.state.goalsDone[UNTIL], min: t / 60, log, trouble, last, mode: a.mode, panel: a.ui.panel, hint: a.hint && { dock: a.hint.dock, card: a.hint.card, recipe: a.hint.recipe, tree: a.hint.tree?.sp ?? !!a.hint.tree }, goal: g.currentGoal()?.id, real: (performance.now() - start) / 1000 };
   }, { UNTIL, LIMIT, ALL });
   if (SHOT) { await page.evaluate(() => { const a = window.__timberValley; a.world.renderer.render(a.world.scene, a.world.camera); }); await page.screenshot({ path: join(SHOT, `newcomer-${seed}.png`) }); }
   await page.close(); server.unref();
-  return { ...r, errors, size: `${width} × ${height}` };
+  return { ...r, errors, width, size: `${width} × ${height}` };
 }
 
 const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let bad = 0;
 await Promise.all(seeds.map(async (seed, i) => {
-  const r = await play(browser, seed, i), ok = r.done && !r.errors.length;
+  const r = await play(browser, seed, i), much = ALL || process.env.BIG ? '' : r.words > (r.width > 700 ? MOST.wide : MOST.words) ? `more than ${r.width > 700 ? MOST.wide : MOST.words} words to read` : r.early > MOST.early ? `more than ${MOST.early} words in the first minute` : r.closed > MOST.closed ? `more than ${MOST.closed} cards to close` : '', ok = r.done && !r.errors.length && !much;
   if (!ok) bad++;
   console.log(`${ok ? 'ok   ' : 'STUCK'} seed ${seed}, ${r.size}: ${r.done ? (ALL ? `all ${r.goals} goals` : 'a cabin') : `at ${r.goal}`} after ${r.min.toFixed(1)} min of play (${r.real.toFixed(0)} s)`);
   console.log(`      ${r.log.map((l) => `${l.goal?.slice(2)} ${(l.t / 60).toFixed(1)}`).join(' · ')}`);
+  if (!ALL) console.log(`      to read: ${r.words} words, ${r.early} of them in the first minute; ${r.closed} cards to close (${Object.entries(r.from).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${k} ${n}`).join(', ')})`);
+  if (much) console.log(`      ${much}: LINES=1 shows them`);
+  if (process.env.LINES) console.log(r.lines.map((l) => `        ${l}`).join('\n'));
   if (process.env.HIST && !ok) console.log(r.hist.slice(-40).join('\n'));
   for (const [k, n] of Object.entries(r.trouble)) console.log(`      ${n} × ${k}`);
   if (!ok && !process.env.HIST) console.log(r.hist.slice(-8).map((l) => `      ${l.replace(/\s+/g, ' ').slice(0, 200)}`).join('\n'));

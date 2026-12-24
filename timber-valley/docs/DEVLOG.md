@@ -1,4 +1,4 @@
-# Timber Valley development log
+# Kinwood development log
 
 Each entry has these parts:
 
@@ -10,6 +10,16 @@ Each entry has these parts:
 - next steps
 
 Scores may only go up when there is new evidence.
+
+## 2026-12-24 · 2.07.0 · Less to read
+**Why:** Played as a new player: about 1300 words and 8 to 10 cards to close before the cabin, 420 to 530 words of it in the first minute. Most of the cards were about bark, seeds and branches.
+**Question:** “What is this good for?” An everyday find says one thing about itself and leaves the rest to be looked up or found out.
+**How:** `short` in `data/materials.js` and a small line in `ui/materialsView.js`, dropped if it has waited 40 s; `FIRST` in `ui/treeCard.js`; recipes that cannot be made are in a fold. `tools/newcomer.mjs` counts every line the first time it is on the screen.
+**Kept calm:** the line lies under the label, never over a button. The newcomer found that mistake in the first try, when it covered “Fell”.
+**Found on the way:** the line said on the way in was counted in frames, so a very slow device could miss it. It now comes by the clock too.
+**Result:** on an upright phone 1292 → 997 words, first minute 422 → 362; sideways 1206 → 826, 475 → 315; on an iPad 1375 → 1098, 534 → 423. Cards to close 8–10 → 0–3. A game differs a little from the next, up to a hundred words. Limits: 1100 on a phone, 1300 on an iPad, 460 in the first minute and 4 cards.
+**Not known:** whether a person reads less, or misses something that the cards said. The count is of words shown, not of words read.
+**Tests:** 528/528 pass. **Playtests:** none. **GQI:** unchanged.
 
 ## 2026-12-24 · 2.06.0 · Kinwood
 **Why:** Decided by the player: the game is called Kinwood.

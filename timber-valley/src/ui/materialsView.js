@@ -12,13 +12,17 @@ const h = (html) => { const t = document.createElement('template'); t.innerHTML 
 
 // One card at a time, and never on top of a panel. It goes when it is read, or
 // when you go on with something else: all of it is in the journal.
+const SMALL_STAYS = 4600, STALE = 40000;
 export class FindCards {
   constructor(ui) { this.ui = ui; this.line = []; }
-  show(card) { this.line.push(card); this.next(); }
+  show(card) { this.line.push({ ...card, at: performance.now() }); this.next(); }
   next() {
     if (this.el || !this.line.length) return;
     if (this.ui.panel || this.ui.app.round || this.ui.harvest.el?.dataset.round || this.ui.root.querySelector('.modal') || this.ui.app.mode !== 'normal') { clearTimeout(this.t); this.t = setTimeout(() => this.next(), 700); return; }
+    // An everyday thing is told when it happens, or not at all: it is in the journal.
+    this.line = this.line.filter((q) => !q.short || performance.now() - q.at < STALE); if (!this.line.length) return;
     const c = this.line.shift(), rare = c.k === 'A rare find';
+    if (c.short) return this.line1(c);
     this.ui.harvest.end(); this.ui.hideContext();
     this.el = h(`<div class="find${rare ? ' rare' : ''}" role="dialog" aria-label="${esc(`${c.k}: ${c.name}`)}"><div class="find-k">${c.k}</div><div class="find-h"><span class="ico">${itemIcon(c.id)}</span><div><h3>${esc(c.name)}</h3><small>${esc(c.from)}</small></div></div>
       <p>${esc(c.text)}</p><p class="find-m">${esc(c.matters)}</p>${c.uses.length ? `<p class="find-u"><span>Used for</span> ${esc(c.uses.join(' · '))}${c.more ? ` and ${c.more} more` : ''}</p>` : ''}
@@ -26,6 +30,13 @@ export class FindCards {
     this.el.addEventListener('click', (e) => { const b = e.target.closest('[data-find]'); if (!b) return; this.ui.app.audio.ui(); this.close(); if (b.dataset.find === 'journal') { this.ui.tab.journal = 'materials'; this.ui.page = c.id; this.ui.open('journal'); } });
     this.ui.root.appendChild(this.el); this.ui.app.audio.discover(); this.ui.app.haptic('light');
     this.ui.say(`${c.k}. ${c.name}. ${c.text} ${c.matters}`);
+  }
+  // An everyday thing: one line that goes by itself. A tap opens its page in the journal.
+  line1(c) {
+    this.el = h(`<button class="find small" data-find="journal" aria-label="${esc(`${c.k}: ${c.name}. ${c.short} Read more in the journal`)}"><span class="ico">${itemIcon(c.id)}</span><span><b>${esc(c.name)}</b><small>${esc(c.short)}</small></span></button>`);
+    this.el.addEventListener('click', () => { this.ui.app.audio.ui(); this.close(); this.ui.tab.journal = 'materials'; this.ui.page = c.id; this.ui.open('journal'); });
+    this.ui.root.appendChild(this.el); this.ui.app.audio.discover(); this.ui.say(`${c.k}. ${c.name}. ${c.short}`);
+    const el = this.el; setTimeout(() => { if (this.el === el) this.close(); }, SMALL_STAYS);
   }
   // As it would look, whoever asks (tools/a11y-check.mjs).
   sample(id) { const s = this.ui.game.state; return cardFor({ state: { ...s, seen: { [id]: true } } }, id); }
