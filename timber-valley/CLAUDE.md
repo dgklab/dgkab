@@ -1,4 +1,4 @@
-# Stillwood Valley – working notes for Claude
+# Kinwood – working notes for Claude
 
 ## Always propose the next iteration
 

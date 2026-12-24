@@ -1,4 +1,4 @@
-# Stillwood Valley – Creative direction and core systems
+# Kinwood – Creative direction and core systems
 
 ## Pillars
 

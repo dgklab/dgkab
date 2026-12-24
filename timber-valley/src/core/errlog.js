@@ -24,7 +24,7 @@ export function logError(err, where = '') {
 export function errorLog() { return read(); }
 export function clearErrors() { write([]); }
 export function errorReport(meta = {}) {
-  const lines = [`Stillwood Valley error log · ${new Date().toISOString()}`, ...Object.entries(meta).map(([k, v]) => `${k}: ${v}`), ''];
+  const lines = [`Kinwood error log · ${new Date().toISOString()}`, ...Object.entries(meta).map(([k, v]) => `${k}: ${v}`), ''];
   for (const e of read()) lines.push(`[${new Date(e.at).toISOString()}] ${e.where}${e.n > 1 ? ` ×${e.n}` : ''}: ${e.msg}`, e.stack ? `   ${e.stack}` : '');
   return lines.join('\n');
 }

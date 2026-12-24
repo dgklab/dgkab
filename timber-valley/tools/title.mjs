@@ -44,7 +44,7 @@ async function story() {
   await page.waitForSelector('.title-scene.on canvas', { timeout: 90000 });
   check('a first visit asks for a name', await page.isVisible('#forest-name'));
   await page.click('.boot-head');
-  await page.click('[data-go=name]'); check('another name is suggested', (await page.inputValue('#forest-name')) !== 'Stillwood Valley');
+  await page.click('[data-go=name]'); check('another name is suggested', (await page.inputValue('#forest-name')) !== 'Kinwood');
   await page.waitForFunction(() => document.querySelector('#world canvas'), null, { timeout: 90000 }); check('the forest grows while the title screen is up', true); await page.fill('#forest-name', 'First <b>wood'); await page.click('[data-go=who]');
   await page.waitForSelector('.who-stage canvas'); check('two to choose between, and one of them stands in front', await page.evaluate(() => document.querySelectorAll('[data-go=pick]').length === 2 && document.querySelectorAll('[data-go=pick][aria-pressed=true]').length === 1));
   await page.click('[data-go=back]'); await page.click('[data-go=who]'); await page.click('[data-go=pick]:has(b:text-is("Birk"))'); await page.click('[data-go=pick]:has(b:text-is("Tuva"))'); check('the choice is seen', await page.evaluate(() => /plait/.test(document.querySelector('.who-line').textContent)));
@@ -138,7 +138,8 @@ async function wayIn() {
   const free = (page) => page.waitForFunction(() => !window.__timberValley.quiet && !document.querySelector('#ui.quiet') && !document.querySelector('#boot'));
 
   let page = await visit({});
-  check('a name is there from the start, and it is not the name of the game', await page.evaluate(() => { const v = document.querySelector('#forest-name').value; return v.length > 2 && v !== 'Stillwood Valley'; }));
+  check('a name is there from the start, and it is not the name of the game', await page.evaluate(() => { const v = document.querySelector('#forest-name').value; return v.length > 2 && !['Kinwood', 'Stillwood Valley'].includes(v); }));
+  check('the game says its name', await page.title() === 'Kinwood' && await page.getAttribute('.sign', 'aria-label') === 'Kinwood');
   check('no instructions before the game', await page.evaluate(() => !/pinch|drag|tap /i.test(document.querySelector('#boot').textContent)));
   check('a name one writes is never replaced by a suggestion', await page.evaluate(async () => {
     const i = document.querySelector('#forest-name'); document.querySelector('[data-go=name]').click(); i.value = 'My own'; i.dispatchEvent(new Event('input', { bubbles: true })); // before the other has come

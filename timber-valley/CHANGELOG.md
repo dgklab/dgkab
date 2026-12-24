@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.06.0 – Kinwood
+- **The game is now called Kinwood**, with a new sign on the title screen. The valley in the story is still Stillwood Valley, and Ember is still Ember Stillwood.
+- Your worlds, names and settings are as you left them.
+
 ## 2.05.2 – Your name stays
 - Fixed: a forest name you wrote yourself could be replaced by a suggested one if you had just tapped the leaf.
 

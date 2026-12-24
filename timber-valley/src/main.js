@@ -1,4 +1,4 @@
-// Stillwood Valley – application controller: boot, input, player actions and the loop.
+// Kinwood – application controller: boot, input, player actions and the loop.
 import { FairView } from './ui/fairView.js';
 import { facing, middle } from './systems/turning.js';
 import { hum, humWord, tuneOf } from './systems/hums.js';
@@ -101,7 +101,7 @@ class App {
   // ---------- Boot & title
   boot() {
     const msg = $('#boot-msg');
-    if (!this.webglOk()) { msg.textContent = 'Stillwood Valley needs WebGL, which this browser does not offer.'; return; }
+    if (!this.webglOk()) { msg.textContent = 'Kinwood needs WebGL, which this browser does not offer.'; return; }
     // Allow ?autostart for automated testing and demos.
     const q = new URLSearchParams(location.search);
     if (q.has('autostart')) {

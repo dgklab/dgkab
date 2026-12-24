@@ -31,7 +31,7 @@ export function summary(game, { version = '', speed = '', errors = 0 } = {}) {
   const slow = steps.sort((a, b) => b[0] - a[0])[0], felled = Object.values(s.stats.felled ?? {}).reduce((a, n) => a + n, 0);
   const homes = [s, ...Object.values(s.elsewhere)], count = (k) => homes.reduce((n, p) => n + p[k].length, 0);
   return [
-    `Stillwood Valley ${version} · how it went`,
+    `Kinwood ${version} · how it went`,
     `Played ${many(Math.round(d.t / 60), 'minute')} in ${many(d.sittings, 'sitting')}, on ${many(d.days, 'day')}`,
     `Goals: ${done.length} of ${GOALS.length}${next ? `. Now: ${next.title}` : `. Wishes: ${WISHES.filter((w) => s.goalsDone[wishKey(w)]).length} of ${WISHES.length}`}`,
     ...(slow && slow[0] >= 60 ? [`Longest between goals: ${mins(slow[0])} min, ${s.goalsDone[slow[1].id] ? 'before' : 'and still at'} “${slow[1].title}”`] : []),

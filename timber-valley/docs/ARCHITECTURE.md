@@ -1,4 +1,4 @@
-# Stillwood Valley – Technical architecture
+# Kinwood – Technical architecture
 
 ## Technology choice
 

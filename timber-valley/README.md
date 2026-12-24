@@ -1,4 +1,4 @@
-# Stillwood Valley – A World to Build
+# Kinwood
 
 A cozy forestry and crafting game. You start in an untouched vale with a stone hatchet and slowly turn it into a place of your own: felling and replanting trees, milling timber, raising cabins, bridges and landmarks, and filling a journal with what you find.
 

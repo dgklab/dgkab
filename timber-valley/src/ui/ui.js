@@ -1470,7 +1470,7 @@ export class UI {
       ${errorLog().length ? `<div class="section-t">Something went wrong</div>
       <p style="font-size:calc(13px * var(--ts));color:var(--ink-2);margin:4px">The game noted ${errorLog().length === 1 ? 'a problem' : `${errorLog().length} problems`} on this device. Nothing is sent anywhere; if you are helping test, copy the log and pass it on.</p>
       <div class="row-btns"><button class="pill" data-a="errcopy">Copy error log</button><span style="flex:1"></span><button class="pill" data-a="errclear">Clear</button></div>` : ''}
-      <p class="empty" style="padding:24px 10px 6px;font-size:calc(13px * var(--ts))">Stillwood Valley · ${VERSION}</p>`;
+      <p class="empty" style="padding:24px 10px 6px;font-size:calc(13px * var(--ts))">Kinwood · ${VERSION}</p>`;
     return { title: 'Settings', tabs: [], html };
   }
 }

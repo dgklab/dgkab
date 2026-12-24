@@ -1,4 +1,4 @@
-# Stillwood Valley – Backlog
+# Kinwood – Backlog
 
 Prioritised. Each item has acceptance criteria; an item is done when they all hold and `npm test` passes.
 
@@ -218,3 +218,5 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 123. **The choice of forester in the picture** – *proposed*: the two stand by the fire in the scene itself, instead of on two cards over it.
 
 124. **The friends one has made, by the fire** – *proposed*: whoever has moved in may sit there on the title picture.
+
+125. **Kinwood** – *done in 2.06*, decided by the player: the new name of the game. The valley in the story is still Stillwood Valley, and Ember is still a Stillwood. The address stillwood-valley.netlify.app is kept, since worlds are saved in the browser for that address. Left to do: check that the name is free, and choose an address.

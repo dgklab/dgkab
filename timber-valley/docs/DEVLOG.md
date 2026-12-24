@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-24 · 2.06.0 · Kinwood
+**Why:** Decided by the player: the game is called Kinwood.
+**Question:** “Whose kin?” The name points at the family and at Ember before the first letter has come.
+**How:** The name of the game is changed on the sign, in the title, the app name, the share picture, Settings and the reports. The place `vale` is still Stillwood Valley and Ember is still a Stillwood: that is the story. Storage keys and the address are untouched, so every saved world is found again.
+**Not known:** whether the name is free as a trademark and in the App Store.
+**Tests:** 526/526 pass, and `npm run title` checks the name. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-24 · 2.05.2 · Your name stays
 **Why:** GitHub’s slower machine failed the title check for 2.05.0 and 2.05.1: a written name was overwritten by the suggestion that was still on its way in. The fast machine here never saw it.
 **Question:** as in 2.05.0.
