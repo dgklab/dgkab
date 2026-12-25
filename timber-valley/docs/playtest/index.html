@@ -51,7 +51,7 @@ footer{padding:26px 0 50px;color:var(--mut);font-size:14px}
 </head>
 <body>
 <header><div class="wrap">
- <h1>Speltest av Kinwood 2.23 på iPhone</h1>
+ <h1>Speltest av Kinwood 2.24 på iPhone</h1>
  <p>För moderatorn. En testperson spelar, du observerar, stämplar tider och fyller i. Räkna med 45 minuter för session 1, 10 minuter för intervjun och 15–20 minuter för ett frivilligt återbesök dag 2.</p>
  <p>Skriv inga namn här: använd ett ID som T1, T2. Fälten sparas bara i den här webbläsaren tills du trycker på <i>Ny testperson</i>.</p>
 </div></header>
@@ -224,6 +224,7 @@ const F4 = [
 const F6 = [
   ['tva_minuter', 'Efter två minuter: vad försöker du göra just nu, och varför?', 'area', { ph: 'Från 2.22. Fråga medan de spelar. Skriv ned orden precis som de sägs' }],
   ['forsta_natten', 'Första kvällen: vad gjorde de när det blev mörkt?', 'sel', opts(['Sov vid elden', 'Stannade uppe', 'Taket var klart', 'Märkte det inte'])],
+  ['ringar', 'Uppe till vänster syntes en trädskiva en stund. Såg du den, och vad tror du att den är?', 'area', { ph: 'Från 2.24. Fråga innan de har öppnat Journal. Förklara inte' }],
   ['tobben_val', 'Tobben kom över och frågade vad du behöver mest: vad valde du, och varför? Vet du hur du ändrar det?', 'area', { ph: 'Från 2.23. Säg inte att man kan trycka på honom igen. Notera om de såg grytan på kvällen' }],
   ['vem_dar', 'När lampan i stugan lyste: vad tror du händer på andra sidan bäcken?', 'area', { ph: 'Från 2.22. Förklara inte' }],
   ['marginal', 'I Journal står det ibland något med blått bläck. Vem tror du har skrivit det?', 'area', { ph: 'Från 2.20. Förklara inte. Notera om de inte sett det alls' }],
@@ -317,7 +318,7 @@ const load = () => {
 
 const sections = [['Före start', [...META, ...PREP.map(([i, l]) => [i, l, 'chk'])]], ['De första minuterna', [...MS1, ...F1]], ['Vägen till stugan', [...MS2, ...F2]], ['Teknik', F3], ['Efterintervju', F4], ['Det nya', F6], ['Dag 2', F5]];
 const text = () => {
-  const lines = ['Kinwood 2.23 – speltest på iPhone', ''];
+  const lines = ['Kinwood 2.24 – speltest på iPhone', ''];
   for (const [name, list] of sections) {
     lines.push(`## ${name}`);
     for (const [id, label, type] of list) {
