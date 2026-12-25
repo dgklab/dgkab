@@ -9,13 +9,24 @@ export const MENDS = [
     title: 'The roof is up', told: 'Beneath it lay an axe head, and a shelf with two whole cups.',
     // For whoever took the axe head from under it long ago.
     known: { ask: 'The roof lies where it fell. You found the axe here. The beams would still hold.', told: 'Behind the beams there was a shelf, with two cups on it. Neither of them is broken.' } },
-  { id: 'door', ask: 'It is dry in there now. The door lies in the grass, and the window is only a hole.',
+  // Before there is glass to be had: resin on a branch, in the open hole. The
+  // window takes its place, and nobody has to have hung it.
+  { id: 'lamp', ask: 'It is dry in there now, but dark.',
+    ways: [{ say: 'Hang a lamp in the window', cost: { branch: 1, resin: 1 } }],
+    title: 'A lamp in the window', told: 'It smells of pine in there now. How far does a light reach, when it gets dark?' },
+  { id: 'door', ask: 'The door lies in the grass, and the window is only a hole.',
     ways: [{ say: 'Hang Ember’s door again', cost: { window_frame: 1, birch_plank: 3 } }, { say: 'Make a new one of oak', cost: { window_frame: 1, oak_plank: 3 } }],
     title: 'A door and a window', told: 'On the doorpost are forty small notches, one for every spring. Below the last there is room for more.' },
   { id: 'hearth', ask: 'The stones of the hearth have slid apart. Otherwise somebody could sit here.',
     ways: [{ say: 'Lay the stones as they lay', cost: { oak_log: 2, branch: 6 } }, { say: 'Make it wide enough for two', cost: { oak_plank: 4, branch: 6 } }],
     title: 'A fire in the hearth', told: 'There was a note in the second cup: “For company.” So it was meant for somebody. The ribbon is woven, and by small hands. Whose?' },
 ];
+// The first night, before there is a bed anywhere (App.updateNight): by the
+// fire while the roof is down, and under it when it is up.
+export const NIGHT_IN = {
+  fire: { title: 'It is getting dark', line: 'There is a blanket by the fire. The roof can wait.', words: 'The fire kept you company. The roof can wait until after breakfast.' },
+  roof: { title: 'It is getting dark', line: 'It is dry under the roof, and there is a blanket.', words: 'You slept under your own roof. It smells of pine.' },
+};
 export const DARK = 'It has a window now. How far does a light reach, when it gets dark?';
 export const HOME = 'There is smoke from the chimney again. It was Ember’s, and now it is yours to look after.';
 // The first evening there is a light in the window.

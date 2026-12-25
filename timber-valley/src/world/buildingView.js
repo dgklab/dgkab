@@ -160,13 +160,15 @@ export class BuildingView {
   }
 
   addPoi(id, p) {
-    const m = id === 'old_cabin' && this.game.state.mend, mend = m && Object.fromEntries(['roof', 'door', 'hearth'].map((k) => [k, m[k]?.w]));
+    const m = id === 'old_cabin' && this.game.state.mend, mend = m && Object.fromEntries(['roof', 'lamp', 'door', 'hearth'].map((k) => [k, m[k]?.w]));
     const kit = buildModel(KIND_OF_POI[id], undefined, 0, { mend, drop: this.heightAt(p.x + 0.5, p.z + 0.5) - 0.02 + 0.06 });
     const group = new THREE.Group(); group.add(kit.group);
     group.position.set(p.x + 0.5, this.heightAt(p.x + 0.5, p.z + 0.5) - 0.02, p.z + 0.5);
     group.userData.poi = id;
     this.root.add(group);
-    this.pois.push({ id, group, kit });
+    // What shines from it when it is dark, onto the grass.
+    const lights = (kit.lamps ?? []).map(([x, y, z]) => ({ pos: new THREE.Vector3(x, y, z).add(group.position), color: new THREE.Color('#ffae5c'), distance: 5, intensity: 0 }));
+    this.pois.push({ id, group, kit, lights });
   }
 
   // Ember’s cabin with one more thing mended: the new look rises out of the old.
@@ -275,12 +277,14 @@ export class BuildingView {
       if (p.raising) { const r = p.raising, n = r.step(reduced ? 9 : dt); if (n && !reduced) this.onLand?.({ raise: r.k, group: p.group }, n); if (r.over) { p.raising = null; if (!reduced) this.onRaised?.({ poi: p.id }); } }
       if (p.kit.chimney) { p.fresh = Math.max(0, (p.fresh ?? 0) - dt); if (Math.random() < dt * (p.fresh ? 3 : glow > 0.2 ? 1.2 : 0.7)) this.particles[p.fresh ? 'column' : 'smoke'](p.group.position.clone().add(new THREE.Vector3(...p.kit.chimney))); }
       for (const f of p.kit.anim) f(time, false);
+      for (const l of p.lights) l.intensity = 5 * glow * (reduced ? 1 : 1 + Math.sin(time * 7 + l.pos.x) * 0.05); for (const f of p.kit.night ?? []) f.visible = glow > 0.12;
       for (const g of p.kit.glows) g.emissiveIntensity = 0.4 + glow * 2.5;
+      for (const f of p.kit.night ?? []) f.material.emissiveIntensity = 1; // a flame is orange, not white
       if (p.kit.mist && Math.random() < dt * 1.4) this.particles.mist(p.group.position.clone().add(new THREE.Vector3(...p.kit.mist)));
     }
   }
 
-  lightSources() { const out = []; for (const it of this.items.values()) if (it.light) out.push(it.light); return out; }
+  lightSources() { const out = []; for (const it of this.items.values()) if (it.light) out.push(it.light); for (const p of this.pois) out.push(...p.lights); return out; }
 
   pickables() { return [...[...this.items.values()].map((i) => i.group), ...this.pois.map((p) => p.group)]; }
 }

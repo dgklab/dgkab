@@ -72,6 +72,8 @@ import { count, hasAll, levelProgress, isKnown } from '../systems/progress.js';
 import { NEIGHBOURS } from '../data/neighbours.js';
 import { yardFor, nameOf as yardName, namesOf, whyOf, callYard, askOf } from '../systems/yards.js';
 import { YARDS, YARD_IDS } from '../data/yards.js';
+import { cardDue, stepNow } from '../systems/steps.js';
+import { goalPic } from './goalCard.js';
 import { nextMend, waitsForDark, placeText } from '../systems/ember.js';
 import { DARK, HOME } from '../data/ember.js';
 import { neighboursOf, isFound } from '../systems/neighbours.js';
@@ -86,7 +88,7 @@ import { summary } from '../systems/diary.js';
 import { ASKS } from '../systems/notes.js';
 import { HEDVIG, whoIs, lookOfPerson } from '../data/hedvig.js';
 import { errorLog, errorReport, clearErrors } from '../core/errlog.js';
-import { choices, choose, currentChapter, openChapters, progress, letterHome } from '../systems/chapters.js';
+import { choices, choose, currentChapter, openChapters, progress, letterHome, chapterOf } from '../systems/chapters.js';
 import { askNow } from '../systems/callers.js';
 import { WISH, WROTE_ALL } from '../data/chapters.js';
 import { guideFor } from '../systems/guide.js';
@@ -174,7 +176,7 @@ export class UI {
       <button class="icon-btn" data-cam="out" aria-label="Zoom out">${glyph('zoomOut', 18)}</button>
       <button class="icon-btn" data-cam="rot" aria-label="Rotate view">${glyph('rotate', 18)}</button>
       <button class="icon-btn" data-cam="home" aria-label="Centre on forester">${glyph('target', 18)}</button></div>`);
-    this.goal = h(`<div class="goal chip"><span class="leaf">${glyph('leaf', 18)}</span><div><div class="goal-b" role="button" tabindex="0" aria-expanded="false"><div class="goal-k">Something to do</div><div class="goal-c"></div><div class="goal-steps"></div><div class="goal-t"></div><div class="goal-h"></div></div></div></div>`);
+    this.goal = h(`<div class="goal chip"><span class="leaf">${glyph('leaf', 18)}</span><img class="goal-pic" alt="" hidden><div><div class="goal-b" role="button" tabindex="0" aria-expanded="false"><div class="goal-k">Something to do</div><div class="goal-c"></div><div class="goal-steps"></div><div class="goal-t"></div><div class="goal-now"><i class="goal-bar" aria-hidden="true"><b></b></i><span></span></div><div class="goal-h"></div></div></div></div>`);
     this.goalMore = h('<button class="pill goal-more hidden">Another idea</button>');
     this.goalMore.addEventListener('click', (e) => { e.stopPropagation(); this.app.audio.ui(); const g = this.game; if (g.aim()?.of) g.anotherWish(); else { choose(g, null); this.app.asked = null; this.app.save(); } this.refreshGoal(); });
     this.goalWays = h('<div class="goal-ways hidden"></div>');
@@ -291,6 +293,10 @@ export class UI {
     g.on('goal', (e) => {
       this.refreshGoal();
       const next = e.next ? `Next, perhaps: ${e.next.title[0].toLowerCase()}${e.next.title.slice(1)}.` : 'The vale is yours. Build whatever you dream of.';
+      // The first big goals come as cards (ui/goalCard.js), and their steps are only ticked off.
+      const c = chapterOf(e.goal.id), to = e.ends ? e.opens : c; if (c?.card && this.app.settings.showGoals && (!e.ends || (to?.card && !g.state.shown[to.id]))) {
+        this.app.audio.success(); this.tick(e.goal.title); return;
+      }
       if (e.ends) { // what has changed, and then how the next one begins
         const o = e.opens, wrote = e.ends.wrote, all = letterHome(g.state).at(-1), line = all === WROTE_ALL ? all : wrote;
         this.app.showEnd(line, e.ends.id, (seen) => {
@@ -371,13 +377,16 @@ export class UI {
   }
   refreshGoal() {
     const g = this.game, goal = g.guest ? null : g.aim(), wish = goal && !!goal.of, own = goal?.build, ways = goal?.ways, step = goal && !wish && !own && !ways ? progress(g.state) : null;
-    const show = goal && this.app.settings.showGoals && !this.modebar;
+    const show = goal && this.app.settings.showGoals && !this.modebar && !cardDue(g.state)?.first; // its card comes first
     this.goal.classList.toggle('hidden', !show);
     if (!goal) return;
     const [n, of] = wish ? goal.of(g.state) : [0, 1];
     this.goal.querySelector('.goal-k').textContent = own ? 'What you are building towards' : wish ? 'Whenever you like' : ways ? 'It is up to you' : 'What you are working towards';
     this.goal.classList.toggle('chapter', !!step); this.goal.querySelector('.goal-c').textContent = step ? currentChapter(g.state).title : '';
     this.goal.querySelector('.goal-steps').innerHTML = step ? this.renderSteps(step) : '';
+    // Folded up: what one is on the way to, how it looks, and how far it is (systems/steps.js).
+    const pic = this.goal.querySelector('.goal-pic'), ch = step && currentChapter(g.state); pic.hidden = !ch?.pic; if (ch?.pic && pic.dataset.of !== ch.id) { pic.dataset.of = ch.id; pic.src = goalPic(ch.pic); }
+    this.stepShown = null; this.refreshStep();
     this.goalWays.innerHTML = ways ? this.renderWays(ways) : ''; this.goalWays.classList.toggle('hidden', !ways);
     this.goal.querySelector('.goal-t').innerHTML = `${esc(goal.title)}${step ? `<span class="goal-n" aria-label="${step.n} of ${step.of} steps taken">${step.n}/${step.of}</span>` : ''}`;
     this.goal.querySelector('.goal-h').textContent = `${goal.hint}${of > 1 ? ` ${Math.min(n, of)} of ${of} so far.` : ''}${this.app.asked === goal.id && this.app.waiting ? ` ${this.app.waiting}` : ''}`;
@@ -388,6 +397,13 @@ export class UI {
     this.showMe.classList.toggle('hidden', !canAsk(goal.id) || !!(own && goal.st.ready)); this.showMe.textContent = asked ? 'I’ll find it myself' : 'Show me'; this.showMe.setAttribute('aria-pressed', asked);
     this.goalMore.textContent = wish ? 'Another idea' : 'Another way'; this.goalMore.classList.toggle('hidden', wish ? g.openWishes().length < 2 : !step || openChapters(g.state).length < 2);
   }
+  // Only what changes while one gathers. Called now and then (App.loop).
+  refreshStep() {
+    const g = this.game, q = !g.guest && this.goal.classList.contains('chapter') ? stepNow(g) : null, key = q ? `${q.say}|${q.part}` : ''; if (key === this.stepShown) return; this.stepShown = key; if (!q) return;
+    this.goal.querySelector('.goal-now span').innerHTML = `${q.id ? itemIcon(q.id) : ''}${esc(q.say)}`; this.goal.querySelector('.goal-bar b').style.width = `${Math.round(q.part * 100)}%`;
+  }
+  // A step is taken: the label says so itself, for a moment.
+  tick(title) { const el = this.goal; el.classList.remove('ticked'); void el.offsetWidth; el.classList.add('ticked'); clearTimeout(this.ticks); this.ticks = setTimeout(() => el.classList.remove('ticked'), 2600); this.say(`Done: ${title}`); }
   // The steps of the chapter one is in, as one line of text.
   renderSteps(p) { return p.steps.map((q) => `<span class="${q.done ? 'did' : q.now ? 'now' : 'to'}">${q.done ? '<i aria-hidden="true">✓</i><span class="sr-only">done: </span>' : ''}${esc(q.name)}</span>`).join(' <span class="dot-s" aria-hidden="true">·</span> '); }
   renderWays(ways, attr = 'data-way') { return ways.map((c) => { const p = progress(this.game.state, c); return `<button class="way" ${attr}="${c.id}"${attr === 'data-id' ? ' data-a="way"' : ''}><b>${esc(c.ask)}</b><span>${c.by ? `${PATRONS[c.by].name}: “${esc(c.says)}”` : esc(c.why)}${p.n ? ` ${p.n} of ${p.of} steps taken.` : ''}</span></button>`; }).join(''); }
@@ -492,7 +508,7 @@ export class UI {
   // the way there. A tap looks that way.
   showToward(at) {
     const W = innerWidth, H = innerHeight, out = at && (at.x < 4 || at.x > W - 4 || at.y < 60 || at.y > H - 96);
-    if (!out || this.app.world.gliding || !this.ctx?.classList.contains('hidden') && this.ctx?.isConnected) { if (this.toward) this.toward.hidden = true; return; }
+    if (!out || this.app.world.gliding || !this.ctx?.classList.contains('hidden') && this.ctx?.isConnected && !this.ctx.classList.contains('told')) { if (this.toward) this.toward.hidden = true; return; }
     if (!this.toward) {
       this.toward = h('<button class="toward" aria-label="Look towards the light"><i></i></button>');
       this.toward.addEventListener('click', () => { const t = this.hint?.tree; if (t) this.app.world.lookAt(t.x + 0.5, t.z + 0.5); });
@@ -501,7 +517,7 @@ export class UI {
     const x = Math.max(30, Math.min(W - 30, at.x));
     // Never on top of what the label says.
     const now = performance.now(); if (!(now - this.towardAt < 500)) { this.towardAt = now; const r = this.goal.getBoundingClientRect(); this.towardTop = r.width && r.top < H / 2 ? [r.right + 26, r.bottom + 30] : [0, 0]; }
-    let y = Math.max(x < this.towardTop[0] ? Math.max(112, this.towardTop[1]) : 112, Math.min(H - 190, at.y));
+    let y = Math.max(x < this.towardTop[0] ? Math.max(112, this.towardTop[1]) : 112, Math.min(H - (this.ctx?.isConnected && this.ctx.classList.contains('told') ? 280 : 190), at.y));
     // Below the news, where the two would meet.
     const news = this.root.querySelector('.banner')?.getBoundingClientRect();
     if (news && y - 30 < news.bottom && y + 30 > news.top && x + 30 > news.left && x - 30 < news.right) y = news.bottom + 30;
@@ -748,7 +764,7 @@ export class UI {
   // Ember’s cabin (systems/ember.js): what one sees there now, and the one
   // thing that can be done about it, in two ways.
   emberCard({ told = null } = {}) {
-    if (told) return `<div class="ctx ember"><div class="ctx-body"><div class="ctx-t">${esc(told.title)}</div><p class="ctx-say">${esc(told.told)}</p></div></div>`;
+    if (told) return `<div class="ctx ember told"><div class="ctx-body"><div class="ctx-t">${esc(told.title)}</div><p class="ctx-say">${esc(told.told)}</p></div></div>`;
     const s = this.game.state, m = nextMend(s), whole = !!s.mend?.hearth, q = placeText(s, 'old_cabin');
     const line = m ? m.ask : waitsForDark(s) ? DARK : whole ? HOME : q.desc;
     const way = (w, i) => { const ok = hasAll(s, w.cost); return `<button class="pill mendway${ok ? '' : ' dim'}" data-ctx="mend" data-to="${i}" aria-disabled="${!ok}"><span>${esc(w.say)}</span><span class="reqs">${this.costChips(w.cost, true)}</span></button>`; };

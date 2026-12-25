@@ -9,7 +9,7 @@ export const isDone = (s, c) => left(s, c).length === 0;
 export const chapterOf = (goalId) => CHAPTERS.find((c) => goalId in c.steps) ?? null;
 export const readFocus = (id) => (typeof id === 'string' && Object.hasOwn(CHAPTER_BY_ID, id) ? id : null);
 
-// The chapters one could be in now: the next of the first three, and after
+// The chapters one could be in now: the next of the first four, and after
 // them whichever are open. The last ones open when `after` others are done.
 export function openChapters(s) {
   const first = CHAPTERS.find((c) => !c.free && !isDone(s, c)); if (first) return [first];
@@ -29,6 +29,6 @@ export function progress(s, c = currentChapter(s)) {
 // finished, and the last one when there is nothing left to tell.
 export function letterHome(s) {
   const done = CHAPTERS.filter((c) => isDone(s, c)), when = (c) => Math.max(...Object.keys(c.steps).map((id) => s.goalsDone[id]));
-  const lines = done.map((c, i) => [when(c), i, c.wrote]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((l) => l[2]);
+  const lines = done.map((c, i) => [when(c), i, !c.mend || s.mend?.[c.mend] ? c.wrote : c.before]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((l) => l[2]);
   return done.length === CHAPTERS.length ? [...lines, WROTE_ALL] : lines;
 }

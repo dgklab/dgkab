@@ -252,3 +252,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 140. **Many hands** – *done in 2.20*: neighbours lend a hand, houses of one’s own pieces and Ember’s cabin go up piece by piece, and Ember writes in the margins. Next: a house that remembers who helped (that would be saved with the world, so ask first).
 
 141. **Gold, Tobben’s trees and what gives me this** – *done in 2.21*, all from a player’s wishes. Perhaps later: leaving several trees to Tobben at once, and planted trees before they are grown.
+
+142. **The first night** – *done in 2.22*: the cabin first, goals as cards and a label that counts, a lamp of resin, a blanket by the fire. To ask testers after two minutes: what are you trying to do, and why?
+
+143. **Two good hands** – *decided with the player, next (2.23)*: when Tobben has come across he asks what one needs most. Fell timber (one ancient tree every five minutes of play, five a day at the most, no mark needed; ribbons and the last two of a kind are left alone), gather in the forest (about ten small things a day, what the goal needs first) or plant one's seeds. Tap him to change it. In the evening he cooks by the fire. He is “he” in the texts from then on. The choice is saved with the world.

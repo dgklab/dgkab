@@ -124,7 +124,7 @@ async function sizes() {
     check(`${width} × ${height}, text ${size * 100} %`, !bad.length, bad.slice(0, 6).join('; ')); await page.close();
   }
 }
-// From the picture into the woods: words, a hint, and the letter after the first tree.
+// From the picture into the woods: words, the letter, the card of the first goal, and a hint.
 async function wayIn() {
   const visit = async (settings, save) => {
     const page = await browser.newPage({ viewport: { width: 320, height: 568 } }); watch(page); await page.goto(`${url}css/style.css`);
@@ -151,16 +151,20 @@ async function wayIn() {
     const kept = !i.classList.contains('goes'); await new Promise((r) => setTimeout(r, 400)); return kept && i.value === 'My own';
   }));
   await begin(page); await words(page); check('a line is said on the way in, with nothing else on the screen', await page.evaluate(() => window.SAID.quiet && !window.SAID.modal));
-  await free(page); await page.waitForFunction(() => Math.abs(window.__timberValley.world.elev - 0.62) < 0.01); check('and then it is your turn, with no letter yet', await page.evaluate(() => !document.querySelector('.modal')));
-  await page.waitForSelector('.lesson:not(.out)'); check('a hint, that is no box to close', await page.evaluate(() => { const e = document.querySelector('.lesson'), r = e.getBoundingClientRect(); return /tree/.test(e.textContent) && getComputedStyle(e).pointerEvents === 'none' && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));
-  await page.evaluate(async () => { const a = window.__timberValley, { fell } = await import('/src/systems/forest.js'); fell(a.game, a.hint.tree); });
-  await page.waitForFunction(() => document.querySelector('.modal .post, .find'), null, { polling: 50 }); check('and before any card about what it gave', await page.evaluate(() => !document.querySelector('.find')));
-  await letter(page); check('the letter comes when the first tree is down', /Ember/.test(await page.textContent('.modal .post')));
+  await free(page); await letter(page); check('then the letter, before anything is asked, and no goal yet', await page.evaluate(() => /Ember/.test(document.querySelector('.modal .post').textContent) && !document.querySelector('.g-card, .find, .lesson:not(.out)') && document.querySelector('.goal').classList.contains('hidden')));
+  await page.click('.modal .post button'); await page.waitForSelector('.g-card.first'); await page.waitForSelector('.g-ring.on');
+  await page.waitForFunction(() => { const r = document.querySelector('.g-ring').getBoundingClientRect(), k = `${Math.round(r.x)} ${Math.round(r.y)}`, same = window.K === k; window.K = k; return same; }, null, { polling: 700 });
+  check('the first goal comes as a card, and the cabin stands clear of it, in a ring of light', await page.evaluate(() => {
+    const c = document.querySelector('.g-card').getBoundingClientRect(), r = document.querySelector('.g-ring').getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+    return /roof before nightfall/.test(document.querySelector('.g-card').textContent) && x > 40 && x < innerWidth - 40 && y > 40 && y < c.top - 30 && c.left >= 0 && c.right <= innerWidth && c.bottom <= innerHeight;
+  }));
+  await page.click('.g-card [data-g=go]'); await page.waitForFunction(() => !document.querySelector('.g-card, .g-ring')); check('and folds up into the label', await page.evaluate(() => /roof before nightfall/.test(document.querySelector('.goal:not(.hidden) .goal-c').textContent) && !document.querySelector('.goal-pic').hidden));
+  await page.waitForSelector('.lesson:not(.out)'); check('a hint, that is no box to close', await page.evaluate(() => { const e = document.querySelector('.lesson'), r = e.getBoundingClientRect(); return /cabin/.test(e.textContent) && getComputedStyle(e).pointerEvents === 'none' && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));
+  await page.waitForFunction(() => { const a = window.__timberValley, o = a.game.terrain.pois.old_cabin, V = a.world.camera.position.constructor, see = (x, z) => { const p = a.world.project(new V(x, 1, z)); return p.x > 0 && p.y > 0 && p.x < innerWidth && p.y < innerHeight; }; return see(o.x + 0.5, o.z + 0.5) && see(a.game.state.player.x, a.game.state.player.z); }); check('with the cabin and oneself in one picture', true);
   await page.close();
 
   page = await visit({ showGoals: false }); await begin(page); await page.waitForFunction(() => window.__timberValley.coming); await page.waitForTimeout(400); await page.mouse.click(160, 280); check('one tap and you are there', await page.evaluate(() => !window.__timberValley.coming && !window.__timberValley.quiet));
-  await page.evaluate(async () => { const a = window.__timberValley, { fell } = await import('/src/systems/forest.js'); fell(a.game, a.game.state.trees.find((t) => t.stage >= 3)); });
-  await letter(page); check('without hints the letter comes all the same, and no hint does', await page.evaluate(() => !document.querySelector('.lesson:not(.out)')?.textContent)); await page.close();
+  await letter(page); await page.click('.modal .post button'); await page.waitForTimeout(3500); check('without hints the letter comes all the same, and no hint or card does', await page.evaluate(() => !document.querySelector('.lesson:not(.out), .g-card'))); await page.close();
 
   page = await visit({ reducedMotion: true }); await begin(page); await words(page); check('with less motion the camera does not move, and the line is said', await page.evaluate(() => !window.__timberValley.coming && !document.querySelector('#boot.leaving'))); await page.close();
 

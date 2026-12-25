@@ -208,7 +208,7 @@ export class TitleScene {
     };
     const lamp = (color, x, y, z, i, d) => { const l = new THREE.PointLight(color, i, d, 1.7); l.position.set(x, y, z); s.add(l); return l; };
     // The house one has built, or the old one that waits to be a house again.
-    if (own.cabin) { put('cabin', 1.0, -3.35, -0.42, null, own.cabin); lamp('#ffb35e', 0.62, 0.85, -1.55, 1.1 * L.glow, 2.8); } else { const m = own.mend; put('ruinCabin', 1.0, -3.5, -0.42, null, 'pine', { mend: m }); if (m?.door !== undefined) lamp('#ffb35e', 0.62, 0.85, -1.7, 1.1 * L.glow, 2.8); }
+    if (own.cabin) { put('cabin', 1.0, -3.35, -0.42, null, own.cabin); lamp('#ffb35e', 0.62, 0.85, -1.55, 1.1 * L.glow, 2.8); } else { const m = own.mend; put('ruinCabin', 1.0, -3.5, -0.42, null, 'pine', { mend: m }); if (m?.door !== undefined || m?.lamp !== undefined) lamp('#ffb35e', 0.62, 0.85, -1.7, 1.1 * L.glow, 2.8); }
     if (own.dock) put('dock', -1.1, 1.0, 0.1, 0.16);
     if (own.boat) put('rowboat', 2.05, -0.55, 0.9);
     if (own.lantern) { put('lantern', -1.95, -0.5, -0.3); lamp('#ffc06a', -1.65, 1.4, -0.3, 2.2 * L.glow, 3.6); }

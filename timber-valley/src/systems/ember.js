@@ -1,6 +1,6 @@
 // Mending Ember’s cabin (data/ember.js). Pure; no DOM.
 //
-// state.mend = null, or { x, z, roof, door, hearth, lit }: where it stands and
+// state.mend = null, or { x, z, roof, lamp, door, hearth, lit }: where it stands and
 // what has been done, in that order, each { w: which way, day }. `lit` is the
 // day somebody saw the light. Worlds from before 2.13 have found the axe head
 // already: they can mend it too, and only find what they have not got.
@@ -13,8 +13,8 @@ const HEAD = 'old_axe_head';
 export function readMend(o) {
   if (!o || typeof o !== 'object' || ![o.x, o.z].every(Number.isInteger)) return null;
   const out = { x: o.x, z: o.z };
-  for (const { id, ways } of MENDS) { const m = o[id]; if (!m || !ways[m.w]) break; out[id] = { w: m.w, day: Number.isFinite(m.day) ? m.day : 0, ...(m.had && id === 'roof' ? { had: 1 } : {}) }; }
-  if (out.door && Number.isFinite(o.lit)) out.lit = o.lit;
+  for (const { id, ways } of MENDS) { const m = o[id]; if (!m || !ways[m.w]) { if (id === 'lamp') continue; break; } out[id] = { w: m.w, day: Number.isFinite(m.day) ? m.day : 0, ...(m.had && id === 'roof' ? { had: 1 } : {}) }; }
+  if ((out.door || out.lamp) && Number.isFinite(o.lit)) out.lit = o.lit;
   return out.roof ? out : null;
 }
 export const mended = (s, id) => !!s.mend?.[id];
@@ -22,10 +22,12 @@ export const headFound = (s) => mended(s, 'roof') || !!s.seen?.[HEAD];
 // What there is to do now, or null: nothing left, or it has to get dark first.
 export function nextMend(s) {
   if (!s.poi.old_cabin || (s.place ?? 'vale') !== 'vale') return null;
-  const m = MENDS.find((q) => !mended(s, q.id)) ?? null;
+  const m = MENDS.find((q) => !mended(s, q.id) && !(q.id === 'lamp' && mended(s, 'door'))) ?? null;
   return m?.id === 'hearth' && s.mend.lit === undefined ? null : m?.known && s.seen?.[HEAD] ? { ...m, ...m.known } : m;
 }
-export const waitsForDark = (s) => mended(s, 'door') && s.mend.lit === undefined;
+export const waitsForDark = (s) => (mended(s, 'door') || mended(s, 'lamp')) && s.mend.lit === undefined;
+// The lamp takes resin, which not every tree has: the next pine always does then.
+export const wantsResin = (s) => mended(s, 'roof') && !mended(s, 'lamp') && !mended(s, 'door') && (s.place ?? 'vale') === 'vale' && !count(s, 'resin');
 // The way that is closest at hand.
 export function likelyWay(s) {
   const m = nextMend(s); if (!m) return null;

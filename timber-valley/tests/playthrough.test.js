@@ -69,6 +69,7 @@ test('a player can complete every guided goal', { timeout: 120000 }, () => {
   const { x, z } = g.terrain.start;
   for (const [dx, dz] of [[2, 2], [-2, 2], [2, -2], [3, 0]]) if (plant(g, seed.replace('_seed', ''), x + dx, z + dz).ok) break;
   g.visitPoi('old_cabin'); obtain(g, 'pine_plank', 4); assert.ok(mend(g, 0), 'the roof of Ember’s cabin is raised');
+  obtain(g, 'resin', 1); obtain(g, 'branch', 1); assert.ok(mend(g, 0), 'and there is a lamp in it');
   obtain(g, 'felling_axe', 1);
   obtain(g, 'oak_log', 1);
   construct(g, 'sawmill');

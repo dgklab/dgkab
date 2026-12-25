@@ -1,4 +1,5 @@
 // The living forest: growth, natural regeneration, felling and planting.
+import { wantsResin } from './ember.js';
 import { SPECIES_BY_ID, STAGE_SPROUT, STAGE_MATURE, STAGE_ANCIENT } from '../data/species.js';
 import { TOOLS } from '../data/tools.js';
 import { makeTree, TILE } from '../core/worldgen.js';
@@ -88,6 +89,7 @@ export function fell(game, tree, chop = { hits: 1, clean: 0 }) {
   if (grade > (s.stats.bestGrade[sp.id] || 0)) s.stats.bestGrade[sp.id] = grade;
 
   oneNewThing(s, sp, yields, (lo, hi) => rnd.int(lo, hi));
+  if (sp.resin && wantsResin(s)) { yields.resin ??= 1; yields.branch ??= 1; } // for the first lamp
   // A kind you know, and nothing new or rare in it: told in passing.
   const plain = knows(s, sp.id) && !figured && !ancient && Object.keys(yields).every((id) => s.seen[id]);
   for (const [id, n] of Object.entries(yields)) addItem(game, id, n, 'fell');

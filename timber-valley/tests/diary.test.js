@@ -14,9 +14,9 @@ test('how it went: sittings, days, goals and no names', () => {
   const g = newGame(), s = g.state; s.forestName = 'Secret Woods'; s.forester = 'Alma';
   sitDown(s, 0, new Date(2026, 11, 1, 20)); sitDown(s, 60, new Date(2026, 11, 1, 21)); sitDown(s, 7200, new Date(2026, 11, 1, 23)); sitDown(s, 40000, new Date(2026, 11, 2, 9));
   assert.deepEqual([s.diary.sittings, s.diary.days], [3, 2]);
-  run(g, 90); s.stats.felled.pine = 1; run(g, 2); assert.ok(Math.abs(s.diary.at.g_fell_pine - 91) < 3);
+  g.visitPoi('old_cabin'); run(g, 90); s.stats.felled.pine = 1; run(g, 2); assert.ok(Math.abs(s.diary.at.g_fell_pine - 91) < 3);
   run(g, 600, 5); const t = summary(g, { version: '9.9', errors: 2 });
-  assert.match(t, /Played 12 minutes in 3 sittings, on 2 days/); assert.match(t, new RegExp(`Goals: 1 of ${GOALS.length}. Now: Build a bench to work at`));
+  assert.match(t, /Played 12 minutes in 3 sittings, on 2 days/); assert.match(t, new RegExp(`Goals: 2 of ${GOALS.length}. Now: Build a bench to work at`));
   assert.match(t, /Longest between goals: 10 min, and still at “Build a bench to work at”/); assert.match(t, /1 tree felled/); assert.match(t, /Fell a pine for a bench 1.5/); assert.match(t, /Errors: 2/);
   assert.ok(!/Secret|Alma|2026/.test(t), 'nothing personal');
   const back = deserialize(serialize(s)); assert.deepEqual(back.diary, s.diary);

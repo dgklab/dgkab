@@ -10,7 +10,7 @@ import { createNewState, deserialize, SAVE_VERSION } from '../src/core/state.js'
 import { STAGE_ANCIENT } from '../src/data/species.js';
 
 test('guide points a new player at a nearby fellable pine', () => {
-  const g = newGame();
+  const g = newGame(); g.state.goalsDone.g_cabin_ruin = 1; // it comes first: tests/steps.test.js
   const h = guideFor(g);
   assert.ok(h.tree, 'a tree is highlighted');
   assert.equal(h.tree.sp, 'pine');
@@ -24,7 +24,7 @@ test('guide points a new player at a nearby fellable pine', () => {
 });
 
 test('guide walks through workbench, planks and planting, then lets go', () => {
-  const g = newGame();
+  const g = newGame(); g.state.goalsDone.g_cabin_ruin = 1; // it comes first: tests/steps.test.js
   fellOne(g, 'pine');
   g.checkGoals();
   g.state.inventory.pine_log = 6;
@@ -37,6 +37,7 @@ test('guide walks through workbench, planks and planting, then lets go', () => {
   Object.assign(g.state.stats, { craftedTotal: 1, crafted: { wb_pine_plank: 1 } }); // as real sawing does
   g.state.inventory.pine_seed = 2;
   g.checkGoals();
+  g.state.goalsDone.g_roof = g.state.goalsDone.g_light = 1;
   g.state.goalsDone.g_near = 1; // the log rack beside the bench: tests/neighbours.test.js
   assert.equal(guideFor(g).dock, 'plant');
   assert.equal(guideFor(g, { panel: 'plant' }).seed, 'pine');

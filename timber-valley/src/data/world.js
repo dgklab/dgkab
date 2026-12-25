@@ -4,7 +4,7 @@ export const POIS = [
   { id: 'elder_oak', name: 'The Elder Oak', kind: 'elderOak', radius: 2.6,
     desc: 'A protected oak older than any map of the vale. Saplings around it grow with unusual vigour.',
     found: 'You rest a hand on the bark. It is warm, and the canopy hums with birds.' },
-  { id: 'old_cabin', name: 'Abandoned Cabin', kind: 'ruinCabin', radius: 2.2, loot: { cord: 2 },
+  { id: 'old_cabin', name: 'Ember’s cabin', kind: 'ruinCabin', radius: 2.2, loot: { cord: 2 },
     desc: 'A forester’s cabin, roof long fallen in. Someone loved this place once.',
     found: 'A coil of cord still hangs by the door.' },
   { id: 'waterfall', name: 'Mossfall', kind: 'waterfall', radius: 2.6,

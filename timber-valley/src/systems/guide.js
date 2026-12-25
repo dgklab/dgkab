@@ -29,13 +29,14 @@ import { supported } from './modules.js';
 import { moduleCost } from './perks.js';
 
 const TARGETS = {
+  g_cabin_ruin: { poi: 'old_cabin' },
   g_fell_pine: { fell: 'pine' },
   g_workbench: { build: 'workbench' },
   g_planks: { planks: true },
+  g_roof: { mend: true },
+  g_light: { hang: true },
   g_near: { near: ['log_rack', 'workbench'] },
   g_plant: { plant: true },
-  g_cabin_ruin: { poi: 'old_cabin' },
-  g_roof: { mend: true },
   g_axe: { make: 'felling_axe' },
   g_oak: { fell: 'oak' },
   g_sawmill: { build: 'sawmill' },
@@ -90,6 +91,17 @@ export function nearestFellable(game, spId, maxDist = 18) {
 // The best recipe for an item the player can use now (most output first).
 function recipeFor(s, id) {
   return RECIPES.filter((r) => r.out[id] && isKnown(s, r) && stationCount(s, r.station) > 0).sort((a, b) => b.out[id] - a.out[id])[0] ?? null;
+}
+
+// What the goal one is at takes, and what is said when one has all of it.
+export function costOfGoal(game, id) {
+  const s = game.state, t = TARGETS[id] ?? ASKED[id] ?? {}, of = (type) => { const def = BUILDING_BY_ID[type]; return isKnown(s, def) ? { cost: buildingCost(def, likelyMaterial(s, def)), ready: 'Ready to build' } : null; };
+  if (t.build) return of(t.build);
+  if (t.hang && s.mend?.lamp) return null; // done: it is only not noticed yet
+  if (t.mend || t.hang) { const w = likelyWay(s); return w ? { cost: w.cost, ready: 'Ready: tap the cabin' } : null; }
+  if (t.near) { const none = t.near.find((k) => !s.buildings.some((b) => b.type === k)); return none ? of(none) : null; }
+  if (t.make) { const r = recipeFor(s, t.make); return r ? { cost: r.in, ready: 'Ready to make' } : null; }
+  return null;
 }
 
 // The nearest place to pick this season's plant, if it is the one wanted.
@@ -237,6 +249,7 @@ export function guideFor(game, ctx = {}) {
     else if (target.poi) visit(target.poi);
     else if (target.at) at(target.at);
     else if (target.mend) apply(nextStep(game, { old_axe_head: 1 }));
+    else if (target.hang) { const w = likelyWay(s); if (w && !hasAll(s, w.cost)) apply(nextStep(game, w.cost)); else visit('old_cabin'); }
     else if (target.want) apply(nextStep(game, target.want));
     else if (typeof target.sail === 'string') sail(target.sail);
     else if (target.say) out.say = target.say;

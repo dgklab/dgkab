@@ -13,7 +13,7 @@ const finish = (s, id) => { for (const q of Object.keys(CHAPTERS.find((c) => c.i
 function home(seed = 12345) {
   const g = newGame(seed), s = g.state; s.known.cabin = true;
   s.inventory = { ...s.inventory, ...buildingCost(BUILDING_BY_ID.cabin, 'pine') }; const cabin = build(g, 'cabin', 'pine');
-  g.visitors = new Visitors(g); s.time.t = 0.3; for (const c of ['start', 'smoke', 'roof']) finish(s, c); s.goalsDone.g_cabin = true;
+  g.visitors = new Visitors(g); s.time.t = 0.3; for (const c of ['start', 'light', 'smoke', 'roof']) finish(s, c); s.goalsDone.g_cabin = true;
   return [g, s, cabin];
 }
 const walk = (g, sec) => { for (let t = 0; t < sec; t += 0.1) g.visitors.update(0.1); };

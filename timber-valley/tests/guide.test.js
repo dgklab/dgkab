@@ -65,13 +65,13 @@ test('following only the guide leads from the first pine to the cabin', () => {
 });
 
 test('without a seed, the light shows a pine that may have one', () => {
-  const g = newGame(); for (const id of ['g_fell_pine', 'g_workbench', 'g_planks', 'g_near']) g.state.goalsDone[id] = 1;
+  const g = newGame(); for (const id of ['g_cabin_ruin', 'g_fell_pine', 'g_workbench', 'g_planks', 'g_roof', 'g_light', 'g_near']) g.state.goalsDone[id] = 1;
   for (const k of Object.keys(g.state.inventory)) if (k.endsWith('_seed')) delete g.state.inventory[k];
   assert.equal(g.currentGoal().id, 'g_plant'); assert.equal(guideFor(g).tree?.sp, 'pine');
 });
 
 test('the light never stands on a tree one cannot get to', () => {
-  const g = newGame(), p = g.state.player, lit = guideFor(g).tree; assert.ok(g.canStandBy(lit.x, lit.z));
+  const g = newGame(), p = g.state.player; g.state.goalsDone.g_cabin_ruin = 1; const lit = guideFor(g).tree; assert.ok(g.canStandBy(lit.x, lit.z));
   // Wall that tree in with oaks, which a hatchet cannot fell.
   for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
     const x = lit.x + dx, z = lit.z + dz, old = g.treeAt(x, z); if ((!dx && !dz) || (Math.floor(p.x) === x && Math.floor(p.z) === z)) continue;

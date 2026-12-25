@@ -1,11 +1,12 @@
 // The few things nobody can guess, said in one line when they are of use and
-// not before: to tap a tree, to tap the ground, to drag the view, where things
+// not before: to tap a place or a tree, to tap the ground, to drag the view, where things
 // go, and how to put a building down. Whoever has already done it is never
 // told. Each is said once on a device (`settings.learnt`). Pure: no DOM.
 //
 // `c`: { felled, built, placing, canBuild, light, touch, did } where `did` holds
 // what one has done by oneself: tree, walk, look, bag, build.
 export const LESSONS = [
+  { id: 'cabin', after: 2.5, when: (c) => c.place, say: () => 'Tap the cabin in the light' },
   { id: 'tree', after: 2.5, when: (c) => c.felled === 0 && c.light, say: () => 'Tap the tree in the light' },
   { id: 'walk', after: 5, when: (c) => c.felled > 0, say: () => 'Tap the ground to walk there' },
   { id: 'look', after: 9, when: (c) => c.felled > 0, say: (c) => (c.touch ? 'Drag to look around, pinch to come closer' : 'Drag to look around, scroll to come closer') },

@@ -6,7 +6,7 @@
 // tells who or where the player is, other than the name they gave the forest.
 // Text from elsewhere is never trusted: every value is checked on the way in.
 import { createNewState } from '../core/state.js';
-import { MENDS } from '../data/ember.js';
+const MENDED = ['roof', 'door', 'hearth', 'lamp']; // in the order they have in a visit: new ones last
 import { readMend } from './ember.js';
 import { makeTree, generateTerrain, TILE, W, H } from '../core/worldgen.js';
 import { STRINGS } from '../data/strings.js';
@@ -66,7 +66,7 @@ export function pictureOf(state, settings) {
     si: (state.sites ?? []).map((c) => [c.id, c.x, c.z, r2(c.heal), c.done ? 1 : 0]),
     ...(state.cat && placeOf(state).id === 'vale' ? { c: [state.cat.coat, state.cat.name] } : {}),
     ...(state.brook ? { br: brookOut(state.brook) } : {}),
-    ...(state.lay === 2 ? { ly: 2 } : {}), ...(state.mend && placeOf(state).id === 'vale' ? { em: MENDS.map((m) => state.mend[m.id]?.w ?? -1) } : {}),
+    ...(state.lay === 2 ? { ly: 2 } : {}), ...(state.mend && placeOf(state).id === 'vale' ? { em: MENDED.map((k) => state.mend[k]?.w ?? -1) } : {}),
     mw: Object.keys(state.inventory).filter((k) => state.inventory[k] > 0 && ITEM_BY_ID[k]?.tags.includes('masterwork')),
   };
 }
@@ -145,7 +145,7 @@ export function stateFrom(pic) {
   for (const k of mw) if (typeof k === 'string' && Object.hasOwn(ITEM_BY_ID, k) && ITEM_BY_ID[k].tags.includes('masterwork')) s.inventory[k] = 1;
   // The cat stays when friends come. It would not dream of leaving.
   if (Array.isArray(pic.c) && pic.p === 'vale') s.cat = readCat({ coat: pic.c[0], day: 0, name: typeof pic.c[1] === 'string' ? plain(pic.c[1]) : null });
-  if (Array.isArray(pic.em) && pic.p === 'vale') s.mend = readMend({ x: 0, z: 0, ...Object.fromEntries(MENDS.map((m, i) => [m.id, { w: pic.em[i], day: 0 }])) });
+  if (Array.isArray(pic.em) && pic.p === 'vale') s.mend = readMend({ x: 0, z: 0, ...Object.fromEntries(MENDED.map((k, i) => [k, { w: pic.em[i], day: 0 }])) });
   const at = Array.isArray(pic.at) && pic.at.length === 2 && pic.at.every((n) => n >= 1 && n <= W - 2) ? pic.at.map(Number) : null;
   const look = Array.isArray(pic.look) ? pic.look : [];
   if (pic.br) { const { tiles } = generateTerrain(s.seed, s.place, s.lay); s.brook = brookIn(pic.br, (i, lake = false) => (lake || tiles[i] !== TILE.WATER) && !taken.has(i)); }

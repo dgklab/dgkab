@@ -73,7 +73,7 @@ async function play(browser, seed, i) {
         const from = el.closest('.sheet') ? `panel ${a.ui.panel}` : el.closest('.ctx') ? 'card by a thing' : el.closest('.find') ? 'find' : el.closest('.modal') ? 'letter' : 'rest', k = text.split(' ').length;
         lines.set(text, { from, k, t }); words += k;
       }
-      for (const el of a.ui.root.querySelectorAll('.modal, .find:not(.small)')) closed.add(el);
+      for (const el of a.ui.root.querySelectorAll('.modal, .find:not(.small), .g-card.first')) closed.add(el);
     };
     let canvas = w.renderer.domElement;
     // Looks for the light, the way one drags a map, and taps it.
@@ -107,6 +107,7 @@ async function play(browser, seed, i) {
       if (a.mode === 'place') { const go = document.querySelector('.modebar .go'); if (go?.disabled) await press(document.querySelector('.modebar [data-m=cancel]'), 'Cancel'); else await press(go, go?.textContent.trim()); step(1); continue; }
       if (a.mode === 'mark') { const b = document.querySelector('.modebar .hint') ?? document.querySelector('.modebar [data-m=done]'); await press(b, `Mark › ${b.textContent.trim()}`); step(0.6); continue; }
       if (a.mode === 'plant') { const near = document.querySelector('.modebar [data-m=here]'); if (h?.tree && goal !== 'g_plant') { await reach(h.tree.x + 0.5, h.tree.z + 0.5, 'a place to plant'); step(1); continue; } if (near && !near.disabled && goal === 'g_plant') await press(near, 'Plant near me'); else await press(document.querySelector('.modebar [data-m=done]'), 'Done'); step(1); continue; }
+      if (ui.big) { step(1); if (ui.big) await press(ui.root.querySelector('.g-card .go'), 'the card of a goal'); step(2); await new Promise((ok) => setTimeout(ok, 620)); continue; }
       if (ui.panel === 'letters') { await press(ui.layer.querySelector('[data-a=findplace]') ?? ui.layer.querySelector('[data-a=invite]') ?? ui.layer.querySelector('[data-close]'), 'Letters'); step(1); continue; }
       if (ui.panel) {
         const card = ui.layer.querySelector('.hint'), b = !card ? [...ui.layer.querySelectorAll('[data-a=deliver]:not(:disabled)')][0] : card && (card.matches('button') ? card : card.querySelector('button.go:not(:disabled)') ?? card.querySelector('button:not(:disabled)'));
@@ -119,7 +120,7 @@ async function play(browser, seed, i) {
       if (g.aim()?.ways) { if (!ui.goal.classList.contains('open')) await press(ui.goal.querySelector('.goal-b'), 'Which way now?'); else await press(ui.goalWays.querySelector('.way'), 'A way'); step(0.4); continue; }
       if (ALL && a.asked !== goal && !ui.showMe.classList.contains('hidden')) { if (!ui.goal.classList.contains('open')) { await press(ui.goal.querySelector('.goal-b'), 'Something to do'); step(0.3); } await press(ui.showMe, 'Show me'); step(0.6); await press(ui.goal.querySelector('.goal-b'), 'fold the card'); continue; }
       const ask = ui.ctx?.isConnected && (goal === 'g_yard' ? ui.ctx.querySelector('[data-ctx=move]') : null) || ui.ctx?.isConnected && ui.ctx.querySelector('[data-ctx=sail],[data-ctx=board],.mendway[aria-disabled=false],.go:not(:disabled)');
-      if ((ALL || goal === 'g_tobben' || goal === 'g_roof') && ask && h?.tree && !h.tree.sp && Math.hypot(h.tree.x - g.state.player.x, h.tree.z - g.state.player.z) < 5) { await press(ask, ask.textContent.trim()); step(1); continue; }
+      if ((ALL || goal === 'g_tobben' || goal === 'g_roof' || goal === 'g_light') && ask && h?.tree && !h.tree.sp && Math.hypot(h.tree.x - g.state.player.x, h.tree.z - g.state.player.z) < 5) { await press(ask, ask.textContent.trim()); step(1); continue; }
       const lit = ui.dock.querySelector('.hint');
       if (lit) { await press(lit, `dock › ${lit.dataset.panel}`); step(0.6); continue; }
       if (h?.tree) { const tree = h.tree.sp ? h.tree : null, before = g.state.trees.length; await reach(h.tree.x + (tree ? 0.5 : 0), h.tree.z + (tree ? 0.5 : 0), tree ? `a ${tree.sp}` : goal); step(1); if (tree && !a.chopping && !a.path && !ui.ctx?.isConnected && before === g.state.trees.length) note(`nothing happened after tapping ${tree.sp}`); continue; }

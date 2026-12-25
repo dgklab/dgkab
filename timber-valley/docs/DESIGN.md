@@ -230,7 +230,7 @@ The family tells tall tales about Ember Stillwood; the valley remembers somethin
 - **The opening is a place, not a menu.** The cabin is the brightest thing in it, everything else leads the eye there, and nothing moves more than it would on a still evening.
 - **It is yours.** Whoever comes back sees their own valley as it stands: a ruin, then a cabin, then a village. Nothing is shown that they have not built.
 - **No seam.** The picture goes up to the forester, and the game opens by the same forester. A tap is always enough to be there at once.
-- **Do first, read later.** One line on the way in, then a tree in the light. The letter comes when the first tree is down and one has seen what it gave, before any card about things (2.11.1).
+- **Do first, read later.** One line on the way in, then a tree in the light. Since 2.22 the letter comes on arrival, short, because it is what makes the cabin one's own (see “The first night”).
 - **The start is shown whole.** A tree grows on the loading screen until the title, its picture and its lettering are all there (2.11.1).
 - **Help is said when it is of use** (`systems/lessons.js`): one line, once, without a box to close, and never for what somebody has already done.
 
@@ -307,6 +307,17 @@ The goals say what to do next. A chapter (`data/chapters.js`) says why, and is a
 - The steps of the chapter one is in are shown by short names. The chapters to come are not: the next is opened by somebody saying something.
 - From the cabin on there is a choice, put as questions (“Where does the boat go?”). Nothing closes behind a choice, nothing is lost by changing one's mind, and nobody is reminded to choose.
 - Every goal belongs to exactly one chapter, in the same order (a test holds this).
+
+## The first night
+
+What one is to do first, and why, has to be seen before it is read (2.22).
+
+- **The world asks, the card says it, the label remembers it.** The view goes to the place, a ring of light stands round it, a card says what and why in one line, and folds up into the label.
+- The why is never “for the next goal”. A roof because it rains in; a lamp because it is dark; a bridge because somebody answered.
+- Only the first four chapters have cards, each once, when the hands are free. The very first dims the rest of the world; no other does.
+- The label is quiet: a picture, the big goal, and how much there is of what is missing. It is ticked when a step is done, and glows a little when one has stood still for a while.
+- What is done answers with something to see, and that leads on. The letter, the first card and all between them are fewer words than the letter alone used to be (a test holds this).
+- Before there is a bed, a blanket is offered once. Nightfall is a mood, never a deadline.
 
 ## Clear from the start
 

@@ -158,6 +158,7 @@ for (const t of tabs.craft) views.push([`craft › ${t}`, 'craft', t]);
 for (const t of [...tabs.build, 'plans']) views.push([`build › ${t}`, 'build', t]);
 for (const t of ['letters', 'letter', 'orders', 'terms', 'yard', 'roads', 'customers', 'great orders', 'exhibitions', 'path', 'bench', 'turn', 'fairs', 'folk', 'at the fair', 'a price']) views.push([`trade › ${t}`, `trade:${t}`, null]);
 views.push(['a chapter', 'chapter', null], ['a chapter, small', 'chapter', 'small'], ['journal › chapter', 'chapter', 'journal'], ['two ways', 'ways', null], ['journal › two ways', 'ways', 'journal']);
+views.push(['the first card', 'bigcard', 'start'], ['a later card', 'bigcard', 'smoke']);
 views.push(['a wish', 'wish', null], ['journal › wishes', 'journal', 'goals']); // last: the goals are done from here on
 
 let failed = false;
@@ -181,6 +182,8 @@ for (const [name, panel, tab] of views) {
     }
     if (window.__timberValley.fair) window.__timberValley.fair.close();
     if (panel === 'tools') { const a = window.__timberValley; ui.close(true); a.game.state.playTime = 3600; ui.refreshHud(); a.game.state.lately = [{ k: 'New plans', t: 'Carving Studio', go: ['build', 'craft'] }, { k: 'New species', t: 'Scots Pine', go: ['journal', 'species'] }]; return; }
+    if (panel === 'bigcard') { const a = window.__timberValley, { GoalCard } = await import('/src/ui/goalCard.js'), { CHAPTER_BY_ID } = await import('/src/data/chapters.js'), c = CHAPTER_BY_ID[tab]; ui.close(true); ui.hideContext(); a.exitMode(); ui.big?.close(false); ui.big = new GoalCard(ui, { id: c.id, title: c.title, line: c.card, first: tab === 'start', at: a.game.terrain.pois.old_cabin, pic: c.pic, go: 'Show me' }); return; }
+    window.__timberValley.ui.big?.close(false);
     if (panel === 'chapter' || panel === 'ways') {
       const a = window.__timberValley, s = a.game.state; ui.close(true); ui.hideContext(); a.settings.showGoals = true; const { CHAPTERS } = await import('/src/data/chapters.js'); s.goalsDone = {}; s.focus = null;
       for (const c of CHAPTERS.slice(0, panel === 'ways' ? 3 : 1)) for (const id of Object.keys(c.steps)) s.goalsDone[id] = 1; if (panel === 'chapter') s.goalsDone.g_cabin_ruin = s.goalsDone.g_axe = 1; ui.refreshGoal(); ui.goal.classList.toggle('open', tab === null);
@@ -282,7 +285,7 @@ for (const [name, panel, tab] of views) {
     const frame = () => new Promise((r) => requestAnimationFrame(r));
     await frame(); await frame();
     for (;;) {
-      const live = document.getAnimations().filter((a) => a.playState === 'running' && a.effect.getComputedTiming().iterations !== Infinity && a.effect.target?.closest('.sheet, .scrim, .dock, .goal, .ctx'));
+      const live = document.getAnimations().filter((a) => a.playState === 'running' && a.effect.getComputedTiming().iterations !== Infinity && a.effect.target?.closest('.sheet, .scrim, .dock, .goal, .ctx, .g-card, .cam-ctrl, .toasts'));
       if (!live.length) return;
       await Promise.allSettled(live.map((a) => a.finished));
     }
@@ -291,7 +294,7 @@ for (const [name, panel, tab] of views) {
   // Rows that all say the same thing tell nothing: gather them in one.
   const same = await page.evaluate(() => { const n = {}; for (const e of document.querySelectorAll('.sheet .jentry')) { const t = e.textContent.replace(/\s+/g, ' ').trim(); if (t) n[t] = (n[t] ?? 0) + 1; } return Object.entries(n).filter(([, k]) => k > 2).map(([t, k]) => `${k} rows say the same: “${t.slice(0, 50)}”`); });
   r.spills.push(...same);
-  if (panel && !/fair|price/.test(panel) && !['card', 'stone', 'setout', 'dock', 'frame', 'wish', 'ways', 'tools', 'newer'].includes(panel) && !(panel === 'chapter' && tab !== 'journal') && r.sheet < 2) r.spills.push(`the panel itself was not measured (${r.sheet} of its texts read)`);
+  if (panel && !/fair|price/.test(panel) && !['bigcard', 'card', 'stone', 'setout', 'dock', 'frame', 'wish', 'ways', 'tools', 'newer'].includes(panel) && !(panel === 'chapter' && tab !== 'journal') && r.sheet < 2) r.spills.push(`the panel itself was not measured (${r.sheet} of its texts read)`);
   const fresh = [...r.spills.map((x) => x.startsWith('the panel') ? x : `spills off screen: ${x}`), ...r.low.map((x) => `low contrast: ${x}`)].filter((x) => !seen.has(x));
   fresh.forEach((x) => seen.add(x));
   failed ||= r.spills.length > 0 || r.low.length > 0;
@@ -422,7 +425,7 @@ const reach = await page.evaluate(async () => {
     const s = g.state, was = [s.poi.old_cabin, s.mend]; let fits = true;
     for (const mend of [null, { x: 1, z: 1, roof: { w: 0, day: 0 } }, { x: 1, z: 1, roof: { w: 0, day: 0 }, door: { w: 0, day: 0 }, lit: 0 }]) {
       s.poi.old_cabin = { day: 0 }; s.mend = mend; ui.showContext('poi', 'old_cabin'); const c = ui.ctx, w = [...c.querySelectorAll('.mendway')];
-      fits &&= w.length === 2 && c.scrollHeight <= c.clientHeight + 1 && c.scrollWidth <= c.clientWidth + 1 && w.every((b) => b.getBoundingClientRect().height >= 44 && b.getAttribute('aria-disabled'));
+      fits &&= w.length === (mend?.roof && !mend.door ? 1 : 2) && c.scrollHeight <= c.clientHeight + 1 && c.scrollWidth <= c.clientWidth + 1 && w.every((b) => b.getBoundingClientRect().height >= 44 && b.getAttribute('aria-disabled'));
     }
     ui.hideContext(); [s.poi.old_cabin, s.mend] = was; if (!was[0]) delete s.poi.old_cabin; out['both ways to mend the cabin are seen whole'] = fits;
   }

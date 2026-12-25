@@ -50,7 +50,7 @@ add({ id: 'pine_bed', name: 'Pine Bed', kind: 'bed', species: 'pine', desc: 'A l
 add({ id: 'furniture_set', name: 'Birch Furniture Set', kind: 'set', species: 'birch', desc: 'Chairs, a dresser and shelves in pale birch – everything a cabin needs inside.', tags: ['furniture'] });
 add({ id: 'carved_owl', name: 'Carved Owl', kind: 'owl', species: 'birch', desc: 'A small watchful owl. It seems to blink when you look away.', tags: ['carving'] });
 add({ id: 'silver_chime', name: 'Silverwood Chime', kind: 'chime', species: 'silverwood', desc: 'Hollow silverwood tubes that ring in the faintest breeze.', tags: ['carving'] });
-add({ id: 'old_axe_head', name: 'Old Axe Head', kind: 'axehead', color: '#7d8589', desc: 'Rusty but sound. Found in the abandoned cabin.', tags: ['relic'] });
+add({ id: 'old_axe_head', name: 'Old Axe Head', kind: 'axehead', color: '#7d8589', desc: 'Rusty but sound. Found under the roof of Ember’s cabin.', tags: ['relic'] });
 add({ id: 'saw_blade', name: 'Saw Blade', kind: 'blade', color: '#9aa3a8', desc: 'A long toothed blade from the forgotten workshop.', tags: ['relic'] });
 add({ id: 'felling_axe', name: 'Felling Axe', kind: 'axe', color: '#9aa3a8', desc: 'Long-handled and keen. Fells oak and cedar.', tags: ['tool'] });
 add({ id: 'bow_saw', name: 'Bow Saw', kind: 'saw', color: '#b7bec2', desc: 'A tensioned birch frame and a sharp blade. Cuts anything, quickly.', tags: ['tool'] });

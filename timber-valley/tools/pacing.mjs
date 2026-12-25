@@ -156,7 +156,7 @@ export function play(seed, after = 0) {
   chop('pine'); build('workbench'); get('pine_plank', 2); build('log_rack', 'pine', false, g.state.buildings[0]);
   const seed1 = Object.keys(g.state.inventory).find((k) => k.endsWith('_seed'))?.replace('_seed', '') ?? 'pine';
   for (let i = 1; i < 20; i++) if (sow(seed1, Math.floor(g.state.player.x) + (i % 5) - 2, Math.floor(g.state.player.z) + 1 + Math.floor(i / 5))) break;
-  poi('old_cabin'); get('pine_plank', 4); poi('old_cabin'); pass(3, 'deciding'); if (!mend(g, 0)) throw new Error('the roof stays down'); pass(3, 'deciding'); get('felling_axe', 1); chop('oak'); build('sawmill'); get('pine_beam', 1); build('bridge', 'pine'); poi('workshop_ruin'); build('carpentry', 'birch'); get('furniture_set', 1); build('cabin', 'oak');
+  poi('old_cabin'); get('pine_plank', 4); poi('old_cabin'); pass(3, 'deciding'); if (!mend(g, 0)) throw new Error('the roof stays down'); pass(3, 'deciding'); get('resin', 1); get('branch', 1); poi('old_cabin'); pass(3, 'deciding'); if (!mend(g, 0)) throw new Error('no lamp'); pass(3, 'deciding'); get('felling_axe', 1); chop('oak'); build('sawmill'); get('pine_beam', 1); build('bridge', 'pine'); poi('workshop_ruin'); build('carpentry', 'birch'); get('furniture_set', 1); build('cabin', 'oak');
   { const b = g.state.buildings[0], at = nearestSpot((x, z) => canPlace(g, b.type, x, z, 0, b.id).ok && (x !== b.x || z !== b.z), b.x, b.z, [0], 8); pass(PANEL, 'deciding'); moveBuilding(g, b.id, at.x, at.z, 0); pass(1, 'deciding'); }
   pass(PANEL * 3, 'deciding'); invite(g, g.state.folk.offer[0]); build(`home_${g.state.folk.next}`, 'pine');
   get('bow_saw', 1); chop('silverwood'); build('carving', 'pine'); build('pavilion'); build('notice_board', 'pine'); pass(2, 'waiting');

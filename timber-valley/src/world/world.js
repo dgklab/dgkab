@@ -690,13 +690,13 @@ function seenFrom(root) {
   return { w: box.max.x - box.min.x, h: box.max.y - box.min.y, at: right.multiplyScalar(c.x).addScaledVector(up, c.y) };
 }
 export const hasThumbnail = (kind, id, material) => thumbCache.has(`${kind}|${id}|${material || ''}`);
-export function thumbnail(kind, id, material) {
-  const key = `${kind}|${id}|${material || ''}`;
+export function thumbnail(kind, id, material, mend = null) {
+  const key = `${kind}|${id}|${material || ''}${mend ? JSON.stringify(mend) : ''}`;
   if (thumbCache.has(key)) return thumbCache.get(key);
   thumbSetup();
   let obj;
   if (kind === 'building') {
-    const [type, up] = id.split('+'), kit = buildModel(type, material, 0, { upper: true, picture: true, up: +up || 0 }); obj = kit.group;
+    const [type, up] = id.split('+'), kit = buildModel(type, material, 0, { upper: true, picture: true, up: +up || 0, mend }); obj = kit.group;
     for (const f of kit.anim) f(0.4, false);
     for (const g of kit.glows) g.emissiveIntensity = kit.fire ? 1 : 0.75; // fires burn and lamps are lit
   }

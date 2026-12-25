@@ -9,7 +9,7 @@ import { Album, ALBUM_SIZE } from './core/album.js';
 import { Views, viewDue, viewName, VIEW_HOUR, VIEW_SIDE } from './core/views.js';
 import { gather } from './systems/seasonal.js';
 import { writeGreeting, layGreeting } from './systems/greetings.js';
-import { sleep, bedtime, morningWords } from './systems/sleep.js';
+import { sleep, bedtime, morningWords, isBed } from './systems/sleep.js';
 import { travelTo, canSail, placeOf } from './systems/travel.js';
 import { PLACE_BY_ID } from './data/places.js';
 import { plantingSpot } from './systems/nearby.js';
@@ -69,7 +69,11 @@ import { tilesOf, moveBuilding, canPlace, leadsAcross, place, demolish, rotateBu
 import { NEIGHBOURS } from './data/neighbours.js';
 import { neighboursOf, isFound } from './systems/neighbours.js';
 import { yardFor, nameOf, answerYard } from './systems/yards.js';
-import { mend, nextMend, lightSeen } from './systems/ember.js';
+import { mend, nextMend, lightSeen, waitsForDark } from './systems/ember.js';
+import { NIGHT_IN } from './data/ember.js';
+import { CHAPTER_BY_ID } from './data/chapters.js';
+import { cardDue } from './systems/steps.js';
+import { GoalCard } from './ui/goalCard.js';
 import { hasAll, count, level, isKnown } from './systems/progress.js';
 import { RECIPE_BY_ID } from './data/recipes.js';
 import { TILE } from './core/worldgen.js';
@@ -171,18 +175,17 @@ class App {
     requestAnimationFrame((t) => this.loop(t));
     // The first thing in a new world is a letter (data/legend.js). In one from
     // before there were letters, it is waiting when you come back.
+    if (fresh && !ready) state.shown.start = 1;
     const post = ready && state.legend.letter === undefined, bring = (done) => { state.legend.letter ??= state.time.day; this.ui.showLetter(PART.letter, done); };
     if (!ready) state.legend.letter ??= state.time.day;
-    this.lessons = new Lessons(this.settings.learnt ??= {}); if (knowsAlready(state)) for (const id of ['tree', 'walk', 'look', 'bag', 'build', 'place']) this.lessons.did(id);
+    this.lessons = new Lessons(this.settings.learnt ??= {}); if (knowsAlready(state)) for (const id of ['cabin', 'tree', 'walk', 'look', 'bag', 'build', 'place']) this.lessons.did(id);
     // How long that took, once it is on the screen (“How it went”).
     if (fresh && this.tapped) requestAnimationFrame(() => requestAnimationFrame(() => { state.diary.wait = (performance.now() - this.tapped) / 1000; }));
     const back = () => {
-      if (post && !fresh) bring(() => { if (away > GREET && summary) this.welcomeBack(summary); });
+      if (post) bring(() => { if (!fresh && away > GREET && summary) this.welcomeBack(summary); else this.save(); });
       else if (summary && away > GREET) this.welcomeBack(summary);
     };
     if (ready) this.arrive(fresh, back); else back();
-    // The letter from home comes when one has set to work, not before.
-    if (post && fresh) this.post = { t: 0, bring };
     if (fromBackup) this.ui.banner('Restored', 'Your world was recovered from a backup save.', '');
     if (fresh && !ready) setTimeout(() => this.ui.banner(state.forestName, FIRST_WORDS, ''), 1400);
     window.addEventListener('visibilitychange', () => { if (document.hidden) { this.save(); this.notes.put(); this.put = Date.now(); } else { this.audio.start(); this.last = performance.now(); if (this.put) this.comeBack((Date.now() - this.put) / 1000); this.put = 0; } });
@@ -213,25 +216,36 @@ class App {
   updateLessons(dt) {
     const s = this.game.state, c = this.lessons; if (!c || this.home) return this.ui.lesson(null);
     const felled = Object.values(s.stats.felled).reduce((n, k) => n + k, 0), placing = this.mode === 'place';
-    if (this.chopping) this.lessonDid('tree'); if (s.buildings.length) { this.lessonDid('build'); if (!placing) this.lessonDid('place'); } if (this.ui.panel === 'bag') this.lessonDid('bag'); if (placing || this.ui.panel === 'build') this.lessonDid('build');
+    if (this.chopping) this.lessonDid('tree'); if (s.poi.old_cabin) this.lessonDid('cabin'); if (s.buildings.length) { this.lessonDid('build'); if (!placing) this.lessonDid('place'); } if (this.ui.panel === 'bag') this.lessonDid('bag'); if (placing || this.ui.panel === 'build') this.lessonDid('build');
     const free = !this.quiet && !this.ui.bannerBusy && !this.ui.panel && !this.chopping && !this.ui.harvest.now && !this.ui.root.querySelector('.modal, .find, .ctx:not(.hidden)') && (placing || this.mode === 'normal');
-    this.ui.lesson(!this.settings.showGoals ? null : c.update(dt, { felled, built: s.buildings.length, placing, canBuild: hasAll(s, buildingCost(BUILDING_BY_ID.workbench)), light: !!this.hint?.tree, touch: matchMedia('(pointer: coarse)').matches }, free));
+    this.ui.lesson(!this.settings.showGoals ? null : c.update(dt, { felled, built: s.buildings.length, placing, canBuild: hasAll(s, buildingCost(BUILDING_BY_ID.workbench)), light: !!this.hint?.tree?.sp, place: !!this.hint?.tree && !this.hint.tree.sp && this.game.currentGoal()?.id === 'g_cabin_ruin', touch: matchMedia('(pointer: coarse)').matches }, free));
   }
-  // The letter from home comes when the first tree is down and one has seen what
-  // it gave, whatever one is on the way to by then. The cards for new things wait
-  // for it (ui/materialsView.js), and not the other way round.
-  letterDue() { return !!this.post && Object.values(this.game.state.stats.felled).some((n) => n > 0); }
-  updatePost(dt) {
-    const p = this.post; if (!p || this.home || !this.letterDue()) return;
-    if (this.ui.harvest.now) { p.t = 0; return; }
-    if (this.quiet || this.ui.panel || this.mode !== 'normal' || this.sailing || this.ui.root.querySelector('.modal, .find:not(.small)')) return;
-    if ((p.t += dt) > 2.2) { this.post = null; this.ui.harvest.end(); this.ui.hideContext(); this.audio.discover(); p.bring(() => this.save()); }
+  // The card of the big goal one has come to (systems/steps.js, ui/goalCard.js):
+  // when the hands are free, never two things at once, and each of them once.
+  updateGoalCard(dt) {
+    this.ui.big?.update(dt);
+    // After the first card: the forester and the cabin in one picture, until one sets out.
+    const v = this.bothInView; if (v && (v.t -= dt) <= 0) { this.bothInView = null; const p = this.game.state.player; if (!this.path && this.mode === 'normal') { this.world.gliding = { ...(this.world.gliding ?? { zoom: this.world.zoomTarget }) }; const zoom = this.world.gliding.zoom; this.world.glide((p.x + v.at.x + 0.5) / 2, (p.z + v.at.z + 0.5) / 2 + 1, 1e6); this.world.zoomTarget = this.world.gliding.zoom = zoom; } }
+    if ((this.cardWait = (this.cardWait ?? 1) - dt) > 0) return; this.cardWait = 0.5; this.ui.refreshStep();
+    this.ui.goal.classList.toggle('nudge', !this.ui.big && !this.quiet && this.mode === 'normal' && !this.chopping && !this.path && performance.now() - (this.touched ?? 0) > 45000); // standing still: it glows a little
+    const s = this.game.state; if (this.home || this.game.guest || document.hidden || !this.settings.showGoals || this.ui.big || s.legend.letter === undefined) return;
+    if (this.ui.panel || this.quiet || this.raising || this.ui.bannerBusy || !this.handsFree() || this.world.gliding || this.ui.harvest.now || this.ui.root.querySelector('.find, .ctx:not(.hidden)') || this.ui.goal.classList.contains('open')) return;
+    const c = cardDue(s), at = c && aimAt(this.game, c.id); if (!at) return this.updateNight(s);
+    this.audio.discover(); this.haptic('light');
+    this.ui.big = new GoalCard(this.ui, { ...c, pic: CHAPTER_BY_ID[c.id].pic, at, go: 'Show me', onGo: () => { this.pointed = null; this.hintTimer = 0; if (c.first) this.bothInView = { at, t: 1.3 }; } }); s.shown[c.id] = 1; this.save();
+  }
+  // The first night, before there is a bed anywhere: a blanket is offered once.
+  updateNight(s) {
+    if (s.shown.night || (s.place ?? 'vale') !== 'vale' || !s.poi.old_cabin || s.time.t < 0.83 && s.time.t > 0.12 || waitsForDark(s)) return;
+    const at = this.game.terrain.pois.old_cabin, q = s.mend?.roof ? NIGHT_IN.roof : NIGHT_IN.fire; s.shown.night = 1; this.save(); if (s.stats.nights || s.buildings.some((b) => b.type === 'cabin') || s.modules.some((m) => isBed(m.m))) return;
+    this.ui.big = new GoalCard(this.ui, { id: 'night', title: q.title, line: q.line, at, go: 'Sleep', no: 'Stay up', onGo: () => this.sleep(null, false, { words: q.words, at }) });
   }
   // The first evening there is a light in Ember’s window, somebody sees it.
   updateLight(dt) {
     if (this.home || (this.lightWait = (this.lightWait ?? 3) - dt) > 0) return; this.lightWait = 3;
-    if (this.ui.panel || this.mode !== 'normal' || this.chopping || this.mending) return;
-    const r = lightSeen(this.game); if (!r) return; this.ui.tell('ember', 'Ember’s cabin', r.line[0], r.line[1]); this.save();
+    if (this.ui.panel || this.mode !== 'normal' || this.chopping || this.mending || this.ui.big) return;
+    const r = lightSeen(this.game); if (!r) return; const a = this.game.state.across?.at; if (r.by === 'far' && a && this.handsFree()) this.world.glide(a[0] + 0.5, a[1] + 0.5, 4.2);
+    this.ui.tell('ember', 'Ember’s cabin', r.line[0], r.line[1]); this.save();
   }
   // A kind of tree is wanted that was not wanted a moment ago: the ones close by
   // stir and shine, once. The light stands by one of them all the while.
@@ -308,7 +322,7 @@ class App {
     return this.cross(state.forestName, () => { this.home = null; return { state, since: (performance.now() - left) / 1000, words: ['Home again', state.forestName, ''] }; });
   }
   // Sleep until morning (systems/sleep.js), behind the same soft dark.
-  async sleep(bed = null, there = false) {
+  async sleep(bed = null, there = false, first = null) {
     if (this.sailing || this.home || !bedtime(this.game.state)) return;
     // Your own bed: walk up to it first, if there is a way.
     const p = this.game.state.player, c = this.world.character;
@@ -333,12 +347,18 @@ class App {
       await wait(30); veil.classList.add('on'); await wait(quick ? 60 : 900);
       this.paused = true;
       const night = sleep(this.game);
+      const by = first && this.nearTo(first.at); if (by) { Object.assign(p, { x: by[0] + 0.5, z: by[1] + 0.5 }); this.world.recenter(); }
       if (night) this.save();
       await wait(quick ? 700 : 900);
-      if (night) veil.innerHTML = `<div><p>Good morning${this.game.state.forester ? `, ${this.escape(this.game.state.forester)}` : ''}</p><small>${this.escape(morningWords(night))}</small></div>`;
+      if (night) veil.innerHTML = `<div><p>Good morning${this.game.state.forester ? `, ${this.escape(this.game.state.forester)}` : ''}</p><small>${this.escape(first?.words ?? morningWords(night))}</small></div>`;
     } finally { this.paused = false; this.sailing = false; this.last = performance.now(); }
     await wait(1900); veil.classList.remove('on'); await wait(900); veil.remove();
     if (this.resting?.kind === 'bed') { await wait(quick ? 0 : 700); this.resting = null; c.setRest(null); c.seat = null; }
+  }
+  // The closest tile beside a place that one can walk to, or null.
+  nearTo({ x, z }) {
+    const p = this.game.state.player, r = [[0, 2], [1, 2], [-1, 2], [2, 1], [2, 0], [-2, 1], [-2, 0], [0, 3], [2, 2]].map(([a, b]) => [x + a, z + b]).filter(([a, b]) => this.game.walkable(a, b));
+    return r.find((q) => this.game.path(p.x, p.z, [q])) ?? null;
   }
   async cross(name, go) {
     this.sailing = true;
@@ -788,12 +808,13 @@ class App {
     this.select(null); this.ui.hideContext(); this.walkNear(at.x, at.z, { type: 'mend', way });
   }
   updateMending(dt) {
+    if (this.toldFor > 0 && (this.toldFor -= dt) <= 0 && this.ui.ctx?.classList.contains('told')) this.ui.hideContext();
     const q = this.mending; if (!q) return; const at = this.game.terrain.pois.old_cabin, c = this.world.character;
     if (this.path || !at) { this.mending = null; return; } // walked away: nothing has been used
     this.face(at); q.t += dt;
     if (q.t > q.n * 0.62 + 0.25 && q.n < 4) { q.n++; if (c.swing < 0) c.startSwing(1.1); this.audio.tapWood(); this.haptic('light'); }
     if (q.t < 2.9) return; this.mending = null; const m = mend(this.game, q.way); if (!m) return;
-    if (!this.raising) this.audio.build(); this.haptic('success'); c.cheer = 1.2; this.save(); this.ui.refreshGoal(); this.ui.showContext('poi', 'old_cabin', { told: m }); // what it brought to light
+    if (!this.raising) this.audio.build(); this.haptic('success'); c.cheer = 1.2; this.save(); this.ui.refreshGoal(); this.ui.showContext('poi', 'old_cabin', { told: m }); this.toldFor = 9; // what it brought to light, long enough to read
   }
   goNote(t) { this.select(null); this.ui.hideContext(); this.walkNear(t.x, t.z, { type: 'note' }); }
   atNote() {
@@ -1762,7 +1783,7 @@ class App {
       // Somebody plays all through the evening, loudest by the fire.
       if (this.revels) { const [hx, hz] = this.game.folk.hearth(), q = this.game.state.player; if (this.game.folk.party !== 'on') this.revels = null; else if (Math.hypot(hx - q.x, hz - q.z) < 13) this.revels.update(dt, 0.34); }
       this.updateFishing(dt); this.updatePlaying(dt); this.updateLathe(dt); this.updatePot(dt); this.updateStage(dt);
-      this.updateChopping(dt); this.updateRound(dt); this.updateAim(dt); this.updateArrival(dt); this.updateLessons(dt); this.updatePost(dt); this.updateMending(dt); this.updateLight(dt);
+      this.updateChopping(dt); this.updateRound(dt); this.updateAim(dt); this.updateArrival(dt); this.updateLessons(dt); this.updateGoalCard(dt); this.updateMending(dt); this.updateLight(dt);
       this.hintTimer = (this.hintTimer || 0) - dt;
       if (this.hintTimer <= 0) {
         this.hintTimer = 0.4;

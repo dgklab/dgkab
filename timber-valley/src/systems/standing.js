@@ -35,6 +35,7 @@ export function outlineFor(game) {
 // Where to look when this chapter opens, or null: { x, z }.
 export function aimAt(game, id = currentChapter(game.state)?.id) {
   const s = game.state, poi = (k) => { const p = game.terrain.pois[k]; return p ? { x: p.x, z: p.z } : null; }; if (game.guest || (s.place ?? 'vale') !== 'vale') return null;
+  if (id === 'start' || id === 'light') return poi('old_cabin');
   if (id === 'smoke') return s.across?.at ? { x: s.across.at[0], z: s.across.at[1] } : null;
   if (id === 'roof') return poi('workshop_ruin');
   if (id === 'grove') return poi('mist_pool');
@@ -48,6 +49,7 @@ export function endAt(game, id) {
   const mid = (b) => { if (!b) return null; const [w, d] = BUILDING_BY_ID[b.type].size, turned = (b.rot ?? 0) % 2; return { x: b.x + (turned ? d : w) / 2, z: b.z + (turned ? w : d) / 2, type: b.type }; };
   const spot = (q) => (q ? { x: q.x + 0.5, z: q.z + 0.5 } : null);
   if (id === 'start') return (s.poi.old_cabin && spot(game.terrain.pois.old_cabin)) || (spot(s.trees.filter((t) => t.planted && !t.stump).sort((a, b) => (b.day ?? 0) - (a.day ?? 0) || b.id - a.id)[0]) ?? mid(of(s, 'workbench')));
+  if (id === 'light') return endAt(game, 'start');
   if (id === 'smoke') return mid(of(s, 'bridge'));
   if (id === 'roof') return mid(of(s, 'cabin'));
   if (id === 'people') return mid(s.buildings.find((b) => b.type.startsWith('home_')) ?? of(s, 'notice_board'));

@@ -163,6 +163,18 @@ function logWall(k, w, h, d, color, x, z, ry = 0) {
 
 // The walls stand again, with pale new planks between the old logs: one can see
 // what is Ember's and what is yours.
+// Where one has sat the first nights, until there is a hearth: a ring of stones
+// beside the door, that glows when it is dark, and a blanket on a log.
+function firePlace(k, x, z) {
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; k.rock(0.075 + (i % 2) * 0.015, x + Math.cos(a) * 0.21, 0.02, z + Math.sin(a) * 0.21, i % 2 ? STONE : STONE_D); }
+  for (const r of [0.4, 2.2]) k.box(0.3, 0.05, 0.055, '#4a3a2d', x, 0.05, z, { ry: r });
+  k.glow(new THREE.SphereGeometry(0.085, 7, 4), '#ff8a2e', x, 0.05, z);
+  const f1 = k.glow(flame(0.12, 0.42), '#ff7a1e', x, 0.05, z, { solo: true }), f2 = k.glow(flame(0.07, 0.24), '#ffc646', x, 0.06, z, { solo: true }); k.live(f1, f2); k.night = [f1, f2]; // it burns when it is dark
+  k.anim.push((t) => { f1.scale.set(1, 1 + Math.sin(t * 9) * 0.1, 1); f1.rotation.y = t; f2.scale.y = 1 + Math.sin(t * 13 + 1) * 0.14; });
+  (k.lamps ??= []).push([x, 0.5, z]);
+  k.cyl(0.085, 0.085, 0.62, barkOf('pine'), x + 0.42, 0.09, z + 0.18, { rx: Math.PI / 2, seg: 7 });
+  k.box(0.2, 0.03, 0.3, '#a8503c', x + 0.42, 0.17, z + 0.2); k.box(0.2, 0.034, 0.05, '#e3d3b0', x + 0.42, 0.17, z + 0.27);
+}
 function emberCabin(k, mend, wall, dark) {
   const fresh = plankOf('pine'), H = 1.12, y0 = 0.15, hole = '#1f1a17', n = 7, ch = H / n;
   k.box(1.95, 0.25, 2.3, STONE_D, 0, -0.1, 0);
@@ -178,6 +190,11 @@ function emberCabin(k, mend, wall, dark) {
   k.box(0.13, 0.13, 2.7, old ? dark : shade(fresh, -0.06), 0, y0 + H + R - 0.07, 0, { rx: old ? 0.025 : 0 });
   if (old) for (const [x, y, z, r] of [[0.32, 0.56, 0.6, 0.17], [-0.5, 0.36, -0.5, 0.2], [0.68, 0.23, -0.85, 0.15], [-0.75, 0.16, 0.8, 0.13]]) k.add(new THREE.IcosahedronGeometry(r, 0), mat(MOSS), x, y0 + H + y, z, { sy: 0.4 });
   const at = 0.36, sill = y0 + ch * 2; // the window
+  if (mend.door !== undefined || mend.lamp !== undefined) (k.lamps ??= []).push([at, sill + ch * 1.5, 1.35]);
+  if (mend.door === undefined && mend.lamp !== undefined) { // resin on a branch, hung from the log above the opening
+    k.box(0.5, 0.04, 0.04, barkOf('pine'), at, sill + ch * 3 - 0.06, 1.07, { rz: 0.07 }); k.glow(new THREE.SphereGeometry(0.075, 8, 6), '#ffd890', at, sill + ch * 3 - 0.17, 1.07);
+    k.glow(new THREE.BoxGeometry(0.46, ch * 2.9, 0.02), '#d9853a', at, sill + ch * 1.45, 0.95); // and the wall behind it, lit
+  }
   if (mend.door === undefined) { k.box(0.42, 0.05, 0.8, dark, -0.95, 0.02, 1.45, { ry: 0.5, rz: 0.04 }); } else {
     const oak = mend.door === 1, plank = oak ? plankOf('oak') : '#94866f';
     k.box(0.42, 0.93, 0.06, plank, -0.35, y0, 1.01); for (const y of [0.18, 0.7]) k.box(0.4, 0.06, 0.03, oak ? shade(plank, -0.08) : dark, -0.35, y0 + y, 1.05); k.box(0.04, 0.05, 0.04, IRON, -0.2, y0 + 0.44, 1.06);
@@ -187,7 +204,7 @@ function emberCabin(k, mend, wall, dark) {
     for (const [w, h, x, y] of [[0.58, 0.05, at, sill - 0.03], [0.58, 0.05, at, sill + ch * 3], [0.035, ch * 3, at, sill], [0.5, 0.03, at, sill + ch * 1.45]]) k.box(w, h, 0.09, fresh, x, y, 1.03);
   }
   const wide = mend.hearth === 1, cx = wide ? -0.28 : -0.45;
-  if (mend.hearth === undefined) k.box(0.36, 0.3, 0.36, STONE, 0.6, 0, -1.35, { ry: 0.6 }); else {
+  if (mend.hearth === undefined) { k.box(0.36, 0.3, 0.36, STONE, 0.6, 0, -1.35, { ry: 0.6 }); firePlace(k, 0.75, 1.62); } else {
     const top = y0 + H + R + 0.12, w = wide ? 0.62 : 0.36;
     for (let i = 0; i < 5; i++) k.box(w + (i % 2) * 0.04, 0.16, 0.36 + ((i + 1) % 2) * 0.04, i % 2 ? STONE : STONE_D, cx + (wide ? 0 : i * 0.014), top - 0.5 + i * 0.155, -0.55, { ry: wide ? 0 : i * 0.05 });
     k.chimney = [cx + 0.05, top + 0.35, -0.55];
@@ -890,9 +907,10 @@ export const POI_MODELS = {
   },
   // Ember’s cabin: a ruin, and then as far as it is mended ({ roof, door,
   // hearth }: 0 the old way, 1 the new; systems/ember.js). Its front is to +z.
-  ruinCabin(k, _m, { mend = null } = {}) {
+  ruinCabin(k, _m, { mend = null, picture = false } = {}) {
     const wall = '#6e5d4c', dark = '#4f4339';
     if (mend) return emberCabin(k, mend, wall, dark);
+    if (!picture) firePlace(k, 0.75, 1.62);
     k.box(1.9, 0.2, 2.2, STONE_D, 0, -0.05, 0);
     logWall(k, 1.7, 0.9, 0.12, wall, 0, -1.0);
     logWall(k, 0.12, 0.65, 2.0, wall, -0.85, 0);

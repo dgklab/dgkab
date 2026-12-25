@@ -15,13 +15,14 @@ const felled = (s, sp) => (s.stats.felled?.[sp] || 0) > 0;
 const crafted = (s, id) => (s.stats.crafted?.[id] || 0) > 0;
 
 export const GOALS = [
+  { id: 'g_cabin_ruin', title: 'Go and see Ember’s cabin', hint: 'It stands a few steps away among the trees, or what is left of it. Tap it to walk there.', check: (s) => !!s.poi.old_cabin },
   { id: 'g_fell_pine', title: 'Fell a pine for a bench', hint: 'Tap a tall pine to walk over and start chopping. Tap again as the ring closes for a clean strike.', check: (s) => felled(s, 'pine') },
   { id: 'g_workbench', title: 'Build a bench to work at', hint: 'Open Build and place a workbench. It needs 4 pine logs. Put it where you like: things can always be moved.', check: (s) => built(s, 'workbench') },
-  { id: 'g_planks', title: 'Saw your first planks', hint: 'Open Craft and hand-saw pine or birch planks at your workbench. Nearly everything begins as a plank.', check: (s) => Object.keys(s.stats.crafted ?? {}).some((id) => id.endsWith('_plank')) },
+  { id: 'g_planks', title: 'Saw planks for the roof', hint: 'Open Craft and hand-saw pine planks at your workbench. The roof takes four. Nearly everything begins as a plank.', check: (s) => Object.keys(s.stats.crafted ?? {}).some((id) => id.endsWith('_plank')) },
+  { id: 'g_roof', title: 'Raise the roof of the cabin', hint: 'Four pine planks, and a beam: the old one with a new cord, or a new one. Then tap the cabin. Something glints beneath it.', check: (s) => !!s.mend?.roof || !!s.seen?.old_axe_head },
+  { id: 'g_light', title: 'Hang a lamp in the window', hint: 'A branch and a little resin make a lamp. Pines give both. Then tap the cabin.', check: (s) => !!s.mend?.lamp || !!s.mend?.door },
   { id: 'g_near', title: 'Set a log rack by the bench', hint: 'Some things do more side by side. Set a log rack within two steps of the workbench, make something, and see what changes. There are more such neighbours to find: see Journal › Goals.', check: (s) => NEIGHBOURS.some((n) => s.journal[`near:${n.id}`] !== undefined) },
   { id: 'g_plant', title: 'Plant a tree for later', hint: 'Felled trees drop seeds. Open Plant, choose one, and tap open ground. Whatever you build of its wood one day will remember that it was yours.', check: (s) => (s.stats.planted || 0) > 0 },
-  { id: 'g_cabin_ruin', title: 'Look for tools in Ember’s cabin', hint: 'It stands somewhere in the woods, or what is left of it. Walk to it and look around: only an axe of steel bites oak.', check: (s) => !!s.poi.old_cabin },
-  { id: 'g_roof', title: 'Raise the roof off Ember’s tools', hint: 'Something of iron lies beneath it. Four pine planks, and a beam: the old one with a new cord, or a new one. Then tap the cabin.', check: (s) => !!s.mend?.roof || !!s.seen?.old_axe_head },
   { id: 'g_axe', title: 'Make an axe that bites oak', hint: 'At the workbench: the old axe head, two birch planks and some bark cord.', check: (s) => has(s, 'felling_axe') },
   { id: 'g_oak', title: 'Fell an oak for the bridge', hint: 'Oaks grow in the meadows, and need the felling axe. Only oak is strong enough to span the water.', check: (s) => felled(s, 'oak') },
   { id: 'g_sawmill', title: 'Raise a sawmill for the beams', hint: 'Pine planks, oak logs and cord. It doubles plank yield and squares beams. What would you like to have beside it?', check: (s) => built(s, 'sawmill') },

@@ -667,7 +667,7 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
   .dock { transition: left .25s ease; }
   .paneled .dock { left: calc((100vw - 452px - var(--safe-r)) / 2); }
 }
-@media (max-width: 640px) { #ui:has(.banner:not(.out)) .goal:not(.open):not(:focus-within) { opacity: 0; } } /* a message takes its place for a while */
+@media (max-width: 640px), (max-height: 480px) { #ui:has(.banner:not(.out)) .goal:not(.open):not(:focus-within) { opacity: 0; } } /* a message takes its place for a while */
 
 /* What a building does together with the one beside it, and whose wood it is. */
 .ctx-s.near, .ctx-s.own { color: #4c6133; }
@@ -891,3 +891,23 @@ button.req::before { content: ''; position: absolute; inset: 5px 0; z-index: -1;
 .tob-ways .way.on { box-shadow: inset 0 0 0 2px #d6a846; }
 /* What is missing can still be asked about: it does not look switched off. */
 .recipe.locked { opacity: 1; } .recipe.locked > .ico, .recipe.locked .recipe-t, .recipe.locked .recipe-m, .recipe.locked .recipe-a { opacity: .55; }
+
+/* The first big goals (ui/goalCard.js): a ring of light, a card, and the label it folds up into */
+.goal.chapter:not(.open) { padding: 6px 14px 6px 7px; gap: 10px; background: var(--paper); } .goal.chapter .leaf, .goal-pic[hidden], .goal-now { display: none; }
+.goal-pic { flex: none; width: 46px; height: 38px; border-radius: 9px; object-fit: contain; background: #e6e2cd; } .goal.open .goal-pic { width: 60px; height: 50px; }
+.goal.chapter:not(.open) .goal-t { display: none; } .goal.chapter:not(.open) .goal-c { display: block; font-family: var(--serif); font-size: calc(15.5px * var(--ts)); line-height: 1.15; }
+.goal.chapter:not(.open) .goal-now { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-size: calc(12.5px * var(--ts)); line-height: 1.2; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.goal-now span { display: inline-flex; align-items: center; gap: 4px; } .goal-now svg { width: 18px; height: 18px; margin: -3px 0; }
+.goal-bar { flex: 0 0 56px; height: 5px; border-radius: 9px; background: #e2d6c0; overflow: hidden; } .goal-bar b { display: block; height: 100%; border-radius: 9px; background: var(--amber); transition: width .6s; }
+.goal.ticked { box-shadow: 0 0 0 2px var(--moss-2), 0 4px 16px rgba(40, 60, 30, .25); } .goal.ticked .goal-bar b { background: var(--moss); }
+.goal.lands { animation: g-lands 1.4s ease-out; } .goal.nudge:not(.open) { animation: g-lands 3.2s ease-in-out infinite; }
+@keyframes g-lands { 0%, 100% { box-shadow: 0 2px 8px rgba(35, 28, 20, .12); } 35% { box-shadow: 0 0 0 3px rgba(226, 183, 90, .75), 0 4px 18px rgba(120, 84, 20, .25); } }
+#ui.big-goal > :is(.goal, .dock, .cam-ctrl, .toasts, .lesson, .lit-pill) { opacity: 0; pointer-events: none; }
+.g-ring { position: absolute; left: 0; top: 0; z-index: 3; width: 148px; height: 148px; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .5s; box-shadow: 0 0 0 3px rgba(255, 226, 150, .95), 0 0 34px 12px rgba(255, 214, 120, .5), inset 0 0 26px rgba(255, 220, 140, .4); } .g-ring.on { opacity: 1; }
+.g-ring.first { width: 168px; height: 168px; box-shadow: 0 0 0 3px rgba(255, 232, 170, 1), 0 0 0 3000px rgba(22, 16, 8, .52), 0 0 40px 16px rgba(255, 214, 120, .6); }
+.g-card { position: absolute; z-index: 8; left: 50%; margin-left: calc(max(-180px, -50vw + 18px)); width: min(360px, calc(100vw - 36px)); bottom: calc(40px + var(--safe-b)); max-height: calc(100dvh - 40px); overflow-y: auto; padding: 15px; border-radius: 20px; background: #fbf6ee; box-shadow: 0 14px 40px rgba(40, 28, 10, .34); animation: fade .35s; }
+.g-top { display: flex; gap: 14px; align-items: center; } .g-top img { flex: none; width: 88px; height: 78px; object-fit: contain; border-radius: 12px; background: #e6e2cd; }
+.g-card h3 { margin: 0 0 4px; font: 400 calc(22px * var(--ts))/1.12 var(--serif); } .g-card p { margin: 0; font-size: calc(15px * var(--ts)); line-height: 1.38; color: var(--ink-2); }
+.g-btns { display: flex; justify-content: flex-end; gap: 9px; margin-top: 13px; } .g-btns .pill { min-height: 44px; min-width: 88px; padding: 0 20px; font-size: calc(15px * var(--ts)); }
+@media (max-height: 480px) { .g-card { left: auto; margin: 0; right: calc(20px + var(--safe-r)); bottom: auto; top: 50%; translate: 0 -50%; width: 290px; } .g-top img { width: 66px; height: 62px; } .g-card h3 { font-size: calc(20px * var(--ts)); } }
+body.reduced :is(.goal.lands, .goal.nudge:not(.open), .g-card) { animation: none; } @media (prefers-reduced-motion: reduce) { .goal.lands, .goal.nudge:not(.open), .g-card { animation: none; } }

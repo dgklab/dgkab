@@ -12,7 +12,7 @@ export const DREAM = { cabin: 'pine', work: null, small: ['beehive'], homes: 2, 
 
 export function yardOf(s) {
   const at = (s.place ?? 'vale') === 'vale' ? s : s.elsewhere?.vale ?? s, all = at.buildings ?? [], has = (t) => all.some((b) => b.type === t), cabin = all.find((b) => b.type === 'cabin');
-  const m = at.mend, mend = m?.roof ? { mend: Object.fromEntries(['roof', 'door', 'hearth'].filter((k) => m[k]).map((k) => [k, m[k].w])) } : {}; // Ember’s cabin, as far as it is mended
+  const m = at.mend, mend = m?.roof ? { mend: Object.fromEntries(['roof', 'lamp', 'door', 'hearth'].filter((k) => m[k]).map((k) => [k, m[k].w])) } : {}; // Ember’s cabin, as far as it is mended
   return {
     ...mend, cabin: cabin ? cabin.mat || 'pine' : (at.modules?.length ?? 0) >= 20 ? 'pine' : null, // a house of one's own drawing counts as one
     work: WORKS.find(has) ?? null, small: SMALL.filter(has).slice(0, 3), homes: Math.min(3, all.filter((b) => b.type.startsWith('home_')).length),
