@@ -11,6 +11,17 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-25 · 2.21.0 · Golden trees
+**Why:** four wishes from a player: ancient trees should be golden; a tree should be possible to leave to Tobben until it is ancient; a tap on something needed should show the trees that give it; and trees should not be see-through while one fells them.
+**Question:** “What will this one be, if I leave it?” It changes what an older thing means: a mark for Tobben used to say “take it”, and can now say “wait for it”.
+**How:** ancient and golden trees wear the leaves of `gloryGeometry` in gold. `tree.wait` says what age Tobben waits for; then it becomes an ordinary mark. `systems/sources.js` goes from anything needed back through the recipes to the kinds of tree. The lit trees are tinted in the batches they are drawn in already, and the signs over them are one more thing to draw. The shader that thins out what hides the forester leaves out the tree at work.
+**Saved worlds:** a tree may carry `wait`, and Tobben’s load whether there is a rare grain in it. Old worlds load as before.
+**Kept calm:** no time limit, and it can be taken back. Tobben still takes three a day at the most and never the last of a kind.
+**Found on the way:** opening a plan crashed while this was being made; the newcomer and the a11y check both saw it. Marked trees with a rare grain used to lose it when somebody else felled them; now it comes home.
+**Not known:** whether so much gold is too much where many ancient trees stand together. What the lit trees cost on a phone.
+**Limits:** one tree at a time can be left to grow old, and only one that is grown. Trees in front of the forester still open up.
+**Tests:** 577/577 pass, four of them new, and three new lines in the a11y check. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-25 · 2.20.0 · Many hands
 **Why:** in 2.18 the neighbours stopped to look when a house went up. Then one asks oneself why they only look. Houses of one’s own pieces and Ember’s cabin still came all at once. And GitHub’s check failed for a change that only touched the guide: 1071 words before the first cabin, where 1060 is the limit. The number moves a little from run to run, so the margin was too small.
 **Question:** “What did Ember write about the things I have seen?” It changes what an older thing means: the notebook one has been keeping has had somebody else in it all along.

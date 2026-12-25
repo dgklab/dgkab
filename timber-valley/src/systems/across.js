@@ -12,6 +12,7 @@ import { SPECIES_BY_ID, STAGE_MATURE } from '../data/species.js';
 import { WHO, A_DAY, LEAVE, HAIL, SAYS } from '../data/across.js';
 import { canPlace, lands, leadsAcross, tilesOf } from './construction.js';
 import { marked } from './marking.js';
+import { gainOf } from './waiting.js';
 import { addItem } from './progress.js';
 import { workplace, wordAt } from './yards.js';
 
@@ -49,7 +50,7 @@ export function pitch(game) {
 const pair = (p) => Array.isArray(p) && p.length === 2 && p.every((n) => Number.isInteger(n) && n >= 0 && n < 512), num = (v) => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
 export function readAcross(o) {
   if (!o || typeof o !== 'object' || !['at', 'stand', 'end'].every((k) => pair(o[k]))) return null;
-  const load = Array.isArray(o.load) && SPECIES_BY_ID[o.load[0]] && num(o.load[1]) ? { load: [o.load[0], Math.min(20, num(o.load[1]))] } : {};
+  const load = Array.isArray(o.load) && SPECIES_BY_ID[o.load[0]] && num(o.load[1]) ? { load: [o.load[0], Math.min(20, num(o.load[1])), ...(o.load[2] ? [1] : [])] } : {};
   return { at: o.at, stand: o.stand, end: o.end, ...(pair(o.by) ? { by: o.by } : {}), ...(pair(o.post) ? { post: o.post } : {}), met: num(o.met), over: num(o.over), day: num(o.day), n: num(o.n), logs: num(o.logs), ...load };
 }
 export const isOver = (s) => !!s.across?.over;
@@ -133,9 +134,9 @@ export class Across {
   }
   cut(tree, v) {
     const g = this.game, s = g.state, a = this.a; if (tree.stump || !tree.mark || tree.kept || !s.trees.includes(tree) || g.chop.has(tree.id)) return 0;
-    const n = SPECIES_BY_ID[tree.sp].logs[1]; delete tree.mark; tree.stump = 200; a.n++; a.logs += n; a.load = [tree.sp, n]; g.emit('thinned', { tree, by: v, n: 9, logs: 0 }); return n;
+    const { logs: n, figured } = gainOf(s, tree); delete tree.mark; tree.stump = 200; a.n++; a.logs += n; a.load = [tree.sp, n, ...(figured ? [1] : [])]; g.emit('thinned', { tree, by: v, n: 9, logs: 0 }); return n;
   }
-  deliver() { const g = this.game, a = this.a; if (!a.load) return; const [sp, n] = a.load, first = a.logs <= n; delete a.load; if (this.v) this.v.carry = null; addItem(g, `${sp}_log`, n, 'thinned'); g.emit('brought', { sp, n, first, left: marked(g).length }); }
+  deliver() { const g = this.game, a = this.a; if (!a.load) return; const [sp, n, rare] = a.load, first = a.logs <= n; delete a.load; if (this.v) this.v.carry = null; addItem(g, `${sp}_log`, n, 'thinned'); if (rare) addItem(g, `${sp}_figured`, 1, 'thinned'); g.emit('brought', { sp, n, first, rare: !!rare, left: marked(g).length }); }
 
   next() {
     const g = this.game, s = g.state, a = this.a, v = this.v, t = s.time.t, night = t > 0.86 || t < 0.22, [cx, cz] = a.at; v.work = null; v.t = 4; this.busy = null; nailed(v);
@@ -177,6 +178,6 @@ export class Across {
     if (!s.buildings.some((b) => b.type === 'bridge')) return pick(SAYS.cut);
     if (t > 0.86 || t < 0.22) return pick(SAYS.night); if (a.n >= A_DAY) return pick(SAYS.done);
     if (!s.poi.workshop_ruin && !s.goalsDone.g_workshop_ruin && n % 2) return SAYS.ruin;
-    return marked(g).length ? (this.treeFor(v), pick(this.lone ? SAYS.lone : SAYS.busy)) : pick(SAYS.none);
+    return marked(g).length ? (this.treeFor(v), pick(this.lone ? SAYS.lone : SAYS.busy)) : pick(s.trees.some((q) => q.wait) ? SAYS.waits : SAYS.none);
   }
 }

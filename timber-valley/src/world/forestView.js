@@ -7,6 +7,8 @@ import { inOrder } from '../systems/materials.js';
 import { treeMaterial, staticMaterial, treeMaterialInstanced, staticMaterialInstanced, mat } from './materials.js';
 
 const STAGE_SCALE = [1, 1, 0.62, 1, 1.75];
+const GOLD = { leaf: '#e8a91c', alt: '#ffd75e' }; // the ancient ones, and those that grew golden, all year round
+const LIT = new THREE.Color(1.75, 1.9, 1.95), PLAIN = new THREE.Color(1, 1, 1);
 
 export class ForestView {
   constructor(game, scene, particles, heightAt, sight) {
@@ -26,8 +28,9 @@ export class ForestView {
     game.on('treeAdded', ({ tree }) => this.add(tree, true));
     game.on('treeRemoved', ({ tree }) => this.remove(tree));
     game.on('grown', ({ tree }) => this.refresh(tree, true));
+    game.on('golden', ({ tree }) => this.refresh(tree)); // it wears its gold from the first moment
     game.on('glory', ({ before, tree }) => { for (const t of [before, tree]) if (t && !t.stump) this.refresh(t); });
-    this.ties = { kept: this.tieMesh('#d9583b', 0.9), mark: this.tieMesh('#f4e6c0', 0.62) }; this.tied = true;
+    this.ties = { kept: this.tieMesh('#d9583b', 0.9), mark: this.tieMesh('#f4e6c0', 0.62), wait: this.tieMesh('#e9b430', 0.62) }; this.lit = new Set(); this.signs = this.signMesh(); this.tied = true;
     for (const k of ['ribbon', 'treeRemoved', 'grown', 'felled']) game.on(k, () => { this.tied = true; });
     game.on('strike', (e) => this.onStrike(e));
     game.on('felled', (e) => this.onFelled(e));
@@ -99,18 +102,19 @@ export class ForestView {
         const { x, y, z } = p.position, k = p.scale.y;
         if (!this.sight.sees(x, y, z, 4.5 * k, 1.6 * k, !b.stump)) continue;
         p.updateMatrix();
+        if (this.lit.size || b.mesh.instanceColor) b.mesh.setColorAt(i, this.lit.has(p.userData.tree) ? LIT : PLAIN);
         b.mesh.setMatrixAt(i++, p.matrix);
         list.push(p.userData.tree);
       }
       b.mesh.count = i;
       b.mesh.visible = i > 0;
-      b.mesh.instanceMatrix.needsUpdate = true;
+      b.mesh.instanceMatrix.needsUpdate = true; if (b.mesh.instanceColor) b.mesh.instanceColor.needsUpdate = true;
       b.mesh.boundingSphere = null; // recomputed lazily for culling and picking
     }
   }
   geometryFor(tree) {
     if (tree.stump) return stumpGeometry(tree.sp);
-    const y = this.game.glory, geo = y && y.tree === tree && tree.stage >= 3 ? gloryGeometry(tree.sp, tree.variant, tree.stage, y.def.look) : treeGeometry(tree.sp, tree.variant, tree.stage);
+    const y = this.game.glory, geo = y && y.tree === tree && tree.stage >= 3 ? gloryGeometry(tree.sp, tree.variant, tree.stage, y.def.look) : tree.stage === STAGE_ANCIENT || (tree.golden && tree.stage >= 3) ? gloryGeometry(tree.sp, tree.variant, tree.stage, GOLD) : treeGeometry(tree.sp, tree.variant, tree.stage);
     return withShade(geo, tree.sp, tree.variant, tree.stage);
   }
   targetScale(tree) { return tree.stump ? (tree.stage === STAGE_ANCIENT ? 1.7 : 1) * tree.scale : STAGE_SCALE[tree.stage] * (tree.stage >= 2 ? tree.scale : tree.stage ? 1 : 1.55); } // a sprout is drawn larger than it is: one has to find what one planted
@@ -134,6 +138,24 @@ export class ForestView {
     // Rotted stumps sink gently instead of vanishing.
     const mesh = this.detach(proxy, tree);
     this.falling.push({ mesh, sinkOnly: true, t: 0 });
+  }
+
+  // The trees that give what one asked for: lighter than the rest, and with a
+  // small sign over each, seen through the woods in front (main.js: showGiving).
+  signMesh() {
+    // White above and blue below: seen against leaves, snow and gold alike.
+    const geo = new THREE.OctahedronGeometry(0.27), at = geo.attributes.position, col = [], c = new THREE.Color();
+    for (let i = 0; i < at.count; i += 3) { c.set(at.getY(i) + at.getY(i + 1) + at.getY(i + 2) > 0 ? '#ffffff' : '#2b6cb0'); for (let k = 0; k < 3; k++) col.push(c.r, c.g, c.b); }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.95, depthTest: false, fog: false }), 16);
+    m.count = 0; m.visible = false; m.frustumCulled = false; m.renderOrder = 5; m.userData.noPick = true; this.scene.add(m); return m;
+  }
+  light(trees) { if (trees.length === this.lit.size && trees.every((t) => this.lit.has(t))) return; this.lit = new Set(trees); this.dirty = true; }
+  updateSigns(dt, reduced) {
+    const m = this.signs; m.visible = this.lit.size > 0; if (!m.visible) { m.count = 0; return; }
+    this.signT = (this.signT || 0) + (reduced ? 0 : dt); let i = 0; const o = (this.signO ??= new THREE.Object3D());
+    for (const t of this.lit) { const p = this.meshes.get(t.id); if (!p || t.stump || i >= 16) continue; const top = treeGeometry(t.sp, t.variant, t.stage).boundingBox.max.y * p.scale.y; o.position.set(p.position.x, p.position.y + top + 0.45 + Math.sin(this.signT * 2.2 + t.id) * 0.1, p.position.z); o.rotation.y = this.signT * 0.9; o.scale.set(1, 1.5, 1); o.updateMatrix(); m.setMatrixAt(i++, o.matrix); }
+    m.count = i; m.instanceMatrix.needsUpdate = true;
   }
 
   // --- Chopping feedback
@@ -231,7 +253,7 @@ export class ForestView {
       if (t >= 1) { delete mesh.userData.pop; mesh.scale.setScalar(target); }
       this.dirty = true;
     }
-    this.updateStir(dt, reduced);
+    this.updateStir(dt, reduced); this.updateSigns(dt, reduced);
     // Shake on strike
     for (const [id, s] of this.shakes) {
       const mesh = this.meshes.get(id);

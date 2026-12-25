@@ -62,6 +62,7 @@ import { buildCard, buildPage, laterCard } from './buildPage.js';
 import { GRADES, bestStock } from '../systems/quality.js';
 import { TOOLS } from '../data/tools.js';
 import { itemIcon, glyph } from './icons.js';
+import { needChip, showTrees } from './needs.js';
 import { thumbnail, hasThumbnail, portraitOf } from '../world/world.js';
 import { YES, PEOPLE, TIER_NAMES } from '../data/people.js';
 import { SITES, SITE_BY_ID } from '../data/restoration.js';
@@ -221,6 +222,9 @@ export class UI {
       else if (b.dataset.act === 'photo') { this.app.audio.ui(); this.app.enterPhoto(); }
       else if (b.dataset.cam) { const w = this.app.world; ({ in: () => w.zoomBy(1.25), out: () => w.zoomBy(0.8), rot: () => w.rotate(1), home: () => w.recenter() })[b.dataset.cam](); }
     });
+    // Whatever is needed, wherever it is written: a tap shows the trees that give it.
+    this.root.addEventListener('click', (e) => { const b = e.target.closest('[data-need]'); if (!b) return; e.stopPropagation(); e.preventDefault(); this.app.audio.ui(); this.app.showGiving(b.dataset.need, b.dataset.n ? +b.dataset.n : null); }, true);
+    this.lit = h('<button class="lit-pill hidden" aria-label="Stop showing trees"></button>'); this.root.appendChild(this.lit); this.lit.addEventListener('click', () => { this.app.audio.ui(); this.app.stopGiving(); });
     const openGoal = () => { this.refreshGoal(); const on = this.goal.classList.toggle('open'); if (on && !this.app.fishing && !this.app.playing) this.hideContext(); this.goal.querySelector('.goal-b').setAttribute('aria-expanded', on); };
     this.goal.addEventListener('click', openGoal);
     this.goal.querySelector('.goal-b').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openGoal(); } });
@@ -378,7 +382,7 @@ export class UI {
     this.goal.querySelector('.goal-t').innerHTML = `${esc(goal.title)}${step ? `<span class="goal-n" aria-label="${step.n} of ${step.of} steps taken">${step.n}/${step.of}</span>` : ''}`;
     this.goal.querySelector('.goal-h').textContent = `${goal.hint}${of > 1 ? ` ${Math.min(n, of)} of ${of} so far.` : ''}${this.app.asked === goal.id && this.app.waiting ? ` ${this.app.waiting}` : ''}`;
     this.goal.classList.toggle('own', !!own); this.goal.classList.toggle('ready', !!own && goal.st.ready);
-    this.goalNeeds.innerHTML = own ? goal.st.rows.map((r) => `<span class="req${r.have < r.need ? ' short' : ''}"><span class="mini">${itemIcon(r.id)}</span><b>${r.have}</b>/${r.need} ${esc(ITEM_BY_ID[r.id].name)}</span>`).join('') : '';
+    this.goalNeeds.innerHTML = own ? goal.st.rows.map((r) => needChip(r.id, r.have, r.need)).join('') : '';
     this.goalNeeds.classList.toggle('hidden', !own); this.goalAbout.classList.toggle('hidden', !own); if (own) this.goalAbout.textContent = goal.st.ready ? 'Build it' : 'About it';
     const asked = this.app.asked === goal.id;
     this.showMe.classList.toggle('hidden', !canAsk(goal.id) || !!(own && goal.st.ready)); this.showMe.textContent = asked ? 'I’ll find it myself' : 'Show me'; this.showMe.setAttribute('aria-pressed', asked);
@@ -420,6 +424,8 @@ export class UI {
     if (rare) this.app.audio.sparkle();
   }
   // A plain text toast (timber grades and the like).
+  // While trees are lit up: what for, and a way to put it out again.
+  showLit(src, says = '') { this.lit.classList.toggle('hidden', !src); if (src) { this.lit.innerHTML = `<span class="mini">${itemIcon(src.id)}</span><span>${esc(says)}</span>${glyph('close', 14)}`; this.lit.setAttribute('aria-label', `${says}. Stop showing them`); } }
   toastNote(text, rare = false) {
     const el = h(`<div class="toast${rare ? ' rare' : ''}"><span class="ti">${glyph('leaf', 18)}</span><span>${esc(text)}</span></div>`);
     this.toasts.appendChild(el);
@@ -688,6 +694,8 @@ export class UI {
       if (a === 'sail') { this.app.sail(b.dataset.to); return; }
       if (a === 'clear') this.app.goClear(obj);
       if (a === 'fell') { this.app.fellTree(obj); return; }
+      if (a === 'tobben') { this.app.askTobben(obj); return; }
+      if (a === 'leave') { this.app.leaveTree(obj, b.dataset.to || null); return; }
       if (a === 'closer') { this.app.goLook(obj); return; }
       if (a === 'mark') { this.app.startMarking(obj); return; }
     if (a === 'marks') { this.app.startMarking(); return; }
@@ -743,7 +751,7 @@ export class UI {
     if (told) return `<div class="ctx ember"><div class="ctx-body"><div class="ctx-t">${esc(told.title)}</div><p class="ctx-say">${esc(told.told)}</p></div></div>`;
     const s = this.game.state, m = nextMend(s), whole = !!s.mend?.hearth, q = placeText(s, 'old_cabin');
     const line = m ? m.ask : waitsForDark(s) ? DARK : whole ? HOME : q.desc;
-    const way = (w, i) => { const ok = hasAll(s, w.cost); return `<button class="pill mendway${ok ? '' : ' dim'}" data-ctx="mend" data-to="${i}" aria-disabled="${!ok}"><span>${esc(w.say)}</span><span class="reqs">${this.costChips(w.cost)}</span></button>`; };
+    const way = (w, i) => { const ok = hasAll(s, w.cost); return `<button class="pill mendway${ok ? '' : ' dim'}" data-ctx="mend" data-to="${i}" aria-disabled="${!ok}"><span>${esc(w.say)}</span><span class="reqs">${this.costChips(w.cost, true)}</span></button>`; };
     return `<div class="ctx ember"><div class="ctx-body"><div class="ctx-t">${esc(q.name)}</div><p class="ctx-say">${esc(line)}</p>${m ? `<div class="says" role="group" aria-label="What do you do?">${m.ways.map(way).join('')}</div>` : ''}${whole && bedtime(s) ? '<div class="ctx-actions"><button class="pill go" data-ctx="sleep">Sleep</button></div>' : ''}</div></div>`;
   }
   // The family legend (data/legend.js): what you know so far, and where to look next.
@@ -843,7 +851,7 @@ export class UI {
     const bar = this.ctx.querySelector('.ctx-bar i');
     const chop = this.game.chop.get(tree.id);
     if (bar && chop) bar.style.width = `${Math.min(100, chop.dmg / this.app.treeHp(tree) * 100)}%`;
-    else if (!bar && chop) this.showContext('tree', tree);
+    else if (!bar && chop && !this.ctx.querySelector('[data-ctx=leave]')) this.showContext('tree', tree);
   }
   // How far a worn place has come, in words.
   // Asking somebody over who stands before you, unless it is evening already and they are here for it.
@@ -1145,7 +1153,7 @@ export class UI {
   // --- Notice board
   renderBoard() {
     const s = this.game.state, b = boardOf(s);
-    const need = (id, n) => { const have = count(s, id); return `<span class="req${have >= n ? '' : ' short'}"><span class="mini">${itemIcon(id)}</span><b>${have}</b>/${n} ${esc(ITEM_BY_ID[id].name)}</span>`; };
+    const need = (id, n) => needChip(id, count(s, id), n);
     const notes = b.open.map((c) => {
       const p = PATRONS[c.patron];
       const graded = c.graded ? `<span class="req${gradedOk(s, c) ? '' : ' short'}"><span class="mini">${itemIcon(`${c.graded[0]}_log`)}</span>${GRADES[c.graded[1]]} ${esc(SPECIES_BY_ID[c.graded[0]].short.toLowerCase())} or better</span>` : '';
@@ -1176,7 +1184,7 @@ export class UI {
       const uses = RECIPES.filter((r) => r.in[it.id] && isKnown(s, r)).map((r) => r.name);
       const bUses = BUILDINGS.filter((b) => isKnown(s, b) && (b.cost[it.id] || (b.slot && it.species && it.tags.includes(b.slot.tag) && b.slot.options.includes(it.species)))).map((b) => b.name);
       html += `<div class="detail"><div class="ico">${itemIcon(it.id)}</div><div><h3>${esc(it.name)} <small style="color:var(--muted);font-family:var(--sans);font-size:calc(13px * var(--ts))">× ${count(s, it.id)}</small></h3><p>${esc(it.desc)}</p>
-        ${uses.length || bUses.length ? `<p><b>Used in:</b> ${esc([...uses, ...bUses].slice(0, 6).join(', '))}${uses.length + bUses.length > 6 ? '…' : ''}</p>` : ''}
+        ${uses.length || bUses.length ? `<p><b>Used in:</b> ${esc([...uses, ...bUses].slice(0, 6).join(', '))}${uses.length + bUses.length > 6 ? '…' : ''}</p>` : ''}${showTrees(it.id)}
         ${it.tags.includes('seed') ? `<p><button class="pill go" data-a="plant" data-id="${it.species}">Plant</button></p>` : ''}${it.id === 'kantele' && canPlay(this.game) ? '<p><button class="pill go" data-a="play">Sit down and play</button></p>' : ''}${it.tags.includes('food') ? `<p><button class="pill go" data-a="eat" data-id="${it.id}">Have ${it.kind === 'cup' ? 'a cup' : 'some'}</button></p>` : ''}</div></div>`;
     }
     html += list.length ? `<div class="grid">${list.map((it) => `<button class="slot${it.tags.includes('figured') || it.tags.includes('masterwork') ? ' rare' : ''}${this.selItem === it.id ? ' sel' : ''}" data-a="item" data-id="${it.id}"><div class="ico">${itemIcon(it.id)}</div><div class="nm">${esc(it.name)}</div><div class="ct">${count(s, it.id)}</div></button>`).join('')}</div>`
@@ -1218,7 +1226,7 @@ export class UI {
       const max = maxCraftable(s, r);
       const out = Object.entries(r.out)[0];
       const sawn = Object.entries(needs(s, r).sawn).map(([id, n]) => `${n} ${itemName(id).toLowerCase()}`).join(', ');
-      const reqs = Object.entries(r.in).map(([id, n]) => { const have = count(s, id); return `<span class="req${have < n ? ' short' : ''}"><span class="mini">${itemIcon(id)}</span><b>${have}</b>/${n} ${esc(itemName(id))}</span>`; }).join('');
+      const reqs = Object.entries(r.in).map(([id, n]) => needChip(id, count(s, id), n)).join('');
       return `<div class="recipe${ok ? '' : ' locked'}"><div class="ico">${itemIcon(out[0])}</div><div><div class="recipe-t">${esc(r.name)} ${out[1] > 1 ? `<span class="x">→ ${out[1]}</span>` : ''}${this.fresh.has(r.id) ? '<span class="new-tag">NEW</span>' : ''}</div>
         <div class="reqs">${reqs}</div>${sawn ? `<div class="wish-h">Straight from the saw: uses ${esc(sawn)}</div>` : ''}${this.growsNote(r.in)}<div class="recipe-m">${Math.max(1, Math.round(jobSeconds(s, r)))} s</div></div>
         <div class="recipe-a"><button class="pill go" data-a="craft" data-id="${r.id}" data-n="1" ${ok ? '' : 'disabled'}>Make</button>${max >= 3 ? `<button class="pill" data-a="craft" data-id="${r.id}" data-n="${max}">× ${max}</button>` : ''}</div></div>`;
@@ -1268,7 +1276,7 @@ export class UI {
   // codes to and from friends.
   planBy(id) { const r = READY_PLANS.find((p) => p.id === id); if (r) return r.plan; const own = this.game.state.plans[+id]; const d = own && decodePlan(own.code); return d?.ok ? d.plan : null; }
   growsNote(needs) { return growsElsewhere(this.game.state, needs).map(({ species, place }) => `<div class="note-r">${esc(species.short)} grows in ${esc(place.name.replace(/^The /, 'the '))}. Sail there, or plant some here.</div>`).join(''); }
-  costChips(cost) { const s = this.game.state; return Object.entries(cost).map(([id, n]) => { const have = count(s, id); return `<span class="req${have < n ? ' short' : ''}"><span class="mini">${itemIcon(id)}</span><b>${have}</b>/${n} ${esc(itemName(id))}</span>`; }).join(''); }
+  costChips(cost, flat = false) { const s = this.game.state; return Object.entries(cost).map(([id, n]) => needChip(id, count(s, id), n, flat)).join(''); }
   renderPlans() {
     const s = this.game.state, woods = SPECIES.filter((sp) => s.seen[`${sp.id}_log`]), wood = this.tab.wood || '';
     const card = (id, plan, desc, own) => {

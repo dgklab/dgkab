@@ -36,7 +36,7 @@ export function inTheWay(list, x, z, near = 0, tall = false) {
   }
   return most;
 }
-const mine = (t) => t.planted || t.golden || t.kept;
+const mine = (t) => t.planted || t.golden || t.kept || t.wait;
 export function nextTrees(game, way) {
   const list = yards(game), near = CLEAR_BY_ID[way]?.near ?? 0;
   return game.state.trees.filter((t) => !t.stump && !mine(t) && !game.chop.has(t.id)).map((t) => [inTheWay(list, t.x, t.z, near, t.stage >= 4), t]).filter((e) => e[0] > (e[1].stage >= 4 ? 11 : 0)).sort((a, b) => b[0] - a[0] || a[1].id - b[1].id).map((e) => e[1]);

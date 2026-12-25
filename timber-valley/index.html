@@ -197,6 +197,7 @@
   <link rel="modulepreload" href="src/systems/shutin.js">
   <link rel="modulepreload" href="src/systems/skies.js">
   <link rel="modulepreload" href="src/systems/sleep.js">
+  <link rel="modulepreload" href="src/systems/sources.js">
   <link rel="modulepreload" href="src/systems/spots.js">
   <link rel="modulepreload" href="src/systems/standing.js">
   <link rel="modulepreload" href="src/systems/table.js">
@@ -210,6 +211,7 @@
   <link rel="modulepreload" href="src/systems/uses.js">
   <link rel="modulepreload" href="src/systems/visitors.js">
   <link rel="modulepreload" href="src/systems/visits.js">
+  <link rel="modulepreload" href="src/systems/waiting.js">
   <link rel="modulepreload" href="src/systems/wishing.js">
   <link rel="modulepreload" href="src/systems/works.js">
   <link rel="modulepreload" href="src/systems/yards.js">
@@ -220,6 +222,7 @@
   <link rel="modulepreload" href="src/ui/latheDraw.js">
   <link rel="modulepreload" href="src/ui/loading.js">
   <link rel="modulepreload" href="src/ui/materialsView.js">
+  <link rel="modulepreload" href="src/ui/needs.js">
   <link rel="modulepreload" href="src/ui/postcard.js">
   <link rel="modulepreload" href="src/ui/potDraw.js">
   <link rel="modulepreload" href="src/ui/stageDraw.js">
@@ -301,7 +304,7 @@
       window.notHere = () => { if (l.querySelector('button')) return; l.classList.add('stuck'); l.querySelector('p').textContent = 'The forest could not be reached. Are you connected?'; const b = document.createElement('button'); b.textContent = 'Try again'; b.onclick = () => location.reload(); l.append(b); };
     })();
   </script>
-  <link rel="stylesheet" href="css/style.css?v=148">
+  <link rel="stylesheet" href="css/style.css?v=149">
   <div id="app">
     <div id="world" role="img" aria-label="The forest, seen from above. The button Around you lists what is near."></div>
     <div id="ui"></div>
@@ -320,6 +323,6 @@
     </div>
   </div>
   <noscript>Kinwood needs JavaScript and WebGL to grow its forest.</noscript>
-  <script type="module" src="src/main.js?v=148" onerror="notHere()"></script>
+  <script type="module" src="src/main.js?v=149" onerror="notHere()"></script>
 </body>
 </html>

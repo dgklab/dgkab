@@ -15,6 +15,7 @@ export const uniforms = {
   uRain: { value: 0 }, // falling just now, not what lies on the ground
   // Where something is about to be placed: the plants in front of it thin out.
   uSpot: { value: new THREE.Vector4() }, // x and z in the world, and the way to the camera
+  uSolid: { value: new THREE.Vector2(-99, -99) }, // the tree one is at work on: that one never thins out
   uSpotPx: { value: new THREE.Vector4() }, // x, y and radius on the screen, and how low plants are left alone
 };
 
@@ -28,13 +29,16 @@ export function patchMaterial(mat, { instanced = false, sway = true, snow = true
       .replace('#include <common>', `#include <common>
         uniform float uTime; uniform float uWind;
         attribute float aLeaf; attribute vec3 aAutumn;
-        varying float vLeaf; varying vec3 vAutumn; varying vec3 vWorldNormal; varying float vHeight;${thin ? 'uniform vec4 uSpot; varying float vFront;' : ''}`)
+        varying float vLeaf; varying vec3 vAutumn; varying vec3 vWorldNormal; varying float vHeight;${thin ? 'uniform vec4 uSpot; uniform vec2 uSolid; varying float vFront;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vLeaf = aLeaf; vAutumn = aAutumn; vHeight = position.y;
+        #ifdef USE_INSTANCING_COLOR
+        vAutumn *= instanceColor.rgb; // lit up in autumn as well
+        #endif
         ${instanced ? 'mat4 baseM = modelMatrix * instanceMatrix;' : 'mat4 baseM = modelMatrix;'}
         vec3 rootW = (baseM * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
         vWorldNormal = normalize(mat3(baseM) * objectNormal);
-        ${thin ? 'vFront = step(0.3, dot(rootW.xz - uSpot.xy, uSpot.zw));' : ''}
+        ${thin ? 'vFront = step(0.3, dot(rootW.xz - uSpot.xy, uSpot.zw)) * step(0.2, distance(rootW.xz, uSolid));' : ''}
         ${sway ? `
         float hgt = max(position.y, 0.0);
         float leafy = aLeaf > 0.5 ? 1.0 : 0.3;

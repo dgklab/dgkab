@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.21.0 – Golden trees
+- **Ancient trees are golden**, all year round. You see them from afar.
+- **Leave a tree to Tobben.** Once Tobben has crossed the bridge, the card of a tree you are felling has a button, For Tobben. Choose soon, in its prime, old or ancient. Tobben fells it when the time comes and carries it all home.
+- **Tap what you need, and see where it comes from.** Birch veneer, say, in a recipe, a plan or a wish: the trees that give it light up, with a sign over each.
+- The tree your forester is felling is never see-through any more.
+
 ## 2.20.0 – Many hands
 - **Your neighbours lend a hand.** When you raise a house, those who are near and free walk over, drive in the last nails and wave. Ask them about it afterwards.
 - **Your own houses, and Ember’s cabin, go up piece by piece too.** When you add a wall or a chair, only that piece comes down into its place.

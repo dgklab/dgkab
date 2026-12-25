@@ -8,6 +8,7 @@ import { GRADES, bestStock } from '../systems/quality.js';
 import { isKnown } from '../systems/progress.js';
 import { thumbnail } from '../world/world.js';
 import { glyph, itemIcon } from './icons.js';
+import { needChip } from './needs.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const name = (id) => ITEM_BY_ID[id].name;
@@ -19,7 +20,7 @@ const buttons = (s, b, st, mat) => `<div class="b-acts"><button class="pill go" 
 
 export function buildCard(ui, b) {
   const s = ui.game.state, { options, mat } = ui.woodFor(b), st = standing(s, b, mat), n = b.module ? s.modules.filter((x) => x.m === b.id).length : s.buildings.filter((x) => x.type === b.id).length;
-  const reqs = st.rows.map((r) => `<span class="req${r.have < r.need ? ' short' : ''}"><span class="mini">${itemIcon(r.id)}</span><b>${r.have}</b>/${r.need} ${esc(name(r.id))}</span>`).join('');
+  const reqs = st.rows.map((r) => needChip(r.id, r.have, r.need)).join('');
   const pic = `<img alt="" loading="lazy" src="${thumbnail('building', b.id, mat)}">`;
   return `<div class="bcard${st.ready ? '' : ' cant'}${s.track?.id === b.id ? ' tracked' : ''}">${b.module ? `<div class="thumb">${pic}</div>` : `<button class="thumb" data-a="about" data-id="${b.id}" aria-label="About the ${esc(b.name.toLowerCase())}">${pic}</button>`}<div class="bc">
     <h4>${esc(b.name)}${ui.fresh.has(b.id) && !b.module ? '<span class="new-tag">NEW</span>' : ''}</h4><p>${esc(b.desc)}</p>${woods(ui, b, options, mat)}<div class="reqs">${reqs}</div>${ui.growsNote(Object.fromEntries(st.rows.map((r) => [r.id, r.need])))}${grade(s, b, mat)}

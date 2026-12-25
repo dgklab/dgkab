@@ -83,7 +83,7 @@ export function inTime(sec, day = 720) {
 export function ifLeft(game, tree) {
   const n = whatNextFor(game, tree); if (!n) return '';
   const when = n.sec === null ? '' : inTime(n.sec, game.settings?.dayLength ?? 720);
-  return { grown: `${when}: grown, and ready to fell.`, prime: `${when} in its prime: one log more, finer timber.`, old: `${when} it is old. Old trees often hide a rare grain.`, ancient: 'It has nothing more to prove. A few, left long enough, become ancient.' }[n.id];
+  return { grown: `${when}: grown, and ready to fell.`, prime: `${when} in its prime: one log more, finer timber.`, old: `${when} it is old. Old trees often hide a rare grain.`, ancient: 'Left long enough, a few turn ancient, and golden.' }[n.id];
 }
 
 // ---- What you know. A kind of tree is known by having worked with it.
@@ -98,7 +98,7 @@ export const rankOf = (s) => { const n = knownKinds(s).length; return n >= MASTE
 // Something about this one that deserves a second look, however well you know its kind.
 export function isSpecial(game, tree) {
   if (tree.stump) return false;
-  return !!(tree.kept || tree.golden || tree.stage === STAGE_ANCIENT || game.glory?.tree === tree || (tree.near && signOf(game.state, tree) !== 'plain'));
+  return !!(tree.kept || tree.wait || tree.golden || tree.stage === STAGE_ANCIENT || game.glory?.tree === tree || (tree.near && signOf(game.state, tree) !== 'plain'));
 }
 export const FELLING = ['quick', 'look', 'mark'];
 // What a tap on this tree means: 'fell' at once, 'card', or 'mark'.
@@ -133,7 +133,7 @@ export function readLooked(s) {
 
 // A ribbon round the trunk: this one stays. Nobody else fells it either.
 export function keepTree(game, tree, on = !tree.kept) {
-  if (on) { tree.kept = true; delete tree.mark; } else delete tree.kept;
+  if (on) { tree.kept = true; delete tree.mark; delete tree.wait; } else delete tree.kept;
   game.emit('ribbon', { tree, on });
   return on;
 }

@@ -402,6 +402,13 @@ const reach = await page.evaluate(async () => {
     const m = window.__timberValley.world.modules, before = m.meshes.length; m.rebuild(true, false); const quiet = !m.raising; m.rebuild();
     out['what stands already stays put when something is added'] = same.over && same.pieces.length === 0 && same.old > 20 && quiet && m.meshes.length === before;
   }
+  { // What a tree gives can be asked for wherever it is needed, and is put out again by a tap. The tree one fells is never see-through.
+    const a = window.__timberValley, w = a.world, s = a.game.state, { uniforms } = await import('/src/world/materials.js'), wait = (n) => new Promise((r) => setTimeout(r, n));
+    a.showGiving('birch_veneer'); await wait(300); const lit = [...w.forest.lit], pill = document.querySelector('.lit-pill'), shown = !pill.classList.contains('hidden') && pill.offsetHeight >= 44; pill.click(); await wait(100);
+    out['a tap on what is needed lights up the trees that give it'] = lit.length > 0 && lit.every((t) => t.sp === 'birch') && shown && !w.forest.lit.size && pill.classList.contains('hidden');
+    const t = s.trees.find((q) => q.stage === 3 && !q.stump), was = w.atWork; w.atWork = t; w.makeWay(); out['the tree one is felling is never see-through'] = uniforms.uSolid.value.x === t.x + 0.5 && uniforms.uSolid.value.y === t.z + 0.5; w.atWork = was;
+    const old = s.trees.find((q) => q.stage === 4 && !q.stump); out['every ancient tree is golden'] = !old || w.forest.geometryFor(old) !== w.forest.geometryFor({ ...old, stage: 3, golden: false });
+  }
   { // Turned soil lies where one planted, and is gone after a while.
     const w = window.__timberValley.world, soil = w.soil; soil.list = []; for (let i = 0; i < 20; i++) soil.turn(i, 3); soil.turn(19, 3); soil.update(1); const many = soil.mesh.count, seen = soil.mesh.visible; for (let i = 0; i < 40; i++) soil.update(3); soil.update(0.1);
     out['turned soil lies where one planted, sixteen places at most, and is gone after a while'] = many === 16 && seen && !soil.mesh.visible && !soil.list.length;

@@ -250,3 +250,5 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 139. **Out of the hands** – *done in 2.19*: planting is seen: turned soil, then the shoot. Next: soil that is darker after rain, and a stick with the name of who planted it, if the player wants one.
 
 140. **Many hands** – *done in 2.20*: neighbours lend a hand, houses of one’s own pieces and Ember’s cabin go up piece by piece, and Ember writes in the margins. Next: a house that remembers who helped (that would be saved with the world, so ask first).
+
+141. **Gold, Tobben’s trees and what gives me this** – *done in 2.21*, all from a player’s wishes. Perhaps later: leaving several trees to Tobben at once, and planted trees before they are grown.

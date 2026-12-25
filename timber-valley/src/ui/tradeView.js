@@ -14,6 +14,7 @@ import { BUILDING_BY_ID } from '../data/buildings.js';
 import { hasAll, count } from '../systems/progress.js';
 import { portraitOf, thumbnail } from '../world/world.js';
 import { glyph, itemIcon } from './icons.js';
+import { needChip } from './needs.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const short = (sp) => SPECIES_BY_ID[sp].short, cap = (s) => s[0].toUpperCase() + s.slice(1), coin = (n) => `<span class="coin">${itemIcon('coin')}<b>${n}</b></span>`;
@@ -120,7 +121,7 @@ function bench(ui, st) {
     ${row('What', 't-form', ar.formsNow(s), d.form, (id) => esc(FORMS[id].name))}${row('Wood', 't-wood', woods, d.wood, wood)}
     <p class="t-line">${esc(w.note)} A ${esc(f.name.toLowerCase())} asks for ${esc(f.asks.map((a) => TRAITS[a].toLowerCase()).join(' and '))}: ${fit >= 4 ? 'this is made for it.' : fit >= 3 ? 'this will do well.' : 'this is not what it is best at.'}</p>
     ${row('Surface', 't-finish', ar.finishesNow(s), d.finish, (id) => esc(FINISHES[id].name))}<p class="t-line">${esc(FINISHES[d.finish].note)}</p>${row('Touch', 't-touch', ar.touchesNow(s), d.touch, (id) => esc(TOUCHES[id].name))}<p class="t-line">${esc(TOUCHES[d.touch].note)}</p>
-    <div class="reqs">${Object.entries(takes).map(([id, n]) => `<span class="req${count(s, id) < n ? ' short' : ''}"><span class="mini">${itemIcon(id)}</span><b>${count(s, id)}</b>/${n} ${esc(ITEM_BY_ID[id].name)}</span>`).join('')}</div>
+    <div class="reqs">${Object.entries(takes).map(([id, n]) => needChip(id, count(s, id), n)).join('')}</div>
     ${next ? `<p class="t-calm">As a ${esc(RANKS.artisan[next.rank].name)} you will know how to make a ${esc(next.name.toLowerCase())}, too.</p>` : ''}<div class="b-foot"><button class="pill go" data-a="t-start" ${can.ok ? '' : 'disabled'}>${can.ok ? 'Begin' : esc(can.why)}</button></div>`;
 }
 function fairs(ui, st) {

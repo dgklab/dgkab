@@ -6,6 +6,7 @@ import { RARITY_LABEL } from '../data/species.js';
 import { count } from '../systems/progress.js';
 import { cardFor, familyOf, rarityOf, treesOf, usesOf } from '../systems/materials.js';
 import { itemIcon } from './icons.js';
+import { showTrees } from './needs.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -53,7 +54,7 @@ export function materialsPage(game, open) {
       <p>${esc(it.desc)}</p>${fam?.matters ? `<p class="q">${esc(fam.matters)}</p>` : ''}
       ${line('Comes from', trees.length ? esc(trees.map((t) => (s.journal[`species:${t.id}`] !== undefined ? t.name : 'a tree you have not met')).filter((n, i, l) => l.indexOf(n) === i).join(', ')) : esc(fam?.from ?? ''))}
       ${line('Makes', esc(known('recipe').map((u) => u.name).join(', ')))}${line('Builds', esc(known('building').map((u) => u.name).join(', ')))}
-      ${later ? `<p class="jnote">There is more to be made of it than you know yet.</p>` : ''}</div>`;
+      ${later ? `<p class="jnote">There is more to be made of it than you know yet.</p>` : ''}${showTrees(id)}</div>`;
   };
   return `<p class="jnote">Everything the valley has given you so far. Tap one to read about it.${have ? '' : ' It begins with a tree.'}</p>` + PAGES.map((p) => {
     const some = p.items.filter(met); if (!some.length && p.id === 'made') return '';

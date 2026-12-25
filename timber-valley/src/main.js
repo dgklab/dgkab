@@ -41,6 +41,8 @@ import { guideFor, someOf } from './systems/guide.js';
 import { installErrorLog, logError } from './core/errlog.js';
 import { LEVEL_H, planModule, placeModule, turnFurniture, wayToFace, removeModule, standHeight, touchedTiles, DIRS, makeLevels, moduleTransform } from './systems/modules.js';
 import { drawPlan, turnPlan, inWood, planHouse, planCost, buildHouse, keepPlan } from './systems/blueprints.js';
+import { leaveToTobben } from './systems/waiting.js';
+import { kindsSay, rawFor, sourceOf, thing, treesGiving } from './systems/sources.js';
 import { shimmerSpots, walkMultiplier, moduleCost } from './systems/perks.js';
 import { foleyFor } from './data/foley.js';
 import { PATRONS } from './data/commissions.js';
@@ -239,6 +241,32 @@ class App {
     const list = someOf(this.game, sp); if (!list.length) return; // far away: when one gets there
     this.pointed = sp; this.world.forest.stir(list);
   }
+  // “What gives me this?”: the trees that do are lit up, until one has enough of it or puts it out.
+  showGiving(id, need = null) {
+    const g = this.game, s = g.state; if (g.guest || this.home) { this.ui.toastNote('That is for when you are at home in your own woods'); return; }
+    if (need !== null && !Object.keys(rawFor(s, id, need)).length) need = null; // enough of it: one only wonders
+    const src = sourceOf(s, id, need), { near, first, far, tooHard } = treesGiving(g, src), met = src.sp.filter((k) => s.journal[`species:${k}`] !== undefined), kinds = met.length ? kindsSay(met) : 'a kind of tree you have not met yet';
+    this.ui.close(true); this.exitMode(); this.stopChopping(); this.select(null); this.ui.goal.classList.remove('open'); this.stopGiving();
+    if (!first) { this.ui.toastNote(`${thing(id)} comes from ${kinds}. None is grown here just now`); return; }
+    this.giving = { src, need }; this.world.forest.light(near); this.world.forest.stir(near.slice(0, 7)); this.haptic('light');
+    this.ui.showLit(src, thing(id).toLowerCase().includes(kinds) ? thing(id) : `${thing(id)}: ${kinds}`); this.ui.say(`${thing(id)} comes from ${kinds}. ${near.length ? `${near.length} lit up close by` : 'The nearest is further off'}`);
+    if (tooHard) this.ui.toastNote('These take a better axe than yours');
+    else if (src.rare) this.ui.toastNote('A rare grain. Ancient and golden trees always hide one');
+    if (far) { this.lookAt([first.x, first.z]); this.world.forest.light([first]); this.ui.toastNote('The nearest one is over here'); }
+  }
+  stopGiving() { if (!this.giving) return; this.giving = null; this.world.forest.light([]); this.world.forest.quietDown(); this.ui.showLit(null); }
+  updateGiving() {
+    const q = this.giving; if (!q) return; if (this.home || this.game.guest) { this.stopGiving(); return; }
+    if (q.need !== null && !Object.keys(rawFor(this.game.state, q.src.id, q.need)).length) { this.stopGiving(); this.ui.toastNote(`That is enough for ${thing(q.src.id)}`); return; }
+    const { near, first } = treesGiving(this.game, q.src); this.world.forest.light(near.length ? near : first ? [first] : []);
+  }
+  // Leave this one to Tobben, now or when it is older.
+  askTobben(tree) { this.stopChopping(); this.path = null; this.action = null; this.walkTarget = null; this.select(tree); this.ui.showContext('tree', tree, { tobben: true }); }
+  leaveTree(tree, id) {
+    if (!leaveToTobben(this.game, tree, id)) return; const name = SPECIES_BY_ID[tree.sp].short.toLowerCase();
+    this.select(null); this.audio.pickup(id ? 3 : 0); this.haptic('light'); this.save();
+    this.ui.toastNote(!id ? `The ${name} is yours again` : id === 'now' ? `Tobben will see to the ${name}` : `Tobben will fell the ${name} when it is ${id === 'prime' ? 'in its prime' : id}`);
+  }
   lessonDid(id) { if (this.lessons?.did(id)) saveSettings(this.settings); }
 
   // Everything that is seen and touched, for the place the game is in now.
@@ -426,7 +454,8 @@ class App {
       else this.ui.tell('friends', 'Over the bridge', 'Tobben has come across', `“${line}”`);
       this.ui.refreshGoal();
     });
-    g.on('brought', ({ sp, n, first, left }) => { const what = `${n} ${SPECIES_BY_ID[sp].short.toLowerCase()} logs`; if (first) this.ui.tell('friends', 'From Tobben', what, `By your rack, from a tree you marked.${left ? ` ${left} still marked.` : ''}`); else this.ui.toastNote(`Tobben has brought ${what}`); this.save(); });
+    g.on('cameOfAge', ({ tree, id }) => { this.ui.toastNote(`The ${SPECIES_BY_ID[tree.sp].short.toLowerCase()} you left to Tobben is ${id === 'prime' ? 'in its prime' : id} now`, true); this.save(); });
+    g.on('brought', ({ sp, n, first, left, rare }) => { const what = `${n} ${SPECIES_BY_ID[sp].short.toLowerCase()} logs${rare ? ` and some ${SPECIES_BY_ID[sp].figured.name}` : ''}`; if (first) this.ui.tell('friends', 'From Tobben', what, `By your rack, from a tree you marked.${left ? ` ${left} still marked.` : ''}`); else this.ui.toastNote(`Tobben has brought ${what}`); this.save(); });
     // Logs that arrive while a list is open are counted in it at once.
     for (const e of ['brought', 'sawToMarks']) g.on(e, () => { if (['craft', 'build', 'bag', 'board', 'trade'].includes(this.ui.panel)) this.ui.rerender(); });
     g.on('sawToMarks', ({ by, n, logs, left }) => { const name = PATRONS[by].name.replace('Old ', ''); this.ui.tell('friends', 'This morning', `${name} has seen to ${n === 1 ? 'one' : 'two'} of the trees you marked`, `${logs} logs, by your wall${left ? `. ${left} still marked` : ''}.`); this.save(); });
@@ -1743,7 +1772,7 @@ class App {
         this.shimmer = this.home ? null : shimmerSpots(this.game);
         this.hint = this.settings.showGoals && !this.home ? guideFor(this.game, { panel: this.ui.panel, mode: this.mode, choppingId: this.chopping?.tree.id, prevTree: this.hint?.tree, ask: this.asked, seed: this.plantSp }) : null;
         this.ui.applyHint(this.hint);
-        this.pointAtKind();
+        this.updateGiving(); if (!this.giving) this.pointAtKind();
         // Asked, and nothing to point at: say so on the card.
         const h = this.hint, still = !!this.asked && !!h && !this.fishing && !this.playing && this.mode === 'normal' && !this.ui.panel && !this.chopping && !h.tree && !h.dock;
         const waiting = still && (h.say ?? 'Nothing to show just now: some things only take time.');

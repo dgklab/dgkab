@@ -4,6 +4,7 @@ import { TOOLS } from '../data/tools.js';
 import { makeTree, TILE } from '../core/worldgen.js';
 import { addItem, addXp, discover, level, count } from './progress.js';
 import { GOLDEN_CHANCE } from './perks.js';
+import { ANCIENT_AT, comeOfAge } from './waiting.js';
 import { keepsOff } from './clearing.js';
 import { inFrame } from './outline.js';
 import { isWorn } from './restoration.js';
@@ -101,7 +102,7 @@ export function fell(game, tree, chop = { hits: 1, clean: 0 }) {
 
   noteKnown(game, sp.id);
   game.chop.delete(tree.id);
-  tree.stump = STUMP_SECONDS; delete tree.mark; delete tree.kept;
+  tree.stump = STUMP_SECONDS; delete tree.mark; delete tree.kept; delete tree.wait;
   game.emit('felled', { tree, yields, figured, ancient, grade, gradeName: GRADES[grade], firstExquisite, plain });
   return yields;
 }
@@ -211,11 +212,12 @@ export function updateForest(game, dt) {
       tree.age += dt * room;
       if (was && ageOf(tree) !== was) game.emit('ripened', { tree, age: ageOf(tree) }); // one you left to grow
       // Very old, undisturbed trees occasionally become ancient.
-      if (tree.age > sp.growSec * 10 && rnd.chance(dt / 4000) && (tree.planted || wildAncients(s).length < WILD_ANCIENTS)) {
+      if (tree.age > sp.growSec * ANCIENT_AT && (tree.wait === 'ancient' || (rnd.chance(dt / 4000) && (tree.planted || wildAncients(s).length < WILD_ANCIENTS)))) {
         tree.stage = STAGE_ANCIENT;
         game.emit('grown', { tree }); if (tree.kept) game.emit('ripened', { tree, age: { id: 'ancient', name: 'Ancient' } });
         else if (Math.hypot(s.player.x - tree.x, s.player.z - tree.z) < 12) game.emit('notice', { text: `A ${sp.short.toLowerCase()} nearby has become ancient.` });
       }
+      if (tree.wait) comeOfAge(game, tree);
     }
   }
   for (const tree of removals) {
@@ -245,7 +247,7 @@ function renew(game) {
   if (s.trees.filter((t) => t.stump || t.stage < STAGE_MATURE).length >= YOUNG_WANTED) return;
   const far = (t) => Math.hypot(t.x - s.player.x, t.z - s.player.z) > OUT_OF_SIGHT;
   const ancients = wildAncients(s), old = ancients.length > WILD_ANCIENTS ? ancients : s.trees.filter((t) => t.stage === STAGE_MATURE && !t.planted && !t.stump);
-  const pool = old.filter((t) => !t.golden && !t.kept && !t.mark && far(t) && !game.chop.has(t.id));
+  const pool = old.filter((t) => !t.golden && !t.kept && !t.mark && !t.wait && far(t) && !game.chop.has(t.id));
   if (!pool.length) return;
   const tree = game.rnd.pick(pool);
   removeTree(game, tree);

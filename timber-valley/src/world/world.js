@@ -268,6 +268,7 @@ export class World {
 
   // Trees and bushes in front of what is about to be placed thin out.
   makeWay() {
+    const mine = this.atWork ?? this.chosen; uniforms.uSolid.value.set(mine ? mine.x + 0.5 : -99, mine ? mine.z + 0.5 : -99);
     const it = this.buildings.ghost ?? this.modules.ghost, room = it ? null : this.room;
     const spot = (at, r, low = -9) => {
       const px = this.renderer.getDrawingBufferSize(new THREE.Vector2()), p = at.clone().project(this.camera), tile = px.y / (this.camera.top - this.camera.bottom);
@@ -551,6 +552,7 @@ export class World {
     const liftGoal = this.perch ? this.perch.y * 0.6 : this.follow ? Math.max(0, (ctx.onBridge || 0) - 0.3) : (this.lift || 0);
     this.lift = (this.lift || 0) + (liftGoal - (this.lift || 0)) * Math.min(1, dt * 4);
     this.updateNudge(ctx.realDt ?? dt);
+    this.chosen = ctx.selected ?? null;
     // Mastery shimmer: a slow trickle of motes over special trees and
     // landmarks not yet visited.
     this.shimmerT = (this.shimmerT || 0) - dt;

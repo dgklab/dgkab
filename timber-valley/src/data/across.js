@@ -18,6 +18,7 @@ export const SAYS = {
   busy: ['This one? You chose well. It will fall that way. I think.', 'You take that one and I take this one. Then we both have something to do.', 'I count the rings afterwards. It would be rude not to.'],
   carry: ['These go to your place. Mind your toes.', 'Heavy is good. Heavy burns long. Not that I would burn yours.'],
   none: ['Nothing is marked, so I mind my kiln. Say the word when there is something.', 'No marks today. That is a fine day too.'],
+  waits: ['I look in on the one that is to grow old. It says there is no hurry.', 'Waiting for a tree is the easiest work I have had.'],
   lone: ['There are hardly any of that kind left, so I walked past it. We can plant a few first.'],
   done: ['That is my share for today. My back agrees.', 'The rest can stand until tomorrow. Trees are good at that.'],
   night: ['I sit up with the kiln. You go to bed. One of us should.', 'I can see your light from here now. It used to be just dark.'],
