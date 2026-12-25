@@ -458,6 +458,14 @@ const reach = await page.evaluate(async () => {
   }
   out[`a tree's card is slim (${Math.round(card.width)} × ${Math.round(card.height)})`] = card.height <= 76 && card.width <= 351;
   out[`the goal is a small tag (${Math.round(goal.width)} × ${Math.round(goal.height)}): ${ui.goal.querySelector(".goal-t").textContent}`] = goal.height <= 44 && goal.width <= 300;
+  { // A new ring is shown on the label for a moment: a plain label must not jump because of it.
+    const g = ui.goal, pic = g.querySelector('.goal-pic'), had = [g.className, pic.className, pic.hidden, pic.src], size = () => [g.offsetWidth, g.offsetHeight];
+    const { trunkSvg } = await import('/src/systems/rings.js');
+    g.classList.remove('open', 'chapter', 'hidden'); pic.classList.remove('ring'); pic.hidden = true; const before = size();
+    pic.src = `data:image/svg+xml,${encodeURIComponent(trunkSvg(3, 2, { close: true }))}`; pic.classList.add('ring'); pic.hidden = false; const during = size();
+    out[`a ring on a plain label leaves its height be (${before.join(' × ')} becomes ${during.join(' × ')})`] = during[0] > before[0] && during[1] - before[1] <= 2 && during[1] <= 44;
+    [g.className, pic.className, pic.hidden, pic.src] = had;
+  }
   return out;
 });
 for (const [what, ok] of Object.entries(reach)) { failed ||= !ok; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); }
