@@ -15,7 +15,7 @@ export const FIRST = 3; // so many trees with the small card
 export const logWords = ([a, b]) => `${a === b ? a : `${a}–${b}`} ${b === 1 ? 'log' : 'logs'}`;
 export const titleOf = (game, t) => (game.glory?.tree === t ? game.glory.def.tree.name : `${t.stage === STAGE_ANCIENT ? 'Ancient ' : t.golden ? 'Golden ' : ''}${SPECIES_BY_ID[t.sp].name}`);
 
-// Once Tobben has come over, a tree can be theirs: now, or when it is older.
+// Once Tobben has come over, a tree can be his: now, or when it is older.
 const theirs = (tree) => !!(tree.wait || tree.mark);
 const tobbenBtn = (tree, words = false) => (words ? `<button class="pill" data-ctx="tobben">For Tobben</button>` : `<button class="pill ico-pill${theirs(tree) ? ' on' : ''}" data-ctx="tobben" aria-label="${theirs(tree) ? 'Left to Tobben: change it' : 'Leave it to Tobben'}">${glyph('mark', 18)}</button>`);
 export const waitSays = (game, tree) => `Tobben waits: ${UNTIL.find((u) => u.id === tree.wait).say.toLowerCase()} ${whenIs(game, tree, tree.wait)}`;

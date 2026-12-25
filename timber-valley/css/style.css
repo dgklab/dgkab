@@ -517,7 +517,7 @@ body:not(.near-on) .near-btn:not(:focus-visible) { position: absolute; width: 1p
 .ctx.person .ctx-ico img, .jentry .ico.who img { display: block; width: 136px; height: 102px; max-width: none; margin: -6px 0 0 -34px; }
 .ctx-say { margin: 7px 0 0; font-family: var(--serif); font-size: calc(15px * var(--ts)); line-height: 1.35; }
 /* What you can offer a guest: all of it in sight. */
-.says .pill[aria-pressed=true] { background: var(--moss); color: #fbf6ea; } .says .pill[aria-pressed=true]::after { content: '\2002✓'; }
+.says .pill[aria-pressed=true] { background-color: var(--moss); color: #fbf6ea; } .says .pill[aria-pressed=true]::after { content: '\2002✓'; }
 .says { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; } .says .pill { width: 100%; justify-content: flex-start; text-align: left; white-space: normal; min-height: 44px; }
 .offers { flex-wrap: wrap; justify-content: flex-start; gap: 6px; margin-top: 8px; }
 .mat-chip.name { padding: 8px 12px; min-height: 36px; background: var(--paper-3, #efe8d8); }
@@ -603,7 +603,7 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 .ctx-x { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink-2); }
 
 /* Answers use the whole card, also what lies under the portrait. */
-.ctx.person:has(.says) { padding-right: 16px; } .ctx.person:has(.says) :is(.ctx-t, .ctx-s) { padding-right: 32px; }
+.ctx.person:has(.says) { padding-right: 16px; } .ctx.person:has(.says) :is(.ctx-t, .ctx-s, .ctx-ico + .ctx-body > .ctx-say:first-of-type) { padding-right: 32px; }
 @media (max-height: 480px) and (min-width: 560px) {
   .ctx.person:has(.says) { display: block; } .ctx.person:has(.says) .ctx-ico { float: left; width: 46px; height: 46px; margin: 0 10px 4px 0; }
   .ctx.person:has(.says) .ctx-ico img { width: 92px; height: 69px; margin: -4px 0 0 -23px; } .ctx.person:has(.says) .ctx-s { display: none; }
@@ -780,7 +780,7 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 
 /* The building book (ui/buildPage.js) */
 .bcard button.thumb { border: 0; padding: 0; } .bcard.tracked { border-color: #d6a846; box-shadow: 0 0 0 2px rgba(214, 168, 70, .35); }
-.b-acts { display: flex; gap: 8px; } .b-acts .pill { flex: 1; } .pill[aria-pressed=true].on { background: #f6e3b4; color: #5b3f0c; }
+.b-acts { display: flex; gap: 8px; } .b-acts .pill { flex: 1; } .pill[aria-pressed=true].on { background-color: #f6e3b4; color: #5b3f0c; }
 .b-more { justify-self: start; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--moss); font-size: calc(12.5px * var(--ts)); text-decoration: underline; text-underline-offset: 3px; text-align: left; }
 .b-bar { height: 8px; border-radius: 5px; background: #e8e0cd; overflow: hidden; margin: 2px 0 10px; } .b-bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #d6a846, #6f9455); }
 .bcard.later { padding: 0; background: #faf6ec; color: var(--ink); flex-direction: row; min-height: 76px; } .bcard.later .thumb { width: 84px; height: auto; align-self: stretch; filter: saturate(.35) opacity(.75); } .bcard.later .bc { flex: 1; min-width: 0; align-content: center; }
@@ -911,3 +911,6 @@ button.req::before { content: ''; position: absolute; inset: 5px 0; z-index: -1;
 .g-btns { display: flex; justify-content: flex-end; gap: 9px; margin-top: 13px; } .g-btns .pill { min-height: 44px; min-width: 88px; padding: 0 20px; font-size: calc(15px * var(--ts)); }
 @media (max-height: 480px) { .g-card { left: auto; margin: 0; right: calc(20px + var(--safe-r)); bottom: auto; top: 50%; translate: 0 -50%; width: 290px; } .g-top img { width: 66px; height: 62px; } .g-card h3 { font-size: calc(20px * var(--ts)); } }
 body.reduced :is(.goal.lands, .goal.nudge:not(.open), .g-card) { animation: none; } @media (prefers-reduced-motion: reduce) { .goal.lands, .goal.nudge:not(.open), .g-card { animation: none; } }
+
+/* Tobben’s evening card: both answers in one row, under the picture too. */
+@media (min-width: 380px) and (min-height: 481px) { .ctx.person .ctx-actions:has([data-ctx=jobs]) { margin-left: -84px; } }

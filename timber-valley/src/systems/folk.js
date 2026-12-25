@@ -34,6 +34,8 @@ import { turnedTouches, updateTurned } from './lathe.js';
 import { readWhat, whatTouches, updateWhat, whatWord, theWheel } from './purposes.js';
 import { helpWithMarks } from './marking.js';
 import { campTouches } from './across.js';
+import { finish, nextTask } from './hands.js';
+import { COOKS } from '../data/hands.js';
 import { SAYS } from '../data/across.js';
 import { readClear, treeToday, thin, updateClearing, clearTouches, clearWord } from './clearing.js';
 import { readUses, rememberOld, useTouches, updateUses, lookAtUse } from './uses.js';
@@ -411,7 +413,8 @@ export class Folk {
     if (this.party === 'on' || v.guest) return feastLine(s, n + this.list.indexOf(v) * 2);
     const did = helpLine(s, v); if (did) return did;
     if (this.party === 'after' && n === 0) return 'I am still a little tired. It was worth every minute.';
-    const busy = v.state === 'work' && wordAt(g, v); if (busy) return busy;
+    const word = v.patron === 'tobben' && (n === 0 || s.across?.pot) ? g.across?.word() : null; if (word) return word;
+    const busy = v.state === 'work' && !v.task && wordAt(g, v); if (busy) return busy;
     const over = skyNow(s), sky = over ? (n % 2 ? null : skyWord(s, n / 2 + this.list.indexOf(v))) : skyWord(s, n); if (sky) return sky;
     // Now and then something you decided comes up again.
     const old = n % 3 === 2 || (n === 0 && s.time.day % 2) ? (n % 2 ? clearWord(s, n + this.list.indexOf(v)) : (n + s.time.day) % 4 === 1 ? whatWord(s) : (n + s.time.day) % 4 === 3 ? playWord(s) : null) ?? echo(s, v.patron, n) : null; if (old) return old;
@@ -527,6 +530,7 @@ export class Folk {
   next(v, night, t) {
     const g = this.game, s = g.state, home = homeOf(s, v.patron), d = SETTLERS[v.patron]; v.t = 4;
     if (v.cuts) { const q = v.cuts; v.cuts = null; g.across.busy = null; if (g.across.cut(q, v)) g.across.deliver(); }
+    if (v.task) { const q = v.task; v.task = null; if (finish(g, q)) g.across.deliver(); }
     if (v.fells) { const t = v.fells; v.fells = null; if (treeToday(g)) thin(g, t, v); }
     if (!home) return;
     if (night) { if (!this.go(v, besides(g, home).slice(0, 2), { kind: 'bed' })) { v.state = 'in'; } return; }
@@ -537,6 +541,7 @@ export class Folk {
     }
     // The trees you have marked: a habit from before the house (systems/across.js).
     const q = v.patron === 'tobben' ? g.across?.treeFor(v) : null; if (q && this.go(v, q.spots, { kind: 'work', at: [q.tree.x + 0.5, q.tree.z + 0.5], pose: 'axe', cuts: q.tree })) { g.across.busy = q.tree; return; }
+    const job = v.patron === 'tobben' && t < COOKS[0] ? nextTask(g, v) : null; if (job && this.go(v, job.spots, { kind: 'work', at: job.at, pose: job.pose, task: job })) return;
     // Whatever is going on today, they want to see it as well.
     const now = this.touches.find((q) => q.today && !q.i && q.kind === 'solid');
     if (now && g.rnd() < (now.model === 't_picnic' ? 0.75 : 0.3) && this.go(v, [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => [now.x + x, now.z + z]).filter((a) => g.walkable(...a) && !this.list.some((o) => o !== v && Math.hypot(o.x - a[0] - 0.5, o.z - a[1] - 0.5) < 0.8)), now.model === 't_picnic' ? { kind: 'fire', fire: { x: now.x, z: now.z, free: true } } : { kind: 'look', at: [now.x + 0.5, now.z + 0.5] })) { if (v.state === 'sit') v.t = 40; return; }
@@ -582,7 +587,7 @@ export class Folk {
     if (goal.kind === 'fire') { v.state = 'sit'; v.fire = goal.fire; v.told = false; if (this.party === 'on') v.t = 8 + this.game.rnd() * 14; return; }
     if (goal.help) return nailing(v);
     if (goal.kind === 'work') {
-      v.state = 'work'; v.pose = goal.pose; v.t = 9 + this.game.rnd() * 12; v.fells = goal.fells ?? null; v.cuts = goal.cuts ?? null;
+      v.state = 'work'; v.pose = goal.pose; v.t = 9 + this.game.rnd() * 12; v.fells = goal.fells ?? null; v.cuts = goal.cuts ?? null; v.task = goal.task ?? null; if (v.task) v.t = v.task.secs;
       if (goal.bring) { // and home again with something on the shoulder
         const g = this.game, home = homeOf(g.state, v.patron), was = v.t;
         if (home && this.go(v, besides(g, home).slice(0, 3), { kind: 'work', at: mid(home), pose: goal.pose })) { v.carry = '#7c5238'; v.pause = 0; v.t = was; }

@@ -1,7 +1,15 @@
 // Tobben's camp on the far bank (systems/across.js). Plain colours, few parts.
 import * as THREE from 'three';
 const STONE = '#8d8a80', DARK = '#5b4636', TURF = '#5f6b45', COAL = '#35322f', WOOD = '#c79f66', BARK = '#7c5238', CLOTH = '#d8c39a', RED = '#c8452f';
+const flame = (r, h) => { const g = new THREE.ConeGeometry(r, h, 6); g.translate(0, h / 2, 0); return g; };
 export const CAMP_MODELS = {
+  // The evening pot on its three legs, over whatever fire there is.
+  t_pot(k, m, { dx = 0, dz = 0, soup = '#c98a3a', fire = false } = {}) {
+    if (fire) { for (let i = 0; i < 7; i++) k.rock(0.08, dx + Math.cos(i * 0.9) * 0.24, -0.02, dz + Math.sin(i * 0.9) * 0.24, STONE); for (const r of [0.4, 2.2]) k.box(0.34, 0.05, 0.06, DARK, dx, 0.02, dz, { ry: r }); k.glow(flame(0.12, 0.3), '#ff8a2e', dx, 0.05, dz); }
+    for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; k.cyl(0.018, 0.022, 1.12, BARK, dx + Math.cos(a) * 0.17, 0, dz + Math.sin(a) * 0.17, { rz: Math.cos(a) * 0.32, rx: -Math.sin(a) * 0.32, seg: 5 }); }
+    k.cyl(0.006, 0.006, 0.34, COAL, dx, 0.68, dz, { seg: 4 });
+    k.add(new THREE.SphereGeometry(0.17, 10, 6, 0, Math.PI * 2, Math.PI * 0.42, Math.PI * 0.58), k.plainMat(COAL), dx, 0.6, dz); k.cyl(0.165, 0.165, 0.02, soup, dx, 0.625, dz, { seg: 10 }); k.cyl(0.012, 0.012, 0.3, WOOD, dx + 0.07, 0.62, dz, { rz: -0.35, seg: 5 });
+  },
   // A turf-covered kiln, taller than the one in a garden, with wood stacked up beside it.
   t_camp(k) {
     k.add(new THREE.ConeGeometry(0.62, 0.95, 10), k.plainMat(TURF), 0, 0.46, 0); k.add(new THREE.CylinderGeometry(0.64, 0.68, 0.16, 10), k.plainMat('#6d5a42'), 0, 0.08, 0);

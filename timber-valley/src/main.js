@@ -474,10 +474,13 @@ class App {
       else this.ui.tell('friends', 'Over the bridge', 'Tobben has come across', `“${line}”`);
       this.ui.refreshGoal();
     });
+    g.on('setOut', ({ tree }) => { if (!this.settings.reducedMotion) w.forest.fromHand(tree); w.soil.turn(tree.x, tree.z); });
+    g.on('pot', ({ line }) => { this.audio.pluck?.(392, 0.05, this.audio.sfx, 0.3); if (line) this.ui.toastNote(line); this.save(); });
+    g.on('basket', () => { this.ui.refreshGoal(); this.save(); });
     g.on('cameOfAge', ({ tree, id }) => { this.ui.toastNote(`The ${SPECIES_BY_ID[tree.sp].short.toLowerCase()} you left to Tobben is ${id === 'prime' ? 'in its prime' : id} now`, true); this.save(); });
-    g.on('brought', ({ sp, n, first, left, rare }) => { const what = `${n} ${SPECIES_BY_ID[sp].short.toLowerCase()} logs${rare ? ` and some ${SPECIES_BY_ID[sp].figured.name}` : ''}`; if (first) this.ui.tell('friends', 'From Tobben', what, `By your rack, from a tree you marked.${left ? ` ${left} still marked.` : ''}`); else this.ui.toastNote(`Tobben has brought ${what}`); this.save(); });
+    g.on('brought', ({ sp, n, first, left, rare }) => { const what = `${n} ${SPECIES_BY_ID[sp].short.toLowerCase()} logs${rare ? ` and some ${SPECIES_BY_ID[sp].figured.name}` : ''}`; if (first) this.ui.tell('friends', 'From Tobben', what, 'By your rack.'); else this.ui.toastNote(`Tobben has brought ${what}`); this.save(); });
     // Logs that arrive while a list is open are counted in it at once.
-    for (const e of ['brought', 'sawToMarks']) g.on(e, () => { if (['craft', 'build', 'bag', 'board', 'trade'].includes(this.ui.panel)) this.ui.rerender(); });
+    for (const e of ['brought', 'basket', 'sawToMarks']) g.on(e, () => { if (['craft', 'build', 'bag', 'board', 'trade'].includes(this.ui.panel)) this.ui.rerender(); });
     g.on('sawToMarks', ({ by, n, logs, left }) => { const name = PATRONS[by].name.replace('Old ', ''); this.ui.tell('friends', 'This morning', `${name} has seen to ${n === 1 ? 'one' : 'two'} of the trees you marked`, `${logs} logs, by your wall${left ? `. ${left} still marked` : ''}.`); this.save(); });
     g.on('neighbours', ({ a: one, b: two }) => {
       for (const b of [one, two]) { const [bw, bd] = footprint(BUILDING_BY_ID[b.type], b.rot), x = b.x + bw / 2, z = b.z + bd / 2; w.particles.sparkle(new (w.character.group.position.constructor)(x, this.game.heightAt(x, z) + 1, z), '#ffe9a8', 16); }
@@ -737,6 +740,15 @@ class App {
     else if (Math.hypot(p.x - v.x, p.z - v.z) > 1.9) this.walkNear(Math.floor(v.x), Math.floor(v.z), null);
     this.ui.showContext('person', v.answer ? { patron: v.answer.by, line, answer: v.answer, v } : { patron: v.patron, line, v, q: asks ?? tale ?? arc ?? (call?.ways ? call : null), tale: tale ? 'tale' : arc ? 'arc' : call?.ways ? 'call' : false, hums });
   }
+  // What Tobben is to do by day (systems/hands.js), and a bowl from his pot.
+  giveJob(id, obj) {
+    const g = this.game, yes = g.across.choose(id); if (!yes) return; this.haptic('success'); this.audio.success(); const v = obj.v; if (v) { v.wave = 1; v.talk = 5; }
+    this.ui.showContext('person', { patron: 'tobben', line: yes, v, chosen: true }); this.yes = { card: this.ui.ctx, left: 5 }; g.checkGoals(); this.save(); this.ui.refreshGoal();
+  }
+  takeBowl(obj) {
+    const taste = this.game.across.bowl(); if (!taste) return; this.haptic('light'); this.audio.pickup(1); this.world.character.cheer = 0.6; this.save();
+    this.ui.showContext('person', { ...obj, line: obj.line, saw: null, taste, chosen: true }); this.yes = { card: this.ui.ctx, left: 8 };
+  }
   // What you think, then. They answer, and something in the valley changes.
   say(i, v, tale = false) {
     if (tale === 'call') {
@@ -808,6 +820,7 @@ class App {
     this.select(null); this.ui.hideContext(); this.walkNear(at.x, at.z, { type: 'mend', way });
   }
   updateMending(dt) {
+    if (this.yes && (this.yes.left -= dt) <= 0) { if (this.ui.ctx === this.yes.card) this.ui.hideContext(); this.yes = null; }
     if (this.toldFor > 0 && (this.toldFor -= dt) <= 0 && this.ui.ctx?.classList.contains('told')) this.ui.hideContext();
     const q = this.mending; if (!q) return; const at = this.game.terrain.pois.old_cabin, c = this.world.character;
     if (this.path || !at) { this.mending = null; return; } // walked away: nothing has been used
@@ -1339,6 +1352,7 @@ class App {
     if (this.moment && (!this.world.gliding || this.ui.panel || this.mode !== 'normal')) this.endMoment();
     const e = this.ending;
     if (e && !document.hidden && !this.ui.panel) {
+      if (this.ui.talking) return; // whoever is talking is heard first
       const at = endAt(this.game, e.id);
       if (!at || (e.left -= dt) <= 0) { this.ending = null; e.then(false); }
       else if (this.handsFree() && !this.ui.bannerBusy) {
@@ -1348,7 +1362,7 @@ class App {
       return;
     }
     const a = this.aim; if (!a || this.moment || document.hidden || this.ui.panel) return; if ((a.left -= dt) <= 0) { this.aim = null; return; }
-    if (!this.handsFree()) return;
+    if (!this.handsFree() || this.ui.talking) return;
     this.aim = null; const p = this.game.state.player, at = aimAt(this.game, a.id); if (!at || Math.hypot(at.x - p.x, at.z - p.z) < 7) return;
     if (!a.said) this.ui.hideContext(); this.world.glide(at.x + 0.5, at.z + 0.5, a.said ? 4 : 2.6);
   }

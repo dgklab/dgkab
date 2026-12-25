@@ -7,7 +7,7 @@ import { SETTLERS } from '../data/settlers.js';
 
 export const MOST = 3, HURRY = 1.55, NAILS = 4.2; // at most so many, how much faster they walk, and seconds they hammer
 const FREE = new Set(['home', 'work']);
-const free = (v) => FREE.has(v.state) && !(v.talk > 0) && !v.told && !v.later && !v.guest && !v.carry && !v.fells && !v.cuts && !v.goal?.fells && !v.goal?.cuts && !['bed', 'fire', 'you', 'cut', 'rack'].includes(v.goal?.kind);
+const free = (v) => FREE.has(v.state) && !(v.talk > 0) && !v.told && !v.later && !v.guest && !v.carry && !v.fells && !v.cuts && !v.task && !v.goal?.fells && !v.goal?.cuts && !['bed', 'fire', 'you', 'cut', 'rack', 'task', 'cook'].includes(v.goal?.kind);
 export const awake = (s) => s.time.t > 0.23 && s.time.t < 0.83;
 
 // The ground round it, a step out: where one can stand and reach.

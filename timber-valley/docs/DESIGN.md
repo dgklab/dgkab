@@ -338,8 +338,21 @@ One should know what to do, what it is for and what all of it is for, without op
 A thing to build is better when somebody is waiting at the other end of it (`systems/across.js`). Before the bridge there is smoke, a wave and a voice; what the bridge gives is a person, and what the person gives is company at work.
 
 - One can see and hear what a bridge would mean before it has a price.
-- Whoever helps does only what one has asked for: marked trees, a few a day, never the last of a kind, never a kept one. No marks, no work, and no complaint.
+- Whoever helps does only what one has asked for, a little a day, and leaves alone what one keeps (Two good hands, below). Nothing asked, no work, and no complaint.
 - Nobody is in two places. Until there is a way, they do not turn up on this side by boat either.
+
+## Two good hands
+
+Help is a person one can talk to, not a machine to set up (`systems/hands.js`).
+
+- Tobben asks, and one answers. Three jobs, all useful, none wrong: fell, gather, plant. The answer can be changed whenever one likes; what he has in his hands is finished first.
+- He works only while one is there. Nothing piles up while the game is closed, so there is nothing to come back for in time.
+- He helps, and does not take over: one ancient tree in five minutes and five a day, ten small things a day, six seedlings a day. A tree with a mark goes before the job.
+- Hands off: a ribbon, a tree one planted or is waiting for, a golden one, the last two of a kind, the last two ancient ones in the valley, the last two seeds of a kind.
+- What he plants belongs to the wood, not to the player: it grows old, gives way and may be felled like the rest. Otherwise the ancient trees would only become more.
+- In the evening the axe is put down and there is a pot over a fire. The day is told in one line, once.
+- Nobody is cut short. Finds, news and the next thing to look at wait while somebody is talking (`ui.talking`).
+- The lamp that shows the way stays, above the card and beside the buttons. Only a question hides it.
 
 ## The two trades
 

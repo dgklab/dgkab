@@ -45,9 +45,9 @@ test('the moment a bridge stands, the light is on Tobben, not on another bridge'
 test('a few marked trees a day, carried home; nothing unmarked, and never the last of a kind', () => {
   for (const seed of [7, 977, 2024]) {
     const g = over(seed), s = g.state, standing = s.trees.filter((t) => !t.stump).length, list = mark(g, 5), had = s.inventory.pine_log || 0; let at = null; g.on('brought', () => { at ??= s.across.n; });
-    run(g, 420, () => s.across.n >= A_DAY && !s.across.load); assert.equal(s.across.n, A_DAY, `seed ${seed}`); run(g, 60); assert.equal(s.across.n, A_DAY, 'and that is enough for a day'); assert.equal(list.filter((t) => t.stump).length, A_DAY); assert.equal(standing - s.trees.filter((t) => !t.stump).length, A_DAY); assert.ok((s.inventory.pine_log || 0) >= had + A_DAY * 2); assert.equal(at, 1);
+    run(g, 900, () => s.across.n >= A_DAY && !s.across.load); assert.equal(s.across.n, A_DAY, `seed ${seed}`); run(g, 60); assert.equal(s.across.n, A_DAY, 'and that is enough for a day'); assert.equal(list.filter((t) => t.stump).length, A_DAY); assert.equal(standing - s.trees.filter((t) => !t.stump).length, A_DAY); assert.ok((s.inventory.pine_log || 0) >= had + A_DAY * 2); assert.equal(at, 1);
   }
-  const g = over(7), s = g.state, few = s.trees.filter((t) => t.sp === 'pine' && !t.stump && t.stage >= 3); few.slice(LEAVE).forEach((t) => { t.stump = 100; }); few.slice(0, LEAVE).forEach((t) => { t.mark = 1; }); run(g, 200); assert.equal(few.slice(0, LEAVE).filter((t) => t.stump).length, 0); assert.match(g.across.line(g.across.v), /hardly any/);
+  const g = over(7), s = g.state; s.across.job = 'gather'; s.across.got = { bark: 10 }; const few = s.trees.filter((t) => t.sp === 'pine' && !t.stump && t.stage >= 3); few.slice(LEAVE).forEach((t) => { t.stump = 100; }); few.slice(0, LEAVE).forEach((t) => { t.mark = 1; }); run(g, 200); assert.equal(few.slice(0, LEAVE).filter((t) => t.stump).length, 0); assert.match(g.across.line(g.across.v), /hardly any/);
 });
 test('nobody is in two places: an errand starts at the camp and goes over the bridge', () => {
   const g = start(), s = g.state, note = { patron: 'tobben' }; s.buildings.push({ id: 991, type: 'notice_board', x: g.terrain.start.x + 2, z: g.terrain.start.z + 2, rot: 0, mat: 'pine' }); g.indexBuilding(s.buildings.at(-1)); run(g, 2);

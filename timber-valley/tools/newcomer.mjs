@@ -35,7 +35,7 @@ const SHOT = process.env.SHOT; // a folder for a picture of where it got stuck
 async function play(browser, seed, i) {
   const [width, height] = (process.env.SIZE ?? ['375x667', '667x375', '820x1180'][i % 3]).split('x').map(Number);
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true }), errors = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.text().startsWith('no lamp')) console.log(`      ${m.text()}`); });
   if (process.env.BIG) await page.addInitScript(() => localStorage.setItem('timbervalley.settings', JSON.stringify({ textSize: 1.3 }))); // the largest text
   await page.goto(`http://localhost:${server.address().port}/?autostart&fresh&seed=${seed}`);
   await page.waitForFunction(() => window.__timberValley?.world);
@@ -83,7 +83,7 @@ async function play(browser, seed, i) {
       const shut = document.querySelector('.ctx-x'); if (shut && at(p.x, p.y) !== canvas) { await press(shut, 'Close the card'); step(0.2); }
       if (p.x < 0 || p.y < 0 || p.x > innerWidth || p.y > innerHeight - 90) {
         const lamp = document.querySelector('.toward:not([hidden])');
-        if (!lamp && !w.gliding) note('the light was outside the picture, and nothing said so');
+        if (!lamp && !w.gliding) { note('the light was outside the picture, and nothing said so'); const u = a.ui, k = u.ctx?.isConnected && !u.ctx.classList.contains('hidden') ? u.ctx.className : '-'; console.log(`no lamp: ${(t / 60).toFixed(1)} ${name}, at ${Math.round(p.x)},${Math.round(p.y)}, hint ${u.hint?.tree ? 'yes' : 'no'}, card ${k}, panel ${u.panel}, mode ${a.mode}, walking ${!!a.path}, felling ${!!a.chopping}, moment ${!!a.moment}, quiet ${!!a.quiet}, banner “${document.querySelector('.banner')?.textContent.trim().slice(0, 50) ?? ''}”`); }
         else if (lamp && await press(lamp, 'the lamp at the edge')) { note('followed the lamp at the edge (fine)'); step(1.5); settle(); p = w.project(new V(x, y + 0.3, z)); }
       }
       while (at(p.x, p.y) !== canvas && drags++ < 40) { w.pan(Math.max(-90, Math.min(90, innerWidth / 2 - p.x)), Math.max(-90, Math.min(90, innerHeight * 0.42 - p.y))); step(0.3); settle(); p = w.project(new V(x, y + 0.3, z)); }
@@ -119,7 +119,7 @@ async function play(browser, seed, i) {
       if (axe) { await press(axe, 'Fell'); step(0.5); continue; }
       if (g.aim()?.ways) { if (!ui.goal.classList.contains('open')) await press(ui.goal.querySelector('.goal-b'), 'Which way now?'); else await press(ui.goalWays.querySelector('.way'), 'A way'); step(0.4); continue; }
       if (ALL && a.asked !== goal && !ui.showMe.classList.contains('hidden')) { if (!ui.goal.classList.contains('open')) { await press(ui.goal.querySelector('.goal-b'), 'Something to do'); step(0.3); } await press(ui.showMe, 'Show me'); step(0.6); await press(ui.goal.querySelector('.goal-b'), 'fold the card'); continue; }
-      const ask = ui.ctx?.isConnected && (goal === 'g_yard' ? ui.ctx.querySelector('[data-ctx=move]') : null) || ui.ctx?.isConnected && ui.ctx.querySelector('[data-ctx=sail],[data-ctx=board],.mendway[aria-disabled=false],.go:not(:disabled)');
+      const ask = ui.ctx?.isConnected && (goal === 'g_yard' ? ui.ctx.querySelector('[data-ctx=move]') : null) || ui.ctx?.isConnected && goal === 'g_tobben' && [...ui.ctx.querySelectorAll('[data-ctx=job]')][g.state.seed % 3] || ui.ctx?.isConnected && ui.ctx.querySelector('[data-ctx=sail],[data-ctx=board],.mendway[aria-disabled=false],.go:not(:disabled)');
       if ((ALL || goal === 'g_tobben' || goal === 'g_roof' || goal === 'g_light') && ask && h?.tree && !h.tree.sp && Math.hypot(h.tree.x - g.state.player.x, h.tree.z - g.state.player.z) < 5) { await press(ask, ask.textContent.trim()); step(1); continue; }
       const lit = ui.dock.querySelector('.hint');
       if (lit) { await press(lit, `dock › ${lit.dataset.panel}`); step(0.6); continue; }
