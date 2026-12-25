@@ -55,21 +55,24 @@ const who = async (page, name) => { if (process.env.WHO) console.log(name, await
 const measure = (page) => page.evaluate(async () => {
   const a = window.__timberValley, w = a.world, R = w.renderer;
   const living = [...w.wildlife.animals.map((x) => x.model), ...Object.values(w.particles).filter((p) => p?.mesh?.isInstancedMesh).map((p) => p.mesh)];
+  // `n` pictures drawn, not `n` ticks: after a heavy one a slow machine gets
+  // several ticks in a bunch, and the game draws nothing in most of those.
   const frames = async (n) => {
     R.info.autoReset = false; R.info.reset();
-    const t0 = performance.now(); let i = 0;
-    await new Promise((res) => { const f = () => { if (++i < n) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+    const t0 = performance.now(), from = R.info.render.frame;
+    await new Promise((res) => { const f = () => { if (R.info.render.frame - from < n) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+    const i = R.info.render.frame - from;
     const out = { calls: Math.round(R.info.render.calls / i), tris: Math.round(R.info.render.triangles / i), ms: Math.round((performance.now() - t0) / i) };
     R.info.autoReset = true;
     return out;
   };
   window.__timberValley.world.buildings.settle(); await frames(4); // as it stands, not while it is being put together
-  const all = await frames(10);
+  const all = await frames(12); // from afar the shadows are drawn every other or every fourth time
   // Hide the living things for a moment (the game keeps updating them; they
   // only skip being drawn) to measure the built world on its own.
   const was = living.map((o) => o.visible);
   living.forEach((o) => { o.visible = false; });
-  const world = await frames(10);
+  const world = await frames(12);
   living.forEach((o, i) => { o.visible = was[i]; });
   return { tris: world.tris, calls: world.calls, living: Math.max(0, all.calls - world.calls), ms: all.ms };
 });
