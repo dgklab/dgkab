@@ -450,7 +450,7 @@ class App {
       w.particles.sparkle(at, '#ffd36a', 22); a.sparkle();
       this.ui.toastNote(`A planted ${SPECIES_BY_ID[tree.sp].short.toLowerCase()} has grown golden`, true);
     });
-    g.on('planted', ({ tree }) => { a.plant(); w.particles.dustPuff(new (w.character.group.position.constructor)(tree.x + 0.5, this.game.heightAt(tree.x + 0.5, tree.z + 0.5), tree.z + 0.5), '#8a6a48', 6, 0.12); });
+    g.on('planted', ({ tree }) => { a.plant(this.settings.reducedMotion ? 0 : 0.5); if (!this.settings.reducedMotion) w.forest.fromHand(tree); w.soil.turn(tree.x, tree.z); w.particles.dustPuff(new (w.character.group.position.constructor)(tree.x + 0.5, this.game.heightAt(tree.x + 0.5, tree.z + 0.5), tree.z + 0.5), '#8a6a48', 6, 0.12); });
     g.on('jobStarted', ({ recipe }) => this.goWork(recipe.station));
     g.on('crafted', ({ recipe }) => { if (recipe.station !== 'hand') a.pickup(2); this.save(); });
     g.on('floatDown', () => this.audio.plop(0.5));
@@ -1258,7 +1258,7 @@ class App {
     const r = plant(this.game, sp, x, z);
     if (!r.ok) { if (this.mode === 'plant') this.renderPlantBar(r.reason, true); return; }
     this.world.character.targetHeading = Math.atan2(x + 0.5 - this.game.state.player.x, z + 0.5 - this.game.state.player.z);
-    this.world.character.startSwing(0.9, 'plant');
+    this.world.character.startSwing(1.4, 'plant');
     if (this.mode === 'plant') { if (count(this.game.state, `${sp}_seed`) <= 0) this.exitMode(); else this.renderPlantBar(); }
   }
 

@@ -11,6 +11,15 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-25 · 2.19.0 · Out of your hands
+**Why:** felling, building and planting are the three things one does most. The first two had been looked at up close; planting had not. The shoot was there before the forester had bent down, and so small that one could hardly find it in the pictures.
+**Question:** “What will stand here when I come back?” One can see the place now, and find it again.
+**How:** `forestView.fromHand` holds the shoot back for half a second, the sound comes with it, and `world/soil.js` lays turned soil: sixteen places at most in one draw call, gone after a minute and a half. A sprout is drawn half as large again.
+**Saved worlds:** nothing new is saved. The sprouts in old worlds are larger too.
+**Kept calm:** one can plant on without waiting; nothing holds the hands. With reduced motion the shoot is just there.
+**Not known:** whether half a second feels slow to somebody who plants many in a row.
+**Tests:** 568/568 pass; the a11y check has a new line about the soil. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-25 · 2.18.0 · Evening on the water
 **Why:** a settled valley was photographed through a whole day and night, since that is where one who comes back spends the time. The land turned gold at sunset while the lake stayed the dark blue of any other hour. And with the buildings now going up before one’s eyes, it showed that the neighbours walked past without a look.
 **Question:** “What will they say about the next one?” What one builds is seen by somebody. And the lake is worth being by at a certain hour.

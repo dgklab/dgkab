@@ -6,6 +6,7 @@ import { fitWithin, PICTURE_SIDE } from '../core/album.js';
 import * as THREE from 'three';
 import { FishingView } from './fishingView.js';
 import { buildTerrain, buildWater, buildDecor, waterSky } from './terrainView.js';
+import { Soil } from './soil.js';
 import { ForestView } from './forestView.js';
 import { BuildingView } from './buildingView.js';
 import { ModuleView } from './moduleView.js';
@@ -135,7 +136,7 @@ export class World {
     this.rain = new RainView(game, scene, heightAt);
     this.sight = new Sight();
     this.sites = new SiteView(game, scene, this.terrainMesh, this.decor, heightAt);
-    this.forest = new ForestView(game, scene, this.particles, heightAt, this.sight);
+    this.forest = new ForestView(game, scene, this.particles, heightAt, this.sight); this.soil = new Soil(scene, heightAt);
     this.buildings = new BuildingView(game, scene, this.particles, heightAt, this.decor);
     this.modules = new ModuleView(game, scene, this.particles, this.decor);
     this.character = new Character(settings);
@@ -580,7 +581,7 @@ export class World {
     this.seasonal.update(dt, playerPos, reduced);
     this.visitors.update(dt, reduced); this.folk.update(dt, this.clock, night, reduced);
     this.cat.update(dt, this.clock, reduced);
-    this.forest.update(dt, playerPos, reduced);
+    this.forest.update(dt, playerPos, reduced); this.soil.update(dt);
     this.buildings.update(dt, this.clock, night, this.night, reduced, ctx.activeStations);
     this.lightTimer -= dt;
     this.modules.update(dt, reduced);

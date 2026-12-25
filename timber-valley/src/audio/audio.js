@@ -612,13 +612,13 @@ export class AudioEngine {
   discover() { if (!this.started) return; [0, 7, 12, 16, 19].forEach((n, i) => this.pluck(midi(69 + n), 0.045, this.sfx, 2, i * 0.14)); }
   // A rising shimmer of notes, kept below the piercing range.
   sparkle() { if (!this.started) return; [0, 4, 7, 11, 14, 19].forEach((n, i) => this.pluck(midi(79 + n), 0.025, this.sfx, 1.2, i * 0.07)); }
-  plant() {
+  plant(later = 0) {
     if (!this.started) return;
-    const t = this.ctx.currentTime;
+    const t = this.ctx.currentTime + later;
     const src = this.ctx.createBufferSource(); src.buffer = this.brown;
     const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600;
     const g = this.ctx.createGain(); g.gain.setValueAtTime(0.6, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
     src.connect(f).connect(g).connect(this.sfx); src.start(t, Math.random(), 0.4);
-    this.pluck(midi(79), 0.04, this.sfx, 0.8, 0.15);
+    this.pluck(midi(79), 0.04, this.sfx, 0.8, 0.15 + later);
   }
 }

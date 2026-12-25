@@ -397,6 +397,10 @@ const reach = await page.evaluate(async () => {
     const r = new Raising(kit.group), began = own.some(([o, q]) => o.geometry !== q); let landed = 0, n = 0; while (!r.over && n++ < 400) landed += r.step(1 / 30);
     out['a house is put together piece by piece, and is itself again when it stands'] = began && r.pieces.length > 20 && landed === r.pieces.length && n / 30 < 5 && own.every(([o, q]) => o.geometry === q && o.visible);
   }
+  { // Turned soil lies where one planted, and is gone after a while.
+    const w = window.__timberValley.world, soil = w.soil; soil.list = []; for (let i = 0; i < 20; i++) soil.turn(i, 3); soil.turn(19, 3); soil.update(1); const many = soil.mesh.count, seen = soil.mesh.visible; for (let i = 0; i < 40; i++) soil.update(3); soil.update(0.1);
+    out['turned soil lies where one planted, sixteen places at most, and is gone after a while'] = many === 16 && seen && !soil.mesh.visible && !soil.list.length;
+  }
   { // The view leans in over the work and back again; with reduced motion it stays, and never while one looks around.
     const w = a.world, was = [w.follow, w.settings.reducedMotion, w.zoom], lean = (busy, n = 200) => { for (let i = 0; i < n; i++) w.updateLean(0.05, busy); return w.leaning; }, at = { near: 1.34 };
     w.follow = true; w.zoom = 0.7; w.settings.reducedMotion = false; const near = lean(at), back = lean(null); w.settings.reducedMotion = true; const still = lean(at); lean(null); w.settings.reducedMotion = false; w.follow = false; const away = lean(at); w.follow = true; w.zoom = 2; const own = lean(at); lean(null);

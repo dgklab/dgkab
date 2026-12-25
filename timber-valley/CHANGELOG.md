@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.19.0 – Out of your hands
+- **Planting is something you see.** Your forester bends down and turns the soil, and then the shoot comes up from under their hands.
+- The turned soil stays for a while, so you can see where you have been.
+- New shoots are larger and easier to find again.
+
 ## 2.18.0 – Evening on the water
 - **The sunset lies on the lake.** At sunrise and sunset the sky’s colours spread over the water in slow bands. Under cloud and rain they stay away.
 - **Your neighbours come to look.** Those who are near stop when you raise a house, watch it go up, and wave when it stands.

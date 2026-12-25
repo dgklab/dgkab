@@ -47,6 +47,8 @@ export class ForestView {
     if (pop) { proxy.userData.pop = 0; proxy.scale.multiplyScalar(0.01); }
     return proxy;
   }
+  // It comes out of the hands, not before them.
+  fromHand(tree) { const proxy = this.meshes.get(tree.id); if (proxy?.userData.pop !== undefined) proxy.userData.pop = -1.2; }
   assign(proxy, tree) {
     const geo = this.geometryFor(tree);
     const key = geo.uuid;
@@ -111,7 +113,7 @@ export class ForestView {
     const y = this.game.glory, geo = y && y.tree === tree && tree.stage >= 3 ? gloryGeometry(tree.sp, tree.variant, tree.stage, y.def.look) : treeGeometry(tree.sp, tree.variant, tree.stage);
     return withShade(geo, tree.sp, tree.variant, tree.stage);
   }
-  targetScale(tree) { return tree.stump ? (tree.stage === STAGE_ANCIENT ? 1.7 : 1) * tree.scale : STAGE_SCALE[tree.stage] * (tree.stage >= 2 ? tree.scale : 1); }
+  targetScale(tree) { return tree.stump ? (tree.stage === STAGE_ANCIENT ? 1.7 : 1) * tree.scale : STAGE_SCALE[tree.stage] * (tree.stage >= 2 ? tree.scale : tree.stage ? 1 : 1.55); } // a sprout is drawn larger than it is: one has to find what one planted
   place(obj, tree) {
     obj.position.set(tree.x + 0.5, this.heightAt(tree.x + 0.5, tree.z + 0.5) - 0.04, tree.z + 0.5);
     obj.rotation.set(0, tree.rot, 0);
@@ -222,7 +224,7 @@ export class ForestView {
     for (const mesh of this.meshes.values()) {
       if (mesh.userData.pop === undefined) continue;
       mesh.userData.pop += dt * 2.2;
-      const t = Math.min(1, mesh.userData.pop);
+      const t = Math.max(0, Math.min(1, mesh.userData.pop));
       const target = this.targetScale(mesh.userData.tree);
       const k = reduced ? 1 : 1 + Math.sin(t * Math.PI) * 0.12;
       mesh.scale.setScalar(target * Math.max(0.01, t) * k);

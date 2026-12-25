@@ -246,3 +246,5 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 137. **Raised by hand** – *done in 2.17*: buildings are put together piece by piece. Next: the same for the houses one builds from one’s own pieces and for Ember’s cabin, and those who live here coming to lend a hand with a big one.
 
 138. **The evening on the water** – *done in 2.18*: the sky’s colour lies on the lakes at sunrise and sunset, and neighbours look on when a house goes up. Next: those who look on lending a hand with the big ones.
+
+139. **Out of the hands** – *done in 2.19*: planting is seen: turned soil, then the shoot. Next: soil that is darker after rain, and a stick with the name of who planted it, if the player wants one.

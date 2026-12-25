@@ -261,6 +261,7 @@ The family tells tall tales about Ember Stillwood; the valley remembers somethin
 - **A notebook, not a checklist.** The Journal holds what one has met, and since when. Of what is left there is at most one clue on a page, in pencil: a sign somebody has seen, never a name, a row of question marks or a number. It prefers who is about just now (`systems/clues.js`). What one has learned is said in words, with one thing coming, not a ladder of levels.
 - **What one has saved up for is worth seeing.** A building comes together from the ground up, piece by piece, in one to five seconds, with a knock for each and the forester at it. News waits until it stands. With reduced motion it is just there.
 - **What is made is seen by others.** Neighbours within eleven steps stop to look on when a house goes up, and wave when it stands. Nobody is taken from the fire or from a talk.
+- **What one plants comes out of the hands.** First the soil, then the shoot, and it is drawn large enough to be found again.
 - **The first page only.** Until the first thing stands, Build shows what can be built now and nothing else.
 - **Water is a place, not a backdrop.** Green where one could wade, blue where one could not, and each kind of weather can be seen on it. In winter ice comes from the shores, never all the way out: boats and fishing go on. The ice sings when touched, deeper where there is more water; the rule is never told.
 - **Animals are met quietly.** One line at the edge of the screen, not a sign across the view: one should be looking at the animal.
