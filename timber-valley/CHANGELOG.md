@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.24.2 – The ring is seen
+- A new ring now shows on every goal label. On a goal without a picture it could stay hidden; now it takes the leaf's place for a moment.
+
 ## 2.24.1 – A ring that fits
 - A new ring no longer makes the small goal label jump: it is drawn as small as the label it sits on.
 

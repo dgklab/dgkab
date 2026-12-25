@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-25 · 2.24.2 · The ring is seen
+**Question:** the same as in 2.24.0: what will the next ring be for? Before this it was often never asked, because the ring was not there to see.
+**What was wrong:** on a goal without a picture of its own the ring stayed hidden unless something else redrew the label within four seconds. 2.24.1 made it fit but did not see that it was missing: its check switched the picture on by itself. Found by looking at a picture of it.
+**Changed:** the ring is always shown, 26 × 26 in the leaf's place, and the label keeps its height. The a11y check now lets the game show the ring itself; it fails on 2.24.1.
+**Checks:** 596/596 pass, a11y both ways, budget, sound, newcomers, restless, title, lived.
+**Not known:** whether a ring this small is noticed or understood. No playtest yet.
+
 ## 2026-12-25 · 2.24.1 · A ring that fits
 **Question:** the same as in 2.24.0: what will the next ring be for? Nothing new is asked here.
 **What was wrong:** on a goal without a picture of its own, a new ring made the label 53 wider and 13 taller for four seconds. Found by GitHub's machine, which happened to measure the label just then.
