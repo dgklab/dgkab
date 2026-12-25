@@ -11,6 +11,16 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-25 · 2.16.0 · A notebook, not a checklist
+**Why:** every panel was photographed on an iPad and sideways. The layout held, but the Journal broke the lasting rule: rows of “???”, “Undiscovered · Common”, “1 of 11”, and every level’s reward laid out at once. After a minute there one knew what the whole game would be like.
+**Question:** “Who asks the same question every night?” Each page has at most one clue, a sign that somebody has seen. The Journal changes from a list to fill in to a place one goes to when one wonders.
+**How:** `data/clues.js` has a clue for every animal, tree and fish; `systems/clues.js` picks one that fits the hour, the weather and the valley, and keeps it until something changes. The pages draw what has been met, with the season it was. A test forbids “???” and counts of what is left.
+**Saved worlds:** nothing new is saved; when something was met has always been in the journal.
+**Taken away:** silhouettes and hints for everything at once. Somebody who likes to collect may miss seeing how much is left.
+**Not known:** whether a clue is enough to go looking for. That is a question for testers.
+**Limits:** seasons that are not now say nothing until something from them has been met.
+**Tests:** 565/565 pass, four of them new. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-25 · 2.15.0 · Water and ice
 **Why:** the other acts were filmed as the felling had been, and every weather was photographed by the lake. The lake was the weakest picture there was: the same flat grey in all seasons, rain that could not be seen on it, and open water in midwinter.
 **Question:** “Why does it sound deeper here?” The ice answers when it is touched, and the water one has walked past for two years is suddenly something with a depth. The rule (the more water, the deeper) is never told.

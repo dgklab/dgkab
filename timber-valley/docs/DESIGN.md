@@ -258,6 +258,7 @@ The family tells tall tales about Ember Stillwood; the valley remembers somethin
 - **Where one goes to and fro there comes a way, with flowers along it.** Only the shortest ways that tie the yards together: grass is a thing worth keeping.
 - **The forester is always to be seen.** Where trees stand in front they open up softly, and close again when one has walked on. The dotted shape is left for roofs.
 - **What one does most is seen best.** While the forester works the view leans in, slowly, and draws back a few seconds after. It never does with reduced motion, and never closer than one has chosen oneself.
+- **A notebook, not a checklist.** The Journal holds what one has met, and since when. Of what is left there is at most one clue on a page, in pencil: a sign somebody has seen, never a name, a row of question marks or a number. It prefers who is about just now (`systems/clues.js`). What one has learned is said in words, with one thing coming, not a ladder of levels.
 - **Water is a place, not a backdrop.** Green where one could wade, blue where one could not, and each kind of weather can be seen on it. In winter ice comes from the shores, never all the way out: boats and fishing go on. The ice sings when touched, deeper where there is more water; the rule is never told.
 - **Animals are met quietly.** One line at the edge of the screen, not a sign across the view: one should be looking at the animal.
 - **Winter is white from its first morning**, and the snow lies on one side of the spruces, so that their shape is still there.

@@ -240,3 +240,5 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 134. **What grows by the house** – *done in 2.14*, with the waterside yard from 131: a garden beside the homestead that remembers what one liked to grow, and green between the yards. Waterside yard: 131.
 
 135. **Water and ice** – *done in 2.15*: a lake with green shallows and waves along the shore, rings where it rains, ice from the shores in winter that sings when it is touched, and light that comes up from the snow. Next: what lies under the ice, and who walks on it; the light of the northern sky in the water.
+
+136. **A notebook, not a checklist** – *done in 2.16*: the Journal shows what one has met and one clue in pencil, instead of rows of question marks. Next: a sketch of one’s own beside each find, and clues that Ember has written in the margin.

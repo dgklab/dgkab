@@ -80,13 +80,13 @@ export const WILDLIFE_BY_ID = Object.fromEntries(WILDLIFE.map((w) => [w.id, w]))
 
 export const SKILLS = [
   { id: 'forestry', name: 'Forestry', desc: 'Felling and reading timber.',
-    perks: ['', 'Clean strikes come a little easier', '+15% chance of a bonus log', 'Figured timber is easier to find', 'Clean strikes come easily', '+30% chance of a bonus log', 'Ancient trees nearby shimmer for you'] },
+    perks: ['', 'Clean strikes come a little easier', 'Now and then a tree gives one log more', 'Figured timber is easier to find', 'Clean strikes come easily', 'A tree often gives one log more', 'Ancient trees nearby shimmer for you'] },
   { id: 'carpentry', name: 'Carpentry', desc: 'Turning timber into useful things.',
-    perks: ['', 'Station work 10% faster', 'Station work 20% faster', 'Occasional bonus output', 'Station work 30% faster', 'Frequent bonus output'] },
+    perks: ['', 'Bench work goes a little faster', 'Bench work goes faster', 'Now and then there is one over', 'Bench work goes as if by itself', 'There is often one over'] },
   { id: 'architecture', name: 'Architecture', desc: 'Designing and raising buildings.',
     perks: ['', 'Every building leaves offcuts: a bundle of kindling', 'Your lights shine further and warmer', 'Free-build pieces take one board fewer', 'Master builder: walls rise to a fourth storey'] },
   { id: 'cultivation', name: 'Cultivation', desc: 'Planting and tending the forest.',
-    perks: ['', 'Planted trees grow 10% faster', 'Planted trees grow 20% faster', 'Seeds drop more often', 'Planted trees grow 30% faster', 'Now and then a planted tree grows golden'] },
+    perks: ['', 'What you plant grows a little faster', 'What you plant grows faster', 'You find seeds more often', 'What you plant hardly waits', 'Now and then a planted tree grows golden'] },
   { id: 'exploration', name: 'Exploration', desc: 'Discovering the world and its creatures.',
     perks: ['', 'Landmarks you haven’t visited shimmer faintly', 'You walk a little faster', 'You notice wildlife from further off', 'Pathfinder: you walk faster still'] },
 ];

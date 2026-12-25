@@ -51,7 +51,7 @@ export function materialsPage(game, open) {
     const line = (k, v) => (v ? `<p><b>${k}</b> ${v}</p>` : '');
     return `<div class="mat-page" data-page="${id}"><div class="mat-h"><span class="ico">${itemIcon(id)}</span><div><h4>${esc(it.name)}</h4><small class="rar ${r}">${RARITY_LABEL[r]}</small></div><dl><div><dt>You have</dt><dd>${count(s, id)}</dd></div><div><dt>In all</dt><dd>${s.got[id] || 0}</dd></div></dl></div>
       <p>${esc(it.desc)}</p>${fam?.matters ? `<p class="q">${esc(fam.matters)}</p>` : ''}
-      ${line('Comes from', trees.length ? esc(trees.map((t) => (s.journal[`species:${t.id}`] !== undefined ? t.name : '???')).filter((n, i, l) => l.indexOf(n) === i).join(', ')) : esc(fam?.from ?? ''))}
+      ${line('Comes from', trees.length ? esc(trees.map((t) => (s.journal[`species:${t.id}`] !== undefined ? t.name : 'a tree you have not met')).filter((n, i, l) => l.indexOf(n) === i).join(', ')) : esc(fam?.from ?? ''))}
       ${line('Makes', esc(known('recipe').map((u) => u.name).join(', ')))}${line('Builds', esc(known('building').map((u) => u.name).join(', ')))}
       ${later ? `<p class="jnote">There is more to be made of it than you know yet.</p>` : ''}</div>`;
   };
@@ -59,6 +59,6 @@ export function materialsPage(game, open) {
     const some = p.items.filter(met); if (!some.length && p.id === 'made') return '';
     return `<div class="section-t">${p.name}</div><div class="mat-grid">${p.items.map((id) => (met(id)
       ? `<button class="mat${open === id ? ' on' : ''}" data-a="page" data-id="${id}" aria-expanded="${open === id}"><span class="ico">${itemIcon(id)}</span><span>${esc(ITEM_BY_ID[id].name)}</span><b>${count(s, id)}</b></button>${open === id ? page(id) : ''}`
-      : `<div class="mat unknown" aria-label="Something you have not found yet"><span class="ico">${itemIcon(id)}</span><span>?</span></div>`)).join('')}</div>`;
+      : '')).join('')}</div>`;
   }).join('');
 }

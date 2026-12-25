@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.16.0 – A notebook, not a checklist
+- **The Journal is your own notebook now.** It holds the trees, animals, fish and places you have met, and since when.
+- **There is a clue in pencil** on the page about what you have not met. It is often about somebody who is out and about right now.
+- No more rows of question marks, and nothing counts what is left.
+- What you have learned is told in words instead of per cent.
+
 ## 2.15.0 – Water and ice
 - **The lake has come alive.** Green water where you could wade, deep blue further out, and small waves that come in along the shore.
 - **You can see the rain on the water,** a ring for every drop.
