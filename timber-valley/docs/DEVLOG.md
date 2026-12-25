@@ -11,6 +11,18 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-25 · 2.23.0 · Two good hands
+**Why:** the player who commissions the game wanted three things to choose between when Tobben comes across, and to be able to point him in another direction later. Until now he did nothing unless trees were marked.
+**Question:** “What is in the pot tonight, and what has he been up to?” It changes what an older thing means: the campfire was a thing one had built, and is now where the day ends together.
+**How:** `systems/hands.js` holds the rules and gives Tobben one task at a time; `systems/across.js` lets him walk there, do it and carry it home. Evenings begin at 0.76 of the day. The pot hangs over the campfire, else by Ember’s hearth, else by his own camp.
+**Saved worlds:** `across.job` and the day’s counts are new. A world where Tobben had already come over goes on with felling, as before; a new one waits for an answer.
+**Kept calm:** the clock for ancient trees runs only while one plays. Nothing waits on return. No job is wrong and changing costs nothing.
+**Measured (simulated, not played):** six hours in five valleys. Trees level out at about 520 to 560 and ancient ones at 36 whatever he does; felling gives about ten ancient trees and 82 logs an hour, which is two a day, not five: a day is twelve minutes, and he stops at dusk. Gathering gives ten things a day.
+**Found on the way:** his seedlings counted as the player’s own, so ancient trees only became more (87 after six hours); they now belong to the wood. Finds, news and the end of a chapter could take the card away in the middle of a conversation. The lamp at the edge was hidden by tree cards, and lay on the zoom buttons sideways. The newcomer check found the first of these by chance, two times in nine; it now says what was on the screen.
+**Not known:** whether anybody notices that he can be asked again, whether ten small things a day is too much, and whether the evening is seen at all by somebody who plays for ten minutes.
+**Limits:** the bowl is told, not eaten. Tobben is alone with the pot unless a neighbour is free.
+**Tests:** 591/591 pass, nine of them new; three new cards in the a11y checks. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-25 · 2.22.0 · The first night
 **Why:** the player who commissions the game felt that it was not connected to its mission: what is the first goal, and what does it lead to? The letter said “make the cabin a place people come home to”, and the first goal said “fell a pine for a bench”; the cabin was number six.
 **Question:** “Who is over there?” It is asked by a lamp that answers one’s own. It changes what an older thing means: the light in the window used to come after glass and a door, and is now the first thing one says to anybody.

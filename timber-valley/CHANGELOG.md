@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.23.0 – Two good hands
+- **Tobben asks what you need most.** When he has crossed the bridge you choose: fell timber, gather in the forest, or plant new trees. Tap him to give him something else to do, as often as you like.
+- **He fells without marks.** One ancient tree every five minutes while you play, five a day at the most, and he carries the logs home. A ribbon means hands off, and he always leaves the last two of each kind.
+- **Supper by the fire.** At dusk he puts the axe down and hangs a pot over your fire. Ask for a bowl.
+- Nobody is interrupted any more: news and finds wait until you have finished talking.
+- The little lamp that shows the way stays when a card is open, and no longer lies on top of the buttons.
+- Worlds you already have go on as they were: Tobben fells.
+
 ## 2.22.0 – The first night
 - **It begins with the cabin.** Aunt Hedvig’s letter comes first, and shorter. Then you see Ember’s cabin, and know why you fell the first pine: a roof before nightfall.
 - **Goals you can see.** The first big goals come as a card, with the place in a ring of light. The card folds up into the label at the top left, which shows how far you are: “2 of 4 planks”.
