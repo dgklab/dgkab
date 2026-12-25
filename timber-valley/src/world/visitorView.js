@@ -24,12 +24,12 @@ class Figure {
     c.group.scale.setScalar(1.3 * (reduced ? 1 : 0.6 + 0.4 * v.fade));
     c.group.position.set(v.x, this.game.heightAt(v.x, v.z) + this.lift(v.x, v.z), v.z);
     if (v.state === 'dance' && !reduced) c.group.position.y += Math.abs(Math.sin((this.beat = (this.beat ?? 0) + dt * 6.7))) * 0.09;
-    c.moving = v.moving; c.pace = PACE / 2.4; c.targetHeading = v.heading;
+    c.moving = v.moving; c.pace = PACE / 2.4 * (v.hurry || 1); c.targetHeading = v.heading;
     c.wave = v.wave; c.setRest(v.state !== 'sit' ? null : v.seat ? 'bench' : 'fire');
     if (v.seat && v.state === 'sit') c.group.position.set(v.seat.x, v.seat.y, v.seat.z);
     if (v.resident || v.across) { c.work = v.state === 'work' && !v.moving ? v.work : null; c.setCarry(v.carry); }
     // Somebody who sees to a tree has brought an axe (systems/clearing.js).
-    const axe = c.work === 'axe'; if (axe) { c.work = null; if (c.toolId !== 'felling_axe') c.setTool('felling_axe'); if (c.swing < 0) c.startSwing(1.1); } if (v.resident || v.across) c.tool.visible = axe;
+    const axe = c.work === 'axe'; if (axe) { c.work = null; if (c.toolId !== 'felling_axe') c.setTool('felling_axe'); if (c.swing < 0) c.startSwing(1.1); } if (c.work === 'raise' && c.toolId !== 'hatchet') c.setTool('hatchet'); if (v.resident || v.across) c.tool.visible = axe || c.work === 'raise';
     c.update(dt, reduced);
   }
 }

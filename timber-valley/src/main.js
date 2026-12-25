@@ -55,6 +55,7 @@ import { homecoming } from './systems/homecoming.js';
 import { question, answer } from './systems/moments.js';
 import { STRINGS } from './data/strings.js';
 import { lookOn } from './systems/raising.js';
+import { lendHands } from './systems/helping.js';
 import { iceAt, NOTES } from './systems/ice.js';
 import { Fishing, canFish, fishingSpot, waterAt } from './systems/fishing.js';
 import { keepTree, lookClosely, tapMeans } from './systems/reading.js';
@@ -62,7 +63,7 @@ import { canFell, strike, bestTool, cleanWindow, clearStump, plant, canPlant, tr
 import { FIRST_WORDS, Lessons, knowsAlready } from './systems/lessons.js';
 import { answerAsk, callOf } from './systems/callers.js';
 import { aimAt, endAt, outlineFor } from './systems/standing.js';
-import { moveBuilding, canPlace, leadsAcross, place, demolish, rotateBuilding } from './systems/construction.js';
+import { tilesOf, moveBuilding, canPlace, leadsAcross, place, demolish, rotateBuilding } from './systems/construction.js';
 import { NEIGHBOURS } from './data/neighbours.js';
 import { neighboursOf, isFound } from './systems/neighbours.js';
 import { yardFor, nameOf, answerYard } from './systems/yards.js';
@@ -438,11 +439,17 @@ class App {
     g.on('ownTimber', ({ building: b }) => setTimeout(() => this.ui.toastNote(`This ${SPECIES_BY_ID[b.mat].short.toLowerCase()} you planted yourself, on day ${b.sown + 1}`, true), 900));
     g.on('built', ({ building: b }) => { // put together piece by piece (world/raising.js), with the forester at it
       const it = w.buildings.items.get(b.id); this.save(); if (!it?.raising || this.settings.reducedMotion) { a.build(); this.haptic('medium'); return; }
-      const [bw, bd] = footprint(BUILDING_BY_ID[b.type], b.rot); this.raising = { id: b.id, x: b.x + bw / 2, z: b.z + bd / 2, r: Math.max(bw, bd) };
-      if (bw * bd >= 4) this.raising.seen = lookOn(g.visitors.people(), this.raising, it.raising.lasts, g.across?.a?.over ? null : g.across?.v);
+      const [bw, bd] = footprint(BUILDING_BY_ID[b.type], b.rot);
+      this.raise({ id: b.id, x: b.x + bw / 2, z: b.z + bd / 2, r: Math.max(bw, bd) }, it.raising.lasts, bw * bd >= 4 && tilesOf(BUILDING_BY_ID[b.type], b.x, b.z, b.rot), () => !!w.buildings.items.get(b.id)?.raising);
     });
     w.buildings.onLand = (it, n) => { a.knock(it.raise, n); if (it.raise < 0.3 && Math.random() < 0.5) w.particles.dustPuff(it.group.position.clone(), '#d8cdb8', 3, 0.2); };
-    w.buildings.onRaised = (it) => { if (this.settings.reducedMotion) return; a.raised(); this.haptic('medium'); if (this.raising?.id === it.building.id) { const seen = this.raising.seen ?? []; for (const v of seen) v.wave = 1.6; if (seen.length) a.clap(3 + seen.length * 3); this.raising = null; } };
+    w.buildings.onRaised = (it) => { if (this.settings.reducedMotion) return; a.raised(); this.haptic('medium'); if (this.raising && this.raising.id === (it.poi ?? it.building.id)) this.stands(); };
+    // A house of one’s own pieces, and Ember’s cabin: the same, and only what is new comes down (world/raising.js).
+    w.modules.onLand = (k, n) => a.knock(k, n); w.modules.onRaised = () => { if (this.raising?.id === 'house') { a.raised(); this.haptic('medium'); this.stands(); } };
+    g.on('houseBuilt', ({ modules: l }) => {
+      const r = w.modules.raising, xs = l.map((q) => q.x), zs = l.map((q) => q.z), x0 = Math.min(...xs), x1 = Math.max(...xs) + 1, z0 = Math.min(...zs), z1 = Math.max(...zs) + 1; if (!r || this.settings.reducedMotion || l.length < 6) return;
+      this.raise({ id: 'house', x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.max(x1 - x0, z1 - z0) }, r.lasts, [...new Map(l.filter((q) => !q.lv).map((q) => [`${q.x},${q.z}`, [q.x, q.z]])).values()], () => w.modules.raising === r);
+    });
     // The ground greens over a little each time: a few motes rise.
     g.on('restored', ({ site }) => { const V = w.character.group.position.constructor; for (let i = 0; i < 4; i++) { const x = site.x + 0.5 + Math.cos(i * 1.6) * 1.8, z = site.z + 0.5 + Math.sin(i * 1.6) * 1.8; w.particles.sparkle(new V(x, this.game.heightAt(x, z) + 0.6, z), '#e9f7c8', 14); } this.save(); });
     g.on('golden', ({ tree }) => {
@@ -468,7 +475,7 @@ class App {
     g.on('listened', ({ patron, line }) => { const v = g.visitors.people().find((o) => o.patron === patron); if (v) v.wave = 1.2; this.ui.toastNote(`${PATRONS[patron].name}: “${line}”`); this.ui.say(`${PATRONS[patron].name}: ${line}`); });
     g.on('letGo', ({ catch: c }) => { if (c?.fish) { this.audio.plop(0.7); this.world.fishing.ring(this.fishing.float[0], this.fishing.float[1], 1); } this.ui.showContext('fishing', this.fishing); this.save(); });
     g.on('item', ({ id }) => { if (/axe|saw/.test(id) && ['felling_axe', 'bow_saw'].includes(id)) { w.character.setTool(bestTool(g.state).id); w.character.cheer = 1.2; } });
-    g.on('mended', ({ mend: m }) => { w.buildings.remake('old_cabin'); if (w.buildings.yard) w.buildings.yard.touch?.({ x: g.terrain.pois.old_cabin.x, z: g.terrain.pois.old_cabin.z, type: 'cabin', rot: 0 }); });
+    g.on('mended', ({ mend: m }) => { w.buildings.remake('old_cabin'); const q = w.buildings.pois.at(-1), o = g.terrain.pois.old_cabin; if (q.raising && !this.settings.reducedMotion) this.raise({ id: 'old_cabin', x: o.x + 0.5, z: o.z + 0.5, r: 2 }, q.raising.lasts, null, () => !!q.raising); if (w.buildings.yard) w.buildings.yard.touch?.({ x: g.terrain.pois.old_cabin.x, z: g.terrain.pois.old_cabin.z, type: 'cabin', rot: 0 }); });
     g.on('poi', ({ def }) => { if (this.ui.ctxObj === def.id) this.ui.showContext('poi', def.id); w.character.cheer = 1.2; this.save(); if (PAGE_AT[def.id]) setTimeout(() => this.ui.toastNote('A page of somebody’s notebook'), 2600); });
     g.on('weather', () => this.ui.refreshHud());
     g.on('croak', ({ vol }) => a.croak(vol)); g.on('quack', ({ vol, small }) => a.quack(vol, small)); g.on('splash', ({ size }) => a.plop(size));
@@ -757,7 +764,7 @@ class App {
     this.face(at); q.t += dt;
     if (q.t > q.n * 0.62 + 0.25 && q.n < 4) { q.n++; if (c.swing < 0) c.startSwing(1.1); this.audio.tapWood(); this.haptic('light'); }
     if (q.t < 2.9) return; this.mending = null; const m = mend(this.game, q.way); if (!m) return;
-    this.audio.build(); this.haptic('success'); c.cheer = 1.2; this.save(); this.ui.refreshGoal(); this.ui.showContext('poi', 'old_cabin', { told: m }); // what it brought to light
+    if (!this.raising) this.audio.build(); this.haptic('success'); c.cheer = 1.2; this.save(); this.ui.refreshGoal(); this.ui.showContext('poi', 'old_cabin', { told: m }); // what it brought to light
   }
   goNote(t) { this.select(null); this.ui.hideContext(); this.walkNear(t.x, t.z, { type: 'note' }); }
   atNote() {
@@ -1028,8 +1035,14 @@ class App {
     this.setPath(path, { type: 'fetch', station: w.station, rack }, null); this.world.follow = follow;
   }
   // What one is close to just now, for the view to lean in over (world.js updateLean).
+  // Something goes up: the view leans in, those who are near and free come and lend a hand, and the others look on.
+  raise(at, secs, tiles, live) {
+    const g = this.game; this.raising = { ...at, live }; const hands = tiles ? lendHands(g, at, tiles) : [], waits = g.across?.a?.over ? null : g.across?.v;
+    if (tiles || at.r >= 2) this.raising.seen = lookOn((g.visitors?.people() ?? []).filter((v) => !hands.includes(v)), at, secs, waits);
+  }
+  stands() { const seen = this.raising.seen ?? []; for (const v of seen) v.wave = 1.6; if (seen.length) this.audio.clap(3 + seen.length * 3); this.raising = null; }
   handsOn() {
-    if (this.raising && !this.world.buildings.items.get(this.raising.id)?.raising) this.raising = null; // taken down again, or done
+    if (this.raising && !this.raising.live()) this.raising = null; // taken down again, or done
     if (this.chopping) return this.chopping.tree; if (this.mending) return { near: 1.34 };
     if (this.ui.panel) return null; if (this.raising) return { near: this.raising.r > 2 ? 1.05 : 1.2, at: this.raising };
     if (this.mode !== 'normal') return null;
@@ -1518,7 +1531,7 @@ class App {
     if (pl.house) {
       const r = buildHouse(this.game, inWood(turnPlan(pl.plan, pl.rot), pl.mat), pl.x, pl.z);
       if (!r.ok) { this.updateGhost(); return; }
-      this.audio.build(); this.haptic('success'); this.save(); this.exitMode();
+      if (!this.raising) this.audio.build(); this.haptic('success'); this.save(); this.exitMode();
       return;
     }
     if (pl.module) {

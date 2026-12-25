@@ -7,6 +7,7 @@ import { moduleTransform, roofShape, DIRS, LEVEL_H } from '../systems/modules.js
 import { framePieces, piecesLeft } from '../systems/outline.js';
 import { matOf } from '../systems/paint.js';
 import { buildModel, ROOF_RISE } from './buildingModels.js';
+import { Raising, standing } from './raising.js';
 import { mergeGeometries } from '../../vendor/addons/BufferGeometryUtils.js';
 
 const finder = (list) => { const tiles = new Map(list.filter((m) => m.m === 'm_roof').map((m) => [`${m.x},${m.z},${m.lv}`, m])); return (x, z, lv) => tiles.get(`${x},${z},${lv}`); };
@@ -27,16 +28,17 @@ function mergePieces(list, all = list) {
     g.updateMatrixWorld(true);
     g.traverse((o) => {
       if (!o.isMesh) return;
-      const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld);
+      const parts = !o.geometry.index && o.geometry.userData.parts, geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld); geo.userData = { parts: parts || [geo.attributes.position.count] };
       const key = `${o.material.uuid}|${o.castShadow}|${Object.keys(geo.attributes).sort().join()}`;
       if (!groups.has(key)) groups.set(key, { material: o.material, cast: o.castShadow, geos: [] });
       groups.get(key).geos.push(geo);
     });
   }
   for (const { material, cast, geos } of groups.values()) {
-    const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
+    const parts = geos.flatMap((g) => g.userData.parts), merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
     for (const g of geos) if (g !== merged) g.dispose();
     if (!merged) continue;
+    if (merged !== geos[0]) merged.userData.parts = parts; // for world/raising.js
     const mesh = new THREE.Mesh(merged, material);
     mesh.castShadow = cast; mesh.receiveShadow = true;
     mesh.userData.modules = true;
@@ -56,8 +58,8 @@ export class ModuleView {
     this.rebuild(); this.showFrame();
     game.on('frame', () => this.showFrame());
     for (const e of ['moduleAdded', 'moduleRemoved']) game.on(e, () => { if (game.state.frame) this.showFrame(); });
-    game.on('moduleAdded', ({ module }) => { this.rebuild(); this.puff(module); });
-    game.on('houseBuilt', ({ modules }) => { this.rebuild(); for (const m of modules) if (m.lv === 0) this.puff(m); });
+    game.on('moduleAdded', ({ module }) => { this.rebuild(true); this.puff(module); });
+    game.on('houseBuilt', ({ modules }) => { this.rebuild(true, false); for (const m of modules) if (m.lv === 0) this.puff(m); });
     game.on('moduleTurned', () => this.rebuild());
     game.on('moduleRemoved', ({ module }) => { this.rebuild(); this.puff(module); });
   }
@@ -69,7 +71,9 @@ export class ModuleView {
     this.particles.dustPuff(new THREE.Vector3(t.x, t.y + 0.2, t.z), '#d8cdb8', 8, 0.2);
   }
 
-  rebuild() {
+  // `add`: something new has come, and is put in its place before one’s eyes; what stood there stays put.
+  rebuild(add = false, quick = true) {
+    this.raising?.done(); this.raising = null; const was = add ? standing(this.root) : null;
     // Grass and flowers don't poke up through ground-floor decks.
     const floors = new Set(this.game.state.modules.filter((m) => m.m === 'm_floor' && m.lv === 0).map((m) => `${m.x},${m.z}`));
     for (const k of this.hidden || []) if (!floors.has(k)) { const [x, z] = k.split(',').map(Number); this.decor?.showTile(x, z); }
@@ -78,6 +82,7 @@ export class ModuleView {
     for (const mesh of this.meshes) { mesh.removeFromParent(); mesh.geometry.dispose(); }
     this.meshes = mergePieces(this.game.state.modules.filter((m) => !this.hiddenIds.has(m.id)), this.game.state.modules);
     for (const mesh of this.meshes) this.root.add(mesh);
+    if (add) { this.raising = new Raising(this.root, { was, quick }); if (this.raising.over) this.raising = null; }
     // The same lamp keeps the same light, so nothing blinks when you build.
     const lit = this.lampById ?? new Map(); this.lampById = new Map();
     this.lamps = this.game.state.modules.filter((m) => ['f_lamp', 'f_stove'].includes(m.m) && !this.hiddenIds.has(m.id)).map((m) => { const t = moduleTransform(m); const l = lit.get(m.id) ?? this.lampOf(m, t); this.lampById.set(m.id, l); return l; });
@@ -90,6 +95,7 @@ export class ModuleView {
   }
   // Smoke above the roof over each stove, day and night.
   update(dt, reduced) {
+    if (this.raising) { const r = this.raising, n = r.step(reduced ? 9 : dt); if (n && !reduced) this.onLand?.(r.k, n); if (r.over) { this.raising = null; this.onRaised?.(); } }
     this.clock = (this.clock ?? 0) + dt;
     if (Math.random() > dt * (reduced ? 0.4 : 1.1)) return;
     const stoves = this.game.state.modules.filter((m) => m.m === 'f_stove'), m = stoves[Math.floor(Math.random() * stoves.length)];

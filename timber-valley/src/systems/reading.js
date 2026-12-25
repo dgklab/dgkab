@@ -83,7 +83,7 @@ export function inTime(sec, day = 720) {
 export function ifLeft(game, tree) {
   const n = whatNextFor(game, tree); if (!n) return '';
   const when = n.sec === null ? '' : inTime(n.sec, game.settings?.dayLength ?? 720);
-  return { grown: `${when} it is grown, and can be felled.`, prime: `${when} it is in its prime: one log more, and finer timber.`, old: `${when} it is old. Old trees often hide a rare grain.`, ancient: 'It has nothing more to prove. A few, left long enough, become ancient.' }[n.id];
+  return { grown: `${when}: grown, and ready to fell.`, prime: `${when} in its prime: one log more, finer timber.`, old: `${when} it is old. Old trees often hide a rare grain.`, ancient: 'It has nothing more to prove. A few, left long enough, become ancient.' }[n.id];
 }
 
 // ---- What you know. A kind of tree is known by having worked with it.

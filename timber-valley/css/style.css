@@ -373,6 +373,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .jentry.unknown { background: var(--paper-2); }
 .jentry h4 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: calc(17px * var(--ts)); }
 .jentry p { margin: 4px 0 0; font-size: calc(13px * var(--ts)); color: var(--ink-2); line-height: 1.5; }
+.margin { margin: 14px 10px 16px 25%; padding: 0; font-family: var(--serif); font-style: italic; font-size: calc(15px * var(--ts)); line-height: 1.45; color: #3f5573; text-align: right; transform: rotate(-0.8deg); } .margin span { white-space: nowrap; }
 .clue { margin: 4px 4px 14px; padding: 2px 0 2px 14px; border-left: 2px dashed var(--line-2, #cfc3a8); font-family: var(--serif); font-style: italic; font-size: calc(15.5px * var(--ts)); line-height: 1.5; color: var(--ink-2); }
 .jcard small.since { font-family: var(--serif); font-style: italic; margin-top: 6px; }
 .jentry .q { font-family: var(--serif); font-style: italic; color: var(--muted); }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.20.0 – Many hands
+- **Your neighbours lend a hand.** When you raise a house, those who are near and free walk over, drive in the last nails and wave. Ask them about it afterwards.
+- **Your own houses, and Ember’s cabin, go up piece by piece too.** When you add a wall or a chair, only that piece comes down into its place.
+- **Ember wrote in the margins.** When you have found a page of the old notebook, small notes in blue ink turn up in your Journal. There may be another one tomorrow.
+- Shorter texts on the cards of trees and places.
+
 ## 2.19.0 – Out of your hands
 - **Planting is something you see.** Your forester bends down and turns the soil, and then the shoot comes up from under their hands.
 - The turned soil stays for a while, so you can see where you have been.

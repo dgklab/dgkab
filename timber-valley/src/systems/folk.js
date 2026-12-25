@@ -9,6 +9,7 @@
 //            the next), spots (key -> [x, z]), of (what Sölve has carved) }
 // }
 // There is no limit of time to anything here, and nobody is ever disappointed.
+import { helpLine, nailed, nailing } from './helping.js';
 import { SETTLERS, SETTLER_IDS, ROOM, GROW_EVERY, NEXT_LETTERS, LAST, CARVABLE, touchesOf } from '../data/settlers.js';
 import { BUILDING_BY_ID, footprint } from '../data/buildings.js';
 import { TILE } from '../core/worldgen.js';
@@ -408,6 +409,7 @@ export class Folk {
   line(v) {
     const g = this.game, s = g.state, d = SETTLERS[v.patron], rec = this.rec(v.patron), n = v.turn++;
     if (this.party === 'on' || v.guest) return feastLine(s, n + this.list.indexOf(v) * 2);
+    const did = helpLine(s, v); if (did) return did;
     if (this.party === 'after' && n === 0) return 'I am still a little tired. It was worth every minute.';
     const busy = v.state === 'work' && wordAt(g, v); if (busy) return busy;
     const over = skyNow(s), sky = over ? (n % 2 ? null : skyWord(s, n / 2 + this.list.indexOf(v))) : skyWord(s, n); if (sky) return sky;
@@ -513,12 +515,12 @@ export class Folk {
     if (v.state === 'sit') { if (v.fire?.free ? (v.t -= dt) < -30 || t > 0.72 || !this.touches.some((q) => q.today && q.x === v.fire.x && q.z === v.fire.z) : night || t < 0.7 || !s.buildings.includes(v.fire)) { v.state = 'home'; v.t = 0; v.fire = null; } else { v.heading = Math.atan2(v.fire.x + 0.5 - v.x, v.fire.z + 0.5 - v.z); return; } }
     if (v.state === 'work') v.work = v.pose;
     if ((v.t -= dt) > 0) return;
-    v.work = null; this.next(v, night, t);
+    v.work = null; nailed(v); this.next(v, night, t);
   }
   go(v, goals, then) {
     const path = goals.length ? this.game.path(v.x, v.z, goals) : null;
     if (!path) return false;
-    v.path = path.slice(1).map(([x, z]) => [x + 0.5, z + 0.5]); v.goal = then; v.state = 'home'; v.stuck = 0;
+    v.path = path.slice(1).map(([x, z]) => [x + 0.5, z + 0.5]); v.goal = then; v.state = 'home'; v.stuck = 0; v.hurry = 0;
     if (!v.path.length) this.arrive(v);
     return true;
   }
@@ -578,6 +580,7 @@ export class Folk {
     v.carry = null;
     if (goal.kind === 'bed') { v.state = 'in'; return; }
     if (goal.kind === 'fire') { v.state = 'sit'; v.fire = goal.fire; v.told = false; if (this.party === 'on') v.t = 8 + this.game.rnd() * 14; return; }
+    if (goal.help) return nailing(v);
     if (goal.kind === 'work') {
       v.state = 'work'; v.pose = goal.pose; v.t = 9 + this.game.rnd() * 12; v.fells = goal.fells ?? null; v.cuts = goal.cuts ?? null;
       if (goal.bring) { // and home again with something on the shoulder

@@ -11,6 +11,16 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-25 · 2.20.0 · Many hands
+**Why:** in 2.18 the neighbours stopped to look when a house went up. Then one asks oneself why they only look. Houses of one’s own pieces and Ember’s cabin still came all at once. And GitHub’s check failed for a change that only touched the guide: 1071 words before the first cabin, where 1060 is the limit. The number moves a little from run to run, so the margin was too small.
+**Question:** “What did Ember write about the things I have seen?” It changes what an older thing means: the notebook one has been keeping has had somebody else in it all along.
+**How:** `systems/helping.js` chooses who comes and gives each a place of their own. `Raising` compares with what stood before and moves only what is new. `systems/margins.js` picks a note a day. The texts for how long a tree has left and for a rare find are shorter, a place with a page shows the page alone, and the first time one marks trees the choice of age waits.
+**Saved worlds:** nothing new is saved.
+**Kept calm:** the house can be used at once. No bonus for company, and nothing is said about those who did not come. Tobben is not held while waiting for the bridge.
+**Not known:** whether people notice that the blue notes are somebody else’s. What it costs an old phone to compare a very large house each time a piece is added.
+**Limits:** Ember’s ruin and Ember’s mended cabin are two different models, so the first repair, the roof, puts the whole cabin up; the later ones move only what is new.
+**Tests:** 573/573 pass, five of them new; the a11y check sees that what stands stays put. The newcomer reads 896 to 1020 words before the cabin now. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-25 · 2.19.0 · Out of your hands
 **Why:** felling, building and planting are the three things one does most. The first two had been looked at up close; planting had not. The shoot was there before the forester had bent down, and so small that one could hardly find it in the pictures.
 **Question:** “What will stand here when I come back?” One can see the place now, and find it again.

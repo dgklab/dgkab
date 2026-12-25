@@ -11,7 +11,7 @@ export const FAMILIES = {
   bark: { short: 'Twisted, it becomes cord.', name: 'Bark', from: 'Every trunk, and old stumps', text: 'It comes off in strips. The inner fibres are soft, and stronger than they look.', matters: 'Twisted, it becomes cord, and cord holds nearly everything together: tools, doors, bridges.' },
   branch: { short: 'They feed a fire.', name: 'Branches', from: 'Every crown', text: 'What is left when the trunk is gone. Not much to look at, and always a use for them.', matters: 'They feed a fire, and pack the inside of walls and bridges.' },
   resin: { short: 'It seals a window and feeds a lantern.', name: 'Resin', from: 'Conifers: pine, cedar and spruce', text: 'The tree’s own bandage. It is sticky for a week and hard as glass after that.', matters: 'It seals a window, feeds a lantern, and becomes varnish.' },
-  figured: { name: 'Rare grain', from: 'A few trees, often old ones', text: 'Now and then a tree grows in a way that nobody can explain, and it shows inside.', matters: 'A close look at the bark tells you which trees to hope for.' },
+  figured: { name: 'Rare grain', from: 'A few trees, often old ones', text: 'Now and then a tree grows in a way that nobody can explain, and it shows inside.', matters: 'The bark tells you which trees to hope for.' },
   plant: { name: 'In season', from: 'The forest floor, one season at a time', text: '', matters: 'They come back overnight, and again every year.' },
 };
 // What is worth keeping a page about, in the order of the journal.

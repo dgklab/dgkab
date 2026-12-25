@@ -397,6 +397,11 @@ const reach = await page.evaluate(async () => {
     const r = new Raising(kit.group), began = own.some(([o, q]) => o.geometry !== q); let landed = 0, n = 0; while (!r.over && n++ < 400) landed += r.step(1 / 30);
     out['a house is put together piece by piece, and is itself again when it stands'] = began && r.pieces.length > 20 && landed === r.pieces.length && n / 30 < 5 && own.every(([o, q]) => o.geometry === q && o.visible);
   }
+  { // What stands already stays put when something is added, and a talk or a tap can never leave a house half made.
+    const { Raising, standing } = await import('/src/world/raising.js'), { buildModel } = await import('/src/world/buildingModels.js'), two = [buildModel('cabin', 'pine', 0, {}).group, buildModel('cabin', 'pine', 0, {}).group], same = new Raising(two[1], { was: standing(two[0]) });
+    const m = window.__timberValley.world.modules, before = m.meshes.length; m.rebuild(true, false); const quiet = !m.raising; m.rebuild();
+    out['what stands already stays put when something is added'] = same.over && same.pieces.length === 0 && same.old > 20 && quiet && m.meshes.length === before;
+  }
   { // Turned soil lies where one planted, and is gone after a while.
     const w = window.__timberValley.world, soil = w.soil; soil.list = []; for (let i = 0; i < 20; i++) soil.turn(i, 3); soil.turn(19, 3); soil.update(1); const many = soil.mesh.count, seen = soil.mesh.visible; for (let i = 0; i < 40; i++) soil.update(3); soil.update(0.1);
     out['turned soil lies where one planted, sixteen places at most, and is gone after a while'] = many === 16 && seen && !soil.mesh.visible && !soil.list.length;

@@ -5,6 +5,7 @@
 // last of a kind is left alone (docs/DESIGN.md, “Somebody across the water”).
 //
 // state.across = { at, stand, by, met, over, day, n, logs, load }. Pure: no DOM.
+import { helpLine, nailed, nailing } from './helping.js';
 import { TILE } from '../core/worldgen.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { SPECIES_BY_ID, STAGE_MATURE } from '../data/species.js';
@@ -102,7 +103,7 @@ export class Across {
 
   go(goals, then) {
     const v = this.v, path = goals.length ? this.game.path(v.x, v.z, goals) : null; if (!path) return false;
-    v.path = path.slice(1).map(([x, z]) => [x + 0.5, z + 0.5]); v.goal = then; v.state = 'home'; v.work = null; v.stuck = 0; if (!v.path.length) this.arrive(); return true;
+    v.path = path.slice(1).map(([x, z]) => [x + 0.5, z + 0.5]); v.goal = then; v.state = 'home'; v.work = null; v.stuck = 0; v.hurry = 0; if (!v.path.length) this.arrive(); return true;
   }
   // The moment there is a way, they are on it.
   cross() {
@@ -137,7 +138,7 @@ export class Across {
   deliver() { const g = this.game, a = this.a; if (!a.load) return; const [sp, n] = a.load, first = a.logs <= n; delete a.load; if (this.v) this.v.carry = null; addItem(g, `${sp}_log`, n, 'thinned'); g.emit('brought', { sp, n, first, left: marked(g).length }); }
 
   next() {
-    const g = this.game, s = g.state, a = this.a, v = this.v, t = s.time.t, night = t > 0.86 || t < 0.22, [cx, cz] = a.at; v.work = null; v.t = 4; this.busy = null;
+    const g = this.game, s = g.state, a = this.a, v = this.v, t = s.time.t, night = t > 0.86 || t < 0.22, [cx, cz] = a.at; v.work = null; v.t = 4; this.busy = null; nailed(v);
     if (v.cuts) { const tree = v.cuts; v.cuts = null; if (this.cut(tree, v)) v.carry = '#7c5238'; }
     if (a.load) {
       const racks = RACKS.flatMap((type, i) => s.buildings.filter((b) => b.type === type).map((b) => [b, away(b.x, b.z, v.x, v.z) + i * 3])).sort((p, q) => p[1] - q[1]).slice(0, 4);
@@ -155,7 +156,7 @@ export class Across {
   }
   arrive() {
     const g = this.game, s = g.state, v = this.v, goal = v.goal ?? {}; v.goal = null; if (goal.at) v.heading = Math.atan2(goal.at[0] - v.x, goal.at[1] - v.z);
-    v.thin = false;
+    v.thin = false; if (goal.help) return nailing(v);
     if (goal.kind === 'you') { this.a.met ||= s.time.day + 1; this.a.over = s.time.day + 1; v.wave = 1.6; v.talk = 14; v.greeted = true; if (g.folk) g.folk.stale = true; g.emit('crossed', { v, line: SAYS.comes }); return; }
     if (goal.kind === 'cut') { v.state = 'work'; v.pose = 'axe'; v.t = 7; v.cuts = goal.tree; this.busy = goal.tree; return; }
     if (goal.kind === 'yard') { v.state = 'work'; v.pose = 'axe'; v.t = 16 + g.rnd() * 16; return; }
@@ -168,6 +169,7 @@ export class Across {
   // What they say to you now.
   line(v) {
     const g = this.game, s = g.state, a = this.a, n = v.turn++, pick = (l) => l[(n + s.time.day) % l.length], t = s.time.t;
+    const did = helpLine(s, v); if (did) return did;
     if (!a.over && v.path.length) return SAYS.coming[n % 2];
     if (!a.over) { if (!a.met) { a.met = s.time.day + 1; g.emit('hailed', {}); return SAYS.first; } return this.shut ? SAYS.blocked[0] : this.stray ? SAYS.wrong[0] : SAYS.calls[n % SAYS.calls.length]; }
     const busy = v.state === 'work' && wordAt(g, { ...v, turn: n }); if (busy) return busy;

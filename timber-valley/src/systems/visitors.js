@@ -287,7 +287,7 @@ export class Visitors {
   walk(v, dt) {
     const g = this.game;
     if (!v.path.length) return true;
-    const [tx, tz] = v.path[0], dx = tx - v.x, dz = tz - v.z, d = Math.hypot(dx, dz), step = PACE * dt;
+    const [tx, tz] = v.path[0], dx = tx - v.x, dz = tz - v.z, d = Math.hypot(dx, dz), step = PACE * dt * (v.hurry || 1);
     v.moving = true;
     if (d > 0.001) v.heading = Math.atan2(dx, dz);
     const nx = d <= step ? tx : v.x + dx / d * step, nz = d <= step ? tz : v.z + dz / d * step;
