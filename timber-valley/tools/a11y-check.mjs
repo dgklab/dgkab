@@ -159,6 +159,7 @@ for (const t of [...tabs.build, 'plans']) views.push([`build › ${t}`, 'build',
 for (const t of ['letters', 'letter', 'orders', 'terms', 'yard', 'roads', 'customers', 'great orders', 'exhibitions', 'path', 'bench', 'turn', 'fairs', 'folk', 'at the fair', 'a price']) views.push([`trade › ${t}`, `trade:${t}`, null]);
 views.push(['a chapter', 'chapter', null], ['a chapter, small', 'chapter', 'small'], ['journal › chapter', 'chapter', 'journal'], ['two ways', 'ways', null], ['journal › two ways', 'ways', 'journal']);
 views.push(['the first card', 'bigcard', 'start'], ['a later card', 'bigcard', 'smoke']);
+views.push(['journal › rings', 'rings', null]);
 views.push(['a wish', 'wish', null], ['journal › wishes', 'journal', 'goals']); // last: the goals are done from here on
 
 let failed = false;
@@ -189,6 +190,7 @@ for (const [name, panel, tab] of views) {
       for (const c of CHAPTERS.slice(0, panel === 'ways' ? 3 : 1)) for (const id of Object.keys(c.steps)) s.goalsDone[id] = 1; if (panel === 'chapter') s.goalsDone.g_cabin_ruin = s.goalsDone.g_axe = 1; ui.refreshGoal(); ui.goal.classList.toggle('open', tab === null);
       if (tab === 'journal') { ui.tab.journal = 'goals'; ui.open('journal'); } return;
     }
+    if (panel === 'rings') { const { RINGS } = await import('/src/data/rings.js'); ui.close(true); window.__timberValley.game.state.rings = Object.fromEntries(RINGS.map((r, i) => [r.id, i + 1])); ui.ringAt = 14; ui.tab.journal = 'goals'; ui.open('journal'); document.querySelector('.trunk').scrollIntoView({ block: 'center' }); return; }
     if (panel === 'wish') { const a = window.__timberValley; ui.close(true); a.settings.showGoals = true; while (a.game.currentGoal()) a.game.state.goalsDone[a.game.currentGoal().id] = 1; ui.refreshGoal(); document.querySelector('.goal').classList.add('open'); return; }
     if (panel === 'frame') {
       const a = window.__timberValley; ui.close(true);

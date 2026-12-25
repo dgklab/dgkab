@@ -256,3 +256,9 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 142. **The first night** – *done in 2.22*: the cabin first, goals as cards and a label that counts, a lamp of resin, a blanket by the fire. To ask testers after two minutes: what are you trying to do, and why?
 
 143. **Two good hands** – *done in 2.23*. Open: is ten small things a day the right amount; Tobben’s grove and several trees at once (2.24). As decided: when Tobben has come across he asks what one needs most. Fell timber (one ancient tree every five minutes of play, five a day at the most, no mark needed; ribbons and the last two of a kind are left alone), gather in the forest (about ten small things a day, what the goal needs first) or plant one's seeds. Tap him to change it. In the evening he cooks by the fire. He is “he” in the texts from then on. The choice is saved with the world.
+
+144. **The rings** – *done in 2.24*: progress is a cross-section of one’s own trunk, a ring for each new thing one can do, see or understand. First step of the plan with forty levels, decided with the player: rings and no numbers; a clear end at the fortieth, with the years after opening the same evening; one dark, windy night when the lamps go out and nothing breaks; the two trades come after the end in new worlds (to be moved when there is an end, 2.31), and whoever has one keeps it.
+
+145. **The fourth leg** – *next (2.25)*: one mends the wooden horse from the forgotten workshop, and cuts a notch of one’s own in Ember’s doorpost. Then five people play it before the village is touched.
+
+146. **The plan after that**: 2.26 Supper for three · 2.27 Three chimneys · 2.28 The evening of all lights · 2.29 What Ember knew (with Tobben’s grove) · 2.30 Passing it on · 2.31 Two cups · 3.0 The years.

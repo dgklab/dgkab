@@ -34,6 +34,7 @@ import { readFocus } from '../systems/chapters.js';
 import { readTrack } from '../systems/buildbook.js';
 import { generateTerrain, generateTrees, LAY } from './worldgen.js';
 import { readShown } from '../systems/steps.js';
+import { readRings } from '../systems/rings.js';
 import { readMend, headFound } from '../systems/ember.js';
 
 export const SAVE_VERSION = 10;
@@ -91,6 +92,7 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     mastery: { forestry: 0, carpentry: 0, architecture: 0, cultivation: 0, exploration: 0 },
     stats: { felled: {}, crafted: {}, built: {}, planted: 0, craftedTotal: 0, cleanStrikes: 0, figured: 0, ancientFelled: 0 },
     goalsDone: {},
+    rings: {},        // one's own trunk (systems/rings.js)
     shown: {},        // the goal cards that have been (systems/steps.js)
     focus: null,      // the chapter one has chosen (systems/chapters.js)
     wish: null,       // the idea shown when the goals are done (data/wishes.js)
@@ -252,6 +254,7 @@ export function validate(s) {
   s.mastery = { forestry: 0, carpentry: 0, architecture: 0, cultivation: 0, exploration: 0, ...s.mastery };
   readLooked(s); s.got = readGot(s); s.track = readTrack(s.track); s.trade = readTrade(s.trade); s.across = readAcross(s.across); s.focus = readFocus(s.focus);
   if (!s.shown && s.goalsDone.g_roof) s.goalsDone.g_light ??= 1; // past it before there was a lamp to hang
+  s.rings = readRings(s.rings, s);
   s.shown = readShown(s.shown, s); for (const l of [s.buildings, ...Object.values(s.elsewhere).map((p) => p.buildings)]) for (const b of l) if (b && b.up !== undefined && ![1, 2].includes(b.up)) delete b.up;
   return s;
 }

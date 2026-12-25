@@ -354,6 +354,16 @@ Help is a person one can talk to, not a machine to set up (`systems/hands.js`).
 - Nobody is cut short. Finds, news and the next thing to look at wait while somebody is talking (`ui.talking`).
 - The lamp that shows the way stays, above the card and beside the buttons. Only a question hides it.
 
+## The rings
+
+How far one has come is a tree one can look into (`data/rings.js`, `systems/rings.js`).
+
+- A ring is something one can do, see or understand that one could not before. If it gives nothing it is not a ring.
+- Each says what it gave, and the newest what one may wonder now.
+- No numbers, no word for a level, and nowhere is it told how many there are. The trunk grows; it never shows empty rings.
+- Worked out from what one has done, so nobody can miss one, and a world from before has them all at once. A ring never goes away.
+- When one comes the picture on the goal label is the trunk for four seconds, without words. The words are in Journal › Goals.
+
 ## The two trades
 
 Two ways to make a living from the same forest (`systems/trade.js`). They must differ in what the player *does*. The producer plans with everything in the open: room, racks, carts, terms. The artisan listens: people say what a thing is for, and the player works out what that means.

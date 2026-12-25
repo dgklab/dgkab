@@ -76,6 +76,7 @@ import { yardFor, nameOf as yardName, namesOf, whyOf, callYard, askOf } from '..
 import { YARDS, YARD_IDS } from '../data/yards.js';
 import { cardDue, stepNow } from '../systems/steps.js';
 import { goalPic } from './goalCard.js';
+import { trunk, trunkSvg } from '../systems/rings.js';
 import { nextMend, waitsForDark, placeText } from '../systems/ember.js';
 import { DARK, HOME } from '../data/ember.js';
 import { neighboursOf, isFound } from '../systems/neighbours.js';
@@ -310,6 +311,7 @@ export class UI {
       // A home to show: from now on this is the first tab after Goals.
       if (e.goal.id === 'g_cabin') this.tell('friends', 'A home to show', 'Invite a friend', 'They can walk about here and leave everything as it is. Open Journal › Friends.', { go: ['journal', 'friends'] });
     });
+    g.on('ring', ({ ring }) => { this.ringAt = null; this.showRing(ring); });
     g.on('houseDone', ({ name }) => { this.tell('built', 'The last piece', name, 'It stands. Go in and have a look around.'); this.app.audio.success(); });
     g.on('gloryMet', ({ def, gift }) => { this.tell('gloryMet', 'A rare sight', def.tree.name, `It has shed one branch: ${itemName(gift)}.`); this.app.audio.discover(); });
     g.on('restored', ({ def }) => { this.tell('restored', 'A place restored', def.name, `The ground is alive again, and a ${WILDLIFE.find((w) => w.id === def.brings).name.toLowerCase()} has moved in.`); this.app.audio.success(); });
@@ -387,7 +389,7 @@ export class UI {
     this.goal.classList.toggle('chapter', !!step); this.goal.querySelector('.goal-c').textContent = step ? currentChapter(g.state).title : '';
     this.goal.querySelector('.goal-steps').innerHTML = step ? this.renderSteps(step) : '';
     // Folded up: what one is on the way to, how it looks, and how far it is (systems/steps.js).
-    const pic = this.goal.querySelector('.goal-pic'), ch = step && currentChapter(g.state); pic.hidden = !ch?.pic; if (ch?.pic && pic.dataset.of !== ch.id) { pic.dataset.of = ch.id; pic.src = goalPic(ch.pic); }
+    const pic = this.goal.querySelector('.goal-pic'), ch = step && currentChapter(g.state); pic.hidden = !ch?.pic; if (pic.classList.contains('ring')) pic.hidden = false; else if (ch?.pic && pic.dataset.of !== ch.id) { pic.dataset.of = ch.id; pic.src = goalPic(ch.pic); }
     this.stepShown = null; this.refreshStep();
     this.goalWays.innerHTML = ways ? this.renderWays(ways) : ''; this.goalWays.classList.toggle('hidden', !ways);
     this.goal.querySelector('.goal-t').innerHTML = `${esc(goal.title)}${step ? `<span class="goal-n" aria-label="${step.n} of ${step.of} steps taken">${step.n}/${step.of}</span>` : ''}`;
@@ -405,6 +407,20 @@ export class UI {
     this.goal.querySelector('.goal-now span').innerHTML = `${q.id ? itemIcon(q.id) : ''}${esc(q.say)}`; this.goal.querySelector('.goal-bar b').style.width = `${Math.round(q.part * 100)}%`;
   }
   // A step is taken: the label says so itself, for a moment.
+  // A new ring: for a moment the picture on the label is one's own trunk. No words:
+  // they are in the journal, for whoever wonders.
+  showRing(ring) {
+    clearTimeout(this.ringing); if (this.app.quiet || this.big || this.panel || this.goal.offsetParent === null) { if (this.app.settings.showGoals) this.ringing = setTimeout(() => { this.ringing = null; this.showRing(ring); }, 900); return; } // when the label can be seen
+    const n = trunk(this.game.state).length, pic = this.goal.querySelector('.goal-pic');
+    pic.src = `data:image/svg+xml,${encodeURIComponent(trunkSvg(n, n - 1, { close: true }))}`; pic.dataset.of = 'ring'; pic.classList.add('ring');
+    this.ringing = setTimeout(() => { this.ringing = null; pic.classList.remove('ring'); this.refreshGoal(); }, 4200); this.say(`A new ring in your trunk: ${ring.name}`);
+  }
+  // One's own trunk in the journal: ring by ring, and what each of them gave.
+  renderRings() {
+    const l = trunk(this.game.state), n = l.length; if (!n) return ''; const at = Math.max(0, Math.min(n - 1, this.ringAt ?? n - 1)), r = l[at], last = at === n - 1;
+    return `<div class="section-t">Your rings</div><div class="trunk">${trunkSvg(n, at)}<div><h4>${esc(r.name)}</h4><small>Day ${r.day}</small><p>${esc(r.gives)}</p>${last ? `<p class="q">${esc(r.asks)}</p>` : ''}
+      ${n < 2 ? '' : `<div class="row-btns"><button class="pill" data-a="ring" data-id="${at - 1}" aria-label="The ring inside it"${at ? '' : ' disabled'}>Inwards</button><button class="pill" data-a="ring" data-id="${at + 1}" aria-label="The ring outside it"${last ? ' disabled' : ''}>Outwards</button></div>`}</div></div>`;
+  }
   tick(title) { const el = this.goal; el.classList.remove('ticked'); void el.offsetWidth; el.classList.add('ticked'); clearTimeout(this.ticks); this.ticks = setTimeout(() => el.classList.remove('ticked'), 2600); this.say(`Done: ${title}`); }
   // The steps of the chapter one is in, as one line of text.
   renderSteps(p) { return p.steps.map((q) => `<span class="${q.done ? 'did' : q.now ? 'now' : 'to'}">${q.done ? '<i aria-hidden="true">✓</i><span class="sr-only">done: </span>' : ''}${esc(q.name)}</span>`).join(' <span class="dot-s" aria-hidden="true">·</span> '); }
@@ -1157,6 +1173,7 @@ export class UI {
       this.sendOut(this.card.blob, fileName(this.app.album.get(this.card.id) ?? { name: 'Postcard', day: 1 }), this.invitation);
     }
     if (a === 'alllately') { this.allLately = !this.allLately; this.rerender(); }
+    if (a === 'ring') { this.ringAt = +id; this.rerender(); return; }
     if (a === 'lately') { const [panel, tab] = g.state.lately[+id]?.go ?? []; if (['craft', 'build', 'journal', 'trade'].includes(panel)) { this.tab[panel] = tab; this.open(panel, g.state.lately[+id].go[2]); } return; }
     if (a === 'site') { const c = this.game.state.sites[+id]; this.close(); this.app.walkTo(c.x, c.z); }
     if (a === 'askover') { if (askOver(this.game, id)) this.app.audio.success(); else this.app.audio.ui(); this.app.save(); this.rerender(); return; }
@@ -1427,7 +1444,7 @@ export class UI {
       const row = (x) => `<div class="goal-row${s.goalsDone[x.id] ? ' done' : ''}${cur === x ? ' cur' : ''}"><span class="g-c">${s.goalsDone[x.id] ? '✓' : cur === x ? '›' : '·'}</span><div><div>${esc(x.title)}</div>${cur === x ? `<div style="color:var(--ink-2);font-size:calc(12.5px * var(--ts));margin-top:3px">${esc(x.hint)}</div>` : ''}</div></div>`;
       const ways = choices(s), ch = cur && !ways ? currentChapter(s) : null;
       const wrote = letterHome(s), home = s.legend.letter === undefined ? '' : `<div class="section-t">What it is all for</div><div class="letter home"><p class="q">“${esc(WISH)}” <span>— ${esc(LETTER_END)}</span></p>${wrote.length ? `<p>Dear Aunt Hedvig,</p>${wrote.map((l) => `<p>${esc(l)}</p>`).join('')}` : '<p class="to">Your answer is not begun yet. There will be a line in it for everything you finish.</p>'}</div>`;
-      html = `${ways ? `<div class="section-t">Which way now?</div><div class="goal-ways">${this.renderWays(ways, 'data-id')}</div>` : ''}${ch ? `<div class="section-t">${esc(ch.title)}</div><p class="jnote">${esc(ch.why)}</p><div class="goal-steps">${this.renderSteps(progress(s, ch))}</div><div class="goal-list">${row(cur)}</div><p class="jnote">What comes after that shows itself when you get there.</p>` : ''}${home}${this.renderLately()}${this.fold('doneGoals', GOALS.filter((x) => s.goalsDone[x.id]).map(row))}${this.renderNeighbours()}${this.renderTurned()}${cur ? '' : this.renderWishes()}
+      html = `${ways ? `<div class="section-t">Which way now?</div><div class="goal-ways">${this.renderWays(ways, 'data-id')}</div>` : ''}${ch ? `<div class="section-t">${esc(ch.title)}</div><p class="jnote">${esc(ch.why)}</p><div class="goal-steps">${this.renderSteps(progress(s, ch))}</div><div class="goal-list">${row(cur)}</div><p class="jnote">What comes after that shows itself when you get there.</p>` : ''}${this.renderRings()}${home}${this.renderLately()}${this.fold('doneGoals', GOALS.filter((x) => s.goalsDone[x.id]).map(row))}${this.renderNeighbours()}${this.renderTurned()}${cur ? '' : this.renderWishes()}
         <p class="empty" style="padding:20px">Goals are only suggestions. The vale has no clock and no ending.</p>`;
     } else if (tab === 'species') {
       const kn = knownKinds(s).length;

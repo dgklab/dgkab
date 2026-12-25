@@ -914,3 +914,10 @@ body.reduced :is(.goal.lands, .goal.nudge:not(.open), .g-card) { animation: none
 
 /* Tobben’s evening card: both answers in one row, under the picture too. */
 @media (min-width: 380px) and (min-height: 481px) { .ctx.person .ctx-actions:has([data-ctx=jobs]) { margin-left: -84px; } }
+
+/* One’s own trunk (systems/rings.js). */
+.trunk { display: flex; gap: 14px; align-items: center; margin: 0 4px 14px; } .trunk > svg { flex: none; } .trunk > div { min-width: 0; flex: 1; }
+.trunk h4 { margin: 0; font-size: calc(15px * var(--ts)); } .trunk small { color: var(--ink-2); } .trunk p { margin: 4px 0 0; font-size: calc(13.5px * var(--ts)); line-height: 1.4; } .trunk .row-btns { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+.trunk .pill { min-height: 44px; } .goal-pic.ring { background: none; animation: ring-in .9s ease-out; }
+@keyframes ring-in { from { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.12); } to { transform: none; opacity: 1; } }
+body.reduced .goal-pic.ring { animation: none; } @media (prefers-reduced-motion: reduce) { .goal-pic.ring { animation: none; } }

@@ -45,6 +45,7 @@ import { VESSEL } from '../data/brook.js';
 import { arrive, mailNow } from '../systems/downstream.js';
 import { gathering } from '../systems/gathers.js';
 import { updateTurning } from '../systems/turning.js';
+import { growRings } from '../systems/rings.js';
 import { updateHums } from '../systems/hums.js';
 import { updateCommissions } from '../systems/commissions.js';
 
@@ -318,6 +319,7 @@ export class Game extends Emitter {
         addXp(this, 'exploration', 3);
       }
     }
+    if (!this.guest) for (const ring of growRings(this.state)) this.emit('ring', { ring });
   }
 
   // The morning after the cabin a spring opens (systems/brook.js).
