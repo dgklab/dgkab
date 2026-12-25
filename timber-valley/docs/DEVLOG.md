@@ -11,6 +11,19 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-25 · 2.22.0 · The first night
+**Why:** the player who commissions the game felt that it was not connected to its mission: what is the first goal, and what does it lead to? The letter said “make the cabin a place people come home to”, and the first goal said “fell a pine for a bench”; the cabin was number six.
+**Question:** “Who is over there?” It is asked by a lamp that answers one’s own. It changes what an older thing means: the light in the window used to come after glass and a door, and is now the first thing one says to anybody.
+**How:** the chapters are the big goals. The first is the cabin’s roof, with going there, the pine, the bench and the planks as steps in it; the second is new, a lamp, with company for the bench and a tree of one’s own to do until dusk. `systems/steps.js` says which card is due and how much there is of what is missing; `ui/goalCard.js` draws the ring and the card and folds it into the label. Steps are ticked off on the label and no longer told in a message. The next pine always has resin while the lamp waits for it.
+**Saved worlds:** `shown` (which cards have been) and `mend.lamp` are new. A world past the roof counts the lamp as done; one in the middle of a chapter gets no card for it. Visits keep their old order, with the lamp last.
+**Kept calm:** one card at a time and only when the hands are free; all but the first fold up by themselves; “Later” costs nothing. Nothing is lost if it gets dark. Goals can still be switched off.
+**Found on the way:** the light was said to be on a tree when it was on the cabin. “Abandoned Cabin” is now “Ember’s cabin” from the start, as in the letter.
+The first version had forty words too many; the limit stands and the label got a picture instead of the name of the wood. The newcomer check counts only cards that must be closed: the later goal cards fold up by themselves.
+The card about what lay under the roof stayed up and hid the lamp at the edge that shows the way; it now goes by itself.
+**Not known:** whether anybody new understands it better. Ask after two minutes: what are you trying to do, and why? Whether sleeping by the fire is noticed as a choice.
+**Limits:** the lamp across the stream is told, and the view goes there, but no lamp is seen to move.
+**Tests:** 582/582 pass, five of them new; the way in, the card and the label are in the title and a11y checks. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-25 · 2.21.0 · Golden trees
 **Why:** four wishes from a player: ancient trees should be golden; a tree should be possible to leave to Tobben until it is ancient; a tap on something needed should show the trees that give it; and trees should not be see-through while one fells them.
 **Question:** “What will this one be, if I leave it?” It changes what an older thing means: a mark for Tobben used to say “take it”, and can now say “wait for it”.

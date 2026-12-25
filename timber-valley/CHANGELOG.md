@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.22.0 – The first night
+- **It begins with the cabin.** Aunt Hedvig’s letter comes first, and shorter. Then you see Ember’s cabin, and know why you fell the first pine: a roof before nightfall.
+- **Goals you can see.** The first big goals come as a card, with the place in a ring of light. The card folds up into the label at the top left, which shows how far you are: “2 of 4 planks”.
+- **A light in the window.** With the roof up, hang a lamp made of resin and a branch. When it gets dark, somebody across the stream sees it.
+- **A blanket by the fire.** If night falls before you have a bed, you can sleep by the fire until morning, or stay up.
+- Worlds you already have keep what is done.
+
 ## 2.21.0 – Golden trees
 - **Ancient trees are golden**, all year round. You see them from afar.
 - **Leave a tree to Tobben.** Once Tobben has crossed the bridge, the card of a tree you are felling has a button, For Tobben. Choose soon, in its prime, old or ancient. Tobben fells it when the time comes and carries it all home.
