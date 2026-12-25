@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.17.0 – Raised by hand
+- **You see your buildings being put up.** Sills first, then walls, rafters and roof, piece by piece, with a knock for each one and your forester at work.
+- The view leans in towards what is being built, and all other news waits until it stands.
+- **A calmer first minute.** Before your first bench stands, Build shows only what you can build now.
+
 ## 2.16.0 – A notebook, not a checklist
 - **The Journal is your own notebook now.** It holds the trees, animals, fish and places you have met, and since when.
 - **There is a clue in pencil** on the page about what you have not met. It is often about somebody who is out and about right now.

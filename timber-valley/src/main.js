@@ -435,7 +435,12 @@ class App {
     g.on('movedIn', ({ id, building: b }) => { const V = w.character.group.position.constructor; w.particles.sparkle(new V(b.x + 1, this.game.heightAt(b.x + 1, b.z + 1) + 1.6, b.z + 1), '#ffe9a8', 30); a.success(); w.character.cheer = 1.2; this.save(); });
     g.on('grew', () => this.save());
     g.on('ownTimber', ({ building: b }) => setTimeout(() => this.ui.toastNote(`This ${SPECIES_BY_ID[b.mat].short.toLowerCase()} you planted yourself, on day ${b.sown + 1}`, true), 900));
-    g.on('built', () => { a.build(); this.haptic('medium'); this.save(); });
+    g.on('built', ({ building: b }) => { // put together piece by piece (world/raising.js), with the forester at it
+      const it = w.buildings.items.get(b.id); this.save(); if (!it?.raising || this.settings.reducedMotion) { a.build(); this.haptic('medium'); return; }
+      const [bw, bd] = footprint(BUILDING_BY_ID[b.type], b.rot); this.raising = { id: b.id, x: b.x + bw / 2, z: b.z + bd / 2, r: Math.max(bw, bd) };
+    });
+    w.buildings.onLand = (it, n) => { a.knock(it.raise, n); if (it.raise < 0.3 && Math.random() < 0.5) w.particles.dustPuff(it.group.position.clone(), '#d8cdb8', 3, 0.2); };
+    w.buildings.onRaised = (it) => { if (this.settings.reducedMotion) return; a.raised(); this.haptic('medium'); if (this.raising?.id === it.building.id) this.raising = null; };
     // The ground greens over a little each time: a few motes rise.
     g.on('restored', ({ site }) => { const V = w.character.group.position.constructor; for (let i = 0; i < 4; i++) { const x = site.x + 0.5 + Math.cos(i * 1.6) * 1.8, z = site.z + 0.5 + Math.sin(i * 1.6) * 1.8; w.particles.sparkle(new V(x, this.game.heightAt(x, z) + 0.6, z), '#e9f7c8', 14); } this.save(); });
     g.on('golden', ({ tree }) => {
@@ -1022,8 +1027,10 @@ class App {
   }
   // What one is close to just now, for the view to lean in over (world.js updateLean).
   handsOn() {
+    if (this.raising && !this.world.buildings.items.get(this.raising.id)?.raising) this.raising = null; // taken down again, or done
     if (this.chopping) return this.chopping.tree; if (this.mending) return { near: 1.34 };
-    if (this.mode !== 'normal' || this.ui.panel) return null;
+    if (this.ui.panel) return null; if (this.raising) return { near: this.raising.r > 2 ? 1.05 : 1.2, at: this.raising };
+    if (this.mode !== 'normal') return null;
     return this.ui.ctx?.dataset.kind === 'person' && this.atRest() ? { near: 1.15 } : this.working?.at ? { near: 1.05 } : null;
   }
   updateWork(c, s, dt) {
@@ -1037,7 +1044,7 @@ class App {
     }
     const w = this.working;
     c.work = w ? (w.station === 'cooking' ? 'stir' : w.station === 'hand' ? 'hands' : 'bench') : null;
-    if (!w) return;
+    if (!w) { const r = this.raising; if (r && this.atRest() && Math.hypot(r.x - s.player.x, r.z - s.player.z) < r.r / 2 + 6) { c.work = 'raise'; c.targetHeading = Math.atan2(r.x - s.player.x, r.z - s.player.z); } return; }
     if (this.carry) this.setDownLog();
     w.t = (w.t || 0) + dt;
     if (w.t > 7 && w.at) { w.t = 0; this.fetchLog(w); if (this.path) { this.working = null; c.work = null; return; } }

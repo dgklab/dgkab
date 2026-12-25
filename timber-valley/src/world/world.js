@@ -535,7 +535,7 @@ export class World {
     // Camera easing
     const p = this.game.state.player;
     if (this.riding) this.targetGoal.set(this.riding.x, 0, this.riding.z); // the camera goes along with a boat
-    else if (this.perch) { this.targetGoal.set(this.perch.x, 0, this.perch.z); this.follow = true; } else if (this.follow) this.targetGoal.set(p.x, 0, p.z);
+    else if (this.perch) { this.targetGoal.set(this.perch.x, 0, this.perch.z); this.follow = true; } else if (this.follow) { this.targetGoal.set(p.x, 0, p.z); const at = ctx.busy?.at; if (at && Math.hypot(at.x - p.x, at.z - p.z) < 9) this.targetGoal.lerp(new THREE.Vector3(at.x, 0, at.z), 0.62); }
     const gl = this.gliding; if (gl && this.follow) this.endGlide(); // one has walked on
     else if (gl && ((Math.hypot(this.target.x - gl.x, this.target.z - gl.z) < 1 && (gl.t += dt) > gl.hold) || (gl.all = (gl.all ?? 0) + dt) > gl.hold + 6)) this.endGlide();
     if (reduced && gl) this.target.copy(this.targetGoal); // there and back in one cut each

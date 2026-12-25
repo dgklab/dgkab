@@ -392,6 +392,11 @@ const reach = await page.evaluate(async () => {
     const open = async (q) => { Object.assign(s.player, q ? { x: q.x, z: q.z } : {}); w.follow = true; w.hidden = 0; for (let i = 0; i < 24; i++) { w.seen(s.player); await new Promise((ok) => setTimeout(ok, 60)); } return w.opened; };
     out['the woods open where they hide the forester, and only there'] = !!deep && !!bare && await open(deep) > 0.9 && await open(bare) < 0.1; [s.player.x, s.player.z, w.follow] = was;
   }
+  { // A house comes together from its pieces, and is itself again afterwards; with reduced motion it is just there.
+    const { Raising } = await import('/src/world/raising.js'), { buildModel } = await import('/src/world/buildingModels.js'), kit = buildModel('cabin', 'pine', 0, {}), own = []; kit.group.traverse((o) => { if (o.isMesh) own.push([o, o.geometry]); });
+    const r = new Raising(kit.group), began = own.some(([o, q]) => o.geometry !== q); let landed = 0, n = 0; while (!r.over && n++ < 400) landed += r.step(1 / 30);
+    out['a house is put together piece by piece, and is itself again when it stands'] = began && r.pieces.length > 20 && landed === r.pieces.length && n / 30 < 5 && own.every(([o, q]) => o.geometry === q && o.visible);
+  }
   { // The view leans in over the work and back again; with reduced motion it stays, and never while one looks around.
     const w = a.world, was = [w.follow, w.settings.reducedMotion, w.zoom], lean = (busy, n = 200) => { for (let i = 0; i < n; i++) w.updateLean(0.05, busy); return w.leaning; }, at = { near: 1.34 };
     w.follow = true; w.zoom = 0.7; w.settings.reducedMotion = false; const near = lean(at), back = lean(null); w.settings.reducedMotion = true; const still = lean(at); lean(null); w.settings.reducedMotion = false; w.follow = false; const away = lean(at); w.follow = true; w.zoom = 2; const own = lean(at); lean(null);

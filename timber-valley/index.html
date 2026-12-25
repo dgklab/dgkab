@@ -184,6 +184,7 @@
   <link rel="modulepreload" href="src/systems/progress.js">
   <link rel="modulepreload" href="src/systems/purposes.js">
   <link rel="modulepreload" href="src/systems/quality.js">
+  <link rel="modulepreload" href="src/systems/raising.js">
   <link rel="modulepreload" href="src/systems/reading.js">
   <link rel="modulepreload" href="src/systems/rest.js">
   <link rel="modulepreload" href="src/systems/restoration.js">
@@ -250,6 +251,7 @@
   <link rel="modulepreload" href="src/world/particles.js">
   <link rel="modulepreload" href="src/world/pieceModels.js">
   <link rel="modulepreload" href="src/world/rainView.js">
+  <link rel="modulepreload" href="src/world/raising.js">
   <link rel="modulepreload" href="src/world/seasonalView.js">
   <link rel="modulepreload" href="src/world/sight.js">
   <link rel="modulepreload" href="src/world/siteView.js">
@@ -295,7 +297,7 @@
       window.notHere = () => { if (l.querySelector('button')) return; l.classList.add('stuck'); l.querySelector('p').textContent = 'The forest could not be reached. Are you connected?'; const b = document.createElement('button'); b.textContent = 'Try again'; b.onclick = () => location.reload(); l.append(b); };
     })();
   </script>
-  <link rel="stylesheet" href="css/style.css?v=144">
+  <link rel="stylesheet" href="css/style.css?v=145">
   <div id="app">
     <div id="world" role="img" aria-label="The forest, seen from above. The button Around you lists what is near."></div>
     <div id="ui"></div>
@@ -314,6 +316,6 @@
     </div>
   </div>
   <noscript>Kinwood needs JavaScript and WebGL to grow its forest.</noscript>
-  <script type="module" src="src/main.js?v=144" onerror="notHere()"></script>
+  <script type="module" src="src/main.js?v=145" onerror="notHere()"></script>
 </body>
 </html>

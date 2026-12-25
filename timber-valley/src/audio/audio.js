@@ -602,6 +602,12 @@ export class AudioEngine {
     [0, 0.12, 0.24, 0.36].forEach((d) => this.chop(foleyFor('pine'), 'stone', false, d, 0.4));
     this.chime(1, 0.5);
   }
+  // A piece of a house that comes to rest: `k` is how far it has come, and it sounds lighter the higher one gets.
+  knock(k = 0, n = 1) {
+    if (!this.started) return; const t = this.ctx.currentTime; if (t - (this.knocked ?? -1) < 0.085) return; this.knocked = t;
+    this.chop(foleyFor(k < 0.35 ? 'oak' : k < 0.75 ? 'pine' : 'birch'), 'stone', false, Math.random() * 0.02, 0.2 + Math.min(0.12, n * 0.03));
+  }
+  raised() { if (this.started) this.chime(1, 0.05); }
   success() { if (!this.started) return; [0, 4, 7, 12].forEach((n, i) => this.pluck(midi(74 + n), 0.05, this.sfx, 1.4, i * 0.11)); }
   discover() { if (!this.started) return; [0, 7, 12, 16, 19].forEach((n, i) => this.pluck(midi(69 + n), 0.045, this.sfx, 2, i * 0.14)); }
   // A rising shimmer of notes, kept below the piercing range.

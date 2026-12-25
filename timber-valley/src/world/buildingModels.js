@@ -70,6 +70,7 @@ class Kit {
     for (const { material, cast, geos } of groups.values()) {
       const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
       if (!merged) continue;
+      merged.userData.parts = geos.map((g) => g.attributes.position.count); // for world/raising.js
       const m = new THREE.Mesh(merged, material);
       m.castShadow = cast; m.receiveShadow = true;
       this.group.add(m);

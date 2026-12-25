@@ -193,7 +193,7 @@ export class Character {
         Object.assign(p, { lean: 0.08, headX: 0.24, headY: Math.sin(t * 0.6) * 0.1, armRx: -0.62 + a * 0.12, foreR: -1.05 + b * 0.16, armRz: -0.22, armLx: -0.62 - a * 0.12, foreL: -1.05 - b * 0.16, armLz: 0.22, legL: -0.08, shinL: 0.08 });
       } else {
         // A few taps, then long strokes along the wood, and a look at it.
-        const round = t % 7.2, taps = this.motion !== 'saw' && round < 3.4, look = round > 6.2;
+        const round = t % (this.work === 'raise' ? 3.35 : 7.2), taps = this.motion !== 'saw' && round < 3.4, look = round > 6.2;
         const up = Math.max(0, Math.sin(round * 5.5)), s = Math.sin(round * 3.2);
         Object.assign(p, { legL: -0.2, shinL: 0.2, legR: 0.14, headX: 0.18, headY: look ? 0.3 : 0 });
         if (look) Object.assign(p, { lean: 0.12, armRx: -0.75, foreR: -0.7, armLx: -0.75, foreL: -0.7, headX: 0.26 });
@@ -276,7 +276,7 @@ export class Character {
     if (this.wave > 0) this.wave -= dt;
     const sitting = !!this.rest && !this.moving && this.swing < 0;
     this.takeOffPack(sitting, this.rest === 'bench');
-    this.holdTool((!sitting || this.rest === 'fish') && !this.log.visible && !(this.swing >= 0 && this.kind === 'plant') && !(this.work && this.work !== 'bench' && !this.moving));
+    this.holdTool((!sitting || this.rest === 'fish') && !this.log.visible && !(this.swing >= 0 && this.kind === 'plant') && !(this.work && this.work !== 'bench' && this.work !== 'raise' && !this.moving));
 
     const { p, k } = this.target(dt, reduced), q = this.pose, b = this.bones;
     for (const n in q) q[n] += (p[n] - q[n]) * k;

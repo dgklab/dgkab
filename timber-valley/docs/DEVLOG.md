@@ -11,6 +11,17 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-25 · 2.17.0 · Raised by hand
+**Why:** the building was filmed as the felling had been. What one has saved up for longest was over in 0.7 seconds: a finished model stretched upwards in a cloud of dust, seen from far away and half behind a sign. And GitHub’s check of 2.15.0 failed: its newcomer read 486 words in the first minute, where 450 is the limit. Here it was 438 to 443, which was too close.
+**Question:** “What does it look like inside, before the roof is on?” For a moment one sees the frame of what one is making, and the next building is something to look forward to for its own sake.
+**How:** models already knew their parts before they were joined; now `flatten` notes how many corners each has, and `world/raising.js` moves them in a copy that is thrown away when the building stands. `systems/raising.js` decides the order and the time. `App.handsOn` lends the view, `audio.knock` the sound, and news waits on `app.raising`.
+**The first minute:** Build shows only what can be built until the first thing stands. The newcomer reads 289 to 380 words in the first minute now.
+**Saved worlds:** nothing new is saved. A building counts from the moment it is placed, as before.
+**Kept calm:** one can walk away in the middle; it finishes by itself. With reduced motion it is just there.
+**Not known:** what it costs an old phone to move the corners of a big building for four seconds. How the knocks sound to somebody: they have not been heard by anybody.
+**Limits:** Ember’s cabin and the houses one builds from one’s own pieces still come as before.
+**Tests:** 566/566 pass, one of them new; the a11y check raises a cabin and sees that it is itself again. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-25 · 2.16.0 · A notebook, not a checklist
 **Why:** every panel was photographed on an iPad and sideways. The layout held, but the Journal broke the lasting rule: rows of “???”, “Undiscovered · Common”, “1 of 11”, and every level’s reward laid out at once. After a minute there one knew what the whole game would be like.
 **Question:** “Who asks the same question every night?” Each page has at most one clue, a sign that somebody has seen. The Journal changes from a list to fill in to a place one goes to when one wonders.

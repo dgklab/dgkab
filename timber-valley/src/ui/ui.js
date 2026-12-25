@@ -51,7 +51,7 @@ import { drawPostcard } from './postcard.js';
 import { News, toolsReady } from '../systems/news.js';
 import { WISHES, wishKey } from '../data/wishes.js';
 import { GOALS } from '../data/goals.js';
-import { howKnown, inBook, track } from '../systems/buildbook.js';
+import { howKnown, inBook, standing, track } from '../systems/buildbook.js';
 import { WOOD, TRAITS } from '../data/wood.js';
 import { mayWear } from '../systems/great.js';
 import { GROW } from '../data/great.js';
@@ -452,7 +452,7 @@ export class UI {
     clearTimeout(this.bannerWait); this.bannerBusy = false;
     // News waits while a panel or a letter is open, rather than covering its heading, and
     // while everything is dark.
-    const b = this.panel || this.app.sailing || this.app.quiet || this.root.querySelector('.modal') ? null : this.news.take(performance.now() / 1000);
+    const b = this.panel || this.app.sailing || this.app.quiet || this.app.raising || this.root.querySelector('.modal') ? null : this.news.take(performance.now() / 1000);
     if (!b) { if (this.news.queue.length) this.bannerWait = setTimeout(() => this.nextBanner(), 300); return; }
     this.bannerBusy = true;
     b.sound?.();
@@ -1252,7 +1252,9 @@ export class UI {
     const tabs = cats.map((c) => ({ id: c.id, name: c.name, on: c.id === tab }));
     if (tab === 'plans') return { title: 'Build', tabs, html: this.renderPlans() };
     if (this.aboutBuilding) return { title: 'Build', tabs: [], html: buildPage(this, this.aboutBuilding) };
-    const list = BUILDINGS.filter((b) => b.category === tab), known = list.filter((b) => isKnown(s, b)), later = list.filter((b) => !isKnown(s, b) && inBook(s, b));
+    // Before the first thing stands the book is open at the first page: what can be built now. The rest of it opens after that.
+    const list = BUILDINGS.filter((b) => b.category === tab), all = list.filter((b) => isKnown(s, b)), can = s.buildings.length || s.goalsDone.g_workbench ? [] : all.filter((b) => standing(s, b, this.woodFor(b).mat).ready);
+    const known = can.length ? can : all, later = can.length ? [] : list.filter((b) => !isKnown(s, b) && inBook(s, b));
     let html = `<div class="bcards">${known.map((b) => buildCard(this, b)).join('')}</div>`;
     if (tab === 'modular' && known.length) html = `<p class="jnote">Build a home piece by piece. Point at a tile edge for walls, at a tile for floors and roofs; walls stack into storeys as you add them. Doors let you in, walls don't.</p>` + html;
     if (later.length) html += `<h4 class="section-t">Further on</h4><div class="bcards laters">${later.sort((x, y) => !!howKnown(s, x).shy - !!howKnown(s, y).shy).map((b) => laterCard(this, b)).join('')}</div>`;

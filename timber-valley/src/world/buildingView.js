@@ -1,5 +1,6 @@
 // Buildings, landmarks, construction ghosts and the "raise" animation.
 import * as THREE from 'three';
+import { Raising } from './raising.js';
 import { mergeGeometries } from '../../vendor/addons/BufferGeometryUtils.js';
 import { matOf } from '../systems/paint.js';
 import { bestStock } from '../systems/quality.js';
@@ -130,7 +131,7 @@ export class BuildingView {
     for (const [tx, tz] of tilesOf(def, b.x, b.z, b.rot)) this.decor?.hideTile(tx, tz);
     this.foot(group, def, b);
     if (animate) {
-      kit.group.scale.set(1, 0.01, 1);
+      item.raising = new Raising(kit.group);
       this.particles.dustPuff(group.position.clone(), '#d8cdb8', 18, 0.35);
     }
   }
@@ -150,7 +151,7 @@ export class BuildingView {
   remove(b, silent = false) {
     const it = this.items.get(b.id);
     if (!it) return;
-    this.items.delete(b.id); this.yard.touch(b);
+    it.raising?.done(); this.items.delete(b.id); this.yard.touch(b);
     it.group.removeFromParent(); it.group.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
     for (const [tx, tz] of tilesOf(it.def, b.x, b.z, b.rot)) this.decor?.showTile(tx, tz);
     if (!silent) this.particles.dustPuff(it.group.position.clone(), '#d8cdb8', 14, 0.3);
@@ -242,11 +243,9 @@ export class BuildingView {
     for (const g of sharedGlowMaterials()) g.emissiveIntensity = 0.25 + night * 1.25; // free-build windows; brighter, and the amber turns to chalk
     for (const it of this.items.values()) {
       if (it.raise < 1) {
-        it.raise = Math.min(1, it.raise + dt * (reduced ? 4 : 1.4));
-        const t = it.raise;
-        const e = reduced ? 1 : 1 - Math.pow(1 - t, 3) + Math.sin(t * Math.PI) * 0.08;
-        it.kit.group.scale.set(1, Math.max(0.01, e), 1);
-        if (t === 1) { it.kit.group.scale.y = 1; this.yard.touch(it.building); }
+        const r = it.raising, landed = r.step(reduced ? 9 : dt); it.raise = Math.min(1, r.t / r.lasts);
+        if (!reduced && landed) this.onLand?.(it, landed);
+        if (r.over) { it.raise = 1; it.raising = null; this.yard.touch(it.building); this.onRaised?.(it); }
       }
       const active = activeStations.has(it.def.station) || activeStations.has(it.def.id);
       for (const f of it.kit.anim) f(time, active);
