@@ -351,6 +351,19 @@ export class AudioEngine {
     }
     this.puff(900, 1.6, vol * 0.12, 0.025, t, out);
   }
+  // Lake ice: a note that falls into place, long and hollow, and once more from the other shore.
+  ice(n, vol = 1) {
+    if (!this.started) return;
+    const ctx = this.ctx, f = midi(n);
+    for (const [at, k, side] of [[0.004, 1, -0.2], [0.95, 0.34, 0.45]]) {
+      const t = ctx.currentTime + at, out = this.panTo(side, this.sfx), wet = this.panTo(-side, this.sfxVerb);
+      for (const [mul, v, dur] of [[1, 0.13, 2.6], [2, 0.05, 1.5], [3.01, 0.014, 0.7]]) {
+        const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(f * mul * 1.9, t); o.frequency.exponentialRampToValueAtTime(f * mul, t + 0.3);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * k * v, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(out); g.connect(wet); o.start(t); o.stop(t + dur + 0.02);
+      }
+    }
+  }
   // In and out, in and out: a low, round rumble.
   purr(secs = 4.2) {
     if (!this.started) return;

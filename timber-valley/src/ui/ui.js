@@ -256,8 +256,9 @@ export class UI {
     g.on('journal', (e) => {
       if (['building', 'season', 'species', 'figured'].includes(e.kind)) { if (e.kind === 'species' || e.kind === 'figured') this.hudTR.querySelector('.dot').classList.remove('hidden'); return; } // their cards say it
       if (['fish', 'letter', 'favourite', 'keeps', 'cat'].includes(e.kind)) { this.hudTR.querySelector('.dot').classList.remove('hidden'); return; } // the card by the water says it
-      const k = { species: 'New species', figured: 'Rare timber', grade: 'Exquisite timber', ancient: 'Ancient tree', poi: 'Landmark discovered', wildlife: 'Wildlife spotted', site: 'A worn place', plant: 'In season', fish: 'A fish you had not met', letter: 'In the reeds', neighbour: 'Side by side', by: 'By the brook', turns: 'The brook turns something' }[e.kind] || 'Journal';
+      const k = { species: 'New species', figured: 'Rare timber', grade: 'Exquisite timber', ancient: 'Ancient tree', poi: 'Landmark discovered', site: 'A worn place', plant: 'In season', fish: 'A fish you had not met', letter: 'In the reeds', neighbour: 'Side by side', by: 'By the brook', turns: 'The brook turns something' }[e.kind] || 'Journal';
       this.hudTR.querySelector('.dot').classList.remove('hidden');
+      if (e.kind === 'wildlife') { if (!this.game.guest) this.toastNote(`${e.title}, for the first time`); return; } // said quietly: it is there to be looked at
       if (e.kind === 'glory' || (e.kind === 'figured' && this.game.state.forage?.met && this.game.state.journal[`glory:${this.game.season.id}`] === e.day)) return;
       const sub = e.kind === 'figured' ? 'A rare grain. A masterwork awaits in a carving studio.' : e.kind === 'grade' ? 'Set aside for your next build in this wood.' : e.kind === 'poi' ? POIS.find((p) => `poi:${p.id}` === e.key)?.found : e.kind === 'species' ? SPECIES_BY_ID[e.key.split(':')[1]]?.epithet : e.kind === 'neighbour' || e.kind === 'turns' ? e.text : e.kind === 'by' ? GATHER_BY_ID[e.key.split(':')[1]]?.line : e.kind === 'site' ? 'Nothing seeds itself here. What you plant will take.' : '';
       const tab = { species: 'species', figured: 'timber', grade: 'timber', ancient: 'species', poi: 'places', wildlife: 'wildlife', site: 'places', plant: 'seasons', fish: 'wildlife', letter: 'wildlife', by: 'wildlife', neighbour: 'goals', turns: 'goals' }[e.kind];
@@ -1283,9 +1284,9 @@ export class UI {
     const s = this.game.state;
     const seeds = SPECIES.filter((sp) => count(s, `${sp.id}_seed`) > 0);
     const plan = canMark(s) && !this.game.guest ? `<div class="setting"><label>Plan a felling<small>Mark trees by kind, by age or one by one, and fell them in one round</small></label><button class="pill" data-a="marks">Mark trees</button></div>` : '';
-    const html = plan + (seeds.length ? `<p style="color:var(--ink-2);font-size:calc(13.5px * var(--ts));line-height:1.5;margin:0 4px 12px">Choose a seed, then tap open ground. Nothing you plant will ever wither.</p>
+    const html = (seeds.length ? `<p style="color:var(--ink-2);font-size:calc(13.5px * var(--ts));line-height:1.5;margin:0 4px 12px">Choose a seed, then tap open ground. Nothing you plant will ever wither.</p>
       <div class="grid">${seeds.map((sp) => `<button class="slot" data-a="plant" data-id="${sp.id}"><div class="ico">${itemIcon(`${sp.id}_seed`)}</div><div class="nm">${esc(sp.short)}</div><div class="ct">${count(s, `${sp.id}_seed`)}</div></button>`).join('')}</div>`
-      : `<div class="empty">You have no seeds yet.<br>Felled trees often drop them.</div>`);
+      : `<div class="empty">You have no seeds yet.<br>Felled trees often drop them.</div>`) + plan;
     return { title: 'Plant', tabs: [], html };
   }
 

@@ -10,6 +10,8 @@ export const uniforms = {
   uBloom: { value: 0 }, // cherries in flower
   uGlow: { value: 0 },
   uWet: { value: 0 },
+  uSing: { value: new THREE.Vector4(0, 0, 99, 0) }, // the ice was touched here (x, z), so many seconds ago
+  uRain: { value: 0 }, // falling just now, not what lies on the ground
   // Where something is about to be placed: the plants in front of it thin out.
   uSpot: { value: new THREE.Vector4() }, // x and z in the world, and the way to the camera
   uSpotPx: { value: new THREE.Vector4() }, // x, y and radius on the screen, and how low plants are left alone

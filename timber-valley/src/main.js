@@ -54,6 +54,7 @@ import { arcNow, goOn } from './systems/arcs.js';
 import { homecoming } from './systems/homecoming.js';
 import { question, answer } from './systems/moments.js';
 import { STRINGS } from './data/strings.js';
+import { iceAt, NOTES } from './systems/ice.js';
 import { Fishing, canFish, fishingSpot, waterAt } from './systems/fishing.js';
 import { keepTree, lookClosely, tapMeans } from './systems/reading.js';
 import { canFell, strike, bestTool, cleanWindow, clearStump, plant, canPlant, treeHp } from './systems/forest.js';
@@ -642,6 +643,7 @@ class App {
     }
     if (hit.kind === 'building') { this.select(null); this.ui.showContext('building', hit.building); this.walkNear(hit.building.x, hit.building.z, null); return; }
     if (hit.kind === 'poi') { this.select(null); const p = this.game.terrain.pois[hit.poi]; this.ui.showContext('poi', hit.poi); this.walkNear(p.x, p.z, null); return; }
+    if (!this.fishing && ['ground', 'tile', undefined, null].includes(hit.kind)) this.touchIce(hit);
     if (canFish(this.game) && ['ground', 'tile', undefined, null].includes(hit.kind) && waterAt(this.game, ...hit.tile)) {
       this.select(null);
       if (this.fishing) this.goFishing(hit.tile); else { this.ui.showContext('water', hit.tile); this.walkTo(hit.tile[0], hit.tile[1]); }
@@ -831,6 +833,11 @@ class App {
     if (kind === 'brook') { const W = this.game.terrain.W; this.walkNear(ref.i % W, Math.floor(ref.i / W), null); }
     this.ui.showContext(kind, ref);
   }
+  touchIce(hit) {
+    const i = hit.tile && iceAt(this.game, ...hit.tile, this.world.seasonVals.snow), s = this.game.state; if (!i) return;
+    this.world.sing(hit.point?.x ?? i.x + 0.5, hit.point?.z ?? i.z + 0.5); this.audio.ice(NOTES[i.note]); this.haptic('light');
+    if (s.journal['ice:sings'] === undefined) { s.journal['ice:sings'] = s.time.day; this.ui.toastNote('The ice answers. Somewhere it sounds deeper'); }
+  }
   // A tree you do not know is something to look at first; one you know well is
   // felled at a tap, unless you like it otherwise (systems/reading.js).
   onTreeTap(tree, held = false) {
@@ -1012,6 +1019,12 @@ class App {
     const path = beside.length ? this.game.path(p.x, p.z, beside, 0) : null, follow = this.world.follow;
     if (!path || path.length < 2 || path.length > 12) return;
     this.setPath(path, { type: 'fetch', station: w.station, rack }, null); this.world.follow = follow;
+  }
+  // What one is close to just now, for the view to lean in over (world.js updateLean).
+  handsOn() {
+    if (this.chopping) return this.chopping.tree; if (this.mending) return { near: 1.34 };
+    if (this.mode !== 'normal' || this.ui.panel) return null;
+    return this.ui.ctx?.dataset.kind === 'person' && this.atRest() ? { near: 1.15 } : this.working?.at ? { near: 1.05 } : null;
   }
   updateWork(c, s, dt) {
     if (this.working && (!this.atRest() || !this.jobAt(this.working.station))) this.working = null;
@@ -1722,7 +1735,7 @@ class App {
       for (const j of this.game.state.jobs) { const st = RECIPE_BY_ID[j.recipe]?.station; slots[st] = (slots[st] || 0) + 1; active.add(st); }
       if (this.lathe?.piece && !this.lathe.done) active.add('lathe');
       const onBridge = this.world.groundLift(p.x, p.z, p.lv);
-      this.world.update(dt, { realDt: dt, busy: this.chopping?.tree ?? !!this.mending, photo: this.mode === 'photo', fishing: this.fishing, shimmer: this.shimmer, selected: this.selected && !this.selected.stump ? this.selected : this.selected, walkTarget: this.walkTarget, activeStations: active, onBridge, hintTree: this.wayOut ?? this.hint?.tree });
+      this.world.update(dt, { realDt: dt, busy: this.handsOn(), photo: this.mode === 'photo', fishing: this.fishing, shimmer: this.shimmer, selected: this.selected && !this.selected.stump ? this.selected : this.selected, walkTarget: this.walkTarget, activeStations: active, onBridge, hintTree: this.wayOut ?? this.hint?.tree });
       // Audio context
       const wd = this.waterDist[Math.floor(p.z) * t.W + Math.floor(p.x)] ?? 99;
       let fire = 0, chimes = 0;

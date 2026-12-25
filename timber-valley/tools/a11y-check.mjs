@@ -392,6 +392,11 @@ const reach = await page.evaluate(async () => {
     const open = async (q) => { Object.assign(s.player, q ? { x: q.x, z: q.z } : {}); w.follow = true; w.hidden = 0; for (let i = 0; i < 24; i++) { w.seen(s.player); await new Promise((ok) => setTimeout(ok, 60)); } return w.opened; };
     out['the woods open where they hide the forester, and only there'] = !!deep && !!bare && await open(deep) > 0.9 && await open(bare) < 0.1; [s.player.x, s.player.z, w.follow] = was;
   }
+  { // The view leans in over the work and back again; with reduced motion it stays, and never while one looks around.
+    const w = a.world, was = [w.follow, w.settings.reducedMotion, w.zoom], lean = (busy, n = 200) => { for (let i = 0; i < n; i++) w.updateLean(0.05, busy); return w.leaning; }, at = { near: 1.34 };
+    w.follow = true; w.zoom = 0.7; w.settings.reducedMotion = false; const near = lean(at), back = lean(null); w.settings.reducedMotion = true; const still = lean(at); lean(null); w.settings.reducedMotion = false; w.follow = false; const away = lean(at); w.follow = true; w.zoom = 2; const own = lean(at); lean(null);
+    out['the view leans in over the work, and never with reduced motion or closer than chosen'] = near > 1.5 && back === 1 && still === 1 && away === 1 && own === 1; [w.follow, w.settings.reducedMotion, w.zoom] = was;
+  }
   { // Ember’s cabin: both ways can be seen whole and pressed, whichever way the phone is held.
     const s = g.state, was = [s.poi.old_cabin, s.mend]; let fits = true;
     for (const mend of [null, { x: 1, z: 1, roof: { w: 0, day: 0 } }, { x: 1, z: 1, roof: { w: 0, day: 0 }, door: { w: 0, day: 0 }, lit: 0 }]) {

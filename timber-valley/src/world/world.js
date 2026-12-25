@@ -312,10 +312,11 @@ export class World {
   // Closer while one works with one's hands, and back a moment after. Softly:
   // it is somebody leaning over the work, not a camera.
   updateLean(dt, busy) {
-    if (busy) this.leanFor = 3.2; else this.leanFor = Math.max(0, (this.leanFor ?? 0) - dt);
-    const on = this.leanFor > 0 && this.follow && !this.gliding && !this.arriving && !this.settings.reducedMotion, to = on ? Math.max(1, Math.min(1.9, 1.34 / this.zoom)) : 1;
+    if (busy) { this.leanFor = 3.2; this.leanBy = busy.near ?? 1.34; } else this.leanFor = Math.max(0, (this.leanFor ?? 0) - dt);
+    const on = this.leanFor > 0 && this.follow && !this.gliding && !this.arriving && !this.settings.reducedMotion, to = on ? Math.max(1, Math.min(1.9, this.leanBy / this.zoom)) : 1;
     this.leaning = (this.leaning ?? 1) + (to - (this.leaning ?? 1)) * Math.min(1, dt * (on ? 1.5 : 1.1)); if (!on && this.leaning < 1.004) this.leaning = 1;
   }
+  sing(x, z) { uniforms.uSing.value.set(x, z, 0, 0); }
   zoomBy(f) { this.zoomTarget = THREE.MathUtils.clamp(this.zoomTarget * f, 0.45, 2.6); }
   rotate(dir) { this.azimuthTarget += dir * Math.PI / 2; }
   recenter() { this.follow = true; }
@@ -470,9 +471,11 @@ export class World {
     // Night factor for windows, lanterns and glow.
     const night = t < 0.2 ? 1 : t < 0.27 ? 1 - (t - 0.2) / 0.07 : t > 0.86 ? 1 : t > 0.76 ? (t - 0.76) / 0.1 : 0;
     this.night = Math.min(1, night + dim * 0.35);
+    // Snow throws the light back up: without that, all that faces down is the colour of ash.
+    const lies = Math.min(1, (this.seasonVals?.snow ?? 0) * 1.25) * (1 - this.night * 0.75); if (lies > 0.01) { this.hemi.groundColor.lerp(new THREE.Color('#b4c6e2'), 0.8 * lies); this.hemi.color.lerp(new THREE.Color('#dce8fb'), 0.4 * lies); this.hemi.intensity *= 1 + 0.12 * lies; }
     const special = this.sky.now(this.plain); this.sky.light(this);
     uniforms.uGlow.value = this.night;
-    uniforms.uWet.value = this.weatherFx.wet;
+    uniforms.uWet.value = this.weatherFx.wet; uniforms.uSing.value.z += dt; uniforms.uRain.value += ((this.game.state.weather.type === 'rain' ? 1 : 0) - uniforms.uRain.value) * Math.min(1, dt * 0.7);
     this.renderer.toneMappingExposure = 0.95 + this.night * 0.25;
 
     // Seasons blend over the first part of each season.
@@ -539,7 +542,7 @@ export class World {
     this.target.lerp(this.targetGoal, Math.min(1, dt * (this.gliding ? 2.4 : this.follow ? 4 : 10)));
     // With reduced motion the camera turns and zooms in one quick cut rather
     // than a sweep: a short jump is easier on the stomach than a swing.
-    this.atWork = ctx.busy?.sp ? ctx.busy : null; this.updateLean(dt, !!ctx.busy);
+    this.atWork = ctx.busy?.sp ? ctx.busy : null; this.updateLean(dt, ctx.busy);
     this.zoom += (this.zoomTarget - this.zoom) * (reduced ? 1 : Math.min(1, dt * 8));
     this.azimuth += (this.azimuthTarget - this.azimuth) * (reduced ? 1 : Math.min(1, dt * 6));
     this.arrived(dt);

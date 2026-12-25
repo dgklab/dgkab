@@ -114,23 +114,32 @@ export function buildWater(terrain, scene) {
   // Under dry land nobody sees it: leave those triangles out.
   { const ix = geo.index.array, keep = []; for (let i = 0; i < ix.length; i += 3) if (depth[ix[i]] > 0 || depth[ix[i + 1]] > 0 || depth[ix[i + 2]] > 0) keep.push(ix[i], ix[i + 1], ix[i + 2]); geo.setIndex(keep); }
   geo.setAttribute('aDepth', new THREE.BufferAttribute(depth, 1));
+  // How far it is to land, in tiles: the bottom falls steeply, and the green water and the ice would be a thin line by the depth alone.
+  const shore = new Float32Array(pos.count).fill(9), n = xs.length, m = zs.length, REACH = 5;
+  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+    const at = j * n + i; if (depth[at] > 0) continue;
+    for (let b = -REACH; b <= REACH; b++) for (let a = -REACH; a <= REACH; a++) if (i + a >= 0 && i + a < n && j + b >= 0 && j + b < m) { const q = (j + b) * n + i + a, d = Math.hypot(xs[i + a] - xs[i], zs[j + b] - zs[j]); if (d < shore[q]) shore[q] = d; }
+  }
+  geo.setAttribute('aShore', new THREE.BufferAttribute(shore, 1));
   const material = new THREE.MeshStandardMaterial({ color: '#4f8a8b', roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.9, depthWrite: false });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
-    shader.uniforms.uShallow = { value: new THREE.Color('#8fc7b8') };
-    shader.uniforms.uDeep = { value: new THREE.Color('#2f5f6e') };
+    shader.uniforms.uShallow = { value: new THREE.Color('#86d3b4') };
+    shader.uniforms.uDeep = { value: new THREE.Color('#1b5a74') };
     shader.uniforms.uSky = waterSky;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aDepth; varying float vDepth; varying vec3 vWPos;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDepth = aDepth; vWPos = (modelMatrix * vec4(position,1.0)).xyz;');
+      .replace('#include <common>', '#include <common>\nattribute float aDepth; attribute float aShore; varying float vDepth; varying float vShore; varying vec3 vWPos;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDepth = aDepth; vShore = aShore; vWPos = (modelMatrix * vec4(position,1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform float uTime; uniform vec3 uShallow; uniform vec3 uDeep; uniform vec3 uSky; uniform float uSnow;
-        varying float vDepth; varying vec3 vWPos;`)
+        uniform float uTime; uniform vec3 uShallow; uniform vec3 uDeep; uniform vec3 uSky; uniform float uSnow; uniform float uRain; uniform vec4 uSing;
+        varying float vDepth; varying float vShore; varying vec3 vWPos;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float d = clamp(vDepth / 0.9, 0.0, 1.0);
-        diffuseColor.rgb = mix(uShallow, uDeep, d);
-        diffuseColor.rgb = mix(diffuseColor.rgb, uSky, 0.22);
+        float d = clamp(min(vDepth / 0.35, 1.0) * 0.12 + vShore / 5.0, 0.0, 1.0);
+        // Green where one could wade, and a deep blue further out.
+        vec3 mid = vec3(0.082, 0.352, 0.376);
+        diffuseColor.rgb = d < 0.45 ? mix(uShallow, mid, smoothstep(0.0, 0.45, d)) : mix(mid, uDeep, smoothstep(0.45, 1.0, d));
+        diffuseColor.rgb = mix(diffuseColor.rgb, uSky, 0.12);
         // Broad patches where the wind lies, and thin glints here and there that
         // come and go. Waves in even rows made the lake striped like an old television.
         vec2 w = vWPos.xz + 0.9 * vec2(sin(vWPos.z * 0.61 + uTime * 0.23), sin(vWPos.x * 0.53 - uTime * 0.19));
@@ -143,10 +152,30 @@ export function buildWater(terrain, scene) {
         vec2 at = fract(uv) - vec2(0.3 + 0.4 * h2, 0.25 + 0.5 * h3);
         float shine = max(0.0, sin(uTime * (0.35 + 0.3 * h2) + h1 * 40.0));
         float glint = step(0.45, h3) * shine * smoothstep(1.0, 0.75, length(at / vec2((0.1 + 0.18 * h2) * (0.5 + 0.5 * shine), 0.055)));
-        diffuseColor.rgb += vec3(0.035) * calm + uSky * 0.36 * glint;
+        diffuseColor.rgb += vec3(0.02, 0.05, 0.055) * calm + uSky * 0.42 * glint;
+        // Small waves that come in along the shore, one after the other, and are gone before the next.
+        float come = fract(vShore * 0.62 + uTime * 0.11 + 0.25 * sin(w.x * 0.8 + w.y * 0.6));
+        diffuseColor.rgb += uSky * 0.20 * smoothstep(0.10, 0.0, abs(come - 0.5)) * smoothstep(2.4, 0.6, vShore) * smoothstep(0.1, 0.5, vShore);
+        // Rain: a ring for each drop, never two at the same place.
+        if (uRain > 0.02) for (int k = 0; k < 2; k++) {
+          vec2 g = vWPos.xz * (k == 0 ? 1.5 : 2.3) + float(k) * 7.3, c = floor(g); float t0 = uTime * 0.9 + fract(sin(dot(c, vec2(41.3, 289.1))) * 9871.3) * 9.0, n = floor(t0), f = fract(t0);
+          float r1 = fract(sin(dot(c + n, vec2(12.99, 78.23))) * 43758.5), r2 = fract(r1 * 91.7); vec2 o = fract(g) - vec2(0.3 + 0.4 * r1, 0.3 + 0.4 * r2);
+          diffuseColor.rgb += uSky * 0.27 * uRain * (1.0 - f) * smoothstep(0.05, 0.0, abs(length(o) - f * 0.3));
+        }
         float foam = smoothstep(0.16, 0.0, vDepth) * (0.6 + 0.4 * sin(uTime * 2.0 + vWPos.x * 5.0 + vWPos.z * 3.0));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 0.92), foam * 0.55);
-        diffuseColor.a = mix(mix(0.55, 0.92, d), 1.0, smoothstep(0.9, 1.45, vDepth));`)
+        diffuseColor.a = mix(mix(0.5, 0.94, smoothstep(0.0, 0.7, d)), 1.0, smoothstep(0.9, 1.45, vDepth));
+        // Ice from the shores in the winter, with open water further out.
+        float cold = smoothstep(0.35, 0.85, uSnow);
+        if (cold > 0.0) {
+          vec2 i2 = vWPos.xz; float rag = 0.4 * sin(i2.x * 0.9 + 1.3 * sin(i2.y * 0.6)) + 0.16 * sin(i2.y * 2.9 + i2.x * 1.1), lim = (1.9 + rag) * cold;
+          float ice = smoothstep(lim, lim - 0.07, vShore), lip = ice * smoothstep(lim - 0.22, lim - 0.05, vShore);
+          vec2 cr = i2 + 0.4 * sin(i2.yx * 1.3); float crack = smoothstep(0.035, 0.0, abs(sin(cr.x * 0.9 + cr.y * 0.5) * 0.7 + 0.3 * sin(cr.y * 2.1 - cr.x))) * 0.5;
+          vec3 frozen = mix(vec3(0.60, 0.78, 0.86), vec3(0.88, 0.93, 0.96), clamp(smoothstep(1.0, 0.0, vShore) + 0.35 * sin(i2.x * 0.8 + sin(i2.y * 0.7) * 2.0), 0.0, 1.0) * 0.8 + lip * 0.2);
+          diffuseColor.rgb = mix(diffuseColor.rgb, frozen + crack * 0.12, ice);
+          // Touched: it runs along the ice, and lights the cracks as it goes.
+          float go = length(i2 - uSing.xy) - uSing.z * 5.0; if (uSing.z < 4.0) diffuseColor.rgb += ice * (1.0 - uSing.z / 4.0) * smoothstep(0.9, 0.0, abs(go)) * (vec3(0.10, 0.16, 0.20) + crack * 0.7); diffuseColor.a = mix(diffuseColor.a, 0.96, ice);
+        }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         vec3 wn = vec3(sin(q.x * 2.3 + uTime * 1.1) * 0.03 + calm * 0.02, 1.0, cos(q.y * 2.1 + uTime * 0.9) * 0.03);
         normal = normalize((viewMatrix * vec4(normalize(wn), 0.0)).xyz);`);

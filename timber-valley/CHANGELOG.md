@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.15.0 – Water and ice
+- **The lake has come alive.** Green water where you could wade, deep blue further out, and small waves that come in along the shore.
+- **You can see the rain on the water,** a ring for every drop.
+- **In winter the ice grows out from the shores.** Touch it. It does not sound the same everywhere.
+- **Winter is brighter.** Snow throws the light back, so the trees are white and no longer grey.
+- **You are closer to what you do.** The view leans in a little when you work at a bench and when you talk to somebody, too.
+- Animals you meet for the first time are told in a quiet line, not on a big sign.
+- The Plant panel starts with your seeds.
+
 ## 2.14.0 – What grows by the house
 - **Your garden becomes a place of its own.** Tend your kitchen beds and things begin to happen around them. What you pick most often starts to sow itself beside the beds.
 - **So does the waterside by your dock.** There is a post with a rope around it, and you did not put it there.

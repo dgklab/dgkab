@@ -11,6 +11,16 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-25 · 2.15.0 · Water and ice
+**Why:** the other acts were filmed as the felling had been, and every weather was photographed by the lake. The lake was the weakest picture there was: the same flat grey in all seasons, rain that could not be seen on it, and open water in midwinter.
+**Question:** “Why does it sound deeper here?” The ice answers when it is touched, and the water one has walked past for two years is suddenly something with a depth. The rule (the more water, the deeper) is never told.
+**How:** the water knows how far it is to land (`aShore`, worked out once), and colour, waves and ice follow that instead of the bottom, which falls too steeply. Rings, ice and the light that runs along it are drawn in the same shader: no new draw calls. `systems/ice.js` says where there is ice and which note. Snow lifts the light from below (`hemi.groundColor`), which was why birches looked like ash. `App.handsOn` says what one is close to, and `updateLean` does the rest.
+**Saved worlds:** `journal['ice:sings']` remembers that it has been told once. Nothing else is saved.
+**Kept calm:** nothing is counted and nothing is won by touching the ice. It never closes the lake: boats and fishing go on. The first meeting with an animal used to put a sign across the view, now it is one line.
+**Not known:** what the lake costs a real phone: there is more to work out for each point of water. How the ice sounds on a phone: it has been checked as numbers, not heard by anybody.
+**Limits:** the ice does not carry anybody, and no one has asked why not.
+**Tests:** 561/561 pass, one of them new; the a11y check leans in over the work and back. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-25 · 2.14.0 · What grows by the house
 **Why:** Three hours to make the game better. Coming back to an older world in the thick of the woods one could not find oneself, and winter was only a paler green for its first day. The garden, the green and the waterside were next in the backlog.
 **Question:** “Who sowed these, in such a straight line?” and, by the water, “Why did nobody go back?” They change what a kitchen bed and a dock mean: from things one owns to places where somebody else has been too. None of it is answered.
