@@ -266,7 +266,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
 /* Toasts */
 .toasts { position: absolute; left: calc(12px + var(--safe-l)); bottom: calc(92px + var(--safe-b)); display: flex; flex-direction: column-reverse; gap: 6px; pointer-events: none !important; }
-.toast { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px; border-radius: 999px; background: var(--paper); box-shadow: 0 4px 14px rgba(35,28,20,.15); font-size: calc(13px * var(--ts)); animation: toastIn .3s ease; transition: opacity .5s, transform .5s; }
+.toast { max-width: min(420px, calc(100vw - 24px - var(--safe-l) - var(--safe-r, 0px))); width: fit-content; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px; border-radius: 999px; background: var(--paper); box-shadow: 0 4px 14px rgba(35,28,20,.15); font-size: calc(13px * var(--ts)); animation: toastIn .3s ease; transition: opacity .5s, transform .5s; }
 .toast .ti { width: 28px; height: 28px; flex: none; display: grid; place-items: center; color: var(--moss); }
 .toast b { font-weight: 700; color: var(--moss); }
 .toast.rare { background: linear-gradient(90deg, #fff6df, var(--paper)); box-shadow: 0 0 0 1.5px var(--amber), 0 4px 14px rgba(35,28,20,.15); }

@@ -11,6 +11,7 @@ export const uniforms = {
   uGlow: { value: 0 },
   uWet: { value: 0 },
   uSing: { value: new THREE.Vector4(0, 0, 99, 0) }, // the ice was touched here (x, z), so many seconds ago
+  uEve: { value: new THREE.Vector4(0, 0, 0, 0) }, // the colour low down in the sky, and how much of it lies on the water
   uRain: { value: 0 }, // falling just now, not what lies on the ground
   // Where something is about to be placed: the plants in front of it thin out.
   uSpot: { value: new THREE.Vector4() }, // x and z in the world, and the way to the camera

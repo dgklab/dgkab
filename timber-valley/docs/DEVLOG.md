@@ -11,6 +11,17 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-25 · 2.18.0 · Evening on the water
+**Why:** a settled valley was photographed through a whole day and night, since that is where one who comes back spends the time. The land turned gold at sunset while the lake stayed the dark blue of any other hour. And with the buildings now going up before one’s eyes, it showed that the neighbours walked past without a look.
+**Question:** “What will they say about the next one?” What one builds is seen by somebody. And the lake is worth being by at a certain hour.
+**How:** the water shader takes the colour low down in the sky (`uEve`), strongest at sunset and a little weaker at sunrise, less with cloud. `lookOn` in `systems/raising.js` chooses who stops; `folk` and `visitors` turn them towards the house instead of the forester.
+**Also mended:** a message with a long line reached outside a narrow screen. The budget check now measures buildings as they stand, not while they are being put together.
+**Caught before release:** the newcomer check got stuck. Tobben, who waits for a bridge, stopped to look on while it was built, and a talk in that moment froze the pause for good: they never crossed. The one who waits is not held now, and a talk ends a pause.
+**Saved worlds:** nothing new is saved.
+**Kept calm:** nobody has to look on, nothing is given for it, and nobody is taken from the fire or from a talk.
+**Not known:** what a building costs to draw while it goes up: the budget check does not measure those seconds. Whether the colours look as warm on a real phone as in these pictures.
+**Tests:** 568/568 pass, two of them new. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-25 · 2.17.0 · Raised by hand
 **Why:** the building was filmed as the felling had been. What one has saved up for longest was over in 0.7 seconds: a finished model stretched upwards in a cloud of dust, seen from far away and half behind a sign. And GitHub’s check of 2.15.0 failed: its newcomer read 486 words in the first minute, where 450 is the limit. Here it was 438 to 443, which was too close.
 **Question:** “What does it look like inside, before the roof is on?” For a moment one sees the frame of what one is making, and the next building is something to look forward to for its own sake.

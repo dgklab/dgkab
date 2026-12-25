@@ -323,9 +323,9 @@ export class Visitors {
     if (v.state === 'gone') { v.fade -= dt / FADE; if (v.fade <= 0) this.gone(v); return; }
     v.fade = Math.min(1, v.fade + dt / FADE);
     // Talking, or saying hello in passing: stand still and face the forester.
-    if (v.talk > 0) { v.talk = near > 6 ? 0 : v.talk - dt; if (v.state !== 'sit') v.heading = Math.atan2(p.x - v.x, p.z - v.z); return; }
+    if (v.talk > 0) { v.pause = 0; v.watch = null; v.talk = near > 6 ? 0 : v.talk - dt; if (v.state !== 'sit') v.heading = Math.atan2(p.x - v.x, p.z - v.z); return; }
     if (!v.greeted && near < 2.6 && v.state !== 'pin' && v.state !== 'sit') { v.greeted = true; v.pause = GREET_TIME; v.wave = 1.6; }
-    if (v.pause > 0) { v.pause -= dt; v.heading = Math.atan2(p.x - v.x, p.z - v.z); return; }
+    if (v.pause > 0) { v.pause -= dt; const at = v.watch ?? p; v.heading = Math.atan2(at.x - v.x, at.z - v.z); if (v.pause <= 0) v.watch = null; return; }
 
     if (v.stays && v.state !== 'leave') {
       if (!v.home && this.walk(v, dt)) { v.home = true; v.state = 'home'; v.t = 3; }

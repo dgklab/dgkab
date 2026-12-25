@@ -54,6 +54,7 @@ import { arcNow, goOn } from './systems/arcs.js';
 import { homecoming } from './systems/homecoming.js';
 import { question, answer } from './systems/moments.js';
 import { STRINGS } from './data/strings.js';
+import { lookOn } from './systems/raising.js';
 import { iceAt, NOTES } from './systems/ice.js';
 import { Fishing, canFish, fishingSpot, waterAt } from './systems/fishing.js';
 import { keepTree, lookClosely, tapMeans } from './systems/reading.js';
@@ -438,9 +439,10 @@ class App {
     g.on('built', ({ building: b }) => { // put together piece by piece (world/raising.js), with the forester at it
       const it = w.buildings.items.get(b.id); this.save(); if (!it?.raising || this.settings.reducedMotion) { a.build(); this.haptic('medium'); return; }
       const [bw, bd] = footprint(BUILDING_BY_ID[b.type], b.rot); this.raising = { id: b.id, x: b.x + bw / 2, z: b.z + bd / 2, r: Math.max(bw, bd) };
+      if (bw * bd >= 4) this.raising.seen = lookOn(g.visitors.people(), this.raising, it.raising.lasts, g.across?.a?.over ? null : g.across?.v);
     });
     w.buildings.onLand = (it, n) => { a.knock(it.raise, n); if (it.raise < 0.3 && Math.random() < 0.5) w.particles.dustPuff(it.group.position.clone(), '#d8cdb8', 3, 0.2); };
-    w.buildings.onRaised = (it) => { if (this.settings.reducedMotion) return; a.raised(); this.haptic('medium'); if (this.raising?.id === it.building.id) this.raising = null; };
+    w.buildings.onRaised = (it) => { if (this.settings.reducedMotion) return; a.raised(); this.haptic('medium'); if (this.raising?.id === it.building.id) { const seen = this.raising.seen ?? []; for (const v of seen) v.wave = 1.6; if (seen.length) a.clap(3 + seen.length * 3); this.raising = null; } };
     // The ground greens over a little each time: a few motes rise.
     g.on('restored', ({ site }) => { const V = w.character.group.position.constructor; for (let i = 0; i < 4; i++) { const x = site.x + 0.5 + Math.cos(i * 1.6) * 1.8, z = site.z + 0.5 + Math.sin(i * 1.6) * 1.8; w.particles.sparkle(new V(x, this.game.heightAt(x, z) + 0.6, z), '#e9f7c8', 14); } this.save(); });
     g.on('golden', ({ tree }) => {

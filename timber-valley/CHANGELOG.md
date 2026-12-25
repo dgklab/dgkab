@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.18.0 – Evening on the water
+- **The sunset lies on the lake.** At sunrise and sunset the sky’s colours spread over the water in slow bands. Under cloud and rain they stay away.
+- **Your neighbours come to look.** Those who are near stop when you raise a house, watch it go up, and wave when it stands.
+- Long messages no longer run out over the edge of a small screen.
+
 ## 2.17.0 – Raised by hand
 - **You see your buildings being put up.** Sills first, then walls, rafters and roof, piece by piece, with a knock for each one and your forester at work.
 - The view leans in towards what is being built, and all other news waits until it stands.

@@ -148,6 +148,8 @@ export class BuildingView {
   }
   refreshDisplays() { for (const it of this.items.values()) if (it.building.type === 'pavilion') this.refreshDisplay(it); }
 
+  // All that is being put together stands, now.
+  settle() { for (const it of this.items.values()) if (it.raising) { it.raising.step(99); it.raising = null; it.raise = 1; this.yard.touch(it.building); } }
   remove(b, silent = false) {
     const it = this.items.get(b.id);
     if (!it) return;

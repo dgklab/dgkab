@@ -502,10 +502,10 @@ export class Folk {
     v.moving = false; v.wave = Math.max(0, v.wave - dt);
     if (v.state === 'in') { v.fade = Math.max(0, v.fade - dt * 2); if (!night) { v.state = 'home'; v.t = 1 + g.rnd() * 6; v.greeted = false; } return; }
     v.fade = Math.min(1, v.fade + dt / 1.2);
-    if (v.talk > 0) { v.talk = near > 6 ? 0 : v.talk - dt; if (v.state !== 'sit') { v.heading = Math.atan2(p.x - v.x, p.z - v.z); v.work = null; } return; }
+    if (v.talk > 0) { v.pause = 0; v.watch = null; v.talk = near > 6 ? 0 : v.talk - dt; if (v.state !== 'sit') { v.heading = Math.atan2(p.x - v.x, p.z - v.z); v.work = null; } return; }
     if (!v.greeted && near < 2.6 && v.state !== 'sit') { v.greeted = true; v.pause = 1.4; v.wave = 1.6; }
     if (near > 14) v.greeted = false;
-    if (v.pause > 0) { v.pause -= dt; v.heading = Math.atan2(p.x - v.x, p.z - v.z); v.work = null; return; }
+    if (v.pause > 0) { v.pause -= dt; const at = v.watch ?? p; v.heading = Math.atan2(at.x - v.x, at.z - v.z); if (v.pause <= 0) v.watch = null; v.work = null; return; }
     if (v.path.length) {
       if (calls?.walk(v, dt)) this.arrive(v); else if (!v.path.length) { v.state = 'home'; v.t = 2; v.goal = null; }
       return;

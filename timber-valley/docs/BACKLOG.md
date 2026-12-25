@@ -244,3 +244,5 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 136. **A notebook, not a checklist** – *done in 2.16*: the Journal shows what one has met and one clue in pencil, instead of rows of question marks. Next: a sketch of one’s own beside each find, and clues that Ember has written in the margin.
 
 137. **Raised by hand** – *done in 2.17*: buildings are put together piece by piece. Next: the same for the houses one builds from one’s own pieces and for Ember’s cabin, and those who live here coming to lend a hand with a big one.
+
+138. **The evening on the water** – *done in 2.18*: the sky’s colour lies on the lakes at sunrise and sunset, and neighbours look on when a house goes up. Next: those who look on lending a hand with the big ones.

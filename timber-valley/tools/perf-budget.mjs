@@ -63,6 +63,7 @@ const measure = (page) => page.evaluate(async () => {
     R.info.autoReset = true;
     return out;
   };
+  window.__timberValley.world.buildings.settle(); await frames(4); // as it stands, not while it is being put together
   const all = await frames(10);
   // Hide the living things for a moment (the game keeps updating them; they
   // only skip being drawn) to measure the built world on its own.

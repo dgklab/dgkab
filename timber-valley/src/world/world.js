@@ -456,6 +456,7 @@ export class World {
     this.scene.fog.color.copy(hor);
     this.scene.fog.near = 55 - dim * 20; this.scene.fog.far = 110 - dim * 35;
     waterSky.value.copy(hor).lerp(top, 0.4);
+    { const low = (c, w) => Math.max(0, 1 - Math.abs(t - c) / w), eve = Math.max(low(0.79, 0.075), low(0.25, 0.05) * 0.8) * (1 - dim); uniforms.uEve.value.set(hor.r * 1.1, hor.g * 1.12, hor.b * 0.92, eve * 0.86); }
     this.sun.color.set(k.sun).lerp(grey, dim * 0.5);
     this.sun.intensity = k.si * (1 - dim * 0.55);
     this.hemi.color.set(k.hs); this.hemi.groundColor.set(k.hg); this.hemi.intensity = k.hi * (1 - dim * 0.15);

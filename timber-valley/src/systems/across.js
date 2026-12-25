@@ -90,9 +90,9 @@ export class Across {
       if ((this.wait -= dt) <= 0) { this.wait = 1.5; this.cross(); }
     }
     if (!a.over && v.path.length) v.talk = 0; // nothing stops somebody who has waited this long for a bridge
-    if (v.talk > 0) { v.talk = near > (a.over ? 6 : 22) ? 0 : v.talk - dt; v.heading = Math.atan2(p.x - v.x, p.z - v.z); v.work = null; return; }
+    if (v.talk > 0) { v.pause = 0; v.watch = null; v.talk = near > (a.over ? 6 : 22) ? 0 : v.talk - dt; v.heading = Math.atan2(p.x - v.x, p.z - v.z); v.work = null; return; }
     if (a.over && !v.greeted && near < 2.6 && !this.busy) { v.greeted = true; v.pause = 1.4; v.wave = 1.6; } if (near > 14) v.greeted = false;
-    if (v.pause > 0) { v.pause -= dt; v.heading = Math.atan2(p.x - v.x, p.z - v.z); v.work = null; return; }
+    if (v.pause > 0) { v.pause -= dt; const at = v.watch ?? p; v.heading = Math.atan2(at.x - v.x, at.z - v.z); if (v.pause <= 0) v.watch = null; v.work = null; return; }
     if (v.path.length) { if (g.visitors?.walk(v, dt)) this.arrive(); else if (!v.path.length) { v.goal = null; v.t = 1; this.busy = null; } return; }
     if (v.state === 'sit') { const t = s.time.t; if (t > 0.22 && t < 0.86) { v.state = 'home'; v.t = 0; } else return; }
     if (v.state === 'work') v.work = v.pose;

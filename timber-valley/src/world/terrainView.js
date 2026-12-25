@@ -132,7 +132,7 @@ export function buildWater(terrain, scene) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDepth = aDepth; vShore = aShore; vWPos = (modelMatrix * vec4(position,1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform float uTime; uniform vec3 uShallow; uniform vec3 uDeep; uniform vec3 uSky; uniform float uSnow; uniform float uRain; uniform vec4 uSing;
+        uniform float uTime; uniform vec3 uShallow; uniform vec3 uDeep; uniform vec3 uSky; uniform float uSnow; uniform float uRain; uniform vec4 uSing; uniform vec4 uEve;
         varying float vDepth; varying float vShore; varying vec3 vWPos;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float d = clamp(min(vDepth / 0.35, 1.0) * 0.12 + vShore / 5.0, 0.0, 1.0);
@@ -156,6 +156,8 @@ export function buildWater(terrain, scene) {
         // Small waves that come in along the shore, one after the other, and are gone before the next.
         float come = fract(vShore * 0.62 + uTime * 0.11 + 0.25 * sin(w.x * 0.8 + w.y * 0.6));
         diffuseColor.rgb += uSky * 0.20 * smoothstep(0.10, 0.0, abs(come - 0.5)) * smoothstep(2.4, 0.6, vShore) * smoothstep(0.1, 0.5, vShore);
+        // Morning and evening: the sky lies on the water, in long bands across the way one looks.
+        if (uEve.a > 0.01) { float band = 0.5 + 0.5 * sin(uv.y * 0.9 + 1.4 * sin(uv.x * 0.35 + uTime * 0.05) + calm * 1.6); diffuseColor.rgb = mix(diffuseColor.rgb, uEve.rgb, uEve.a * (0.30 + 0.42 * smoothstep(0.35, 0.95, band)) * (0.45 + 0.55 * d)); }
         // Rain: a ring for each drop, never two at the same place.
         if (uRain > 0.02) for (int k = 0; k < 2; k++) {
           vec2 g = vWPos.xz * (k == 0 ? 1.5 : 2.3) + float(k) * 7.3, c = floor(g); float t0 = uTime * 0.9 + fract(sin(dot(c, vec2(41.3, 289.1))) * 9871.3) * 9.0, n = floor(t0), f = fract(t0);
