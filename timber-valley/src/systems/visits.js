@@ -6,6 +6,8 @@
 // tells who or where the player is, other than the name they gave the forest.
 // Text from elsewhere is never trusted: every value is checked on the way in.
 import { createNewState } from '../core/state.js';
+import { MENDS } from '../data/ember.js';
+import { readMend } from './ember.js';
 import { makeTree, generateTerrain, TILE, W, H } from '../core/worldgen.js';
 import { STRINGS } from '../data/strings.js';
 import { MOST } from '../data/brook.js';
@@ -64,6 +66,7 @@ export function pictureOf(state, settings) {
     si: (state.sites ?? []).map((c) => [c.id, c.x, c.z, r2(c.heal), c.done ? 1 : 0]),
     ...(state.cat && placeOf(state).id === 'vale' ? { c: [state.cat.coat, state.cat.name] } : {}),
     ...(state.brook ? { br: brookOut(state.brook) } : {}),
+    ...(state.lay === 2 ? { ly: 2 } : {}), ...(state.mend && placeOf(state).id === 'vale' ? { em: MENDS.map((m) => state.mend[m.id]?.w ?? -1) } : {}),
     mw: Object.keys(state.inventory).filter((k) => state.inventory[k] > 0 && ITEM_BY_ID[k]?.tags.includes('masterwork')),
   };
 }
@@ -104,7 +107,7 @@ export function stateFrom(pic) {
   const name = plain(String(pic.n ?? '')).trim().slice(0, 40) || 'Stillwood Valley';
   const s = createNewState({ seed: pic.s, forestName: name }), rnd = mulberry32(pic.s ^ 0x7ee5);
   for (const k of OF_THE_PLACE) s[k] = ['sites', 'forage', 'frame', 'brook'].includes(k) ? null : [];
-  s.place = pic.p; s.playTime = 1; s.nextId = 1;
+  s.lay = pic.ly === 2 ? 2 : 1; s.place = pic.p; s.playTime = 1; s.nextId = 1;
   s.time = { day: int(pic.d, 0, 1e6) ? pic.d : 0, t: pic.t >= 0 && pic.t < 1 ? +pic.t : 0.4 };
   s.weather = { type: ['clear', 'cloudy', 'rain', 'snow'].includes(pic.w) ? pic.w : 'clear', left: 240 };
   const taken = new Set(), pb = paintIn(pic.pb, MAX.buildings), pm = paintIn(pic.pm, MAX.modules);
@@ -142,9 +145,10 @@ export function stateFrom(pic) {
   for (const k of mw) if (typeof k === 'string' && Object.hasOwn(ITEM_BY_ID, k) && ITEM_BY_ID[k].tags.includes('masterwork')) s.inventory[k] = 1;
   // The cat stays when friends come. It would not dream of leaving.
   if (Array.isArray(pic.c) && pic.p === 'vale') s.cat = readCat({ coat: pic.c[0], day: 0, name: typeof pic.c[1] === 'string' ? plain(pic.c[1]) : null });
+  if (Array.isArray(pic.em) && pic.p === 'vale') s.mend = readMend({ x: 0, z: 0, ...Object.fromEntries(MENDS.map((m, i) => [m.id, { w: pic.em[i], day: 0 }])) });
   const at = Array.isArray(pic.at) && pic.at.length === 2 && pic.at.every((n) => n >= 1 && n <= W - 2) ? pic.at.map(Number) : null;
   const look = Array.isArray(pic.look) ? pic.look : [];
-  if (pic.br) { const { tiles } = generateTerrain(s.seed, s.place); s.brook = brookIn(pic.br, (i, lake = false) => (lake || tiles[i] !== TILE.WATER) && !taken.has(i)); }
+  if (pic.br) { const { tiles } = generateTerrain(s.seed, s.place, s.lay); s.brook = brookIn(pic.br, (i, lake = false) => (lake || tiles[i] !== TILE.WATER) && !taken.has(i)); }
   // Who lives here, and where they were standing.
   s.host = { at, look: lookOf(Object.fromEntries(LOOK_KEYS.map((k, i) => [k, look[i]]))) };
   return s;

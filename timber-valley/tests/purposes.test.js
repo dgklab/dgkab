@@ -14,7 +14,7 @@ import { serialize, deserialize } from '../src/core/state.js';
 import { BUILDING_BY_ID } from '../src/data/buildings.js';
 
 const put = (g, type, x, z, rot = 0) => { const b = { id: g.state.nextId++, type, x, z, rot, mat: 'pine', day: 0 }; g.state.buildings.push(b); g.indexBuilding(b); return b; };
-function made(kinds, seed = 7) {
+function made(kinds, seed = 8) {
   const g = newGame(seed), s = g.state, p = s.player, W = g.terrain.W; put(g, 'cabin', Math.floor(p.x) - 4, Math.floor(p.z)); assert.ok(openSpring(g)); dig(g, wayToLake(g));
   s.folk.who = { isa: { day: 0, b: 0, n: 1, g: 0, spots: {} }, tobben: { day: 0, b: 0, n: 1, g: 0, spots: {} } };
   for (const i of bedOf(s.brook).keys()) for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {

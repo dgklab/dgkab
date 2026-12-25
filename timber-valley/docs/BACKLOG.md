@@ -235,4 +235,6 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 
 132. **Know your trees** – *done in 2.12*: pine, oak and birch have outlines of their own, and the kind that is wanted lights up close by, once.
 
-133. **Ember’s cabin** – *next (2.13)*: the ruin is mended in three repairs (roof, door and window, hearth), each with a choice, and each showing something of Ember. One’s own cabin can still be built anywhere.
+133. **Ember’s cabin** – *done in 2.13*: the ruin is mended in three repairs (roof, door and window, hearth), each with a choice, and each showing something of Ember. One’s own cabin can still be built anywhere.
+
+134. **What grows by the house** – *proposed*: a garden beside the homestead that remembers what one liked to grow, and green between the yards. Waterside yard: 131.

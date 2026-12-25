@@ -29,7 +29,10 @@ function distToPolyline(px, pz, pts) {
   return d;
 }
 
-export function generateTerrain(worldSeed, place = 'vale') {
+// `lay`: how the landmarks lie. In worlds begun from 2.13 on (2), Ember’s cabin
+// stands a short walk from where one begins; in older ones it stays where it was.
+export const LAY = 2;
+export function generateTerrain(worldSeed, place = 'vale', lay = 1) {
   const seed = worldSeed ^ (PLACE_BY_ID[place]?.seed ?? 0);
   const rnd = mulberry32(seed);
   const noise = makeNoise(seed ^ 0x9e3779b9);
@@ -49,7 +52,7 @@ export function generateTerrain(worldSeed, place = 'vale') {
   const outlet = [[37, 52], [j(40, 1), 59], [41, 70]];
   const pois = {
     elder_oak: { x: 27, z: 31 },
-    old_cabin: { x: Math.round(j(11, 1.5)), z: Math.round(j(19, 1.5)) },
+    old_cabin: lay >= 2 ? { x: Math.round(j(13, 1)), z: Math.round(j(31, 1)) } : { x: Math.round(j(11, 1.5)), z: Math.round(j(19, 1.5)) },
     waterfall: { x: Math.round(stream[1][0]) - 2, z: 7 },
     lookout: { x: Math.round(j(29, 2)), z: Math.round(j(10, 1)) },
     workshop_ruin: { x: Math.round(j(53, 1.5)), z: Math.round(j(18, 1.5)) },
@@ -66,7 +69,7 @@ export function generateTerrain(worldSeed, place = 'vale') {
     h = h * smooth(3, 9, dm) + 0.75 * (1 - smooth(3, 9, dm));
     return h;
   };
-  return carve({ seed, place, noise, noise2, start, stream, outlet, lake, pois, baseHeight, pool: pois.mist_pool });
+  return carve({ lay, seed, place, noise, noise2, start, stream, outlet, lake, pois, baseHeight, pool: pois.mist_pool });
 }
 
 // The High Valley: a long lake between mountains, fed by a river from the
@@ -128,7 +131,7 @@ function meadow(noise, noise2, j) {
 
 // Turn a composition into tiles, heights and regions.
 // `ponds`: [x, z, radius]; `soft`: green banks, with sand only by the sea.
-function carve({ seed, place, noise, noise2, start, stream, outlet, lake, pois, baseHeight, pool = null, ponds = [], soft = false, treeLine = Infinity, snowLine = Infinity }) {
+function carve({ lay = 1, seed, place, noise, noise2, start, stream, outlet, lake, pois, baseHeight, pool = null, ponds = [], soft = false, treeLine = Infinity, snowLine = Infinity }) {
   const tiles = new Uint8Array(W * H);
   const isWater = new Uint8Array(W * H);
   const moisture = new Float32Array(W * H);
@@ -224,7 +227,7 @@ function carve({ seed, place, noise, noise2, start, stream, outlet, lake, pois, 
     }
   }
 
-  return { W, H, seed, place, treeLine, snowLine, heights, tiles, region, moisture, elevTile, start, stream, lake, pois, ponds, sea: (x, z) => islandMask(x, z) > 0.94 };
+  return { W, H, seed, place, lay, treeLine, snowLine, heights, tiles, region, moisture, elevTile, start, stream, lake, pois, ponds, sea: (x, z) => islandMask(x, z) > 0.94 };
 }
 
 // Height at any world position (bilinear over vertex heights).
@@ -266,6 +269,7 @@ export function generateTrees(terrain, worldSeed) {
       if (tiles[i] !== TILE.GRASS && tiles[i] !== TILE.SAND) continue;
       if (reserved.has(i) || elevTile[i] > terrain.treeLine) continue;
       if (Math.hypot(x - start.x, z - start.z) < 4.2) continue;
+      if (terrain.lay >= 2 && Math.hypot(x - terrain.pois.old_cabin?.x - 0.4, z - terrain.pois.old_cabin?.z - 0.4) < 3.4) continue; // Ember kept a yard
       const grove = region[i] === 1;
       const density = noise.fbm(x * 0.11, z * 0.11, 3);
       const meadow = !high && !wet && Math.hypot(x - 26, z - 34) < 9 ? 0.55 : 1; // open meadow around the elder oak

@@ -157,12 +157,21 @@ export class BuildingView {
   }
 
   addPoi(id, p) {
-    const kit = buildModel(KIND_OF_POI[id], undefined, 0, { drop: this.heightAt(p.x + 0.5, p.z + 0.5) - 0.02 + 0.06 });
+    const m = id === 'old_cabin' && this.game.state.mend, mend = m && Object.fromEntries(['roof', 'door', 'hearth'].map((k) => [k, m[k]?.w]));
+    const kit = buildModel(KIND_OF_POI[id], undefined, 0, { mend, drop: this.heightAt(p.x + 0.5, p.z + 0.5) - 0.02 + 0.06 });
     const group = new THREE.Group(); group.add(kit.group);
     group.position.set(p.x + 0.5, this.heightAt(p.x + 0.5, p.z + 0.5) - 0.02, p.z + 0.5);
     group.userData.poi = id;
     this.root.add(group);
     this.pois.push({ id, group, kit });
+  }
+
+  // Ember’s cabin with one more thing mended: the new look rises out of the old.
+  remake(id) {
+    const i = this.pois.findIndex((p) => p.id === id), p = this.game.terrain.pois[id]; if (i < 0) return;
+    const [was] = this.pois.splice(i, 1); was.group.removeFromParent(); was.group.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
+    this.addPoi(id, p); const now = this.pois.at(-1); now.raise = 0; now.fresh = 7;
+    for (const [dx, dz] of [[-0.7, 0.8], [0.7, 0.8], [0, 1.2]]) this.particles.dustPuff(now.group.position.clone().add(new THREE.Vector3(dx, 0.2, dz)), '#d8cdb8', 8, 0.3);
   }
 
   // --- Ghost preview for placement
@@ -262,6 +271,8 @@ export class BuildingView {
       if (active && it.def.station === 'sawmill' && Math.random() < dt * 8) this.particles.chipsBurst(it.group.position.clone().add(new THREE.Vector3(0, 0.7, 0)), '#e8d2a0', 1, null, 0.5);
     }
     for (const p of this.pois) {
+      if (p.raise !== undefined) { p.raise = Math.min(1, p.raise + dt * (reduced ? 4 : 1.4)); const t = p.raise; p.kit.group.scale.y = reduced || t === 1 ? 1 : 0.55 + 0.45 * (1 - (1 - t) ** 3) + Math.sin(t * Math.PI) * 0.06; if (t === 1) delete p.raise; }
+      if (p.kit.chimney) { p.fresh = Math.max(0, (p.fresh ?? 0) - dt); if (Math.random() < dt * (p.fresh ? 3 : glow > 0.2 ? 1.2 : 0.7)) this.particles[p.fresh ? 'column' : 'smoke'](p.group.position.clone().add(new THREE.Vector3(...p.kit.chimney))); }
       for (const f of p.kit.anim) f(time, false);
       for (const g of p.kit.glows) g.emissiveIntensity = 0.4 + glow * 2.5;
       if (p.kit.mist && Math.random() < dt * 1.4) this.particles.mist(p.group.position.clone().add(new THREE.Vector3(...p.kit.mist)));

@@ -11,6 +11,17 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-25 · 2.13.0 · Ember’s cabin
+**Why:** An idea from the player: let the abandoned cabin be restored. It was a place one visited once, for an axe head.
+**Question:** “Who was the second cup for?” It is half answered at the hearth (“For company”), and becomes another: who wove the ribbon? It changes what the ruin means: from a place where one finds a tool to a home one takes over. It also changes the light across the stream: somebody there has seen yours.
+**How:** `data/ember.js` (texts, ways, costs), `systems/ember.js` (pure rules), `emberCabin` in `world/buildingModels.js` (a ruin and 2 × 2 × 2 looks), a card with two ways, and a few strokes of the hammer. New goal `g_roof`; finding the ruin now ends the first chapter. The cabin can be the heart of the homestead (`EMBER` in `systems/yards.js`).
+**Saved worlds:** two optional fields, `mend` and `lay`. A world without `lay` keeps its old map; new ones have the ruin about eleven steps from the start instead of about twenty.
+**Kept calm:** one thing at a time, no list and no count. Walking away in the middle of it costs nothing. The closing scene of the chapter waits until one has put the card away.
+**Result:** the fullest picture draws 368k of 380k triangles, less than before: birch trunks were full of lids nobody could see. The newcomer that follows only the light raises the roof after the first planted tree and before the axe, in both worlds.
+**Not known:** whether a person understands without help that the planks are for the roof, and whether the choice is felt as one. How long it takes for people.
+**Limits:** one cannot go inside. The cabin cannot be moved.
+**Tests:** 556/556 pass, six of them new; the a11y check looks at the card both ways round. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-25 · 2.12.0 · Know your trees
 **Why:** From the player: it is hard to tell the trees apart. Seen without colour, pine and oak were both a ball on a stick.
 **Question:** “Which of them is an oak?” It is answered by the wood itself. It changes what the forest is: not a green mass any more, but kinds one can look for.

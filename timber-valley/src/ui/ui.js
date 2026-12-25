@@ -70,6 +70,8 @@ import { count, hasAll, levelProgress, isKnown } from '../systems/progress.js';
 import { NEIGHBOURS } from '../data/neighbours.js';
 import { yardFor, nameOf as yardName, namesOf, whyOf, callYard, askOf } from '../systems/yards.js';
 import { YARD_IDS } from '../data/yards.js';
+import { nextMend, waitsForDark, placeText } from '../systems/ember.js';
+import { DARK, HOME } from '../data/ember.js';
 import { neighboursOf, isFound } from '../systems/neighbours.js';
 import { canMove } from '../systems/construction.js';
 import { needs, canCraft, maxCraftable, stationCount, enqueue, cancelJob, scaled, jobSeconds } from '../systems/crafting.js';
@@ -636,7 +638,7 @@ export class UI {
     } else if (kind === 'poi') {
       const def = POIS.find((p) => p.id === obj);
       const known = g.state.poi[obj];
-      html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${known ? esc(def.name) : 'Something here…'}</div><div class="ctx-s">${known ? esc(def.desc) : 'Walk closer to look around.'}</div>${known && PAGE_AT[obj] ? `<p class="ctx-say cat">“${esc(PAGE_AT[obj].text)}”</p><div class="ctx-s">A page of a notebook · ${PAGE_AT[obj].when.toLowerCase()}</div>` : ''}</div>${def.kind === 'landing' && known ? `<div class="ctx-actions">${this.sailButtons()}</div>` : ''}</div>`;
+      if (obj === 'old_cabin' && known && !g.guest) html = this.emberCard(opts); else html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${known ? esc(def.name) : 'Something here…'}</div><div class="ctx-s">${known ? esc(def.desc) : 'Walk closer to look around.'}</div>${known && PAGE_AT[obj] ? `<p class="ctx-say cat">“${esc(PAGE_AT[obj].text)}”</p><div class="ctx-s">A page of a notebook · ${PAGE_AT[obj].when.toLowerCase()}</div>` : ''}</div>${def.kind === 'landing' && known ? `<div class="ctx-actions">${this.sailButtons()}</div>` : ''}</div>`;
     }
     if (!html) return;
     this.ctx = h(html);
@@ -699,6 +701,7 @@ export class UI {
       if (a === 'move') { this.app.startMoving(obj); return; }
       if (a === 'rotate') this.app.rotateBuilding(obj);
       if (a === 'choose' || a === 'chosen') { this.showContext('module', obj, { choose: a === 'choose' }); return; }
+      if (a === 'mend') { if (b.getAttribute('aria-disabled') === 'true') this.app.audio.ui(); else this.app.goMend(+b.dataset.to); return; }
       if (a === 'puton' || a === 'putaway') { if (setOut(this.game, obj, a === 'puton' ? b.dataset.to : null)) { this.app.haptic('light'); this.app.save(); } this.showContext('module', obj); return; }
       if (a === 'note') { this.hideContext(); this.open('menu'); return; }
       if (a === 'launch') { this.app.launch(); return; }
@@ -726,6 +729,15 @@ export class UI {
     this.ctx.setAttribute('aria-label', this.ctx.querySelector('.ctx-t')?.textContent ?? (kind === 'playing' ? 'Kantele' : 'Selected'));
     this.root.appendChild(this.ctx);
     this.say([...this.ctx.querySelectorAll('.ctx-t, .ctx-s, .ctx-say')].map((e) => e.textContent).join('. '));
+  }
+  // Ember’s cabin (systems/ember.js): what one sees there now, and the one
+  // thing that can be done about it, in two ways.
+  emberCard({ told = null } = {}) {
+    if (told) return `<div class="ctx ember"><div class="ctx-body"><div class="ctx-t">${esc(told.title)}</div><p class="ctx-say">${esc(told.told)}</p></div></div>`;
+    const s = this.game.state, m = nextMend(s), whole = !!s.mend?.hearth, q = placeText(s, 'old_cabin');
+    const line = m ? m.ask : waitsForDark(s) ? DARK : whole ? HOME : q.desc;
+    const way = (w, i) => { const ok = hasAll(s, w.cost); return `<button class="pill mendway${ok ? '' : ' dim'}" data-ctx="mend" data-to="${i}" aria-disabled="${!ok}"><span>${esc(w.say)}</span><span class="reqs">${this.costChips(w.cost)}</span></button>`; };
+    return `<div class="ctx ember"><div class="ctx-body"><div class="ctx-t">${esc(q.name)}</div><p class="ctx-say">${esc(line)}</p>${m ? `<div class="says" role="group" aria-label="What do you do?">${m.ways.map(way).join('')}</div>` : ''}${whole && bedtime(s) ? '<div class="ctx-actions"><button class="pill go" data-ctx="sleep">Sleep</button></div>' : ''}</div></div>`;
   }
   // The family legend (data/legend.js): what you know so far, and where to look next.
   legend() {
@@ -1396,7 +1408,7 @@ export class UI {
           ${mw ? `<p><b>Masterwork:</b> ${s.stats.crafted[mw.id] ? `✓ ${esc(mw.name)}` : k ? esc(mw.name) : '???'}</p>` : ''}</div></div>`;
       }).join('') + `<div class="section-t">Ancient trees</div>` + `<div class="jentry"><div><p>${SPECIES.filter((sp) => J[`ancient:${sp.id}`] !== undefined).map((sp) => `Ancient ${esc(sp.short)}`).join(', ') || 'None found yet. Very old trees sometimes become ancient; they are huge, and always hold figured timber.'}</p></div></div>`;
     } else if (tab === 'places') {
-      const card = (p) => `<div class="jentry"><div><h4>${esc(p.name)}</h4><p>${esc(p.desc)}</p><p class="q">${esc(p.found)}</p></div></div>`;
+      const card = (p) => { const q = placeText(s, p.id); return `<div class="jentry"><div><h4>${esc(q.name)}</h4><p>${esc(q.desc)}</p>${[q.found].flat().map((t) => `<p class="q">${esc(t)}</p>`).join('')}</div></div>`; };
       // What is left to find is one line, not a row of empty cards.
       const rest = (all, known, text) => all.length > known.length ? `<div class="jentry unknown"><div><h4>${known.length ? 'And more' : 'Not found yet'}</h4><p>${text}</p></div></div>` : '';
       const inside = (id) => { const all = POIS.filter((p) => (p.place ?? 'vale') === id), known = all.filter((p) => s.poi[p.id]); return known.map(card).join('') + rest(all, known, 'Somewhere you have not walked yet.'); };

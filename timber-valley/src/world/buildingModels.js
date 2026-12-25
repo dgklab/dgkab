@@ -160,6 +160,42 @@ function logWall(k, w, h, d, color, x, z, ry = 0) {
   for (let i = 0; i < courses; i++) k.box(w, ch, d - (i % 2) * 0.014, shade(color, i % 2 ? -0.035 : 0.02), x, i * ch, z, { ry });
 }
 
+// The walls stand again, with pale new planks between the old logs: one can see
+// what is Ember's and what is yours.
+function emberCabin(k, mend, wall, dark) {
+  const fresh = plankOf('pine'), H = 1.12, y0 = 0.15, hole = '#1f1a17', n = 7, ch = H / n;
+  k.box(1.95, 0.25, 2.3, STONE_D, 0, -0.1, 0);
+  const logs = (w, d, x, z, from = 0, to = n, seed = 0) => { for (let i = from; i < to; i++) k.box(w, ch * 0.98, d, (i * 3 + seed) % 5 === 1 ? fresh : shade(wall, i % 2 ? -0.035 : 0.03), x, y0 + i * ch, z); };
+  logs(1.7, 0.12, 0, -1, 0, n, 2); logs(0.12, 2, -0.85, 0, 0, n, 1); logs(0.12, 2, 0.85, 0, 0, n, 4);
+  // The front, with room for a door and a window.
+  logs(0.3, 0.12, -0.72, 1, 0, 6, 3); logs(0.22, 0.12, 0, 1, 0, 6, 3); logs(0.26, 0.12, 0.74, 1, 0, 6, 3); logs(0.52, 0.12, 0.36, 1, 0, 2, 3); logs(1.7, 0.12, 0, 1, 6, n, 1); logs(0.52, 0.12, 0.36, 1, 5, 6, 2);
+  k.box(1.5, H - 0.05, 0.05, hole, 0, y0, 0.9);
+  for (const [x, z] of [[-0.85, -1], [0.85, -1], [-0.85, 1], [0.85, 1]]) k.box(0.18, H + 0.05, 0.18, dark, x, y0, z);
+  // The roof: her beam, a little bent and mossy, or a straight new one.
+  const old = mend.roof === 0, R = 0.78;
+  k.gable(1.7, 2.1, R, old ? '#8d7557' : shade(woodOf('pine'), -0.1), y0 + H, { courses: 5, endColor: old ? wall : fresh, overhang: 0.24, overhangZ: 0.42 });
+  k.box(0.13, 0.13, 2.7, old ? dark : shade(fresh, -0.06), 0, y0 + H + R - 0.07, 0, { rx: old ? 0.025 : 0 });
+  if (old) for (const [x, y, z, r] of [[0.32, 0.56, 0.6, 0.17], [-0.5, 0.36, -0.5, 0.2], [0.68, 0.23, -0.85, 0.15], [-0.75, 0.16, 0.8, 0.13]]) k.add(new THREE.IcosahedronGeometry(r, 0), mat(MOSS), x, y0 + H + y, z, { sy: 0.4 });
+  const at = 0.36, sill = y0 + ch * 2; // the window
+  if (mend.door === undefined) { k.box(0.42, 0.05, 0.8, dark, -0.95, 0.02, 1.45, { ry: 0.5, rz: 0.04 }); } else {
+    const oak = mend.door === 1, plank = oak ? plankOf('oak') : '#94866f';
+    k.box(0.42, 0.93, 0.06, plank, -0.35, y0, 1.01); for (const y of [0.18, 0.7]) k.box(0.4, 0.06, 0.03, oak ? shade(plank, -0.08) : dark, -0.35, y0 + y, 1.05); k.box(0.04, 0.05, 0.04, IRON, -0.2, y0 + 0.44, 1.06);
+    if (!oak) k.box(0.1, 0.72, 0.02, fresh, -0.46, y0 + 0.1, 1.045); // one board had to be new
+    k.glow(new THREE.BoxGeometry(0.5, ch * 3, 0.04), '#ffb766', at, sill + ch * 1.5, 1.0);
+    k.glow(new THREE.BoxGeometry(0.04, ch * 3, 0.46), '#ffb766', 0.9, sill + ch * 1.5, 0.1); for (const [h, d, y, z] of [[0.05, 0.56, -0.04, 0.1], [0.05, 0.56, ch * 3 - 0.01, 0.1], [ch * 3, 0.035, 0, 0.1], [0.03, 0.46, ch * 1.45, 0.1]]) k.box(0.07, h, d, fresh, 0.92, sill + y, z);
+    for (const [w, h, x, y] of [[0.58, 0.05, at, sill - 0.03], [0.58, 0.05, at, sill + ch * 3], [0.035, ch * 3, at, sill], [0.5, 0.03, at, sill + ch * 1.45]]) k.box(w, h, 0.09, fresh, x, y, 1.03);
+  }
+  const wide = mend.hearth === 1, cx = wide ? -0.28 : -0.45;
+  if (mend.hearth === undefined) k.box(0.36, 0.3, 0.36, STONE, 0.6, 0, -1.35, { ry: 0.6 }); else {
+    const top = y0 + H + R + 0.12, w = wide ? 0.62 : 0.36;
+    for (let i = 0; i < 5; i++) k.box(w + (i % 2) * 0.04, 0.16, 0.36 + ((i + 1) % 2) * 0.04, i % 2 ? STONE : STONE_D, cx + (wide ? 0 : i * 0.014), top - 0.5 + i * 0.155, -0.55, { ry: wide ? 0 : i * 0.05 });
+    k.chimney = [cx + 0.05, top + 0.35, -0.55];
+    // A bench by the door, and two cups on it.
+    k.box(0.62, 0.05, 0.22, fresh, 0.4, 0.24, 1.32); for (const x of [0.16, 0.64]) k.box(0.05, 0.26, 0.18, dark, x, 0, 1.32);
+    k.cyl(0.05, 0.04, 0.09, '#7a4a2c', 0.3, 0.29, 1.32); k.cyl(0.05, 0.04, 0.09, '#7a4a2c', 0.5, 0.29, 1.32); k.cyl(0.056, 0.05, 0.03, '#c8452f', 0.5, 0.315, 1.32);
+  }
+}
+
 // Closed wooden shutters on a workshop wall; `side` 1 faces along x.
 function shutters(k, wall, frame, spots, y) {
   for (const [x, z, side] of spots) {
@@ -851,8 +887,11 @@ export const POI_MODELS = {
     for (let i = 0; i < 5; i++) { const a = i * 1.3; k.add(new THREE.IcosahedronGeometry(0.16, 0), mat(MOSS), Math.cos(a) * 0.9, 0.05, Math.sin(a) * 0.9); }
     k.sway = true;
   },
-  ruinCabin(k) {
+  // Ember’s cabin: a ruin, and then as far as it is mended ({ roof, door,
+  // hearth }: 0 the old way, 1 the new; systems/ember.js). Its front is to +z.
+  ruinCabin(k, _m, { mend = null } = {}) {
     const wall = '#6e5d4c', dark = '#4f4339';
+    if (mend) return emberCabin(k, mend, wall, dark);
     k.box(1.9, 0.2, 2.2, STONE_D, 0, -0.05, 0);
     logWall(k, 1.7, 0.9, 0.12, wall, 0, -1.0);
     logWall(k, 0.12, 0.65, 2.0, wall, -0.85, 0);

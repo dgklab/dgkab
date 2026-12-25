@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newGame, findSpot, run } from './helpers.js';
 import { guideFor, GUIDED_GOALS, canAsk, likelyMaterial } from '../src/systems/guide.js';
+import { mend, nextMend } from '../src/systems/ember.js';
 import { Visitors } from '../src/systems/visitors.js';
 import { chapterOf, choose } from '../src/systems/chapters.js';
 import { GOALS } from '../src/data/goals.js';
@@ -30,7 +31,7 @@ test('following only the guide leads from the first pine to the cabin', () => {
         log.push(`fell ${h.tree.sp}`);
       } else { // a landmark: walk there
         const id = Object.keys(g.terrain.pois).find((k) => g.terrain.pois[k] === h.tree);
-        g.visitPoi(id); log.push(`visit ${id}`);
+        const m = g.state.poi[id] && nextMend(g.state); if (id === 'old_cabin' && m) { assert.ok(m.ways.some((_, i) => mend(g, i))); log.push(`mend ${m.id}`); } else { g.visitPoi(id); log.push(`visit ${id}`); }
       }
     } else if (h.dock === 'craft') {
       const r = guideFor(g, { panel: 'craft' }).recipe;

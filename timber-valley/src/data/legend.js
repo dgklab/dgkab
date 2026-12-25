@@ -15,7 +15,7 @@ export const LEGEND = [
   { id: 'pines', title: 'A hundred pines before breakfast', hint: 'Fell ten trees, and see how your arms feel.', check: (s) => felledIn(s) >= 10,
     tale: 'Ember felled a hundred pines before breakfast, and plates fell from the shelves in the next valley.',
     truth: 'You have felled ten, and your arms have opinions. On an old stump somebody has cut two rows of small marks: trees felled, and trees planted. The second row is twice as long.' },
-  { id: 'axe', title: 'The axe over the door', hint: 'Find the abandoned cabin in the woods.', check: (s) => !!s.poi.old_cabin,
+  { id: 'axe', title: 'The axe over the door', hint: 'Look under the fallen roof of the abandoned cabin.', check: (s) => !!s.mend?.roof || !!s.seen?.old_axe_head,
     tale: 'Ember’s axe was so sharp that trees lay down when they heard it coming.',
     truth: 'It is worn as thin as a leaf from being sharpened, evening after evening. The cabin has one chair and two cups. The second cup has never been used. There is a ribbon round it.' },
   { id: 'oak', title: 'The duel with the great oak', hint: 'Look for the oldest oak in the vale.', check: (s) => !!s.poi.elder_oak,

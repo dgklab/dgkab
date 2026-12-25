@@ -1,3 +1,4 @@
+import { MENDS } from '../src/data/ember.js';
 import { CROPS } from '../src/data/garden.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -39,6 +40,7 @@ test('every required item is obtainable (closure over yields, loot and recipes)'
   for (const p of POIS) for (const id of Object.keys(p.loot ?? {})) have.add(id);
   for (const d of SEASONAL) have.add(d.plant); // gathered in the vale
   for (const c of CROPS) have.add(c.id); // grown in a kitchen bed
+  if (Object.keys(MENDS[0].ways[1].cost).every((id) => id === 'pine_plank' || have.has(id))) have.add('old_axe_head'); // under the roof of Ember’s cabin
   let changed = true;
   while (changed) {
     changed = false;

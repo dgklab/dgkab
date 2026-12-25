@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.13.0 – Ember’s cabin
+- **The abandoned cabin can be mended.** First the roof, then a door and a window, then the hearth. Each time you choose: keep what was Ember’s, or make something new. It shows on the house from then on.
+- **Every repair brings something to light.** The old axe head now lies under the fallen roof, and there is more in there than tools.
+- The first evening there is a light in the window, somebody sees it.
+- With a fire in the hearth you can sleep there, and a homestead can grow up around it. Your own cabin can still be built wherever you like.
+- In new worlds the cabin stands a short walk from where you begin. In worlds you already have it stays where it was, and can be mended there.
+
 ## 2.12.0 – Know your trees
 - **Pine, oak and birch look like themselves.** The pine is tall with a bare orange trunk and flat layers on top. The oak is low and wide. The birch is slim, with leaves in long drops. They can be told apart without their colours.
 - **The forest shows you which kind you need.** When it is another kind than before, those close by light up for a moment, one after another. Tap Show me on the goal to see it again.

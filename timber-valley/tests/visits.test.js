@@ -54,7 +54,7 @@ test('a guest sees the valley as it stands, in both valleys', async () => {
 test('an invitation tells nothing about the player', () => {
   const g = home(); g.state.bookmarks.push({ name: 'secret', x: 1, z: 1 });
   const pic = pictureOf(g.state, { ...DEFAULT_LOOK, master: 0.3 });
-  assert.deepEqual(Object.keys(pic).sort(), ['at', 'b', 'd', 'look', 'm', 'mw', 'n', 'p', 's', 'si', 'sp', 't', 'tr', 'w']);
+  assert.deepEqual(Object.keys(pic).sort(), ['at', 'b', 'd', 'look', 'ly', 'm', 'mw', 'n', 'p', 's', 'si', 'sp', 't', 'tr', 'w']);
   assert.ok(!/secret|savedAt|createdAt|pine_plank/.test(JSON.stringify(pic)));
 });
 

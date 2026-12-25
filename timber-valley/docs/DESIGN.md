@@ -250,6 +250,16 @@ The family tells tall tales about Ember Stillwood; the valley remembers somethin
 - **What comes later stands last.** New things never push away what is already there. What one is to find gets room before what is only pretty.
 - **A name is true.** It comes from something that happened in that world, and stays as it was given until the player changes it.
 
+## Ember’s cabin (2.13)
+
+The ruin is mended a piece at a time: the roof, a door and a window, the hearth.
+
+- **One thing at a time, never a list.** The card shows the piece one has come to. What comes after shows itself when it is done.
+- **Two ways, and neither is better.** The old thing kept, or a new one made. They cost about the same, look different, and stay so.
+- **Every repair brings something to light.** Under the roof the axe head and two cups; on the doorpost forty notches; in the second cup a note. The last answer is a question: who wove the ribbon?
+- **It answers in the valley, not in numbers.** The first evening with a light in the window, somebody sees it.
+- **It takes nothing away.** The workbench does not wait for it. One’s own cabin can be built anywhere, and is still a goal. Older worlds keep their ruin where it stood, and are told only what is true for them.
+
 ## Know your trees (2.12)
 
 - **A kind is known by its outline.** Not by colour alone, which changes with season and light and is not seen alike by everybody. A check draws each kind as a shadow and compares them.

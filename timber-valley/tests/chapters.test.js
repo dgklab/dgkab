@@ -22,7 +22,7 @@ test('every goal is a step in exactly one chapter, in the same order', () => {
 });
 test('one is told what the step is for, and how far one has come', () => {
   const g = newGame(), s = g.state; assert.equal(currentChapter(s).id, 'start'); assert.equal(g.currentGoal().id, 'g_fell_pine'); assert.equal(choices(s), null);
-  s.goalsDone.g_fell_pine = 1; const p = progress(s); assert.deepEqual([p.n, p.of], [1, 5]); assert.equal(p.steps.find((q) => q.now).id, 'g_workbench'); finish(g, 'start'); assert.equal(currentChapter(s).id, 'smoke');
+  s.goalsDone.g_fell_pine = 1; const p = progress(s); assert.deepEqual([p.n, p.of], [1, 6]); assert.equal(p.steps.find((q) => q.now).id, 'g_workbench'); finish(g, 'start'); assert.equal(currentChapter(s).id, 'smoke');
 });
 test('with a cabin there are two ways, then three; each waits, and one can change', () => {
   const g = finish(newGame(), 'start', 'smoke', 'roof'), s = g.state; assert.deepEqual(choices(s).map((c) => c.id), ['people', 'grove']); assert.equal(g.aim().id, 'choose'); assert.ok(!canAsk('choose')); assert.ok(!Object.values(guideFor(g, { ask: 'choose' })).some(Boolean));

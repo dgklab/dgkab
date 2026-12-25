@@ -8,13 +8,13 @@
 // call: what they say when they come to ask in person (systems/callers.js) ·
 // ask: how it is offered when there is a choice · steps: goal → a short name
 export const CHAPTERS = [
-  { id: 'start', title: 'A place to begin', why: 'A bench, a few planks, and a tree of your own in the ground.',
-    wrote: 'I have a bench to work at, and a tree of my own in the ground.',
-    steps: { g_fell_pine: 'A pine', g_workbench: 'A workbench', g_planks: 'Planks', g_near: 'Company for the bench', g_plant: 'A tree of your own' } },
+  { id: 'start', title: 'A place to begin', why: 'A bench, a few planks, a tree of your own in the ground. And who was here before you?',
+    wrote: 'I have a bench, a tree of my own, and I have found Ember’s cabin.',
+    steps: { g_fell_pine: 'A pine', g_workbench: 'A workbench', g_planks: 'Planks', g_near: 'Company for the bench', g_plant: 'A tree of your own', g_cabin_ruin: 'The abandoned cabin' } },
   { id: 'smoke', title: 'Reach the smoke across the stream', why: 'Somebody is over there, and only a bridge of oak would carry you across.',
     says: 'There is smoke across the stream. Who is it?',
     wrote: 'The smoke across the stream was Tobben. There is a bridge now.',
-    steps: { g_cabin_ruin: 'The abandoned cabin', g_axe: 'An axe for oak', g_oak: 'An oak', g_sawmill: 'A sawmill', g_beams: 'Beams', g_bridge: 'The bridge', g_tobben: 'A friend at work' } },
+    steps: { g_roof: 'A roof to raise', g_axe: 'An axe for oak', g_oak: 'An oak', g_sawmill: 'A sawmill', g_beams: 'Beams', g_bridge: 'The bridge', g_tobben: 'A friend at work' } },
   { id: 'roof', title: 'A roof of your own', why: 'Somebody left a workshop in the grove, in the middle of something. What is in there could build a home.', by: 'tobben',
     says: 'There is an old workshop in the grove behind my kiln. Somebody left it in the middle of things. You should have a look.',
     wrote: 'I have built a cabin. It took longer than one night.',

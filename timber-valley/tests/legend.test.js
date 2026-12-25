@@ -13,7 +13,7 @@ test('legend: every part has something to tell, and says where to look for it', 
   assert.equal(new Set(LEGEND.map((c) => c.id)).size, LEGEND.length);
   for (const c of LEGEND.slice(1)) { assert.ok(c.hint, c.id); assert.ok(c.letter || (c.tale && c.truth.length < 330), c.id); }
   // Every landmark it speaks of exists, and has a page of Ember's notebook.
-  const s = fresh(); for (const id of ['old_cabin', 'elder_oak', 'workshop_ruin', 'mist_pool', 'alpine_landing', 'weaver_hut', 'grandmother_willow']) { assert.ok(POIS.some((p) => p.id === id) && PAGES.some((p) => p.poi === id)); s.poi[id] = { day: 0 }; }
+  const s = fresh(); for (const id of ['old_cabin', 'elder_oak', 'workshop_ruin', 'mist_pool', 'alpine_landing', 'weaver_hut', 'grandmother_willow']) { assert.ok(POIS.some((p) => p.id === id) && PAGES.some((p) => p.poi === id)); s.poi[id] = { day: 0 }; } s.mend = { x: 1, z: 1, roof: { w: 0, day: 0 } };
   const got = []; for (let c; (c = nextPart(s));) got.push(c.id);
   assert.deepEqual(got, ['axe', 'oak', 'workshop', 'moon', 'boat', 'child', 'door']);
 });
@@ -22,7 +22,7 @@ test('legend: parts come one at a time while playing, and the last letter when t
   const g = new Game(fresh({ forester: 'Alma', forestName: 'Mossy Hollow' })), s = g.state, seen = [];
   g.on('legend', ({ part }) => seen.push(part.id));
   s.stats.felled = { pine: 9 }; for (let i = 0; i < 100; i++) g.update(0.1); assert.deepEqual(seen, []);
-  s.stats.felled.birch = 1; s.poi.old_cabin = { day: 0 };
+  s.stats.felled.birch = 1; s.poi.old_cabin = { day: 0 }; s.mend = { x: 1, z: 1, roof: { w: 0, day: 0 } };
   for (let i = 0; i < 65; i++) g.update(0.1); assert.equal(seen.length, 1);
   for (let i = 0; i < 65; i++) g.update(0.1); assert.deepEqual(seen, ['pines', 'axe']);
   for (const c of LEGEND) if (c.id !== 'you') s.legend[c.id] ??= 1;
@@ -32,7 +32,7 @@ test('legend: parts come one at a time while playing, and the last letter when t
 });
 
 test('legend: an older world has what you have seen in the journal at once, without any news', () => {
-  const s = fresh(); delete s.legend.letter; s.poi.old_cabin = { day: 0 }; s.poi.elder_oak = { day: 1 };
+  const s = fresh(); delete s.legend.letter; s.poi.old_cabin = { day: 0 }; s.seen.old_axe_head = 1; s.poi.elder_oak = { day: 1 };
   const g = new Game(s); assert.deepEqual(Object.keys(s.legend).sort(), ['axe', 'oak']);
   const seen = []; g.on('legend', () => seen.push(1)); for (let i = 0; i < 200; i++) g.update(0.1); assert.deepEqual(seen, []);
 });

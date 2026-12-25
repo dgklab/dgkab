@@ -64,6 +64,7 @@ import { moveBuilding, canPlace, leadsAcross, place, demolish, rotateBuilding } 
 import { NEIGHBOURS } from './data/neighbours.js';
 import { neighboursOf, isFound } from './systems/neighbours.js';
 import { yardFor, nameOf, answerYard } from './systems/yards.js';
+import { mend, nextMend, lightSeen } from './systems/ember.js';
 import { hasAll, count, level, isKnown } from './systems/progress.js';
 import { RECIPE_BY_ID } from './data/recipes.js';
 import { TILE } from './core/worldgen.js';
@@ -220,6 +221,12 @@ class App {
     if (this.ui.harvest.now) { p.t = 0; return; }
     if (this.quiet || this.ui.panel || this.mode !== 'normal' || this.sailing || this.ui.root.querySelector('.modal, .find:not(.small)')) return;
     if ((p.t += dt) > 2.2) { this.post = null; this.ui.harvest.end(); this.ui.hideContext(); this.audio.discover(); p.bring(() => this.save()); }
+  }
+  // The first evening there is a light in Ember’s window, somebody sees it.
+  updateLight(dt) {
+    if (this.home || (this.lightWait = (this.lightWait ?? 3) - dt) > 0) return; this.lightWait = 3;
+    if (this.ui.panel || this.mode !== 'normal' || this.chopping || this.mending) return;
+    const r = lightSeen(this.game); if (!r) return; this.ui.tell('ember', 'Ember’s cabin', r.line[0], r.line[1]); this.save();
   }
   // A kind of tree is wanted that was not wanted a moment ago: the ones close by
   // stir and shine, once. The light stands by one of them all the while.
@@ -453,7 +460,8 @@ class App {
     g.on('listened', ({ patron, line }) => { const v = g.visitors.people().find((o) => o.patron === patron); if (v) v.wave = 1.2; this.ui.toastNote(`${PATRONS[patron].name}: “${line}”`); this.ui.say(`${PATRONS[patron].name}: ${line}`); });
     g.on('letGo', ({ catch: c }) => { if (c?.fish) { this.audio.plop(0.7); this.world.fishing.ring(this.fishing.float[0], this.fishing.float[1], 1); } this.ui.showContext('fishing', this.fishing); this.save(); });
     g.on('item', ({ id }) => { if (/axe|saw/.test(id) && ['felling_axe', 'bow_saw'].includes(id)) { w.character.setTool(bestTool(g.state).id); w.character.cheer = 1.2; } });
-    g.on('poi', ({ def }) => { w.character.cheer = 1.2; this.save(); if (PAGE_AT[def.id]) setTimeout(() => this.ui.toastNote('A page of somebody’s notebook'), 2600); });
+    g.on('mended', ({ mend: m }) => { w.buildings.remake('old_cabin'); if (w.buildings.yard) w.buildings.yard.touch?.({ x: g.terrain.pois.old_cabin.x, z: g.terrain.pois.old_cabin.z, type: 'cabin', rot: 0 }); });
+    g.on('poi', ({ def }) => { if (this.ui.ctxObj === def.id) this.ui.showContext('poi', def.id); w.character.cheer = 1.2; this.save(); if (PAGE_AT[def.id]) setTimeout(() => this.ui.toastNote('A page of somebody’s notebook'), 2600); });
     g.on('weather', () => this.ui.refreshHud());
     g.on('croak', ({ vol }) => a.croak(vol)); g.on('quack', ({ vol, small }) => a.quack(vol, small)); g.on('splash', ({ size }) => a.plop(size));
     g.on('mail', (e) => this.mailCame(e)); g.on('tick', ({ tone, vol }) => a.tick(tone, vol));
@@ -728,6 +736,19 @@ class App {
   answerYard(t, i) {
     const w = answerYard(this.game, t.yard, i); if (!w) return null; this.game.folk.layout();
     this.audio.build(); this.haptic('success'); this.world.character.cheer = 1; this.save(); this.ui.refreshGoal(); return w;
+  }
+  // Ember’s cabin (systems/ember.js): walk up to it, and a few strokes of the hammer.
+  goMend(way) {
+    const at = this.game.terrain.pois.old_cabin, m = nextMend(this.game.state); if (!m || !hasAll(this.game.state, m.ways[way]?.cost ?? {})) return;
+    this.select(null); this.ui.hideContext(); this.walkNear(at.x, at.z, { type: 'mend', way });
+  }
+  updateMending(dt) {
+    const q = this.mending; if (!q) return; const at = this.game.terrain.pois.old_cabin, c = this.world.character;
+    if (this.path || !at) { this.mending = null; return; } // walked away: nothing has been used
+    this.face(at); q.t += dt;
+    if (q.t > q.n * 0.62 + 0.25 && q.n < 4) { q.n++; if (c.swing < 0) c.startSwing(1.1); this.audio.tapWood(); this.haptic('light'); }
+    if (q.t < 2.9) return; this.mending = null; const m = mend(this.game, q.way); if (!m) return;
+    this.audio.build(); this.haptic('success'); c.cheer = 1.2; this.save(); this.ui.refreshGoal(); this.ui.showContext('poi', 'old_cabin', { told: m }); // what it brought to light
   }
   goNote(t) { this.select(null); this.ui.hideContext(); this.walkNear(t.x, t.z, { type: 'note' }); }
   atNote() {
@@ -1134,6 +1155,7 @@ class App {
       if (a.type === 'large') this.atLarge(a.work);
       if (a.type === 'today') this.touchToday(a.key);
       if (a.type === 'door') this.atDoor();
+      if (a.type === 'mend') this.mending = { way: a.way, t: 0, n: 0 };
       if (a.type === 'note') this.atNote();
       if (a.type === 'sleep') this.sleep(a.bed, true);
       if (a.type === 'plant') this.doPlant(a.sp, a.x, a.z);
@@ -1228,7 +1250,7 @@ class App {
   showEnd(line, id, then) { this.ending = { line, id, then, left: 25 }; }
   get quiet() { return !!(this.ending || this.moment || this.coming); } // other news waits
   endMoment() { const m = this.moment; if (!m) return; this.moment = null; this.ui.quiet(null); this.world.buildings.hearth = null; this.world.endGlide(); m.then(true); }
-  handsFree() { return this.mode === 'normal' && !this.path && !this.chopping && !this.fishing && !this.playing && !this.resting && !this.sailing && this.world.follow && !this.ui.root.querySelector('.modal'); }
+  handsFree() { return this.mode === 'normal' && !this.path && !this.chopping && !this.fishing && !this.playing && !this.resting && !this.sailing && !this.mending && this.world.follow && !this.ui.root.querySelector('.modal, .ctx.ember'); }
   updateAim(dt) {
     if (this.moment && (!this.world.gliding || this.ui.panel || this.mode !== 'normal')) this.endMoment();
     const e = this.ending;
@@ -1677,7 +1699,7 @@ class App {
       // Somebody plays all through the evening, loudest by the fire.
       if (this.revels) { const [hx, hz] = this.game.folk.hearth(), q = this.game.state.player; if (this.game.folk.party !== 'on') this.revels = null; else if (Math.hypot(hx - q.x, hz - q.z) < 13) this.revels.update(dt, 0.34); }
       this.updateFishing(dt); this.updatePlaying(dt); this.updateLathe(dt); this.updatePot(dt); this.updateStage(dt);
-      this.updateChopping(dt); this.updateRound(dt); this.updateAim(dt); this.updateArrival(dt); this.updateLessons(dt); this.updatePost(dt);
+      this.updateChopping(dt); this.updateRound(dt); this.updateAim(dt); this.updateArrival(dt); this.updateLessons(dt); this.updatePost(dt); this.updateMending(dt); this.updateLight(dt);
       this.hintTimer = (this.hintTimer || 0) - dt;
       if (this.hintTimer <= 0) {
         this.hintTimer = 0.4;

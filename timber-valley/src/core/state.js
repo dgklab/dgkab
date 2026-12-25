@@ -32,7 +32,8 @@ import { readTrade } from '../systems/trade.js';
 import { readAcross } from '../systems/across.js';
 import { readFocus } from '../systems/chapters.js';
 import { readTrack } from '../systems/buildbook.js';
-import { generateTerrain, generateTrees } from './worldgen.js';
+import { generateTerrain, generateTrees, LAY } from './worldgen.js';
+import { readMend, headFound } from '../systems/ember.js';
 
 export const SAVE_VERSION = 10;
 
@@ -54,12 +55,13 @@ export function upgradeSettings(saved) {
 }
 
 export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestName = 'Stillwood Valley', forester = '' } = {}) {
-  const terrain = generateTerrain(seed);
+  const terrain = generateTerrain(seed, 'vale', LAY);
   const { trees, nextId } = generateTrees(terrain, seed);
   const now = Date.now();
   return {
     version: SAVE_VERSION,
     seed,
+    lay: LAY,         // how the landmarks lie (core/worldgen.js)
     forestName,
     forester: cleanName(forester), // what the forester is called, or '' (data/legend.js)
     callers: {}, // who has been to ask about a chapter (systems/callers.js)
@@ -100,6 +102,7 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     bookmarks: [],
     folk: readFolk(null), // those who have moved in (systems/folk.js)
     worn: {},         // where people walk (systems/trodden.js)
+    mend: null,       // Ember’s cabin, as far as it is mended (systems/ember.js)
     yards: {},        // places that grew from being used (systems/yards.js)
     brook: null,      // the spring and where its water goes (systems/brook.js)
     grown: {},        // species -> { day, n }: timber you planted yourself (systems/grown.js)
@@ -227,6 +230,7 @@ export function validate(s) {
   s.player.lv = Number.isInteger(s.player.lv) && s.player.lv >= 0 && s.player.lv <= 3 ? s.player.lv : 0;
   const c = s.commissions && typeof s.commissions === 'object' ? s.commissions : {};
   s.commissions = { done: 0, seq: 0, wait: 0, ...c, recent: Array.isArray(c.recent) ? c.recent.filter((n) => typeof n === 'string').slice(-9) : [], open: Array.isArray(c.open) ? c.open.filter((n) => n && n.wants) : [] };
+  s.lay = s.lay === 2 ? 2 : 1; s.mend = readMend(s.mend); if (headFound(s)) s.goalsDone.g_roof ??= 1; // found before there was a roof to raise
   s.yards = readYards(s.yards); s.grown = readGrown(s.grown); s.folk = readFolk(s.folk); s.worn = readWorn(s.worn); s.brook = readBrook(s.brook); s.hums = readHums(s.hums); s.tunes = readTunes(s.tunes); s.turned = readTurned(s.turned); s.pairs = readPairs(s.pairs); s.paint = readPaint(s.paint); cleanPaint(s.buildings); cleanPaint(s.modules);
   s.fishing = readFishing(s.fishing);
   s.tasted = readTasted(s.tasted); s.gifts = readGifts(s.gifts);

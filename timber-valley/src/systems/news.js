@@ -64,7 +64,7 @@ export class News {
     const q = this.queue, find = (fn) => { const i = q.findIndex(fn); return i < 0 ? null : q.splice(i, 1)[0]; };
     const reply = find((b) => b.kind === 'answer' || b.kind === 'arrival');
     if (reply) return reply;
-    const next = (since >= LANDMARK_GAP && find((b) => b.kind === 'poi')) || (since >= (early ? GAP : LATER_GAP) && (find((b) => !soft(b) && !QUIET.includes(b.kind)) ?? find((b) => !soft(b) || now - b.at >= SOFT_PAUSE))) || null;
+    const next = (since >= LANDMARK_GAP && find((b) => b.kind === 'poi' || b.kind === 'ember')) || (since >= (early ? GAP : LATER_GAP) && (find((b) => !soft(b) && !QUIET.includes(b.kind)) ?? find((b) => !soft(b) || now - b.at >= SOFT_PAUSE))) || null;
     if (next) this.last = now;
     return next;
   }

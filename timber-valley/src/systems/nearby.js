@@ -3,6 +3,7 @@
 // the 3D world. Pure; App.goNear() acts on an entry just as a tap would.
 //
 // Entries: { kind, name, note, verb, dist, dir, ref }, nearest first.
+import { placeText } from './ember.js';
 import { knows } from './reading.js';
 import { noteNews } from './note.js';
 import { onStep } from './door.js';
@@ -65,7 +66,7 @@ export function nearby(game, { reach = 14, limit = 24 } = {}) {
   for (const m of closest(useful, 4)) add('module', BUILDING_BY_ID[m.m].name, isBed(m.m) && bedtime(s) ? 'Sleep' : 'Use', m.x + 0.5, m.z + 0.5, m, m.on ? ITEM_BY_ID[m.on]?.name ?? '' : '');
   const left = piecesLeft(game);
   if (left.length) { const f = frameStatus(game), q = closest(left, 1)[0]; add('frame', f.name, 'Look', q.x + 0.5, q.z + 0.5, s.frame, `A house marked out, ${f.left} of ${f.total} pieces to go`); }
-  for (const def of POIS) { const at = game.terrain.pois[def.id]; if (!at) continue; const known = !!s.poi[def.id]; add('poi', known ? def.name : 'Something you have not seen before', 'Go', at.x + 0.5, at.z + 0.5, def.id, '', known ? reach : 26); }
+  for (const def of POIS) { const at = game.terrain.pois[def.id]; if (!at) continue; const known = !!s.poi[def.id]; add('poi', known ? placeText(s, def.id).name : 'Something you have not seen before', 'Go', at.x + 0.5, at.z + 0.5, def.id, '', known ? reach : 26); }
   for (const c of closest(stonesHere(s), 4)) add('stone', 'A painted stone', 'Read', c.x + 0.5, c.z + 0.5, c, `From ${c.name}`);
   for (const c of s.sites ?? []) if (!c.done && s.journal[`site:${c.id}`] !== undefined) add('site', SITE_BY_ID[c.id].name, 'Go', c.x + 0.5, c.z + 0.5, c, 'Worn ground, to plant');
   // The nearest water, for whoever has a rod.

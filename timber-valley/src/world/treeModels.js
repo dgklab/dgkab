@@ -64,11 +64,12 @@ const builders = {
   },
   // Birch: slim and upright, white to the top, with leaves that hang in long drops.
   birch(sp, r) {
+    // Only the foot of the trunk has a lid: the others are never seen.
     const parts = [], lean = (r() - 0.5) * 0.1, segs = 6, h = 3 + r() * 0.45;
     for (let i = 0; i < segs; i++) {
       const y0 = (i / segs) * h, sh = h / segs, rr = 0.095 - i * 0.011;
-      parts.push(tag(place(new THREE.CylinderGeometry(rr * 0.92, rr, sh, 6), { y: y0 + sh / 2, x: lean * y0 }), sp.bark));
-      if (r() < 0.75) parts.push(tag(place(new THREE.CylinderGeometry(rr * 1.02, rr * 1.03, 0.035 + r() * 0.03, 6), { y: y0 + sh * (0.3 + r() * 0.4), x: lean * y0 }), '#3b3631'));
+      parts.push(tag(place(new THREE.CylinderGeometry(rr * 0.92, rr, sh, 6, 1, i > 0), { y: y0 + sh / 2, x: lean * y0 }), sp.bark));
+      if (r() < 0.75) parts.push(tag(place(new THREE.CylinderGeometry(rr * 1.02, rr * 1.03, 0.035 + r() * 0.03, 6, 1, true), { y: y0 + sh * (0.3 + r() * 0.4), x: lean * y0 }), '#3b3631'));
     }
     const n = 7, turn = r() * 6.3;
     for (let i = 0; i < n; i++) {

@@ -386,6 +386,14 @@ const reach = await page.evaluate(async () => {
   wide.remove(); known.near = known.kept = undefined; ui.showContext('tree', known); ui.goal.classList.remove('open', 'hidden');
   const goal = ui.goal.getBoundingClientRect();
 
+  { // Ember’s cabin: both ways can be seen whole and pressed, whichever way the phone is held.
+    const s = g.state, was = [s.poi.old_cabin, s.mend]; let fits = true;
+    for (const mend of [null, { x: 1, z: 1, roof: { w: 0, day: 0 } }, { x: 1, z: 1, roof: { w: 0, day: 0 }, door: { w: 0, day: 0 }, lit: 0 }]) {
+      s.poi.old_cabin = { day: 0 }; s.mend = mend; ui.showContext('poi', 'old_cabin'); const c = ui.ctx, w = [...c.querySelectorAll('.mendway')];
+      fits &&= w.length === 2 && c.scrollHeight <= c.clientHeight + 1 && c.scrollWidth <= c.clientWidth + 1 && w.every((b) => b.getBoundingClientRect().height >= 44 && b.getAttribute('aria-disabled'));
+    }
+    ui.hideContext(); [s.poi.old_cabin, s.mend] = was; if (!was[0]) delete s.poi.old_cabin; out['both ways to mend the cabin are seen whole'] = fits;
+  }
   { // Told apart by their outline alone: each kind drawn as a shadow on squares, and no two kinds too much alike.
     const { treeGeometry } = await import('/src/world/treeModels.js'), N = 28, shadow = (sp, v) => {
       const p = treeGeometry(sp, v, 3).attributes.position, c = Object.assign(document.createElement('canvas'), { width: N, height: N }), x = c.getContext('2d', { willReadFrequently: true });

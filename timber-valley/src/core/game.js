@@ -57,7 +57,7 @@ export class Game extends Emitter {
     this.guest = guest;
     this.state = state;
     this.settings = settings;
-    this.terrain = generateTerrain(state.seed, placeOf(state).id);
+    this.terrain = generateTerrain(state.seed, placeOf(state).id, state.lay);
     this.rnd = mulberry32((state.seed ^ Date.now()) >>> 0);
     this.reserved = poiTiles(this.terrain);
     // Landmark centres are solid (the elder oak's trunk, the boulders...).

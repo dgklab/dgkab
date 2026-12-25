@@ -3,6 +3,7 @@
 // unobtainable item, an impossible placement), this test fails.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mend } from '../src/systems/ember.js';
 import { newGame, fellOne, build, findSpot, run } from './helpers.js';
 import { enqueue, stationCount } from '../src/systems/crafting.js';
 import { invite } from '../src/systems/folk.js';
@@ -67,7 +68,7 @@ test('a player can complete every guided goal', { timeout: 120000 }, () => {
   const seed = Object.keys(g.state.inventory).find((k) => k.endsWith('_seed'));
   const { x, z } = g.terrain.start;
   for (const [dx, dz] of [[2, 2], [-2, 2], [2, -2], [3, 0]]) if (plant(g, seed.replace('_seed', ''), x + dx, z + dz).ok) break;
-  g.visitPoi('old_cabin');
+  g.visitPoi('old_cabin'); obtain(g, 'pine_plank', 4); assert.ok(mend(g, 0), 'the roof of Ember’s cabin is raised');
   obtain(g, 'felling_axe', 1);
   obtain(g, 'oak_log', 1);
   construct(g, 'sawmill');

@@ -22,6 +22,7 @@ import { stationCount } from './crafting.js';
 import { WAYS } from './wishing.js';
 import { POI_BY_ID } from '../data/world.js';
 import { PLACE_BY_ID } from '../data/places.js';
+import { headFound, likelyWay } from './ember.js';
 import { SEASONAL } from '../data/seasonal.js';
 import { piecesLeft, frameStatus } from './outline.js';
 import { supported } from './modules.js';
@@ -34,6 +35,7 @@ const TARGETS = {
   g_near: { near: ['log_rack', 'workbench'] },
   g_plant: { plant: true },
   g_cabin_ruin: { poi: 'old_cabin' },
+  g_roof: { mend: true },
   g_axe: { make: 'felling_axe' },
   g_oak: { fell: 'oak' },
   g_sawmill: { build: 'sawmill' },
@@ -113,7 +115,7 @@ export function nextStep(game, wants, depth = 0) {
       continue;
     }
     if (SEASONAL.some((q) => q.plant === id)) { if (patchNear(game, id)) return { gather: id }; continue; }
-    if (id === 'old_axe_head' && !s.poi.old_cabin) return { poi: 'old_cabin' };
+    if (id === 'old_axe_head') { if (!s.poi.old_cabin || headFound(s)) return { poi: 'old_cabin' }; const w = likelyWay(s); return !w || hasAll(s, w.cost) ? { poi: 'old_cabin' } : nextStep(game, w.cost, depth + 1); }
     if (id === 'saw_blade' && !s.poi.workshop_ruin) return { poi: 'workshop_ruin' };
     const r = recipeFor(s, id);
     if (!r) {
@@ -234,6 +236,7 @@ export function guideFor(game, ctx = {}) {
     else if (target.person) at(game.visitors?.people().find((v) => v.patron === target.person));
     else if (target.poi) visit(target.poi);
     else if (target.at) at(target.at);
+    else if (target.mend) apply(nextStep(game, { old_axe_head: 1 }));
     else if (target.want) apply(nextStep(game, target.want));
     else if (typeof target.sail === 'string') sail(target.sail);
     else if (target.say) out.say = target.say;

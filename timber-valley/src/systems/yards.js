@@ -19,6 +19,7 @@ import { TILE } from '../core/worldgen.js';
 import { mulberry32, hashString } from '../core/rng.js';
 import { apart } from './neighbours.js';
 import { room } from './rhythm.js';
+import { EMBER, asBuilding } from './ember.js';
 
 const num = (v) => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
 export const LONGEST = 24;
@@ -34,7 +35,7 @@ export function readYards(o) {
 }
 const here = (s) => (s.place ?? 'vale') === 'vale';
 export const midOf = (b) => { const [w, d] = footprint(BUILDING_BY_ID[b.type], b.rot || 0); return [b.x + w / 2, b.z + d / 2]; };
-export const heartOf = (s, kind) => (here(s) && s.yards?.[kind] ? s.buildings.find((b) => b.id === s.yards[kind].b) ?? null : null);
+export const heartOf = (s, kind) => (here(s) && s.yards?.[kind] ? (s.yards[kind].b === EMBER ? asBuilding(s) : s.buildings.find((b) => b.id === s.yards[kind].b)) ?? null : null);
 const beside = (s, kind, heart) => s.buildings.filter((b) => b !== heart && b.id !== heart.id && YARDS[kind].with.includes(b.type) && apart(heart, b) <= REACH);
 export const membersOf = (s, kind) => { const h = heartOf(s, kind); return h ? beside(s, kind, h) : []; };
 // The yard a building stands in, or would: { kind, heart }.
@@ -59,6 +60,7 @@ export function namesOf(game, kind) {
     const who = whoWorks(s); if (who === 'tobben' && s.across.logs > 0) out.landing = ['Tobben’s Landing', 'The first logs Tobben carried over were put down here.']; else if (who) out.who = [`${possessive(nick(who))} Corner`, `${nick(who)} liked it here before anybody else did.`];
     const most = Object.entries(s.stats.felled ?? {}).sort((a, b) => b[1] - a[1])[0]; if (most && SPECIES_BY_ID[most[0]] && most[1] >= 5) out.sp = [`${SPECIES_BY_ID[most[0]].short} Yard`, `Most of what has come through here is ${SPECIES_BY_ID[most[0]].short.toLowerCase()}.`];
   } else {
+    if (heart.ember) out.ember = ['Ember’s Doorstep', 'It was somebody’s home before it was yours.'];
     if (s.cat?.name) out.cat = [`${possessive(s.cat.name)} Doorstep`, `${s.cat.name} was here first, and says so.`];
     const first = Object.keys(s.folk?.who ?? {})[0]; if (first) out.first = ['Two Lights', `Since the first evening there was a light at ${possessive(nick(first))} too.`];
     if (SPECIES_BY_ID[heart.mat]) out.mat = [`${SPECIES_BY_ID[heart.mat].short}stead`, `The cabin is ${SPECIES_BY_ID[heart.mat].short.toLowerCase()}, all of it.`];
@@ -101,7 +103,7 @@ export class Yards {
   look(quiet = false) {
     if (!this.on) return; const g = this.game, s = g.state;
     for (const kind of YARD_IDS) {
-      const Y = YARDS[kind], seeds = s.buildings.filter((b) => Y.seed.includes(b.type)); let r = s.yards[kind], heart = heartOf(s, kind);
+      const Y = YARDS[kind], seeds = s.buildings.filter((b) => Y.seed.includes(b.type)), old = kind === 'home' && asBuilding(s); if (old) seeds.push(old); let r = s.yards[kind], heart = heartOf(s, kind);
       // The heart stays where it is, unless it stands alone and another does not.
       if (seeds.length && (!heart || !beside(s, kind, heart).length)) {
         const best = seeds.map((b, i) => [beside(s, kind, b).length * 10 - Y.seed.indexOf(b.type) - i * 0.01, b]).sort((a, b) => b[0] - a[0])[0][1];

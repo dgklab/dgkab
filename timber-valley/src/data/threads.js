@@ -8,6 +8,7 @@ export const THREADS = {
   g_near: 'There is room beside your bench. What would it like for company?',
   g_plant: 'A seed takes no more room than a thumb. Where would you like a tree?',
   g_cabin_ruin: 'Somewhere in these woods is what is left of a cabin. Who lived there?',
+  g_roof: 'Under the fallen roof of the old cabin something of iron glints. What is it?',
   g_axe: 'There is an old axe head in your bag. Whose was it?',
   g_oak: 'There is smoke across the stream again. Who lives there?',
   g_sawmill: 'You have felled your first oak. How does one make a bridge of it?',

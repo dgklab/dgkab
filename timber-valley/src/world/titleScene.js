@@ -200,15 +200,15 @@ export class TitleScene {
 
   yard(look, cat, own) {
     const H = TitleScene.height, s = this.scene, L = this.L; this.kits = []; this.flues = []; this.far = [];
-    const put = (type, x, z, ry = 0, y = null, sp = 'pine') => {
-      let k; try { k = buildModel(type, sp); } catch { return null; } // a thing that has no model is left out
+    const put = (type, x, z, ry = 0, y = null, sp = 'pine', opts = {}) => {
+      let k; try { k = buildModel(type, sp, 0, opts); } catch { return null; } // a thing that has no model is left out
       k.group.position.set(x, y ?? H(x, z), z); k.group.rotation.y = ry; s.add(k.group); this.kits.push(k);
       if (k.chimney) this.flues.push(new THREE.Vector3(...k.chimney).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry).add(k.group.position));
       return k;
     };
     const lamp = (color, x, y, z, i, d) => { const l = new THREE.PointLight(color, i, d, 1.7); l.position.set(x, y, z); s.add(l); return l; };
     // The house one has built, or the old one that waits to be a house again.
-    if (own.cabin) { put('cabin', 1.0, -3.35, -0.42, null, own.cabin); lamp('#ffb35e', 0.62, 0.85, -1.55, 1.1 * L.glow, 2.8); } else put('ruinCabin', 1.0, -3.5, -0.42);
+    if (own.cabin) { put('cabin', 1.0, -3.35, -0.42, null, own.cabin); lamp('#ffb35e', 0.62, 0.85, -1.55, 1.1 * L.glow, 2.8); } else { const m = own.mend; put('ruinCabin', 1.0, -3.5, -0.42, null, 'pine', { mend: m }); if (m?.door !== undefined) lamp('#ffb35e', 0.62, 0.85, -1.7, 1.1 * L.glow, 2.8); }
     if (own.dock) put('dock', -1.1, 1.0, 0.1, 0.16);
     if (own.boat) put('rowboat', 2.05, -0.55, 0.9);
     if (own.lantern) { put('lantern', -1.95, -0.5, -0.3); lamp('#ffc06a', -1.65, 1.4, -0.3, 2.2 * L.glow, 3.6); }
