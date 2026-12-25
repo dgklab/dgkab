@@ -11,6 +11,18 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-25 · 2.24.0 · The rings
+**Why:** the player who commissions the game asked for levels that lead on to each other and could go on. Decided together: forty hand-made ones with a story that ends, shown as rings in a trunk and not as numbers, and then the years. This is the first step.
+**Question:** each ring asks its own, and the newest is shown: “Who was the horse for?” It changes what an older thing means: what was a list of things done is now something that grows.
+**How:** `data/rings.js` says what each ring is, what it gives and what it asks; `systems/rings.js` works out which have come and draws the trunk. The label shows it for four seconds once it can be seen, so not in the middle of a chapter’s end or behind a panel.
+**Saved worlds:** `rings` is new: which, and on what day. A world from before has its rings at once and in silence, on the right day where that is known. Nothing else is touched.
+**Kept calm:** no numbers, no “level”, and nowhere is it told how many there are. A ring never goes away and there is nothing to do for it but play.
+**Found on the way:** a ring earned just before the game was closed was added in silence at the next start, and never seen to grow. The restless player found it. The first release run was stopped by the a11y check: with large text the two buttons by the trunk stood on two rows, and their tap areas overlapped.
+**The check that stood still:** two release runs stopped for ever in the a11y check as it opened the rings. The game was never stuck. The check waited for the glow on the goal label to end; the glow and the endless soft pulse for whoever has come to a stop are one and the same animation, and when the pulse took over there was no end to wait for. It now looks again each second, and says what the page was doing if a view takes more than a minute and a half.
+**Not known:** whether anybody notices the ring on the label, or understands what it is without having opened the journal. To ask testers.
+**Limits:** twenty-nine rings so far, all for things that are in the game already. The two trades stay where they are until there is an end for them to come after.
+**Tests:** 596/596 pass, five of them new; a new view in the a11y checks. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-25 · 2.23.0 · Two good hands
 **Why:** the player who commissions the game wanted three things to choose between when Tobben comes across, and to be able to point him in another direction later. Until now he did nothing unless trees were marked.
 **Question:** “What is in the pot tonight, and what has he been up to?” It changes what an older thing means: the campfire was a thing one had built, and is now where the day ends together.

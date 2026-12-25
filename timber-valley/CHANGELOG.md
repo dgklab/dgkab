@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.24.0 – The rings
+- **Your own trunk.** For each new thing you can do, see or understand, a ring grows. You see it for a moment on the goal label at the top left.
+- **Look back, ring by ring.** Journal › Goals shows the trunk, what each ring gave you, on which day, and what the newest one makes you wonder.
+- Worlds you already have get the rings of everything you have done.
+
 ## 2.23.0 – Two good hands
 - **Tobben asks what you need most.** When he has crossed the bridge you choose: fell timber, gather in the forest, or plant new trees. Tap him to give him something else to do, as often as you like.
 - **He fells without marks.** One ancient tree every five minutes while you play, five a day at the most, and he carries the logs home. A ribbon means hands off, and he always leaves the last two of each kind.
