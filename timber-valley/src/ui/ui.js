@@ -412,7 +412,7 @@ export class UI {
   showRing(ring) {
     clearTimeout(this.ringing); if (this.app.quiet || this.big || this.panel || this.goal.offsetParent === null) { if (this.app.settings.showGoals) this.ringing = setTimeout(() => { this.ringing = null; this.showRing(ring); }, 900); return; } // when the label can be seen
     const n = trunk(this.game.state).length, pic = this.goal.querySelector('.goal-pic');
-    pic.src = `data:image/svg+xml,${encodeURIComponent(trunkSvg(n, n - 1, { close: true }))}`; pic.dataset.of = 'ring'; pic.classList.add('ring');
+    pic.src = `data:image/svg+xml,${encodeURIComponent(trunkSvg(n, n - 1, { close: true }))}`; pic.dataset.of = 'ring'; pic.classList.add('ring'); pic.hidden = false;
     this.ringing = setTimeout(() => { this.ringing = null; pic.classList.remove('ring'); this.refreshGoal(); }, 4200); this.say(`A new ring in your trunk: ${ring.name}`);
   }
   // One's own trunk in the journal: ring by ring, and what each of them gave.
