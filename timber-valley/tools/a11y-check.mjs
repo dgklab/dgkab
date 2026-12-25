@@ -41,6 +41,14 @@ const page = await browser.newPage({ viewport: process.env.SIDEWAYS ? { width: 6
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 await page.addInitScript(() => localStorage.setItem('timbervalley.settings', JSON.stringify({ textSize: 1.3 })));
+// If nothing happens for a minute and a half, say what the page was doing and stop:
+// a check that waits for ever tells nobody anything.
+let at = 'the start', since = Date.now(); const cdp = await page.context().newCDPSession(page); await cdp.send('Debugger.enable');
+setInterval(async () => {
+  if (Date.now() - since < 90000) return; since = Infinity;
+  console.log(`FAIL stood still at “${at}”`); cdp.on('Debugger.paused', (e) => console.log(e.callFrames.slice(0, 14).map((f) => `       ${f.functionName || '(no name)'} ${f.url.split('/').pop()}:${f.location.lineNumber + 1}`).join('\n')));
+  cdp.send('Debugger.pause').catch(() => {}); setTimeout(() => process.exit(1), 5000);
+}, 3000).unref();
 await page.goto(`http://localhost:${server.address().port}/?autostart&fresh&seed=12345`);
 await page.waitForFunction(() => window.__timberValley?.world);
 await page.waitForTimeout(1500);
@@ -165,6 +173,7 @@ views.push(['a wish', 'wish', null], ['journal › wishes', 'journal', 'goals'])
 let failed = false;
 const seen = new Set();
 for (const [name, panel, tab] of views) {
+  at = name; since = Date.now();
   await page.evaluate(async ([panel, tab]) => {
     const ui = window.__timberValley.ui;
     document.querySelector('.ctx')?.remove(); if (['dig', 'chime'].includes(window.__timberValley.mode)) window.__timberValley.exitMode();
