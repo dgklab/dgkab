@@ -11,6 +11,13 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-25 · 2.24.1 · A ring that fits
+**Question:** the same as in 2.24.0: what will the next ring be for? Nothing new is asked here.
+**What was wrong:** on a goal without a picture of its own, a new ring made the label 53 wider and 13 taller for four seconds. Found by GitHub's machine, which happened to measure the label just then.
+**Changed:** the ring is 26 × 26 on a plain label, and the label keeps its height. The a11y check now puts a ring there on purpose, upright and sideways, so it no longer depends on chance.
+**Checks:** 596/596 pass, a11y both ways, budget, sound, newcomers, restless, title, lived.
+**Not known:** whether a ring this small is noticed on a plain label. No playtest yet.
+
 ## 2026-12-25 · 2.24.0 · The rings
 **Why:** the player who commissions the game asked for levels that lead on to each other and could go on. Decided together: forty hand-made ones with a story that ends, shown as rings in a trunk and not as numbers, and then the years. This is the first step.
 **Question:** each ring asks its own, and the newest is shown: “Who was the horse for?” It changes what an older thing means: what was a list of things done is now something that grows.

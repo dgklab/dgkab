@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.24.1 – A ring that fits
+- A new ring no longer makes the small goal label jump: it is drawn as small as the label it sits on.
+
 ## 2.24.0 – The rings
 - **Your own trunk.** For each new thing you can do, see or understand, a ring grows. You see it for a moment on the goal label at the top left.
 - **Look back, ring by ring.** Journal › Goals shows the trunk, what each ring gave you, on which day, and what the newest one makes you wonder.
