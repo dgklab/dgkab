@@ -11,6 +11,18 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-25 · 2.14.0 · What grows by the house
+**Why:** Three hours to make the game better. Coming back to an older world in the thick of the woods one could not find oneself, and winter was only a paler green for its first day. The garden, the green and the waterside were next in the backlog.
+**Question:** “Who sowed these, in such a straight line?” and, by the water, “Why did nobody go back?” They change what a kitchen bed and a dock mean: from things one owns to places where somebody else has been too. None of it is answered.
+**How:** two more entries in `data/yards.js`, with `by`, `seen`, `wide` and `soon` as data instead of `if (kind === 'home')`; `favourite` and `lanesOf` in `systems/yards.js`; 21 small models. `world.seen` opens the woods with the same grain as when something is placed, and only while something is in the way.
+**The act itself:** felling was filmed frame by frame on a phone screen. What one does most was seen from furthest away: a forester of some twenty points, behind other trees. Now `updateLean` brings the view closer while one works, and the woods open round the forester and the tree. A tree that is too hard said so twice, in a banner and on a tall card; now once, on a slim one. The newcomer counted folded text as read; it no longer does, and the limits went down (words 1060, wide 1200, first minute 450).
+**Saved worlds:** `state.yards` may hold `garden` and `shore`. An older world gets them from what it has already picked and caught.
+**Kept calm:** the questions still come one at a time, and never while something else is going on. Nothing is asked of who has no garden.
+**Result:** an older world with a cabin, a bed and a dock gets four places with names of their own and two paths, and there is still grass between them.
+**Not known:** what the open woods cost a real phone: leaving out pixels is dearer there than here. Whether anybody notices that the garden remembers. Whether the view leaning in is pleasant or tiresome after the hundredth tree: with reduced motion it stays where it is.
+**Limits:** the paths are worked out when something is built or done, not when a tree grows.
+**Tests:** 560/560 pass, three of them new; the a11y check walks into the thick of the woods and out again. **Playtests:** none. **GQI:** unchanged.
+
 ## 2026-12-25 · 2.13.0 · Ember’s cabin
 **Why:** An idea from the player: let the abandoned cabin be restored. It was a place one visited once, for an axe head.
 **Question:** “Who was the second cup for?” It is half answered at the hearth (“For company”), and becomes another: who wove the ribbon? It changes what the ruin means: from a place where one finds a tool to a home one takes over. It also changes the light across the stream: somebody there has seen yours.

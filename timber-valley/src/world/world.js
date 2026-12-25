@@ -39,7 +39,7 @@ import { Wildlife, animalPortrait } from './wildlife.js';
 import { uniforms } from './materials.js';
 import { buildModel } from './buildingModels.js';
 import { treeGeometry } from './treeModels.js';
-import { clearTurn, restTurn } from '../core/yard.js';
+import { clearTurn, hides, restTurn } from '../core/yard.js';
 import { treeMaterial, treeMaterialInstanced, treeMaterialThin } from './materials.js';
 
 // Sky keyframes over the day (t in 0..1).
@@ -235,7 +235,7 @@ export class World {
 
   updateCamera() {
     const portrait = this.aspect < 0.9;
-    const viewH = (portrait ? 19 : 15) / this.zoom;
+    const viewH = (portrait ? 19 : 15) / (this.zoom * (this.leaning ?? 1));
     const cam = this.camera;
     const n = this.nudgeOff ?? { x: 0, z: 0 };
     cam.top = viewH / 2; cam.bottom = -viewH / 2;
@@ -250,6 +250,19 @@ export class World {
     cam.updateProjectionMatrix();
     if (this.sight?.look({ x: tx, y: ty, z: tz, az: this.azimuth, elev: this.elev, w: cam.right, h: cam.top })) this.decor.show(this.sight);
     else this.decor?.show(this.sight, true);
+  }
+
+  // Where trees stand in front of the forester they open up, softly, and close
+  // again a moment after one has walked on. 0 is closed, 1 is open.
+  seen(me) {
+    const now = performance.now() / 1000, dt = Math.min(0.1, now - (this.seenAt ?? now)); this.seenAt = now;
+    if (!(now < this.seenNext)) { // a few times a second is enough
+      this.seenNext = now + 0.2; const { trees, village } = this.game.state;
+      if (!this.follow || me.lv || village) this.hidden = 0;
+      else if (hides(trees.filter((t) => !t.stump && t !== this.atWork), me, this.azimuth) >= 0.8 || (this.atWork && hides(trees.filter((t) => !t.stump && t !== this.atWork), { x: this.atWork.x + 0.5, z: this.atWork.z + 0.5 }, this.azimuth) >= 0.8)) this.hidden = now + 1.4;
+    }
+    const to = now < (this.hidden ?? 0) ? 1 : 0; this.opened = Math.max(0, Math.min(1, (this.opened ?? 0) + (to ? dt * 2.2 : -dt * 1.5)));
+    return this.opened;
   }
 
   // Trees and bushes in front of what is about to be placed thin out.
@@ -271,9 +284,14 @@ export class World {
     else if (look) spot(new THREE.Vector3(look.x, this.heightAt(look.x, look.z) + 0.5, look.z), 1.7);
     // On the way in nothing may stand in front of the forester; it closes again as the view opens.
     const a = !it && !room && !this.glance && this.arriving, me = this.game.state.player; if (a) spot(new THREE.Vector3(me.x, this.heightAt(me.x, me.z) + 0.6, me.z), 1.5 * a.open);
-    const thin = !!(it || room || this.glance || a);
+    const s = !it && !room && !this.glance && !a && this.seen(me); if (s) {
+      // At work it is the two of them one wants to see: the forester and the tree.
+      const w = this.atWork, x = w ? (me.x + w.x + 0.5) / 2 : me.x, z = w ? (me.z + w.z + 0.5) / 2 : me.z; this.spotR = (this.spotR ?? 1.55) + ((w ? 2.1 : 1.55) - (this.spotR ?? 1.55)) * 0.06;
+      spot(new THREE.Vector3(x, this.heightAt(x, z) + 0.8, z), this.spotR * s, 0.7);
+    }
+    const thin = !!(it || room || this.glance || a || s);
     if (!thin && !this.thinned) return;
-    if ((room || this.glance || a) && !it && this.thinned && (this.thinTick = (this.thinTick ?? 0) + 1) % 30) return; // now and then, for new plants
+    if ((room || this.glance || a || s) && !it && this.thinned && (this.thinTick = (this.thinTick ?? 0) + 1) % 30) return; // now and then, for new plants
     this.thinned = thin;
     const [from, to] = thin ? [treeMaterialInstanced, treeMaterialThin] : [treeMaterialThin, treeMaterialInstanced];
     this.scene.traverse((o) => { if (o.material === from) o.material = to; });
@@ -290,6 +308,13 @@ export class World {
     this.targetGoal.x = THREE.MathUtils.clamp(this.targetGoal.x, 2, t.W - 2);
     this.targetGoal.z = THREE.MathUtils.clamp(this.targetGoal.z, 2, t.H - 2);
     this.follow = false;
+  }
+  // Closer while one works with one's hands, and back a moment after. Softly:
+  // it is somebody leaning over the work, not a camera.
+  updateLean(dt, busy) {
+    if (busy) this.leanFor = 3.2; else this.leanFor = Math.max(0, (this.leanFor ?? 0) - dt);
+    const on = this.leanFor > 0 && this.follow && !this.gliding && !this.arriving && !this.settings.reducedMotion, to = on ? Math.max(1, Math.min(1.9, 1.34 / this.zoom)) : 1;
+    this.leaning = (this.leaning ?? 1) + (to - (this.leaning ?? 1)) * Math.min(1, dt * (on ? 1.5 : 1.1)); if (!on && this.leaning < 1.004) this.leaning = 1;
   }
   zoomBy(f) { this.zoomTarget = THREE.MathUtils.clamp(this.zoomTarget * f, 0.45, 2.6); }
   rotate(dir) { this.azimuthTarget += dir * Math.PI / 2; }
@@ -454,7 +479,7 @@ export class World {
     const season = g.season.id, sp = g.seasonProgress;
     const first = g.state.time.day < DAYS_PER_SEASON; // no winter came before the first spring: it is green
     const autumnT = season === 'autumn' ? Math.min(1, sp * 2.5) : season === 'winter' ? 0.7 : season === 'spring' && !first ? Math.max(0, 0.7 - sp * 4) : 0;
-    const snowT = season === 'winter' ? Math.min(0.85, sp * 3) + (this.sky.id === 'snow' ? special * 0.3 : 0) : season === 'spring' && !first ? Math.max(0, 0.85 - sp * 6) : 0;
+    const snowT = season === 'winter' ? Math.min(0.85, 0.4 + sp * 3) + (this.sky.id === 'snow' ? special * 0.3 : 0) : season === 'spring' && !first ? Math.max(0, 0.85 - sp * 6) : 0;
     this.seasonVals.autumn += (autumnT - this.seasonVals.autumn) * Math.min(1, dt * 0.5);
     this.seasonVals.snow += (snowT - this.seasonVals.snow) * Math.min(1, dt * 0.5);
     uniforms.uAutumn.value = this.seasonVals.autumn;
@@ -514,6 +539,7 @@ export class World {
     this.target.lerp(this.targetGoal, Math.min(1, dt * (this.gliding ? 2.4 : this.follow ? 4 : 10)));
     // With reduced motion the camera turns and zooms in one quick cut rather
     // than a sweep: a short jump is easier on the stomach than a swing.
+    this.atWork = ctx.busy?.sp ? ctx.busy : null; this.updateLean(dt, !!ctx.busy);
     this.zoom += (this.zoomTarget - this.zoom) * (reduced ? 1 : Math.min(1, dt * 8));
     this.azimuth += (this.azimuthTarget - this.azimuth) * (reduced ? 1 : Math.min(1, dt * 6));
     this.arrived(dt);

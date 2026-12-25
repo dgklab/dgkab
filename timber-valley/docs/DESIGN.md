@@ -250,6 +250,16 @@ The family tells tall tales about Ember Stillwood; the valley remembers somethin
 - **What comes later stands last.** New things never push away what is already there. What one is to find gets room before what is only pretty.
 - **A name is true.** It comes from something that happened in that world, and stays as it was given until the player changes it.
 
+## What grows by the house (2.14)
+
+- **Two more yards, by the same rules**: a garden round the kitchen beds, and a waterside round the dock. They too grow from being used, ask something, and get a true name.
+- **The garden remembers.** What has been picked most often sows itself beside the beds. It is an answer to what the player likes, and nobody mentions it.
+- **Every find has somebody behind it whom one does not see.** Who sowed in a straight line, whose teeth are so small, who came up out of the water and did not go back. None of it is answered.
+- **Where one goes to and fro there comes a way, with flowers along it.** Only the shortest ways that tie the yards together: grass is a thing worth keeping.
+- **The forester is always to be seen.** Where trees stand in front they open up softly, and close again when one has walked on. The dotted shape is left for roofs.
+- **What one does most is seen best.** While the forester works the view leans in, slowly, and draws back a few seconds after. It never does with reduced motion, and never closer than one has chosen oneself.
+- **Winter is white from its first morning**, and the snow lies on one side of the spruces, so that their shape is still there.
+
 ## Ember’s cabin (2.13)
 
 The ruin is mended a piece at a time: the roof, a door and a window, the hearth.

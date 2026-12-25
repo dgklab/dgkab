@@ -3,6 +3,7 @@
 // mill are a model of their own, since they turn.
 import * as THREE from 'three';
 import { SPECIES_BY_ID } from '../data/species.js';
+import { LEAF, tag, treeMaterial } from './materials.js';
 
 const tint = (hex, l, s = 0) => '#' + new THREE.Color(hex).offsetHSL(0, s, l).getHexString();
 const wood = (sp) => tint(SPECIES_BY_ID[sp]?.wood ?? '#d9b98a', -0.06, -0.04), bark = (sp) => SPECIES_BY_ID[sp]?.bark ?? '#6b5137';
@@ -43,7 +44,7 @@ const BUILD = {
   treehouse(k, n, a, b) {
     // The trunk, with its props, and what is left of the crown behind.
     k.cyl(0.26, 0.42, 1.5, bark('oak'), 0, 0, 0, { seg: 9 }); for (let i = 0; i < 5; i++) k.cone(0.14, 0.4, bark('oak'), Math.cos(i * 1.26) * 0.36, 0, Math.sin(i * 1.26) * 0.36, { rz: Math.cos(i * 1.26) * 0.7, rx: -Math.sin(i * 1.26) * 0.7 });
-    k.cyl(0.13, 0.2, 1.3, bark('oak'), -0.35, 1.3, -0.35, { rz: 0.32, rx: -0.3, seg: 7 }); const leaves = [[-0.75, 2.75, -0.75, 0.62], [-1.05, 2.2, -0.35, 0.45], [-0.3, 2.95, -1.0, 0.5], [-0.25, 3.3, -0.55, 0.42]]; for (const [x, y, z, r] of leaves) ball(k, r, tint(GREEN, (r - 0.5) * 0.12), x, y, z);
+    k.cyl(0.13, 0.2, 1.3, bark('oak'), -0.35, 1.3, -0.35, { rz: 0.32, rx: -0.3, seg: 7 }); const leaves = [[-0.75, 2.75, -0.75, 0.62], [-1.05, 2.2, -0.35, 0.45], [-0.3, 2.95, -1.0, 0.5], [-0.25, 3.3, -0.55, 0.42]]; for (const [x, y, z, r] of leaves) k.add(tag(new THREE.IcosahedronGeometry(r, 1), tint(GREEN, (r - 0.5) * 0.12), LEAF.DECIDUOUS, tint('#c8743a', (r - 0.5) * 0.12)), treeMaterial, x, y, z); // real leaves: they turn, and carry snow
     if (n < 1) { pile(k, 0.85, 0.7); k.box(0.5, 0.03, 0.16, wood('pine'), 0.7, 0.02, -0.4, { ry: 0.5 }); return; }
     for (const s of [-1, 1]) k.box(0.05, 1.62, 0.05, wood('birch'), s * 0.17, 0, 0.72, { rx: -0.14 }); for (let i = 0; i < 6; i++) k.box(0.36, 0.045, 0.05, wood('oak'), 0, 0.18 + i * 0.24, 0.81 - i * 0.034);
     if (n < 2) { pile(k, 0.95, 0.4); return; }

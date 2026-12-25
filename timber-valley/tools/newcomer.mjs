@@ -27,7 +27,7 @@ try { pw = await import('playwright'); } catch { pw = createRequire(join(execSyn
 const ALL = !!process.env.ALL, UNTIL = ALL ? 'g_commissions' : 'g_cabin', LIMIT = (ALL ? 4 : 1) * 3600; // hours of play that would be far too long
 // Do first, read later (docs/DESIGN.md): before 2.07 it was about 1300 words, 480 in the first minute, and 8 to 10 cards.
 // A large screen shows more at once.
-const MOST = { words: 1100, wide: 1300, early: 460, closed: 4 };
+const MOST = { words: 1060, wide: 1200, early: 450, closed: 4 };
 const seeds = process.argv.slice(2).map(Number).filter(Boolean);
 if (!seeds.length) seeds.push(12345, 777, 12); // the last one gives no seed at first
 const SHOT = process.env.SHOT; // a folder for a picture of where it got stuck
@@ -68,7 +68,7 @@ async function play(browser, seed, i) {
       const walk = document.createTreeWalker(a.ui.root, NodeFilter.SHOW_TEXT);
       for (let n = walk.nextNode(); n; n = walk.nextNode()) {
         const text = n.data.replace(/[\d\s·/×–.,:]+/g, ' ').trim(), el = n.parentElement; if (text.length < 3 || lines.has(text) || el.closest('.sr-only, .hidden, [hidden], script')) continue;
-        const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
+        const r = el.getBoundingClientRect(); if (!r.width || !r.height || !el.checkVisibility()) continue; // what is folded away is not read
         const sheet = el.closest('.sheet'); if (sheet) { const b = sheet.getBoundingClientRect(); if (r.top > b.bottom - 4 || r.left > b.right - 4) continue; }
         const from = el.closest('.sheet') ? `panel ${a.ui.panel}` : el.closest('.ctx') ? 'card by a thing' : el.closest('.find') ? 'find' : el.closest('.modal') ? 'letter' : 'rest', k = text.split(' ').length;
         lines.set(text, { from, k, t }); words += k;

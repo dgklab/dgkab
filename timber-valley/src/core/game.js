@@ -26,6 +26,7 @@ import { nextPart } from '../data/legend.js';
 import { noteNeighbours, morningSeed } from '../systems/neighbours.js';
 import { updateSeasonal } from '../systems/seasonal.js';
 import { Yards, asking, askOf } from '../systems/yards.js';
+import { YARDS } from '../data/yards.js';
 import { Folk } from '../systems/folk.js';
 import { partNow } from '../systems/works.js';
 import { teller } from '../systems/tales.js';
@@ -275,7 +276,7 @@ export class Game extends Emitter {
     // Or water that does not know where to go (systems/brook.js).
     if (!this.guest && this.state.brook && !this.state.brook.met && !this.later.has('spring')) return { id: 'spring', title: 'See to the spring', hint: 'Water has come up out of the grass near your cabin. Tap it, and lead it wherever you like.', of: () => [0, 1] };
     // Or a place you have made has something lying in it (systems/yards.js).
-    const yard = this.guest ? null : asking(this.state); if (yard && !this.state.wish && !this.later.has('yard')) return { id: 'yard', title: `There are ${askOf(this.state, yard).says}`.replace('are a', 'is a'), hint: `By the ${yard === 'home' ? 'cabin' : 'workbench'}.`, of: () => [0, 1] };
+    const yard = this.guest ? null : asking(this.state); if (yard && !this.state.wish && !this.later.has('yard')) return { id: 'yard', title: `There are ${askOf(this.state, yard).says}`.replace('are a', 'is a'), hint: `By the ${YARDS[yard].by}.`, of: () => [0, 1] };
     // Or something has come up out of it (systems/downstream.js).
     if (!this.guest && mailNow(this.state)?.read === false && !this.later.has('mail')) return { id: 'mail', title: 'There is a boat in the spring', hint: 'Somebody has written on the sail.', of: () => [0, 1] };
     // Then whatever is going on today (systems/days.js).

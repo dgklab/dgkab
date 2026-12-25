@@ -50,12 +50,13 @@ export function patchMaterial(mat, { instanced = false, sway = true, snow = true
         ${thin ? `if (vFront > 0.5) {
           vec2 cell = mod(floor(gl_FragCoord.xy / max(1.0, floor(uSpotPx.z / 160.0))), 4.0);
           float grain = mod(cell.x + cell.y * 2.0, 4.0) / 4.0 + mod(cell.x * 2.0 + cell.y, 4.0) / 16.0;
-          if (grain < 0.8 * smoothstep(uSpotPx.w - 0.7, uSpotPx.w + 0.5, vHeight) * (1.0 - smoothstep(0.62, 1.0, distance(gl_FragCoord.xy, uSpotPx.xy) / uSpotPx.z))) discard;
+          if (grain < 0.93 * smoothstep(uSpotPx.w - 0.7, uSpotPx.w + 0.5, vHeight) * (1.0 - smoothstep(0.62, 1.0, distance(gl_FragCoord.xy, uSpotPx.xy) / uSpotPx.z))) discard;
         }` : ''}
         ${autumn ? `if (vLeaf > 0.5 && vLeaf < 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, vAutumn, uAutumn);
         ${snow ? '/* Hoar frost on what kept its leaves. */ if (vLeaf > 0.5 && vLeaf < 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.93, 0.97, 1.03), vec3(0.62, 0.60, 0.60), 0.35 * smoothstep(0.1, -0.6, vWorldNormal.y)), uSnow * 0.86);' : ''}
         if (vLeaf > 4.5) { float lum = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(mix(diffuseColor.rgb, vAutumn, uAutumn), vec3(0.93, 0.53, 0.63) * (0.75 + lum * 1.6), uBloom); }` : ''}
-        ${snow ? `float up = smoothstep(0.45, 0.85, vWorldNormal.y);
+        ${snow ? `// The boughs of a spruce are steep, and still they carry snow: most of it on the side it came from.
+        float up = vLeaf > 1.5 && vLeaf < 2.5 ? smoothstep(0.02, 0.34, vWorldNormal.y) * (0.16 + 0.66 * smoothstep(-0.25, 0.45, vWorldNormal.z * 0.6 - vWorldNormal.x * 0.75)) : smoothstep(0.45, 0.85, vWorldNormal.y);
         float snowAmt = uSnow * up * (vLeaf > 3.5 ? 0.7 : 1.0);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 0.98), snowAmt);` : ''}
         diffuseColor.rgb *= 1.0 - uWet * 0.12;`)

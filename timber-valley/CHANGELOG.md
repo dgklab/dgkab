@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.14.0 – What grows by the house
+- **Your garden becomes a place of its own.** Tend your kitchen beds and things begin to happen around them. What you pick most often starts to sow itself beside the beds.
+- **So does the waterside by your dock.** There is a post with a rope around it, and you did not put it there.
+- **A path with flowers comes by itself** between the places you use the most.
+- **The view leans in while you work.** When you fell a tree you see the forester, the axe and the tree up close, and then it draws back again.
+- **You can always see your forester.** Trees that stand in the way open up, and close again behind you.
+- A tree that is too hard for your tool says so once, on a small card.
+- **Winter is white from the first morning.** There is snow on the spruces too, and on the house in the tree.
+
 ## 2.13.0 – Ember’s cabin
 - **The abandoned cabin can be mended.** First the roof, then a door and a window, then the hearth. Each time you choose: keep what was Ember’s, or make something new. It shows on the house from then on.
 - **Every repair brings something to light.** The old axe head now lies under the fallen roof, and there is more in there than tools.

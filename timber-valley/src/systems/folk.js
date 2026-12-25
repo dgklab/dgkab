@@ -176,7 +176,7 @@ export class Folk {
     const had = s.folk.marks, kept = {};
     // What came of your note is to stand by your door, however full the yard is.
     const tight = () => new Set([...solid, ...all.map((q) => q.z * W + q.x)]);
-    for (let t of [...campTouches(s), ...playTouches(s), ...traceTouches(s), ...workTouches(s), ...marksOf(s), ...feastTouches(s), ...posts(s), ...useTouches(s), ...clearTouches(s), ...whatTouches(s), ...turnedTouches(s), ...pairTouches(s), ...arcTouches(s), ...doorTouches(s), ...noteTouches(s), ...todayTouches(s), ...yardTouches(s).sort((a, b) => !had[a.key] - !had[b.key])]) {
+    for (let t of [...campTouches(s), ...playTouches(s), ...traceTouches(s), ...workTouches(s), ...marksOf(s), ...feastTouches(s), ...posts(s), ...useTouches(s), ...clearTouches(s), ...whatTouches(s), ...turnedTouches(s), ...pairTouches(s), ...arcTouches(s), ...doorTouches(s), ...noteTouches(s), ...todayTouches(s), ...yardTouches(s, g.yards?.lanes).sort((a, b) => !had[a.key] - !had[b.key])]) {
       let was = had[t.key] ?? t.at; const door = [-9, -9]; if (t.yard && was && Math.hypot(was[0] + 0.5 - t.mid[0], was[1] + 0.5 - t.mid[1]) > (t.main ? 11 : t.reach) + 0.5) was = null; // a yard goes where its heart goes
       let at = t.fixed ?? (was && (t.big ? this.stands(t, was) : this.fits(t, was, door, t.note || t.yard ? tight() : taken)) ? was : this.seek(t, t.note ? tight() : taken));
       // No room by the water: then a little further off. And no water deep enough: then it stays on its blocks.

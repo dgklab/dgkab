@@ -841,7 +841,6 @@ class App {
     if (c.ok && !this.game.guest && !held && (again || means === 'fell')) return this.fellTree(tree);
     this.select(tree);
     this.ui.showContext('tree', tree);
-    if (c.reason === 'tool') this.ui.banner('', `${SPECIES_BY_ID[tree.sp].short} is too hard for your ${bestTool(this.game.state).name.toLowerCase()}`, `You need a ${c.need.name.toLowerCase()}.`);
     this.walkNear(tree.x, tree.z, null);
   }
   fellTree(tree) {
@@ -1723,7 +1722,7 @@ class App {
       for (const j of this.game.state.jobs) { const st = RECIPE_BY_ID[j.recipe]?.station; slots[st] = (slots[st] || 0) + 1; active.add(st); }
       if (this.lathe?.piece && !this.lathe.done) active.add('lathe');
       const onBridge = this.world.groundLift(p.x, p.z, p.lv);
-      this.world.update(dt, { realDt: dt, photo: this.mode === 'photo', fishing: this.fishing, shimmer: this.shimmer, selected: this.selected && !this.selected.stump ? this.selected : this.selected, walkTarget: this.walkTarget, activeStations: active, onBridge, hintTree: this.wayOut ?? this.hint?.tree });
+      this.world.update(dt, { realDt: dt, busy: this.chopping?.tree ?? !!this.mending, photo: this.mode === 'photo', fishing: this.fishing, shimmer: this.shimmer, selected: this.selected && !this.selected.stump ? this.selected : this.selected, walkTarget: this.walkTarget, activeStations: active, onBridge, hintTree: this.wayOut ?? this.hint?.tree });
       // Audio context
       const wd = this.waterDist[Math.floor(p.z) * t.W + Math.floor(p.x)] ?? 99;
       let fire = 0, chimes = 0;

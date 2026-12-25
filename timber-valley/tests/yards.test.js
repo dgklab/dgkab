@@ -6,7 +6,9 @@ import { Game } from '../src/core/game.js';
 import { place, moveBuilding, demolish, canPlace } from '../src/systems/construction.js';
 import { BUILDING_BY_ID, buildingCost } from '../src/data/buildings.js';
 import { YARDS, YARD_IDS, REACH } from '../src/data/yards.js';
-import { readYards, yardFor, askOf, answerYard, namesOf, nameOf, whyOf, callYard, yardTouches, yardGround, heartOf, membersOf, LONGEST } from '../src/systems/yards.js';
+import { readYards, yardFor, askOf, answerYard, namesOf, nameOf, whyOf, callYard, yardTouches, yardGround, heartOf, membersOf, LONGEST, favourite, lanesOf, LANE } from '../src/systems/yards.js';
+import { sow, pickBed } from '../src/systems/garden.js';
+import { GROW } from '../src/data/garden.js';
 import { travelTo } from '../src/systems/travel.js';
 import { nearby } from '../src/systems/nearby.js';
 import { serialize, deserialize } from '../src/core/state.js';
@@ -26,7 +28,7 @@ const over = (g) => { g.state.across.over = 1; g.state.across.met = 1; g.state.a
 test('data: every yard asks, with at least two answers, and nothing has the same name', () => {
   const names = [];
   for (const k of YARD_IDS) { const Y = YARDS[k]; for (const t of [...Y.seed, ...Y.with]) assert.ok(BUILDING_BY_ID[t], t); for (const q of Y.asks) { assert.ok(q.ways.length >= 2); for (const w of q.ways) { assert.ok(w.say.length <= 24, w.say); assert.ok(w.name.length <= LONGEST); names.push(w.name); } } }
-  assert.equal(new Set(names).size, names.length); assert.equal(YARD_IDS.reduce((n, k) => n + YARDS[k].asks.length, 0), 3);
+  assert.equal(new Set(names).size, names.length); assert.equal(YARD_IDS.reduce((n, k) => n + YARDS[k].asks.length, 0), 7); for (const k of YARD_IDS) assert.ok(YARDS[k].by && YARDS[k].seen);
 });
 
 test('one bench is enough: it grows by work, by an answer, and by somebody coming', () => {
@@ -91,4 +93,29 @@ test('among many houses the sign and the answers still find a place', () => {
   const g = newGame(77), s = g.state, b = put(g, 'workbench'); for (let i = 0; i < 12; i++) put(g, i % 3 ? 'log_rack' : 'bench', b, 2, 9); work(g, 20); over(g);
   s.yards.timber.out = true; answerYard(g, 'timber', 1); s.yards.timber.out = true; answerYard(g, 'timber', 1); g.folk.layout();
   const have = new Set(g.folk.touches.map((t) => t.key)); for (const t of yardTouches(s).filter((q) => q.main)) assert.ok(have.has(t.key), t.key);
+});
+
+test('a garden grows from being tended, and remembers what one likes to grow', () => {
+  const g = newGame(4), s = g.state, b = put(g, 'garden_bed'); assert.equal(s.yards.garden.step, 0); assert.equal(favourite(s), null);
+  sow(g, b, 'squash'); assert.equal(s.yards.garden.step, 1); assert.ok(!yardTouches(s).some((t) => t.model === 'y_self'), 'nothing sows itself before anything has been picked');
+  b.grown = GROW; assert.ok(pickBed(g, b)); assert.equal(favourite(s).id, 'squash'); assert.equal(yardTouches(s).find((t) => t.model === 'y_self').opts.crop, 'squash');
+  s.yards.garden.out = true; assert.ok(answerYard(g, 'garden', 0)); assert.equal(s.yards.garden.step, 2); s.yards.garden.out = true; assert.ok(answerYard(g, 'garden', 2)); assert.equal(s.yards.garden.step, 3);
+  assert.ok(namesOf(g, 'garden').crop[0] === 'Squash Patch'); s.got.potatoes = 99; assert.equal(namesOf(g, 'garden').crop[0], 'Potato Patch'); assert.equal(yardFor(s, b).kind, 'garden');
+  for (const [n, why] of Object.values(namesOf(g, 'garden'))) { assert.ok(n.length <= LONGEST, n); assert.match(why, /\.$/); }
+});
+
+test('the waterside: quiet mornings by the dock, a rope, and somebody’s feet', () => {
+  const g = newGame(6), s = g.state, b = put(g, 'dock'); assert.equal(s.yards.shore.step, 0); g.emit('caught', { catch: {} }); assert.equal(s.yards.shore.step, 1);
+  for (const w of [0, 2]) { s.yards.shore.out = true; assert.ok(answerYard(g, 'shore', w)); } assert.equal(s.yards.shore.step, 3); assert.ok(nameOf(g, 'shore')); g.folk.layout();
+  const there = g.folk.touches.filter((t) => t.yard === 'shore'); assert.ok(there.some((t) => t.sign), 'its sign'); for (const t of there) assert.ok(g.walkable(t.x, t.z) || t.kind === 'solid', t.key);
+  assert.ok(g.path(g.terrain.start.x, g.terrain.start.z, [[b.x, b.z], [b.x, b.z + 1], [b.x, b.z + 2]]), 'one still gets out on the dock');
+  const old = JSON.parse(serialize(s)); delete old.yards; old.fishing = { n: 9, kinds: {}, letters: [], since: 0 }; const h = new Game(deserialize(JSON.stringify(old)), { dayLength: 720 }); assert.equal(h.state.yards.shore.n, 9); assert.equal(h.state.yards.shore.step, 1);
+});
+
+test('between two yards there comes a way, and it goes when one of them does', () => {
+  const g = newGame(8), s = g.state, b = put(g, 'workbench'), c = put(g, 'garden_bed', b, 7, 10); assert.deepEqual(lanesOf(g), []);
+  work(g, 8); sow(g, c, 'peas'); g.emit('sown', { building: c }); for (let i = 0; i < 4; i++) g.emit('sown', { building: c });
+  for (const k of ['timber', 'garden']) { s.yards[k].out = true; answerYard(g, k, 0); } g.yards.look(); g.folk.layout(); const [l] = g.yards.lanes; assert.ok(l, 'a way'); assert.ok(l.tiles.every(([x, z]) => g.inside?.(x, z) ?? true));
+  assert.ok([...yardGround(g).values()].some(([, k]) => k === 'lane')); assert.ok(g.folk.touches.some((t) => t.model === 'y_wayside')); assert.ok(LANE[0] < LANE[1]);
+  demolish(g, c.id); assert.deepEqual(g.yards.lanes, []);
 });

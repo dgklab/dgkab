@@ -39,8 +39,10 @@ export function treeCard(game, tree, { near = false, chosen = false, picture = '
   if (known) return slim([need || (note && grown && !old ? '' : age), old && note ? '' : grown ? logs : `${Math.round(tree.g * 100)}% on its way`, note].filter(Boolean).join(' · '), '', small + fell, 'mini known', old ? `<div class="ctx-t">${esc(sp.name)}</div>` : title);
   // The first trees: what it gives, and the axe. The rest can be told to somebody who has used it.
   if (may.ok && grown && Object.values(s.stats.felled).reduce((n, k) => n + k, 0) < FIRST) return slim(logs, '', fell.replace('>Fell<', '>Fell it<'), 'mini first');
+  // One that is too hard says so, and no more: what it would give is for the day it can be felled.
+  if (need) return slim(need, '', small);
   const row = (k, v, c = '') => `<div${c}><dt>${k}</dt><dd>${v}</dd></div>`, wait = ifLeft(game, tree);
   return `<div class="ctx tall treecard"><div class="ctx-body"><div class="tree-h">${ico}<div>${title}<div class="ctx-s">${esc([age, health.id === 'crowded' ? 'crowded' : ''].filter(Boolean).join(' · '))}</div></div></div>
     <dl>${grown ? row('Gives', esc(`${logs}${givesOf(s, tree.sp)}`)) : ''}${grown && sign && sign !== 'plain' ? row('May hide', esc(signWord[sign]), ' class="rare"') : ''}${wait ? row('If left', esc(wait), ' class="wide"') : ''}</dl>
-    <div class="ctx-actions">${need ? `<span class="ctx-s">${esc(need)}</span>` : ''}<button class="pill" data-ctx="closer">Look closer</button><button class="pill" data-ctx="keep">${left}</button>${fell.replace('>Fell<', '>Fell it<')}</div></div></div>`;
+    <div class="ctx-actions"><button class="pill" data-ctx="closer">Look closer</button><button class="pill" data-ctx="keep">${left}</button>${fell.replace('>Fell<', '>Fell it<')}</div></div></div>`;
 }

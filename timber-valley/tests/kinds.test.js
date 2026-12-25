@@ -13,3 +13,8 @@ test('the trees that show what kind is meant are of that kind, grown, near, and 
   const first = someOf(g, 'pine')[0]; first.stump = 100; assert.ok(!someOf(g, 'pine').includes(first));
   assert.deepEqual(someOf(g, 'willow'), []); // none here
 });
+
+test('a tree that is too hard says so once, on a slim card', async () => {
+  const { treeCard } = await import('../src/ui/treeCard.js'), { newGame } = await import('./helpers.js'), g = newGame(5), t = g.state.trees.find((q) => q.sp === 'oak' && q.stage >= 2);
+  const card = treeCard(g, t); assert.match(card, /Needs a felling axe/); assert.equal(card.match(/felling axe/g).length, 1); assert.doesNotMatch(card, /If left|Gives|data-ctx="fell"/); assert.match(card, /data-ctx="closer"/);
+});

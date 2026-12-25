@@ -386,6 +386,12 @@ const reach = await page.evaluate(async () => {
   wide.remove(); known.near = known.kept = undefined; ui.showContext('tree', known); ui.goal.classList.remove('open', 'hidden');
   const goal = ui.goal.getBoundingClientRect();
 
+  { // In the thick of the woods one can still see oneself.
+    const { hides } = await import('/src/core/yard.js'), s = g.state, w = a.world, was = [s.player.x, s.player.z, w.follow], trees = s.trees.filter((t) => !t.stump), least = (q) => hides(trees, q, w.azimuth);
+    let deep = null, bare = null; for (let x = 6; x < g.terrain.W - 6; x++) for (let z = 6; z < g.terrain.H - 6; z++) if (g.walkable(x, z)) { const q = { x: x + 0.5, z: z + 0.5 }, h = least(q); if (h > (deep?.h ?? 1.5)) deep = { ...q, h }; if (h === 0) bare ??= q; }
+    const open = async (q) => { Object.assign(s.player, q ? { x: q.x, z: q.z } : {}); w.follow = true; w.hidden = 0; for (let i = 0; i < 24; i++) { w.seen(s.player); await new Promise((ok) => setTimeout(ok, 60)); } return w.opened; };
+    out['the woods open where they hide the forester, and only there'] = !!deep && !!bare && await open(deep) > 0.9 && await open(bare) < 0.1; [s.player.x, s.player.z, w.follow] = was;
+  }
   { // Ember’s cabin: both ways can be seen whole and pressed, whichever way the phone is held.
     const s = g.state, was = [s.poi.old_cabin, s.mend]; let fits = true;
     for (const mend of [null, { x: 1, z: 1, roof: { w: 0, day: 0 } }, { x: 1, z: 1, roof: { w: 0, day: 0 }, door: { w: 0, day: 0 }, lit: 0 }]) {
