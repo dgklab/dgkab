@@ -300,7 +300,8 @@ for (const [name, panel, tab] of views) {
     for (;;) {
       const live = document.getAnimations().filter((a) => a.playState === 'running' && a.effect.getComputedTiming().iterations !== Infinity && a.effect.target?.closest('.sheet, .scrim, .dock, .goal, .ctx, .g-card, .cam-ctrl, .toasts'));
       if (!live.length) return;
-      await Promise.allSettled(live.map((a) => a.finished));
+      // Look again each second: a glow that ends can become a pulse that never does (.goal.lands, .goal.nudge), and is then not waited for.
+      await Promise.race([Promise.allSettled(live.map((a) => a.finished)), new Promise((r) => setTimeout(r, 1000))]);
     }
   });
   const r = await inspect();
