@@ -19,7 +19,7 @@ export const marking = {
       <div class="modebar-row offers marks" role="group" aria-label="Which kind">${chip(null, 'Any kind')}${kinds.map((k) => chip(k.id, `${this.escape(k.short)}${k.id === want ? ' <em>needed</em>' : ''}`)).join('')}</div>
       ${asked ? '' : `<div class="modebar-row"><div class="seg" role="group" aria-label="How old">${AGE_WORDS.map((w, i) => `<button data-m="age" data-to="${i}" class="${by.age === i ? 'on' : ''}" aria-pressed="${by.age === i}">${w}</button>`).join('')}</div></div>`}
       <div class="modebar-row"><button class="pill${lit(n < 2)}" data-m="near">Near me</button>${n ? '<button class="pill" data-m="none">Clear</button>' : ''}<span class="spacer"></span>${n ? `<button class="pill go" data-m="round">Fell ${n}</button>` : ''}<button class="pill${n ? '' : ' go'}${lit(n >= 2)}" data-m="done">Done</button></div>`, (m, el) => {
-      if (m === 'done') { this.exitMode(); if (marked(g).length) this.ui.toastNote(g.state.across?.over ? 'Tobben will see to some of them, a few a day' : 'The marks stay until you come back to them'); }
+      if (m === 'done') { this.exitMode(); if (marked(g).length) this.ui.toastNote(g.state.across?.over ? 'Tobben has seen them' : 'The marks stay until you come back to them'); }
       if (m === 'kind') { by.sp = el.dataset.to || null; this.renderMarkBar(); }
       if (m === 'age') { by.age = +el.dataset.to; this.renderMarkBar(); }
       if (m === 'near') { const p = g.state.player; this.counted(markStand(g, p.x, p.z, by, 14, NEAR) || markStand(g, p.x, p.z, by, 30, 2)); }

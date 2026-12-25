@@ -22,7 +22,7 @@ export const CHAPTERS = [
     says: 'There is smoke across the stream. Who is it?',
     wrote: 'The smoke across the stream was Tobben. There is a bridge now.',
     steps: { g_axe: 'An axe for oak', g_oak: 'An oak', g_sawmill: 'A sawmill', g_beams: 'Beams', g_bridge: 'The bridge', g_tobben: 'A friend at work' } },
-  { id: 'roof', title: 'A home of your own', pic: ['cabin'], card: 'Tobben knows of an old workshop in the grove. What is in there could build one.', why: 'Somebody left a workshop in the grove, in the middle of something. What is in there could build a home.', by: 'tobben',
+  { id: 'roof', title: 'A home of your own', pic: ['cabin'], card: 'It begins in the old workshop in the grove.', why: 'Somebody left a workshop in the grove, in the middle of something. What is in there could build a home.', by: 'tobben',
     says: 'There is an old workshop in the grove behind my kiln. Somebody left it in the middle of things. You should have a look.',
     wrote: 'I have built a cabin. It took longer than one night.',
     steps: { g_workshop_ruin: 'The forgotten workshop', g_carpentry: 'A workshop of yours', g_furniture: 'Furniture', g_cabin: 'The cabin' } },

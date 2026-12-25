@@ -11,7 +11,7 @@ export const MENDS = [
     known: { ask: 'The roof lies where it fell. You found the axe here. The beams would still hold.', told: 'Behind the beams there was a shelf, with two cups on it. Neither of them is broken.' } },
   // Before there is glass to be had: resin on a branch, in the open hole. The
   // window takes its place, and nobody has to have hung it.
-  { id: 'lamp', ask: 'It is dry in there now, but dark.',
+  { id: 'lamp', ask: 'It is dark in there.',
     ways: [{ say: 'Hang a lamp in the window', cost: { branch: 1, resin: 1 } }],
     title: 'A lamp in the window', told: 'It smells of pine in there now. How far does a light reach, when it gets dark?' },
   { id: 'door', ask: 'The door lies in the grass, and the window is only a hole.',

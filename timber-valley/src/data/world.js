@@ -15,7 +15,7 @@ export const POIS = [
     found: 'From the top of the stones you can see the far bank of the stream – and a pale glimmer among the trees.' },
   { id: 'workshop_ruin', name: 'Forgotten Workshop', kind: 'ruinWorkshop', radius: 2.2, loot: { saw_blade: 1, resin: 3 },
     desc: 'Stone footings and a collapsed saw bench, deep in the misty grove beyond the stream.',
-    found: 'Wrapped in oiled cloth under the bench lies a long saw blade, waiting for a frame.' },
+    found: 'Under the bench lies a long saw blade.' },
   { id: 'mist_pool', name: 'Moonlit Pool', kind: 'pool', radius: 2.4,
     desc: 'A still pool in the heart of the misty grove where silverwood seedlings gather.',
     found: 'The water is perfectly still. In it, the pale crowns of silverwood shimmer upside down.' },
