@@ -28,7 +28,7 @@ test('a tree left to grow gives more, and may turn into something else', () => {
   t.age = sp.growSec * 3; assert.equal(ageOf(t).id, 'prime'); assert.equal(logsOf(t)[0], young[0] + 1);
   let n = 0; for (const q of s.trees.filter((o) => o.stage === 3)) { q.age = 0; const now = isFigured(s, q, 1), sign = signOf(s, q); q.age = SPECIES_BY_ID[q.sp].growSec * 8; if (!now && isFigured(s, q, 1)) { n++; assert.equal(sign, 'later'); } if (now) assert.ok(isFigured(s, q, 1), 'age never takes the grain away'); }
   assert.ok(n > 0, 'some trees are worth waiting for');
-  t.age = sp.growSec; const w = whatNextFor(g, t); assert.equal(w.id, 'prime'); assert.match(ifLeft(g, t), /prime/);
+  t.age = sp.growSec; const w = whatNextFor(g, t); assert.equal(w.id, 'prime'); assert.match(ifLeft(g, t), /^One log more (very soon|later today|in about .+)\.$/);
   const before = ageOf(t).id; g.room = null; t.kept = true; let said = null; g.on('ripened', (e) => { said = e.age.id; }); for (let i = 0; i < w.sec + 30; i += 2) { t.stage = 3; updateForest(g, 2); } assert.notEqual(ageOf(t).id, before, 'it came when it was said to'); assert.equal(said, 'prime');
 });
 test('room to grow: felling a crowded tree is a kindness to the others', () => {
