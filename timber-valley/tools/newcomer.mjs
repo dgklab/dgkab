@@ -35,7 +35,7 @@ const SHOT = process.env.SHOT; // a folder for a picture of where it got stuck
 async function play(browser, seed, i) {
   const [width, height] = (process.env.SIZE ?? ['375x667', '667x375', '820x1180'][i % 3]).split('x').map(Number);
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true }), errors = [];
-  page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.text().startsWith('no lamp')) console.log(`      ${m.text()}`); });
+  page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.text().startsWith('[event')) errors.push(m.text().slice(0, 300)); if (m.text().startsWith('no lamp')) console.log(`      ${m.text()}`); });
   if (process.env.BIG) await page.addInitScript(() => localStorage.setItem('timbervalley.settings', JSON.stringify({ textSize: 1.3 }))); // the largest text
   await page.goto(`http://localhost:${server.address().port}/?autostart&fresh&seed=${seed}`);
   await page.waitForFunction(() => window.__timberValley?.world);
@@ -120,7 +120,7 @@ async function play(browser, seed, i) {
       if (g.aim()?.ways) { if (!ui.goal.classList.contains('open')) await press(ui.goal.querySelector('.goal-b'), 'Which way now?'); else await press(ui.goalWays.querySelector('.way'), 'A way'); step(0.4); continue; }
       if (ALL && a.asked !== goal && !ui.showMe.classList.contains('hidden')) { if (!ui.goal.classList.contains('open')) { await press(ui.goal.querySelector('.goal-b'), 'Something to do'); step(0.3); } await press(ui.showMe, 'Show me'); step(0.6); await press(ui.goal.querySelector('.goal-b'), 'fold the card'); continue; }
       const ask = ui.ctx?.isConnected && (goal === 'g_yard' ? ui.ctx.querySelector('[data-ctx=move]') : null) || ui.ctx?.isConnected && goal === 'g_tobben' && [...ui.ctx.querySelectorAll('[data-ctx=job]')][g.state.seed % 3] || ui.ctx?.isConnected && ui.ctx.querySelector('[data-ctx=sail],[data-ctx=board],.mendway[aria-disabled=false],.go:not(:disabled)');
-      if ((ALL || goal === 'g_tobben' || goal === 'g_roof' || goal === 'g_light') && ask && h?.tree && !h.tree.sp && Math.hypot(h.tree.x - g.state.player.x, h.tree.z - g.state.player.z) < 5) { await press(ask, ask.textContent.trim()); step(1); continue; }
+      if ((ALL || goal === 'g_tobben' || goal === 'g_roof' || goal === 'g_light' || ui.ctx?.dataset.kind === 'old') && ask && h?.tree && !h.tree.sp && Math.hypot(h.tree.x - g.state.player.x, h.tree.z - g.state.player.z) < 5) { await press(ask, ask.textContent.trim()); step(1); continue; }
       const lit = ui.dock.querySelector('.hint');
       if (lit) { await press(lit, `dock › ${lit.dataset.panel}`); step(0.6); continue; }
       if (h?.tree) { const tree = h.tree.sp ? h.tree : null, before = g.state.trees.length; await reach(h.tree.x + (tree ? 0.5 : 0), h.tree.z + (tree ? 0.5 : 0), tree ? `a ${tree.sp}` : goal); step(1); if (tree && !a.chopping && !a.path && !ui.ctx?.isConnected && before === g.state.trees.length) note(`nothing happened after tapping ${tree.sp}`); continue; }
@@ -145,7 +145,7 @@ await Promise.all(seeds.map(async (seed, i) => {
   if (!ALL) console.log(`      to read: ${r.words} words, ${r.early} of them in the first minute; ${r.closed} cards to close; a yard after ${r.yard.at?.toFixed(1)} min (${Object.entries(r.from).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${k} ${n}`).join(', ')})`);
   if (much) console.log(`      ${much}: LINES=1 shows them`);
   if (process.env.LINES) console.log(r.lines.map((l) => `        ${l}`).join('\n'));
-  if (process.env.HIST && !ok) console.log(r.hist.slice(-40).join('\n'));
+  if (process.env.HIST && !ok) console.log(r.hist.slice(process.env.HIST === "all" ? 0 : -40).join('\n'));
   for (const [k, n] of Object.entries(r.trouble)) console.log(`      ${n} × ${k}`);
   if (!ok && !process.env.HIST) console.log(r.hist.slice(-8).map((l) => `      ${l.replace(/\s+/g, ' ').slice(0, 200)}`).join('\n'));
   if (!ok) console.log(`      last: ${r.last}; mode ${r.mode}, panel ${r.panel}, lit ${JSON.stringify(r.hint)}${r.errors.length ? `, errors ${r.errors.slice(0, 3).join(' | ')}` : ''}`);

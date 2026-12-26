@@ -9,6 +9,7 @@
 // parts (trees, buildings, ...) are stored in the save file.
 import { mulberry32, makeNoise } from './rng.js';
 import { PLACE_BY_ID } from '../data/places.js';
+import { RUINS } from '../data/oldyard.js';
 import { SLICE_SPECIES, SPECIES_BY_ID, STAGE_MATURE, STAGE_YOUNG, STAGE_SAPLING, STAGE_ANCIENT } from '../data/species.js';
 
 export const W = 64, H = 64;
@@ -31,7 +32,9 @@ function distToPolyline(px, pz, pts) {
 
 // `lay`: how the landmarks lie. In worlds begun from 2.13 on (2), Ember’s cabin
 // stands a short walk from where one begins; in older ones it stays where it was.
-export const LAY = 2;
+// From 2.26 on (3), what is left of Ember’s yard lies around it (data/oldyard.js).
+export const LAY = 3;
+export const readLay = (n) => (n === 3 || n === 2 ? n : 1);
 export function generateTerrain(worldSeed, place = 'vale', lay = 1) {
   const seed = worldSeed ^ (PLACE_BY_ID[place]?.seed ?? 0);
   const rnd = mulberry32(seed);
@@ -69,7 +72,36 @@ export function generateTerrain(worldSeed, place = 'vale', lay = 1) {
     h = h * smooth(3, 9, dm) + 0.75 * (1 - smooth(3, 9, dm));
     return h;
   };
-  return carve({ lay, seed, place, noise, noise2, start, stream, outlet, lake, pois, baseHeight, pool: pois.mist_pool });
+  const land = carve({ lay, seed, place, noise, noise2, start, stream, outlet, lake, pois, baseHeight, pool: pois.mist_pool });
+  if (lay >= 3) land.yard = oldYard(land, seed);
+  return land;
+}
+
+// Where the ruins lie: level grass around Ember’s cabin, the bench closest, each
+// with room to walk round it. Always the same in the same valley.
+function oldYard(land, seed) {
+  const { W, H, tiles, pois, start } = land, c = pois.old_cabin, rnd = mulberry32(seed ^ 0x26a10), taken = [], out = {};
+  const ok = (x, z, w, d, rise) => {
+    if (x < 4 || z < 4 || x + w > W - 4 || z + d > H - 4) return false; let lo = 9, hi = -9;
+    for (let b = -1; b <= d; b++) for (let a = -1; a <= w; a++) if (tiles[(z + b) * W + x + a] !== TILE.GRASS) return false;
+    for (let b = 0; b <= d; b++) for (let a = 0; a <= w; a++) { const h = heightAt(land, x + a, z + b); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+    const mx = x + w / 2, mz = z + d / 2;
+    return hi - lo < rise && Math.hypot(mx - start.x - 0.5, mz - start.z - 0.5) > 3.6 && Object.values(pois).every((p) => Math.hypot(mx - p.x - 0.5, mz - p.z - 0.5) > 2.6 + Math.max(w, d) / 2) && taken.every((q) => Math.hypot(mx - q.x, mz - q.z) > q.r + Math.max(w, d) / 2 + (w * d === 1 && q.r === 0.5 ? 0.95 : 1.4));
+  };
+  for (const { id, near, size: [w, d] } of [{ id: 'fire', near: [2.8, 4.6], size: [1, 1] }, ...RUINS]) {
+    let best = null, bs = Infinity;
+    for (const more of [0, 4, 12]) { // a little further off, if there is no room
+      for (let z = 4; z < H - 6; z++) for (let x = 4; x < W - 6; x++) {
+        if (id === 'rack' && (Math.max(Math.abs(x - out.bench.x), Math.abs(z - out.bench.z)) !== 2 || Math.hypot(x - out.bench.x, z - out.bench.z) > 2.3)) continue; // side by side, as Ember had them
+        const mx = x + w / 2 - c.x - 0.5, mz = z + d / 2 - c.z - 0.5, r = Math.hypot(mx, mz); if (r < near[0] || r > near[1] + more || !ok(x, z, w, d, more > 4 ? 1.4 : 0.9)) continue;
+        // The fire and the bench on the side one comes from; the others wherever.
+        const side = id === 'fire' || id === 'bench' || id === 'rack' ? -(mx * 0.6 + mz * 0.6) * 0.5 : 0, k = side + rnd() * 3; if (k < bs) { bs = k; best = { x, z }; }
+      }
+      if (best) break;
+    }
+    if (!best) return null; out[id] = best; taken.push({ x: best.x + w / 2, z: best.z + d / 2, r: Math.max(w, d) / 2 });
+  }
+  return out;
 }
 
 // The High Valley: a long lake between mountains, fed by a river from the
@@ -317,7 +349,13 @@ export function generateTrees(terrain, worldSeed) {
     if (tiles[i] === TILE.WATER || trees.some((t) => t.x === x && t.z === z)) return;
     trees.push(makeTree(id++, k % 3 === 2 ? 'birch' : 'pine', x, z, STAGE_MATURE, rnd));
   });
-  return { trees, nextId: id };
+  return { trees: terrain.yard ? clearOf(terrain, trees) : trees, nextId: id };
+}
+// What stands in the old yard has grown over it, not up through it, and one
+// can see it from where one usually looks (the south-east).
+function clearOf({ yard }, trees) {
+  const at = [{ ...yard.fire, size: [1, 1], r: 2 }, ...RUINS.map((r) => ({ ...yard[r.id], size: r.size, r: 1 }))];
+  return trees.filter((t) => !at.some((q) => t.x >= q.x - q.r && t.x < q.x + q.size[0] + q.r + 1 && t.z >= q.z - q.r && t.z < q.z + q.size[1] + q.r + 1));
 }
 
 export function makeTree(id, sp, x, z, stage, rnd = Math.random) {

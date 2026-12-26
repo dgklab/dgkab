@@ -8,7 +8,7 @@
 import { createNewState } from '../core/state.js';
 const MENDED = ['roof', 'door', 'hearth', 'lamp']; // in the order they have in a visit: new ones last
 import { readMend } from './ember.js';
-import { makeTree, generateTerrain, TILE, W, H } from '../core/worldgen.js';
+import { makeTree, generateTerrain, readLay, TILE, W, H } from '../core/worldgen.js';
 import { STRINGS } from '../data/strings.js';
 import { MOST } from '../data/brook.js';
 import { readBrook } from './brook.js';
@@ -66,7 +66,7 @@ export function pictureOf(state, settings) {
     si: (state.sites ?? []).map((c) => [c.id, c.x, c.z, r2(c.heal), c.done ? 1 : 0]),
     ...(state.cat && placeOf(state).id === 'vale' ? { c: [state.cat.coat, state.cat.name] } : {}),
     ...(state.brook ? { br: brookOut(state.brook) } : {}),
-    ...(state.lay === 2 ? { ly: 2 } : {}), ...(state.mend && placeOf(state).id === 'vale' ? { em: MENDED.map((k) => state.mend[k]?.w ?? -1) } : {}),
+    ...(state.lay >= 2 ? { ly: state.lay } : {}), ...(state.mend && placeOf(state).id === 'vale' ? { em: MENDED.map((k) => state.mend[k]?.w ?? -1) } : {}),
     mw: Object.keys(state.inventory).filter((k) => state.inventory[k] > 0 && ITEM_BY_ID[k]?.tags.includes('masterwork')),
   };
 }
@@ -107,7 +107,7 @@ export function stateFrom(pic) {
   const name = plain(String(pic.n ?? '')).trim().slice(0, 40) || 'Stillwood Valley';
   const s = createNewState({ seed: pic.s, forestName: name }), rnd = mulberry32(pic.s ^ 0x7ee5);
   for (const k of OF_THE_PLACE) s[k] = ['sites', 'forage', 'frame', 'brook'].includes(k) ? null : [];
-  s.lay = pic.ly === 2 ? 2 : 1; s.place = pic.p; s.playTime = 1; s.nextId = 1;
+  s.lay = readLay(pic.ly); s.old = null; s.place = pic.p; s.playTime = 1; s.nextId = 1;
   s.time = { day: int(pic.d, 0, 1e6) ? pic.d : 0, t: pic.t >= 0 && pic.t < 1 ? +pic.t : 0.4 };
   s.weather = { type: ['clear', 'cloudy', 'rain', 'snow'].includes(pic.w) ? pic.w : 'clear', left: 240 };
   const taken = new Set(), pb = paintIn(pic.pb, MAX.buildings), pm = paintIn(pic.pm, MAX.modules);

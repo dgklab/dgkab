@@ -925,3 +925,4 @@ body.reduced .goal-pic.ring { animation: none; } @media (prefers-reduced-motion:
 .bag-home { margin-bottom: 12px; min-height: 44px; } .b-home { margin: 6px 0 0; font-size: calc(12.5px * var(--ts)); line-height: 1.35; color: var(--ink-2); }
 .bag-says { margin-top: 14px; }
 .says.woods { display: grid; grid-template-columns: 1fr 1fr; } .says.woods i { display: inline-block; vertical-align: -4px; margin-right: 10px; width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgb(60 45 30 / 0.35); }
+

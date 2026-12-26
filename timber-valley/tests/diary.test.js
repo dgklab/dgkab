@@ -16,8 +16,8 @@ test('how it went: sittings, days, goals and no names', () => {
   assert.deepEqual([s.diary.sittings, s.diary.days], [3, 2]);
   g.visitPoi('old_cabin'); run(g, 90); s.stats.felled.pine = 1; run(g, 2); assert.ok(Math.abs(s.diary.at.g_fell_pine - 91) < 3);
   run(g, 600, 5); const t = summary(g, { version: '9.9', errors: 2 });
-  assert.match(t, /Played 12 minutes in 3 sittings, on 2 days/); assert.match(t, new RegExp(`Goals: 2 of ${GOALS.length}. Now: Build a bench to work at`));
-  assert.match(t, /Longest between goals: 10 min, and still at “Build a bench to work at”/); assert.match(t, /1 tree felled/); assert.match(t, /Fell a pine for a bench 1.5/); assert.match(t, /Errors: 2/);
+  assert.match(t, /Played 12 minutes in 3 sittings, on 2 days/); assert.match(t, new RegExp(`Goals: 2 of ${GOALS.length}. Now: See what the brambles hide`));
+  assert.match(t, /Longest between goals: 10 min, and still at “See what the brambles hide”/); assert.match(t, /1 tree felled/); assert.match(t, /Fell a pine for a bench 1.5/); assert.match(t, /Errors: 2/);
   assert.ok(!/Secret|Alma|2026/.test(t), 'nothing personal');
   const back = deserialize(serialize(s)); assert.deepEqual(back.diary, s.diary);
   const old = JSON.parse(serialize(s)); delete old.diary; const o = deserialize(JSON.stringify(old)); assert.equal(o.diary.t, 0);

@@ -23,6 +23,7 @@ import { WAYS } from './wishing.js';
 import { POI_BY_ID } from '../data/world.js';
 import { PLACE_BY_ID } from '../data/places.js';
 import { headFound, likelyWay } from './ember.js';
+import { oldOf, duskNow, placeOfOld, less } from './oldyard.js';
 import { SEASONAL } from '../data/seasonal.js';
 import { piecesLeft, frameStatus } from './outline.js';
 import { supported } from './modules.js';
@@ -31,6 +32,7 @@ import { moduleCost } from './perks.js';
 const TARGETS = {
   g_cabin_ruin: { poi: 'old_cabin' },
   g_fell_pine: { fell: 'pine' },
+  g_old: { old: 'workbench' },
   g_workbench: { build: 'workbench' },
   g_planks: { planks: true },
   g_roof: { mend: true },
@@ -96,7 +98,7 @@ function recipeFor(s, id) {
 // What the goal one is at takes, and what is said when one has all of it.
 export function costOfGoal(game, id) {
   const s = game.state, t = TARGETS[id] ?? ASKED[id] ?? {}, of = (type) => { const def = BUILDING_BY_ID[type]; return isKnown(s, def) ? { cost: buildingCost(def, likelyMaterial(s, def)), ready: 'Ready to build' } : null; };
-  if (t.build) return of(t.build);
+  if (t.build) { const o = oldOf(game, t.build), c = of(t.build); return c && o?.down ? { ...c, cost: less(c.cost) } : c; }
   if (t.hang && s.mend?.lamp) return null; // done: it is only not noticed yet
   if (t.mend || t.hang) { const w = likelyWay(s); return w ? { cost: w.cost, ready: 'Ready: tap the cabin' } : null; }
   if (t.near) { const none = t.near.find((k) => !s.buildings.some((b) => b.type === k)); return none ? of(none) : null; }
@@ -223,8 +225,10 @@ export function guideFor(game, ctx = {}) {
     }
     else if (u.item) apply(nextStep(game, { [u.item]: 1 }), depth + 1);
   };
-  const raise = (id, depth = 0) => {
+  const raise = (id, depth = 0, by = null) => {
     const def = BUILDING_BY_ID[id];
+    // One lies under the brambles, or its stones do.
+    const was = isKnown(s, def) && !busy && goal.build !== id ? oldOf(game, id) : null; if (was && (!was.down || !by || Math.hypot(was.x - by.x - 0.5, was.z - by.z - 0.5) < 2.5) && (!was.down || hasAll(s, less(buildingCost(def, likelyMaterial(s, def)))))) { at(was); return; }
     if (!isKnown(s, def)) { if (depth < 3) learn(def.unlock, depth); if (depth >= 3 || Object.values(out).some(Boolean)) return; }
     const cost = buildingCost(def, likelyMaterial(s, def));
     if (hasAll(s, cost)) {
@@ -242,7 +246,8 @@ export function guideFor(game, ctx = {}) {
   };
 
   const follow = (target) => {
-    if (target.fell) light(target.fell);
+    if (target.old) { const q = oldOf(game, target.old); if (q && !q.down) at(q); }
+    else if (target.fell) light(target.fell);
     else if (target.person && s.across && !s.across.over && game.across?.stray) raise('bridge'); // the one there is does not lead across
     else if (target.person && game.across?.shut) { const v = game.across.v; if (!busy && v) out.tree = game.treeInTheWay(s.player.x, s.player.z, [[Math.floor(v.x), Math.floor(v.z)]]) ?? v; } // it does, but for a tree
     else if (target.person) at(game.visitors?.people().find((v) => v.patron === target.person));
@@ -272,7 +277,7 @@ export function guideFor(game, ctx = {}) {
     } else if (target.near) {
       // One of them is missing, or it stands too far away: its card can move it.
       const missing = target.near.find((t) => !s.buildings.some((b) => b.type === t));
-      if (missing) raise(missing); else at(s.buildings.find((b) => b.type === target.near[0]));
+      if (missing) raise(missing, 0, s.buildings.find((b) => target.near.includes(b.type))); else at(s.buildings.find((b) => b.type === target.near[0]));
     } else if (target.settler) {
       const f = s.folk;
       if (f.next) raise(`home_${f.next}`);
@@ -296,7 +301,8 @@ export function guideFor(game, ctx = {}) {
       else for (const c of notes) { apply(nextStep(game, c.wants) ?? (!gradedOk(s, c) && hasAll(s, c.wants) && nearestFellable(game, c.graded[0], 80) ? { fell: c.graded[0] } : null)); if (Object.values(out).some(Boolean)) break; }
     } else if (target.heal) heal(game, ctx, out, light);
   };
-  for (const t of [targets].flat()) { follow(t); if (Object.values(out).some(Boolean)) break; }
+  if (duskNow(game)) { const f = placeOfOld(game, 'fire'); if (Math.hypot(f.x - s.player.x, f.z - s.player.z) < 16) at(f); } // if one is about: the first evening there is something to burn
+  if (!out.tree) for (const t of [targets].flat()) { follow(t); if (Object.values(out).some(Boolean)) break; }
   // The same place as a moment ago is the same light, or it would flicker.
   const was = ctx.prevTree, q = out.tree;
   if (q && was && !q.sp && !was.sp && q !== was && q.x === was.x && q.z === was.z && !q.frame === !was.frame && !q.type && !q.patron) out.tree = was;

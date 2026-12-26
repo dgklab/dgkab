@@ -21,6 +21,19 @@ function baked(mesh) {
   return g;
 }
 
+// A lump lying on the ground, without the sides nobody can see. For shapes
+// round their own middle; call it before moving them.
+export function onGround(g) {
+  g.computeBoundingBox(); const p = g.attributes.position, low = g.boundingBox.min.y * 1.2, keep = [];
+  for (let i = 0; i < p.count; i += 3) if (p.getY(i) + p.getY(i + 1) + p.getY(i + 2) > low) keep.push(i, i + 1, i + 2);
+  for (const [name, a] of Object.entries(g.attributes)) {
+    const n = a.itemSize, out = new Float32Array(keep.length * n);
+    keep.forEach((j, q) => { for (let c = 0; c < n; c++) out[q * n + c] = a.array[j * n + c]; });
+    g.setAttribute(name, new THREE.BufferAttribute(out, n));
+  }
+  return g;
+}
+
 export function mergeRigid(root, keep = []) {
   const keepSet = new Set(keep);
   const nodes = [];

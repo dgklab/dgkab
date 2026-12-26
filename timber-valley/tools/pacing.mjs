@@ -25,6 +25,8 @@ import { Game } from '../src/core/game.js';
 import { mulberry32 } from '../src/core/rng.js';
 import { strike, bestTool, canFell, plant, canPlant } from '../src/systems/forest.js';
 import { mend } from '../src/systems/ember.js';
+import { chapterOf } from '../src/systems/chapters.js';
+import { stageOf, workOld } from '../src/systems/oldyard.js';
 import { canPlace, leadsAcross, place, moveBuilding } from '../src/systems/construction.js';
 import { enqueue, stationCount } from '../src/systems/crafting.js';
 import { boardOf, fulfil, gradedOk, setAside } from '../src/systems/commissions.js';
@@ -51,7 +53,8 @@ export function play(seed, after = 0) {
     // What the screen would say, and when (systems/news.js, as ui.js uses it).
     const tell = (kind, t, group) => desk.offer({ kind, k: kind, t, s: '', fold: group && { group, k: kind } }, at());
     let whole = false; desk = new News(g.state);
-    g.on('goal', ({ goal }) => { tell('goal', goal.title, 'goal'); if (goal.id === 'g_cabin') tell('friends', 'Invite a friend'); });
+    // The steps of a chapter with a card are only ticked off, as in ui.js.
+    g.on('goal', ({ goal, ends, opens }) => { const c = chapterOf(goal.id), to = ends ? opens : c; if (!(c?.card && (!ends || to?.card))) tell('goal', goal.title, 'goal'); if (goal.id === 'g_cabin') tell('friends', 'Invite a friend'); });
     g.on('unlock', (e) => { if (!BUILDING_BY_ID[e.id]?.module) tell(e.kind === 'recipe' ? 'recipe' : 'plans', e.name, 'unlock'); else if (!whole) { whole = true; tell('build', 'Free building'); } });
     g.on('journal', (e) => { if (e.kind !== 'building' && e.kind !== 'season' && e.kind !== 'glory') tell(e.kind, e.title); });
     g.on('spring', () => news.push([at(), 'a spring']));
@@ -140,6 +143,8 @@ export function play(seed, after = 0) {
   const poi = (id) => { const q = g.terrain.pois[id]; pass(TAP, 'deciding'); if (!walk(q.x, q.z)) throw new Error(`cannot reach ${id}`); pass(2, 'walking'); };
   const sow = (sp, x, z) => { get(`${sp}_seed`, 1); pass(TAP, 'deciding'); if (!canPlant(g, x, z).ok || !walk(x, z)) return false; return plant(g, sp, x, z).ok; };
 
+  // What lies under the brambles: two times a few strokes (systems/oldyard.js).
+  const ruin = (id) => { const q = g.terrain.yard?.[id]; if (!q || stageOf(g.state, id)) return; walk(q.x, q.z); for (let i = 0; i < 2; i++) { pass(TAP + 3, 'deciding'); workOld(g, id); } };
   // Fulfil notes until `goal` have been done in all.
   function deliver(goal) {
   for (let i = 0; i < 60 && (g.state.stats.commissions || 0) < goal; i++) {
@@ -153,7 +158,7 @@ export function play(seed, after = 0) {
   }
   }
 
-  chop('pine'); build('workbench'); get('pine_plank', 2); build('log_rack', 'pine', false, g.state.buildings[0]);
+  chop('pine'); ruin('bench'); build('workbench', undefined, false, g.terrain.yard?.bench); get('pine_plank', 2); build('log_rack', 'pine', false, g.state.buildings[0]);
   const seed1 = Object.keys(g.state.inventory).find((k) => k.endsWith('_seed'))?.replace('_seed', '') ?? 'pine';
   for (let i = 1; i < 20; i++) if (sow(seed1, Math.floor(g.state.player.x) + (i % 5) - 2, Math.floor(g.state.player.z) + 1 + Math.floor(i / 5))) break;
   poi('old_cabin'); get('pine_plank', 4); poi('old_cabin'); pass(3, 'deciding'); if (!mend(g, 0)) throw new Error('the roof stays down'); pass(3, 'deciding'); get('resin', 1); get('branch', 1); poi('old_cabin'); pass(3, 'deciding'); if (!mend(g, 0)) throw new Error('no lamp'); pass(3, 'deciding'); get('felling_axe', 1); chop('oak'); build('sawmill'); get('pine_beam', 1); build('bridge', 'pine'); poi('workshop_ruin'); build('carpentry', 'birch'); get('furniture_set', 1); build('cabin', 'oak');

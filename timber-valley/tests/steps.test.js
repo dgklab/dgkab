@@ -1,7 +1,7 @@
 // The big goals as cards, and how far one is (systems/steps.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame } from './helpers.js';
+import { newGame, noYard } from './helpers.js';
 import { cardDue, readShown, stepNow } from '../src/systems/steps.js';
 import { CHAPTERS } from '../src/data/chapters.js';
 import { GOALS } from '../src/data/goals.js';
@@ -27,15 +27,15 @@ test('the letter, the card and the first line are fewer words than the letter al
   for (const q of Object.values(NIGHT_IN)) assert.ok(words(q.line) <= 12);
 });
 test('a world from before keeps its goals, and no card is shown for what one is in the middle of', () => {
-  const old = (f) => { const g = newGame(), o = JSON.parse(serialize(g.state)); f(o); delete o.shown; return deserialize(JSON.stringify(o)); };
+  const old = (f) => { const g = newGame(), o = JSON.parse(serialize(g.state)); o.lay = 2; delete o.old; f(o); delete o.shown; return deserialize(JSON.stringify(o)); };
   const a = old((o) => { for (const id of ['g_fell_pine', 'g_workbench', 'g_planks', 'g_near', 'g_plant', 'g_cabin_ruin']) o.goalsDone[id] = 1; o.poi.old_cabin = { day: 0 }; });
   assert.equal(cardDue(a), null); assert.ok(!a.goalsDone.g_light, 'the lamp is still to come'); finish(a, 'start'); assert.equal(cardDue(a).id, 'light');
   const b = old((o) => { for (const id of ['g_fell_pine', 'g_workbench', 'g_planks', 'g_near', 'g_plant', 'g_cabin_ruin', 'g_roof', 'g_axe']) o.goalsDone[id] = 1; });
-  assert.ok(b.goalsDone.g_light, 'past it already'); assert.equal(cardDue(b), null); assert.deepEqual(Object.keys(b.shown).sort(), ['light', 'night', 'smoke', 'start']);
+  assert.ok(b.goalsDone.g_light, 'past it already'); assert.equal(cardDue(b), null); assert.deepEqual(Object.keys(b.shown).sort(), ['dusk', 'light', 'night', 'smoke', 'start']);
   for (const bad of [[], 3, 'x', { start: 0, nonsense: 1, constructor: 1 }]) assert.ok(!('nonsense' in readShown(bad, a)));
 });
 test('it says how much there is of what is missing, and that one is ready', () => {
-  const g = newGame(), s = g.state; assert.deepEqual(stepNow(g), { say: 'Go and see it', part: 0 });
+  const g = noYard(newGame()), s = g.state; assert.deepEqual(stepNow(g), { say: 'Go and see it', part: 0 });
   g.visitPoi('old_cabin'); s.stats.felled.pine = 1; s.inventory.pine_log = 3; g.checkGoals(); assert.equal(g.currentGoal().id, 'g_workbench'); assert.equal(stepNow(g).say, '3 of 4 logs');
   s.inventory.pine_log = 4; assert.equal(stepNow(g).say, 'Ready to build'); s.buildings.push({ id: 900, type: 'workbench', x: 3, z: 3, rot: 0, day: 0, mat: 'pine' }); s.stats.crafted.wb_pine_plank = 1; g.checkGoals();
   s.inventory.pine_log = 0; s.inventory.pine_plank = 2; const q = stepNow(g); assert.equal(q.id, 'pine_plank'); assert.equal(q.say, '2 of 4 planks'); assert.ok(q.part > 0.8 && q.part < 1);

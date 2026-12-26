@@ -9,6 +9,7 @@
 //
 // In state.across: job, clock, old, got: { item: n }, set, basket: { item: n }.
 // Pure: no DOM.
+import { onStones } from './oldyard.js';
 import { ITEM_BY_ID } from '../data/items.js';
 import { SPECIES, STAGE_MATURE, STAGE_YOUNG, STAGE_ANCIENT } from '../data/species.js';
 import { LEAVE } from '../data/across.js';
@@ -57,7 +58,7 @@ const seedsOf = (s) => SPECIES.map((q) => [q.id, (s.inventory[`${q.id}_seed`] ||
 const roomy = (game, x, z) => { let n = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const t = game.index.trees.get((z + b) * game.terrain.W + x + a); if (!t || t.stump) continue; if (Math.abs(a) < 2 && Math.abs(b) < 2) return false; if (t.stage >= STAGE_YOUNG) n++; } return n < 5; };
 // A place for a seedling: by a stump first, else at the edge of what is open.
 export function placeFor(game, v) {
-  const s = game.state, st = game.terrain.start, near = (x, z) => Math.hypot(x - v.x, z - v.z), ok = (x, z) => canPlant(game, x, z).ok && game.walkable(x, z) && !game.modules?.touches(x, z) && roomy(game, x, z) && Math.hypot(x - st.x, z - st.z) > 4 && !s.buildings.some((b) => Math.hypot(b.x - x, b.z - z) < 3);
+  const s = game.state, st = game.terrain.start, near = (x, z) => Math.hypot(x - v.x, z - v.z), ok = (x, z) => canPlant(game, x, z).ok && !onStones(game, x, z) && game.walkable(x, z) && !game.modules?.touches(x, z) && roomy(game, x, z) && Math.hypot(x - st.x, z - st.z) > 4 && !s.buildings.some((b) => Math.hypot(b.x - x, b.z - z) < 3);
   const cut = s.trees.filter((t) => t.stump && near(t.x, t.z) < 40).sort((a, b) => near(a.x, a.z) - near(b.x, b.z)).slice(0, 8);
   for (const t of cut) for (const [a, b] of ROUND) if (ok(t.x + a, t.z + b)) return [t.x + a, t.z + b];
   for (let i = 0; i < 60; i++) { const r = 6 + game.rnd() * 12, w = game.rnd() * Math.PI * 2, x = Math.round(st.x + Math.cos(w) * r), z = Math.round(st.z + Math.sin(w) * r); if (ok(x, z)) return [x, z]; }

@@ -23,6 +23,7 @@ import { noteGoal } from '../systems/diary.js';
 import { placeOf, awayEverywhere } from '../systems/travel.js';
 import { updateGarden } from '../systems/garden.js';
 import { nextPart } from '../data/legend.js';
+import { layOld } from '../systems/oldyard.js';
 import { noteNeighbours, morningSeed } from '../systems/neighbours.js';
 import { updateSeasonal } from '../systems/seasonal.js';
 import { Yards, asking, askOf } from '../systems/yards.js';
@@ -69,6 +70,7 @@ export class Game extends Emitter {
     for (const t of state.trees) this.index.trees.set(t.z * this.terrain.W + t.x, t);
     for (const b of state.buildings) this.indexBuilding(b);
     this.modules = ModuleIndex.build(this.terrain.W, state.modules);
+    layOld(this);
     if (!state.sites?.length) state.sites = guest ? [] : chooseSites(this);
     updateSeasonal(this, 0);
     this.goalTimer = 0;

@@ -1,3 +1,4 @@
+import { layOld } from '../src/systems/oldyard.js';
 import { createNewState } from '../src/core/state.js';
 import { Game } from '../src/core/game.js';
 import { strike } from '../src/systems/forest.js';
@@ -46,3 +47,6 @@ export function build(g, type, mat) {
 }
 
 export function run(g, seconds, step = 1) { for (let t = 0; t < seconds; t += step) g.update(step); }
+
+// A valley from before the old yard (systems/oldyard.js): for tests of what comes after it.
+export function noYard(g) { g.state.old = null; g.state.goalsDone.g_old = 1; layOld(g); return g; }

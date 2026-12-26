@@ -12,6 +12,7 @@ import { hearVersion } from '../data/legend.js';
 import { isDue, hedvigSays, CUP } from '../data/hedvig.js';
 import { cameOver, mayCome } from './callers.js';
 import { addItem } from './progress.js';
+import { fireAt, stillBurns } from './oldyard.js';
 import { DIRS, FLOOR_T } from './modules.js';
 import { TILE } from '../core/worldgen.js';
 import { ITEM_BY_ID } from '../data/items.js';
@@ -176,7 +177,7 @@ export class Visitors {
     }
     return out.sort((a, b) => a[2] - b[2]).map(([x, z]) => [x, z]);
   }
-  fires() { return this.game.state.buildings.filter((b) => b.type === 'campfire'); }
+  fires() { const s = this.game.state, own = fireAt(s); return [...(own ? [own] : []), ...s.buildings.filter((b) => b.type === 'campfire')]; }
   // Chairs at a table on the ground floor, while the forester is not in them.
   chairs() {
     const g = this.game, p = g.state.player;
@@ -343,7 +344,7 @@ export class Visitors {
     }
     if (v.evening && v.state !== 'leave') {
       const t = g.state.time.t;
-      if (!(v.fire.m ? g.state.modules : g.state.buildings).includes(v.fire) || t > HOME_BY || t < DUSK[0]) { this.leave(v); return; }
+      if (!(v.fire.m ? g.state.modules.includes(v.fire) : stillBurns(g.state, v.fire)) || t > HOME_BY || t < DUSK[0]) { this.leave(v); return; }
       if (v.state === 'come' && this.walk(v, dt)) { v.state = 'sit'; v.t = 0; }
       if (v.state === 'sit' && v.fire.m) {
         const m = v.fire; v.heading = -(m.dir ?? 0) * Math.PI / 2;

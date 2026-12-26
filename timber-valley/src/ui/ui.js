@@ -22,7 +22,7 @@ import { marginFor } from '../systems/margins.js';
 import { PAGES, PAGE_AT, LAST_PAGE, pagesFound, wholeNotebook } from '../data/notebook.js';
 import { canPlay } from '../systems/playing.js';
 import { STRINGS } from '../data/strings.js';
-import { canAsk } from '../systems/guide.js';
+import { canAsk, likelyMaterial } from '../systems/guide.js';
 import { onHomeScreen, canKeep } from '../core/home.js';
 import { SETTLERS, ROOM } from '../data/settlers.js';
 import { FEAST } from '../data/moments.js';
@@ -77,6 +77,8 @@ import { YARDS, YARD_IDS } from '../data/yards.js';
 import { cardDue, stepNow } from '../systems/steps.js';
 import { goalPic } from './goalCard.js';
 import { trunk, trunkSvg } from '../systems/rings.js';
+import { cardOf, costOn } from '../systems/oldyard.js';
+import { OVERGROWN } from '../data/oldyard.js';
 import { nextMend, waitsForDark, placeText, mayNotch } from '../systems/ember.js';
 import { HORSE_AT, canMendHorse, legWoods } from '../systems/horse.js';
 import { HORSE, NOTCH } from '../data/horse.js';
@@ -277,7 +279,7 @@ export class UI {
       if (['fish', 'letter', 'favourite', 'keeps', 'cat'].includes(e.kind)) { this.hudTR.querySelector('.dot').classList.remove('hidden'); return; } // the card by the water says it
       const k = { species: 'New species', figured: 'Rare timber', grade: 'Exquisite timber', ancient: 'Ancient tree', poi: 'Landmark discovered', site: 'A worn place', plant: 'In season', fish: 'A fish you had not met', letter: 'In the reeds', neighbour: 'Side by side', by: 'By the brook', turns: 'The brook turns something' }[e.kind] || 'Journal';
       this.hudTR.querySelector('.dot').classList.remove('hidden');
-      if (e.kind === 'wildlife') { if (!this.game.guest) this.toastNote(`${e.title}, for the first time`); return; } // said quietly: it is there to be looked at
+      if (e.kind === 'wildlife') { if (!this.game.guest) this.toastNote(`First seen: ${e.title}`); return; } // said quietly: it is there to be looked at
       if (e.kind === 'glory' || (e.kind === 'figured' && this.game.state.forage?.met && this.game.state.journal[`glory:${this.game.season.id}`] === e.day)) return;
       const sub = e.kind === 'figured' ? 'A rare grain. A masterwork awaits in a carving studio.' : e.kind === 'grade' ? 'Set aside for your next build in this wood.' : e.kind === 'poi' ? POIS.find((p) => `poi:${p.id}` === e.key)?.found : e.kind === 'species' ? SPECIES_BY_ID[e.key.split(':')[1]]?.epithet : e.kind === 'neighbour' || e.kind === 'turns' ? e.text : e.kind === 'by' ? GATHER_BY_ID[e.key.split(':')[1]]?.line : e.kind === 'site' ? 'Nothing seeds itself here. What you plant will take.' : '';
       const tab = { species: 'species', figured: 'timber', grade: 'timber', ancient: 'species', poi: 'places', wildlife: 'wildlife', site: 'places', plant: 'seasons', fish: 'wildlife', letter: 'wildlife', by: 'wildlife', neighbour: 'goals', turns: 'goals' }[e.kind];
@@ -294,7 +296,7 @@ export class UI {
     g.on('legend', ({ part }) => {
       this.hudTR.querySelector('.dot').classList.remove('hidden'); this.app.save();
       if (part.letter) { const wait = () => (this.panel || this.root.querySelector('.modal') ? setTimeout(wait, 1500) : this.root.isConnected && this.showLetter(part)); wait(); return; }
-      this.tell('legend', 'The legend of Ember Stillwood', part.title, 'Read it in Journal › Story.', { go: ['journal', 'stats'], sound: () => this.app.audio.discover?.() });
+      this.tell('legend', 'The legend of Ember Stillwood', part.title, 'Journal › Story', { go: ['journal', 'stats'], sound: () => this.app.audio.discover?.() });
     });
     g.on('levelup', (e) => { const name = SKILLS.find((s) => s.id === e.skill).name; this.tell('level', `${name} · level ${e.level}`, e.perk || 'Your hands grow surer.', '', { go: ['journal', 'mastery'], sound: successSound, fold: { group: 'level', k: 'Mastery grows', s: '', name: `${name} ${e.level}` } }); });
     g.on('goal', (e) => {
@@ -700,6 +702,8 @@ export class UI {
     } else if (kind === 'site') {
       const def = SITE_BY_ID[obj.id];
       html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${esc(this.siteLine(obj))}</div><div class="ctx-bar"><i style="width:${Math.round(obj.heal * 100)}%"></i></div></div><div class="ctx-actions"><button class="pill go" data-ctx="plant">Plant</button></div></div>`;
+    } else if (kind === 'old') {
+      html = this.oldCard(obj, opts);
     } else if (kind === 'poi') {
       const def = POIS.find((p) => p.id === obj);
       const known = g.state.poi[obj];
@@ -773,6 +777,8 @@ export class UI {
       if (a === 'choose' || a === 'chosen') { this.showContext('module', obj, { choose: a === 'choose' }); return; }
       if (a === 'mend') { if (b.getAttribute('aria-disabled') === 'true') this.app.audio.ui(); else this.app.goMend(+b.dataset.to); return; }
       if (a === 'leg' || a === 'notch') { this.app.goByHand(a === 'leg' ? 'horse' : 'notch', b.dataset.to); return; }
+      if (a === 'old' || a === 'fire' || a === 'feed') { this.app.doOld(a, obj); return; }
+      if (a === 'raiseold') { if (b.getAttribute('aria-disabled') === 'true') this.app.audio.ui(); else this.app.raiseOld(obj, b.dataset.to || null); return; }
       if (a === 'stack') { this.hideContext(); this.tab.bag = 'timber'; this.open('bag'); return; }
       if (a === 'puton' || a === 'putaway') { if (setOut(this.game, obj, a === 'puton' ? b.dataset.to : null)) { this.app.haptic('light'); this.app.save(); } this.showContext('module', obj); return; }
       if (a === 'note') { this.hideContext(); this.open('menu'); return; }
@@ -804,6 +810,17 @@ export class UI {
   }
   // Ember’s cabin (systems/ember.js): what one sees there now, and the one
   // thing that can be done about it, in two ways.
+  // The old yard: brambles, a ruin, its stones, or the fire (systems/oldyard.js).
+  oldCard(id, { told = null } = {}) {
+    const g = this.game, s = g.state, c = cardOf(g, id);
+    if (told && (told.gives || id === 'fire')) return `<div class="ctx ember told"><div class="ctx-body"><div class="ctx-t">${esc(told.title)}</div>${told.gives ? `<div class="reqs">${Object.entries(told.gives).map(([k, n]) => `<span class="req"><span class="mini">${itemIcon(k)}</span><b>+${n}</b> ${esc(ITEM_BY_ID[k].name)}</span>`).join('')}</div>` : ''}<p class="ctx-say">${esc(told.told)}</p></div></div>`;
+    let act = c.do ? `<div class="ctx-actions"><button class="pill go" data-ctx="${c.do[0]}">${esc(c.do[1])}</button></div>` : '';
+    if (c.up) {
+      const def = BUILDING_BY_ID[c.up], at = g.terrain.yard[id], sp = likelyMaterial(s, def), cost = costOn(g, def, sp, at.x, at.z, 0), ok = hasAll(s, cost);
+      act = isKnown(s, def) ? `<div class="says"><button class="pill mendway${ok ? '' : ' dim'}" data-ctx="raiseold" data-to="${sp ?? ''}" aria-disabled="${!ok}"><span>${esc(OVERGROWN.up)}</span><span class="reqs">${this.costChips(cost, true)}</span></button></div>` : '';
+    }
+    return `<div class="ctx ember${act ? '' : ' told'}"><div class="ctx-body"><div class="ctx-t">${esc(c.name)}</div><p class="ctx-say">${esc(c.line)}</p>${act}</div></div>`;
+  }
   horseCard(def, { told = null } = {}) {
     if (told) return this.emberCard({ told });
     const woods = legWoods(this.game.state);
@@ -1296,7 +1313,7 @@ export class UI {
         <div class="recipe-a"><button class="pill go" data-a="craft" data-id="${r.id}" data-n="1" ${ok ? '' : 'disabled'}>Make</button>${max >= 3 ? `<button class="pill" data-a="craft" data-id="${r.id}" data-n="${max}">× ${max}</button>` : ''}</div></div>`;
     };
     html += (later.length ? now : known).map(card).join('');
-    if (later.length) html += `<details class="more"${this.moreCraft ? ' open' : ''}><summary>${later.length} more you know, with something missing</summary>${later.map(card).join('')}</details>`;
+    if (later.length) html += `<details class="more"${this.moreCraft ? ' open' : ''}><summary>${later.length} with something missing</summary>${later.map(card).join('')}</details>`;
     if (hidden && !known.length) html += `<div class="empty">More will come to you as you work.</div>`; // not how much: nothing counts what is to come
     if (!known.length && !hidden) html += `<div class="empty">No recipes match.</div>`;
     return { title: 'Craft', tabs, html };

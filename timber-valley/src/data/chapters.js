@@ -13,7 +13,7 @@ export const CHAPTERS = [
   { id: 'start', title: 'A roof before nightfall', why: 'Ember’s cabin is yours now, but the rain gets in.', pic: ['ruinCabin'],
     card: 'Ember’s cabin is yours now, but the rain gets in.',
     wrote: 'I have found Ember’s cabin, and seen to the roof.', mend: 'roof', before: 'I have found Ember’s cabin.',
-    steps: { g_cabin_ruin: 'Go and see it', g_fell_pine: 'A pine to fell', g_workbench: 'A workbench', g_planks: 'Planks', g_roof: 'The roof' } },
+    steps: { g_cabin_ruin: 'Go and see it', g_fell_pine: 'A pine to fell', g_old: 'The brambles', g_workbench: 'A workbench', g_planks: 'Planks', g_roof: 'The roof' } },
   { id: 'light', title: 'A light in the window', why: 'It is dry in there now, but dark. How far does a light reach?', pic: ['ruinCabin', { roof: 0, lamp: 0 }],
     card: 'It is dry in there now, but dark.',
     wrote: 'There is a lamp in the window, and a tree I planted myself.', mend: 'lamp', before: 'I have planted a tree of my own.',

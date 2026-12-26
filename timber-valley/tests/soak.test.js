@@ -1,5 +1,6 @@
 // A restless player: thousands of random but legal and illegal actions, in both
 // valleys, with saving in between. After each batch the world must still add up.
+import { workOld, lightFire, feedFire } from '../src/systems/oldyard.js';
 import { openSpring, bedOf, fill, chime, dig, wayTo, wayToLake } from '../src/systems/brook.js';
 import { tunesOf, hangTune } from '../src/systems/hums.js';
 import { invite } from '../src/systems/folk.js';
@@ -82,7 +83,9 @@ for (const seed of [3, 77, 404]) test(`a restless player leaves a world that add
       if (k < 0.7) return !!g.fleet.launch(); const [x, z] = [i % W + Math.floor(rnd() * 13) - 6, Math.floor(i / W) + Math.floor(rnd() * 13) - 6]; return dig(g, rnd() < 0.3 ? wayToLake(g) : wayTo(g, x, z)) > 0;
     },
     wheel() { const at = findSpot(g, 'little_wheel', Math.floor(rnd() * 4)); return at && place(g, 'little_wheel', at[0], at[1], 0).ok; },
-    save() { if (rnd() > 0.3) return; const before = serialize(g.state, 1); const s = deserialize(before); assert.deepEqual(JSON.parse(serialize(s, 1)), JSON.parse(before), 'a save comes back as it was'); g = new Game(s, { dayLength: 720 }); g.rnd = rnd; return true; },
+    old() { const id = pick(['bench', 'rack', 'saw', 'house', 'fire']); return id === 'fire' ? !!(lightFire(g) || feedFire(g)) : !!workOld(g, id); },
+    // What has just been done is noticed twice a second: then it is saved.
+    save() { if (rnd() > 0.3) return; g.checkGoals(); const before = serialize(g.state, 1); const s = deserialize(before); assert.deepEqual(JSON.parse(serialize(s, 1)), JSON.parse(before), 'a save comes back as it was'); g = new Game(s, { dayLength: 720 }); g.rnd = rnd; return true; },
   };
   addItem(g, 'pine_log', 99, 'gift'); addItem(g, 'pine_plank', 99, 'gift'); addItem(g, 'branch', 99, 'gift'); addItem(g, 'cord', 99, 'gift');
   assert.ok(place(g, 'notice_board', ...findSpot(g, 'notice_board'), 0, 'pine').ok);

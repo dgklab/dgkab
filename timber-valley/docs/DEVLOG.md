@@ -11,6 +11,16 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-26 · 2.26.0 · Ember’s old yard
+**Question:** why did everybody leave? The tools are hung up with care, a beam is half sawn, the logs were cut for a winter and never burnt, and the bed in the small house was never slept in. That changes what Ember’s cabin means: it was not one person who went away. Not answered here.
+**Changed:** the player’s idea, in the form decided with them (run-down and overgrown, new worlds only, before five people play). Four ruins under brambles; two times a few strokes each; a pile, and a fire at dusk; old stones that make a building a third cheaper. One new step, after the first pine: “See what the brambles hide”. Only the first is asked for, and no text says how many there are.
+**Kept as it was:** the first pine first, the roof before nightfall, every world begun earlier (`lay` below 3, no yard, the step not counted), the save format. `state.old` is new and may be missing.
+**Found on the way:** friends left the fire at once, because it was no building. The rack stood four steps from the bench although the next step asks for them side by side; now they lie together. A tap in the light over a ruin counted as the ground beneath it. The simulated player counted steps as announced that are only ticked off: the limit before the cabin is now 13 announcements, not 20.
+Seedlings came up on the old stones, and then “Raise it here” did nothing: nobody but the player plants there now, and the offer waits while a tree stands on them. While building, a new file took the name of an old one and the yards lost their things; the long newcomer found it, and `tests/models.test.js` now checks that every shape asked for exists.
+**Lighter:** a bush had 60 triangles in three berries and as many again underneath. Bushes, stones and flowers have lost what nobody can see: 251k at the start (was 279k), 368k at the feast (was 378k), brambles included.
+**Checks:** 612/612 pass, a11y both ways with six new views, budget, sound, newcomers, restless, title, lived.
+**Not known:** whether anybody lights the fire the first evening without being told how (the simulated newcomer does, in the light), whether four ruins feel like finds or like chores, and how it runs on a real iPhone. No playtest yet.
+
 ## 2026-12-26 · 2.25.0 · The fourth leg
 **Question:** who shall have the horse now? Its nose is worn already, though Ember never finished it. The notch asks a second one: what happened after the fortieth spring? Neither is answered here.
 **Changed:** the horse of the forgotten workshop gets a fourth leg in a wood one chooses (one plank) and stands at home. A notch of one’s own below the forty, then one each spring. Timber lies in a stack at home in five sizes, coloured by the wood there is most of; the bag has “In the bag” and “At home”, and build cards say “You have 6 pine logs at home”. Tobben goes on while one is in another valley. The thirtieth ring.

@@ -69,6 +69,8 @@ import { tilesOf, moveBuilding, canPlace, leadsAcross, place, demolish, rotateBu
 import { NEIGHBOURS } from './data/neighbours.js';
 import { neighboursOf, isFound } from './systems/neighbours.js';
 import { yardFor, nameOf, answerYard } from './systems/yards.js';
+import { workOld, lightFire, feedFire, placeOfOld, duskNow, mayLight, costOn, oldOf } from './systems/oldyard.js';
+import { PILE, RUIN_BY_ID } from './data/oldyard.js';
 import { mend, nextMend, lightSeen, waitsForDark, mayNotch, notch } from './systems/ember.js';
 import { HORSE_AT, canMendHorse, legWoods, mendHorse } from './systems/horse.js';
 import { NIGHT_IN } from './data/ember.js';
@@ -219,7 +221,7 @@ class App {
     const felled = Object.values(s.stats.felled).reduce((n, k) => n + k, 0), placing = this.mode === 'place';
     if (this.chopping) this.lessonDid('tree'); if (s.poi.old_cabin) this.lessonDid('cabin'); if (s.buildings.length) { this.lessonDid('build'); if (!placing) this.lessonDid('place'); } if (this.ui.panel === 'bag') this.lessonDid('bag'); if (placing || this.ui.panel === 'build') this.lessonDid('build');
     const free = !this.quiet && !this.ui.bannerBusy && !this.ui.panel && !this.chopping && !this.ui.harvest.now && !this.ui.root.querySelector('.modal, .find, .ctx:not(.hidden)') && (placing || this.mode === 'normal');
-    this.ui.lesson(!this.settings.showGoals ? null : c.update(dt, { felled, built: s.buildings.length, placing, canBuild: hasAll(s, buildingCost(BUILDING_BY_ID.workbench)), light: !!this.hint?.tree?.sp, place: !!this.hint?.tree && !this.hint.tree.sp && this.game.currentGoal()?.id === 'g_cabin_ruin', touch: matchMedia('(pointer: coarse)').matches }, free));
+    this.ui.lesson(!this.settings.showGoals ? null : c.update(dt, { felled, built: s.buildings.length, placing, canBuild: !oldOf(this.game, 'workbench') && hasAll(s, buildingCost(BUILDING_BY_ID.workbench)), light: !!this.hint?.tree?.sp, place: !!this.hint?.tree && !this.hint.tree.sp && this.game.currentGoal()?.id === 'g_cabin_ruin', touch: matchMedia('(pointer: coarse)').matches }, free));
   }
   // The card of the big goal one has come to (systems/steps.js, ui/goalCard.js):
   // when the hands are free, never two things at once, and each of them once.
@@ -468,7 +470,7 @@ class App {
       this.save();
     });
     g.on('hail', () => { this.ui.tell('friends', 'Across the stream', 'Somebody is waving', 'There is a kiln over there, and somebody beside it. Tap them to call across.', { still: () => !g.state.across?.met && !g.state.across?.over }); this.audio.pluck?.(520, 0.05, this.audio.sfx, 0.3); });
-    g.on('crossing', () => this.ui.toastNote('Tobben is on the way over your bridge'));
+    g.on('crossing', () => this.ui.toastNote('Tobben is on his way over'));
     g.on('crossed', ({ v, line }) => {
       this.haptic('success'); this.audio.success(); this.save(); const p = g.state.player;
       if (this.mode === 'normal' && !this.ui.panel && !this.chopping && !this.fishing && !this.playing && Math.hypot(p.x - v.x, p.z - v.z) < 8) { this.path = null; this.action = null; this.select(null); this.face({ x: Math.floor(v.x), z: Math.floor(v.z) }); this.ui.showContext('person', { patron: v.patron, line, v }); }
@@ -648,6 +650,7 @@ class App {
     if (!q || Math.abs(x - q.x) > 24 || y > q.y + 30 || y < q.y - 110) return null;
     if (lit.sp) return { kind: 'tree', tree: lit };
     if (lit.patron) return { kind: 'person', person: lit };
+    if (lit.id && lit.old) return { kind: 'touch', touch: { old: lit.id } }; // the old yard
     if (lit === this.game.cat) return { kind: 'cat' };
     if (lit.frame) return { kind: 'frame', tile: [lit.x, lit.z] };
     if (lit.m) return { kind: 'module', module: lit };
@@ -693,6 +696,7 @@ class App {
     if (hit.kind === 'touch' && hit.touch.door) return this.goDoor(hit.touch);
     if (hit.kind === 'touch' && hit.touch.trace && !this.game.guest) return this.goTrace(hit.touch);
     if (hit.kind === 'touch' && hit.touch.stage && !this.game.guest) return this.goStage(hit.touch);
+    if (hit.kind === 'touch' && hit.touch.old) return this.goOld(hit.touch.old);
     if (hit.kind === 'touch' && hit.touch.yard) return this.goYard(hit.touch);
     if (hit.kind === 'touch' && hit.touch.note) return this.goNote(hit.touch);
     if (hit.kind === 'touch' && (hit.touch.today || hit.touch.keep)) return this.goToday(hit.touch);
@@ -826,13 +830,35 @@ class App {
     const id = what === 'horse' ? HORSE_AT : 'old_cabin', at = this.game.terrain.pois[id], s = this.game.state; if (!at || !(what === 'horse' ? canMendHorse(s) && legWoods(s).includes(sp) : mayNotch(s))) return;
     this.select(null); this.ui.hideContext(); this.walkNear(at.x, at.z, { type: 'mend', what, sp, id });
   }
+  // The old yard (systems/oldyard.js): up to it, and what one does there by hand.
+  goOld(id) { this.select(null); this.ui.showContext('old', id); const p = placeOfOld(this.game, id); this.walkNear(Math.floor(p.x), Math.floor(p.z), null); }
+  doOld(what, id) {
+    const g = this.game, p = placeOfOld(g, id);
+    if (what === 'feed') { if (feedFire(g)) { this.audio.tapWood(); this.haptic('light'); this.save(); this.ui.showContext('old', id); } return; }
+    this.ui.hideContext(); this.walkNear(Math.floor(p.x), Math.floor(p.z), { type: 'mend', what, id, old: true });
+  }
+  // A building on its old stones: there, and not where one happens to stand.
+  raiseOld(id, sp) {
+    const g = this.game, r = RUIN_BY_ID[id], p = g.terrain.yard[id]; const q = place(g, r.type, p.x, p.z, 0, sp); if (!q.ok) { this.ui.toastNote(q.reason); return; }
+    this.ui.hideContext(); this.haptic('success'); this.save(); this.ui.refreshGoal();
+  }
+  // The first evening with something to burn: said once, and the light stands by it.
+  updateDusk(dt) {
+    if ((this.duskWait = (this.duskWait ?? 2) - dt) > 0) return; this.duskWait = 1; const s = this.game.state;
+    if (s.shown.dusk || this.home || !duskNow(this.game) || this.ui.panel || this.quiet || this.mode !== 'normal') return;
+    s.shown.dusk = 1; this.ui.tell('ember', PILE.told.kicker, PILE.told.title, PILE.told.line, { still: () => mayLight(this.game.state) }); this.save();
+  }
   updateMending(dt) {
     if (this.yes && (this.yes.left -= dt) <= 0) { if (this.ui.ctx === this.yes.card) this.ui.hideContext(); this.yes = null; }
     if (this.toldFor > 0 && (this.toldFor -= dt) <= 0 && this.ui.ctx?.classList.contains('told')) this.ui.hideContext();
-    const q = this.mending; if (!q) return; const id = q.id ?? 'old_cabin', at = this.game.terrain.pois[id], c = this.world.character;
+    const q = this.mending; if (!q) return; const id = q.id ?? 'old_cabin', at = q.old ? placeOfOld(this.game, id) : this.game.terrain.pois[id], c = this.world.character;
     if (this.path || !at) { this.mending = null; return; } // walked away: nothing has been used
     this.face(at); q.t += dt;
     if (q.t > q.n * 0.62 + 0.25 && q.n < 4) { q.n++; if (c.swing < 0) c.startSwing(1.1); this.audio.tapWood(); this.haptic('light'); }
+    if (q.old) {
+      if (q.t < (q.what === 'fire' ? 1.4 : 2.9)) return; this.mending = null; const m = q.what === 'fire' ? lightFire(this.game) : workOld(this.game, id); if (!m) return;
+      if (q.what === 'fire') this.audio.pluck?.(392, 0.05, this.audio.sfx, 0.3); else this.audio.build(); this.haptic('success'); c.cheer = 0.8; this.save(); this.ui.refreshGoal(); this.ui.showContext('old', id, { told: m }); if (m.gives || q.what === 'fire') this.toldFor = 9; return;
+    }
     if (q.t < 2.9) return; this.mending = null; const m = q.what === 'horse' ? mendHorse(this.game, q.sp) : q.what ? notch(this.game) : mend(this.game, q.way); if (!m) return;
     if (!this.raising && !q.what) this.audio.build(); else if (q.what) this.audio.pluck?.(523, 0.05, this.audio.sfx, 0.3); this.haptic('success'); c.cheer = 1.2; this.save(); this.ui.refreshGoal(); this.ui.showContext('poi', id, { told: m }); this.toldFor = 9; // what it brought to light, long enough to read
   }
@@ -902,7 +928,7 @@ class App {
     if (this.home && kind !== 'brook') { const at = kind === 'poi' ? this.game.terrain.pois[ref] : ref; this.walkNear(at.x, at.z, null); return; }
     if (kind === 'tree') { this.onTreeTap(ref); this.ui.ctx?.querySelector('.go')?.focus({ preventScroll: true }); return; }
     if (kind === 'today') return this.goToday(ref);
-    if (kind === 'touch') { if (ref.trace) return this.goTrace(ref); if (ref.stage) return this.goStage(ref); this.select(null); this.ui.showContext('touch', ref); this.walkNear(ref.x, ref.z, null); return; }
+    if (kind === 'touch') { if (ref.old) return this.goOld(ref.old); if (ref.trace) return this.goTrace(ref); if (ref.stage) return this.goStage(ref); this.select(null); this.ui.showContext('touch', ref); this.walkNear(ref.x, ref.z, null); return; }
     if (kind === 'use') return this.goUse(ref);
     if (kind === 'door') return this.goDoor(ref);
     if (kind === 'note') return this.goNote(ref);
@@ -1259,7 +1285,7 @@ class App {
       if (a.type === 'large') this.atLarge(a.work);
       if (a.type === 'today') this.touchToday(a.key);
       if (a.type === 'door') this.atDoor();
-      if (a.type === 'mend') this.mending = { way: a.way, what: a.what, sp: a.sp, id: a.id, t: 0, n: 0 };
+      if (a.type === 'mend') this.mending = { way: a.way, what: a.what, sp: a.sp, id: a.id, old: a.old, t: 0, n: 0 };
       if (a.type === 'note') this.atNote();
       if (a.type === 'sleep') this.sleep(a.bed, true);
       if (a.type === 'plant') this.doPlant(a.sp, a.x, a.z);
@@ -1562,7 +1588,7 @@ class App {
     if (this.placing.module) return this.updateModuleGhost();
     const pl = this.placing, def = BUILDING_BY_ID[pl.type];
     const c = canPlace(this.game, pl.type, pl.x, pl.z, pl.rot, pl.moving?.id);
-    const cost = pl.moving ? {} : buildingCost(def, pl.mat);
+    const cost = pl.moving ? {} : costOn(this.game, def, pl.mat, pl.x, pl.z, pl.rot);
     const afford = hasAll(this.game.state, cost);
     // Whoever it would stand beside: a trail of dots, and a word about it.
     const near = c.ok ? neighboursOf(this.game.state, { id: pl.moving?.id, type: pl.type, x: pl.x, z: pl.z, rot: pl.rot }) : [];
@@ -1804,7 +1830,7 @@ class App {
       // Somebody plays all through the evening, loudest by the fire.
       if (this.revels) { const [hx, hz] = this.game.folk.hearth(), q = this.game.state.player; if (this.game.folk.party !== 'on') this.revels = null; else if (Math.hypot(hx - q.x, hz - q.z) < 13) this.revels.update(dt, 0.34); }
       this.updateFishing(dt); this.updatePlaying(dt); this.updateLathe(dt); this.updatePot(dt); this.updateStage(dt);
-      this.updateChopping(dt); this.updateRound(dt); this.updateAim(dt); this.updateArrival(dt); this.updateLessons(dt); this.updateGoalCard(dt); this.updateMending(dt); this.updateLight(dt);
+      this.updateChopping(dt); this.updateRound(dt); this.updateAim(dt); this.updateArrival(dt); this.updateLessons(dt); this.updateGoalCard(dt); this.updateMending(dt); this.updateLight(dt); this.updateDusk(dt);
       this.hintTimer = (this.hintTimer || 0) - dt;
       if (this.hintTimer <= 0) {
         this.hintTimer = 0.4;

@@ -16,6 +16,7 @@ import { canPlace, lands, leadsAcross, tilesOf } from './construction.js';
 import { marked } from './marking.js';
 import { gainOf } from './waiting.js';
 import { addItem } from './progress.js';
+import { fireAt, stillBurns } from './oldyard.js';
 import { workplace, wordAt } from './yards.js';
 
 // Where Ember's fire burns, from the middle of the cabin (world/buildingModels.js).
@@ -203,7 +204,7 @@ export class Across {
   // --- The evening: a pot over your fire, by Ember's cabin, or at his camp.
   cook() {
     const g = this.game, s = g.state, a = this.a, v = this.v, w = POT[a.job ?? 'fell']; if (g.folk?.party === 'on') return false;
-    const fires = s.buildings.filter((b) => b.type === 'campfire').sort((p, q) => away(p.x, p.z, v.x, v.z) - away(q.x, q.z, v.x, v.z)).slice(0, 2).map((b) => ({ at: [b.x, b.z], b: b.id })), poi = g.terrain.pois.old_cabin;
+    const own = fireAt(s), fires = s.buildings.filter((b) => b.type === 'campfire').sort((p, q) => away(p.x, p.z, v.x, v.z) - away(q.x, q.z, v.x, v.z)).slice(0, 2).map((b) => ({ at: [b.x, b.z], b: b.id })), poi = g.terrain.pois.old_cabin; if (own) fires.unshift({ at: [own.x, own.z] });
     if (!fires.length && poi && s.poi.old_cabin && !s.mend?.hearth) fires.push({ at: [poi.x + 1, poi.z + 2], dx: HEARTH[0] - 1, dz: HEARTH[1] - 2 });
     const [cx, cz] = a.stand, free = RING.map(([x, z]) => [cx + x, cz + z]).find((q) => g.walkable(...q) && !g.isOccupied(...q)); if (free) fires.push({ at: free, fire: true });
     for (const f of fires) {
@@ -214,7 +215,7 @@ export class Across {
   }
   // Where he lives here he sits by the fire anyway: the pot hangs there then.
   keepPot() {
-    const g = this.game, s = g.state, a = this.a, t = s.time.t, on = a.over && t >= COOKS[0] && t < COOKS[1], own = lives(s) ? g.folk?.list.find((v) => v.patron === WHO && v.state === 'sit' && v.fire && s.buildings.includes(v.fire)) : null;
+    const g = this.game, s = g.state, a = this.a, t = s.time.t, on = a.over && t >= COOKS[0] && t < COOKS[1], own = lives(s) ? g.folk?.list.find((v) => v.patron === WHO && v.state === 'sit' && v.fire && stillBurns(s, v.fire)) : null;
     const gone = a.pot?.b && !s.buildings.some((b) => b.id === a.pot.b);
     if (a.pot && (!on || gone || (lives(s) && !own) || (!lives(s) && this.elsewhere()))) { delete a.pot; if (g.folk) g.folk.stale = true; if (this.v) { this.v.state = 'home'; this.v.t = 0; } }
     if (on && own && !a.pot) { a.pot = { at: [own.fire.x, own.fire.z], b: own.fire.id, mid: [own.fire.x + 0.5, own.fire.z + 0.5], soup: POT[a.job ?? 'fell'].soup }; g.emit('pot', { line: dayLine(s) }); }

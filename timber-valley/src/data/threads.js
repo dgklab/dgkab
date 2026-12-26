@@ -3,6 +3,7 @@
 // it says is true at that step, and nobody has been waiting.
 export const THREADS = {
   g_fell_pine: 'One of the pines is just right for a bench.',
+  g_old: 'Something straight lies under the brambles by the cabin. Brambles do not grow straight.',
   g_workbench: 'There is a level place in the grass. What would you put there first?',
   g_planks: 'Nothing has been sawn on your bench yet. How does fresh pine smell?',
   g_light: 'It is dry in the cabin now, but dark. Who would see a lamp in that window?',

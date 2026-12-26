@@ -2,7 +2,7 @@
 // pulsing dock button, the highlighted recipe or card) must reach the cabin.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, findSpot, run } from './helpers.js';
+import { newGame, findSpot, run, noYard } from './helpers.js';
 import { guideFor, GUIDED_GOALS, canAsk, likelyMaterial } from '../src/systems/guide.js';
 import { mend, nextMend } from '../src/systems/ember.js';
 import { Visitors } from '../src/systems/visitors.js';
@@ -13,6 +13,8 @@ import { strike, plant, addTree } from '../src/systems/forest.js';
 import { enqueue } from '../src/systems/crafting.js';
 import { place, leadsAcross } from '../src/systems/construction.js';
 import { BUILDING_BY_ID } from '../src/data/buildings.js';
+import { RUIN_BY_ID } from '../src/data/oldyard.js';
+import { workOld, lightFire } from '../src/systems/oldyard.js';
 
 test('following only the guide leads from the first pine to the cabin', () => {
   const g = newGame(); g.visitors = new Visitors(g);
@@ -29,6 +31,9 @@ test('following only the guide leads from the first pine to the cabin', () => {
         g.state.player.x = h.tree.x + 1.5; g.state.player.z = h.tree.z + 0.5;
         for (let i = 0; i < 200 && !strike(g, h.tree, i % 2 === 0).felled; i++);
         log.push(`fell ${h.tree.sp}`);
+      } else if (h.tree.old) { // the old yard: clear it, take it down, or raise it on its stones
+        const id = h.tree.id, r = RUIN_BY_ID[id], at = g.terrain.yard[id];
+        if (id === 'fire') { assert.ok(lightFire(g)); log.push('light the fire'); } else if (h.tree.down) { assert.ok(place(g, r.type, at.x, at.z, 0, likelyMaterial(g.state, BUILDING_BY_ID[r.type])).ok, `raise ${r.type}`); log.push(`raise ${r.type}`); } else { assert.ok(workOld(g, id)); log.push(`work at ${id}`); }
       } else { // a landmark: walk there
         const id = Object.keys(g.terrain.pois).find((k) => g.terrain.pois[k] === h.tree);
         const m = g.state.poi[id] && nextMend(g.state); if (id === 'old_cabin' && m) { assert.ok(m.ways.some((_, i) => mend(g, i))); log.push(`mend ${m.id}`); } else { g.visitPoi(id); log.push(`visit ${id}`); }
@@ -65,7 +70,7 @@ test('following only the guide leads from the first pine to the cabin', () => {
 });
 
 test('without a seed, the light shows a pine that may have one', () => {
-  const g = newGame(); for (const id of ['g_cabin_ruin', 'g_fell_pine', 'g_workbench', 'g_planks', 'g_roof', 'g_light', 'g_near']) g.state.goalsDone[id] = 1;
+  const g = newGame(); for (const id of ['g_cabin_ruin', 'g_fell_pine', 'g_old', 'g_workbench', 'g_planks', 'g_roof', 'g_light', 'g_near']) g.state.goalsDone[id] = 1;
   for (const k of Object.keys(g.state.inventory)) if (k.endsWith('_seed')) delete g.state.inventory[k];
   assert.equal(g.currentGoal().id, 'g_plant'); assert.equal(guideFor(g).tree?.sp, 'pine');
 });

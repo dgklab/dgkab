@@ -9,6 +9,7 @@ import { takeGrown } from './grown.js';
 import { noteNeighbours } from './neighbours.js';
 import { hasBrook, bedOf } from './brook.js';
 import { frontOf } from './turning.js';
+import { costOn, stonesAt, less } from './oldyard.js';
 
 export function visibleBuildings(state) { return BUILDINGS.filter((b) => isKnown(state, b)); }
 
@@ -94,7 +95,7 @@ export function place(game, defId, x, z, rot = 0, slotSpecies = null) {
   if (!def) throw new Error(`Unknown building ${defId}`);
   if (!isKnown(game.state, def)) return { ok: false, reason: 'Not yet discovered' };
   const sp = def.slot ? (slotSpecies || def.slot.options[0]) : null;
-  const cost = buildingCost(def, sp);
+  const cost = costOn(game, def, sp, x, z, rot); // less on old stones (systems/oldyard.js)
   if (!hasAll(game.state, cost)) return { ok: false, reason: 'Not enough materials' };
   const c = canPlace(game, defId, x, z, rot);
   if (!c.ok) return c;
@@ -104,7 +105,7 @@ export function place(game, defId, x, z, rot = 0, slotSpecies = null) {
   // The finest timber set aside for this species goes into the build.
   if (sp) { const g = takeBest(s, sp); if (g) b.grade = g; const day = takeGrown(s, sp, def.slot.count); if (day !== null) b.sown = day; }
   s.buildings.push(b);
-  game.indexBuilding(b);
+  game.indexBuilding(b); if (stonesAt(game, defId, x, z, rot)) b.less = 1; // taken down again it gives back what it took
   const n = (s.stats.built[defId] || 0);
   s.stats.built[defId] = n + 1;
   // Full mastery for the first few of each kind, then a trickle – rewards
@@ -130,7 +131,7 @@ export function demolish(game, buildingId) {
   if (def.settler) return false; // somebody lives there; it can be moved
   s.buildings.splice(i, 1);
   game.unindexBuilding(b);
-  for (const [id, n] of Object.entries(buildingCost(def, b.mat))) addItem(game, id, n, 'refund');
+  for (const [id, n] of Object.entries(b.less ? less(buildingCost(def, b.mat)) : buildingCost(def, b.mat))) addItem(game, id, n, 'refund');
   if (b.grade) addGraded(s, b.mat, b.grade);
   game.emit('demolished', { building: b, def });
   return true;

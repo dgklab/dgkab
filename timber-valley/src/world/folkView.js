@@ -40,7 +40,7 @@ export class FolkView {
     for (const t of touches) {
       const tree = t.kind === 'tree' && this.game.index.trees.get(t.z * this.game.terrain.W + t.x), kit = buildModel(t.model, 'pine', 0, tree ? { ...t.opts, r: trunkRadius(tree.sp) * 1.1 } : t.opts ?? {}), g = new THREE.Group(), fresh = was && !was.has(sign(t));
       g.add(kit.group);
-      const x = t.x + 0.5, z = t.z + 0.5, water = t.kind === 'water', y = water ? -0.05 : this.heightAt(x, z) - 0.01;
+      const x = t.old ? t.mid[0] : t.x + 0.5, z = t.old ? t.mid[1] : t.z + 0.5, water = t.kind === 'water', y = water ? -0.05 : this.heightAt(x, z) - 0.01;
       g.position.set(x, y, z); g.rotation.y = this.facing(t);
       // Glowing parts share the light of every other window in the valley.
       g.traverse((o) => { if (o.isMesh && kit.glows.includes(o.material)) o.material = glowMatShared(`#${o.material.emissive.getHexString()}`); });
@@ -56,6 +56,8 @@ export class FolkView {
           groups.get(id).geos.push(geo);
         });
         if (!tree) tiles.add(t.z * this.game.terrain.W + t.x);
+        if (t.old) for (let dz = -2; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (t.wide > 1) tiles.add((t.z + dz) * this.game.terrain.W + t.x + dx);
+        if (t.old === 'fire' && t.opts.on) { const p = new THREE.Vector3(x, y + 0.7, z); this.lights.push({ pos: p, color: new THREE.Color('#ffa65a'), distance: 5 + t.opts.on * 1.3, intensity: 0, max: 8 + t.opts.on * 4 }); this.smoke.push(Object.assign(p.clone().setY(y + 1 + t.opts.on * 0.15), { tall: t.opts.on > 1 })); }
         if (t.use) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) tiles.add((t.z + dz) * this.game.terrain.W + t.x + dx);
       }
       if (SMOKES[t.model]) this.smoke.push(Object.assign(new THREE.Vector3(x, y + SMOKES[t.model], z), { night: t.model === 't_kiln' && night, tall: t.model === 't_camp' }));
@@ -88,9 +90,10 @@ export class FolkView {
     return best;
   }
   // Where something is right now; a ferry is seldom where it was.
-  placeOf(t) { const b = this.boats.find((q) => q.t.key === t.key); return b?.way ? b.group.position : { x: t.x + 0.5, y: this.heightAt(t.x + 0.5, t.z + 0.5), z: t.z + 0.5 }; }
+  placeOf(t) { const b = this.boats.find((q) => q.t.key === t.key); return b?.way ? b.group.position : t.old ? { x: t.mid[0], y: this.heightAt(...t.mid), z: t.mid[1] } : { x: t.x + 0.5, y: this.heightAt(t.x + 0.5, t.z + 0.5), z: t.z + 0.5 }; }
   // Seats by the water look out over it; what has a front turns it to you.
   facing(t) {
+    if (t.old) return 0;
     if (t.yard) return t.model === 'y_fence' ? Math.atan2(t.x + 0.5 - t.mid[0], t.z + 0.5 - t.mid[1]) : t.kind === 'flat' ? angleOf(t) : Math.PI / 4 + ((t.x * 7 + t.z * 5) % 5 - 2) * 0.12;
     if (t.model === 't_step' || t.across) return t.opts.a;
     if (t.door || t.stage || t.trace || t.turned) return Math.PI / 4; // they look at whoever looks at them
@@ -109,7 +112,7 @@ export class FolkView {
   // little above the ground they stand on, which lies behind them.
   touchAt(x, z) {
     let best = null, near = 0.85;
-    for (const t of this.game.folk?.touches ?? []) { if ((t.kind === 'flat' && !t.today) || (t.kind === 'tree' && !this.game.folk.fresh(t))) continue; const q = this.placeOf(t), d = Math.hypot(q.x - x, q.z - z) - (t.big ? 1.5 : t.use ? 0.35 : 0); if (d < near) { near = d; best = t; } }
+    for (const t of this.game.folk?.touches ?? []) { if ((t.kind === 'flat' && !t.today && !t.old) || (t.kind === 'tree' && !this.game.folk.fresh(t))) continue; const q = this.placeOf(t); if (t.old && Math.abs(x - q.x) <= t.size[0] / 2 && Math.abs(z - q.z) <= t.size[1] / 2) return t; const d = Math.hypot(q.x - x, q.z - z) - (t.big ? 1.5 : t.old ? (t.wide - 1) * 0.45 : t.use ? 0.35 : 0); if (d < near) { near = d; best = t; } }
     return best;
   }
 

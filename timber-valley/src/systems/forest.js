@@ -1,4 +1,5 @@
 // The living forest: growth, natural regeneration, felling and planting.
+import { onStones } from './oldyard.js';
 import { wantsResin } from './ember.js';
 import { SPECIES_BY_ID, STAGE_SPROUT, STAGE_MATURE, STAGE_ANCIENT } from '../data/species.js';
 import { TOOLS } from '../data/tools.js';
@@ -156,7 +157,7 @@ export function plant(game, spId, x, z) {
 
 // Somebody else puts a seedling in the ground (systems/folk.js).
 export function plantFor(game, spId, x, z) {
-  if (!canPlant(game, x, z).ok) return null;
+  if (!canPlant(game, x, z).ok || onStones(game, x, z)) return null;
   const tree = makeTree(game.state.nextId++, spId, x, z, STAGE_SPROUT, game.rnd);
   tree.g = 0; tree.planted = true;
   addTree(game, tree);
@@ -270,7 +271,7 @@ function naturalSeeding(game) {
     let neighbours = 0;
     for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) if (game.index.trees.has((z + dz) * game.terrain.W + x + dx)) neighbours++;
     if (neighbours > 5) continue;
-    if (game.nearBuilding(x, z, 1) || isWorn(s, x, z) || inFrame(game, x, z) || keepsOff(game, x, z)) continue;
+    if (game.nearBuilding(x, z, 1) || isWorn(s, x, z) || inFrame(game, x, z) || keepsOff(game, x, z) || onStones(game, x, z)) continue;
     const t = makeTree(s.nextId++, parent.sp, x, z, STAGE_SPROUT, rnd);
     t.g = 0; addTree(game, t);
     return;

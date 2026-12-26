@@ -1,7 +1,7 @@
 // 0.2: first-steps guidance, timber quality and the v3 save format.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newGame, fellOne, build } from './helpers.js';
+import { newGame, fellOne, build, noYard } from './helpers.js';
 import { guideFor, GUIDED_GOALS } from '../src/systems/guide.js';
 import { gradeFor, addGraded, bestStock, takeBest } from '../src/systems/quality.js';
 import { strike } from '../src/systems/forest.js';
@@ -10,7 +10,7 @@ import { createNewState, deserialize, SAVE_VERSION } from '../src/core/state.js'
 import { STAGE_ANCIENT } from '../src/data/species.js';
 
 test('guide points a new player at a nearby fellable pine', () => {
-  const g = newGame(); g.state.goalsDone.g_cabin_ruin = 1; // it comes first: tests/steps.test.js
+  const g = noYard(newGame()); g.state.goalsDone.g_cabin_ruin = 1; // it comes first: tests/steps.test.js
   const h = guideFor(g);
   assert.ok(h.tree, 'a tree is highlighted');
   assert.equal(h.tree.sp, 'pine');
@@ -24,7 +24,7 @@ test('guide points a new player at a nearby fellable pine', () => {
 });
 
 test('guide walks through workbench, planks and planting, then lets go', () => {
-  const g = newGame(); g.state.goalsDone.g_cabin_ruin = 1; // it comes first: tests/steps.test.js
+  const g = noYard(newGame()); g.state.goalsDone.g_cabin_ruin = 1; // it comes first: tests/steps.test.js
   fellOne(g, 'pine');
   g.checkGoals();
   g.state.inventory.pine_log = 6;

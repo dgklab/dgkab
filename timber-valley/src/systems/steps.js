@@ -13,8 +13,8 @@ import { ITEM_BY_ID } from '../data/items.js';
 
 const CARDS = CHAPTERS.filter((c) => c.card);
 export function readShown(o, s) {
-  if (o && typeof o === 'object' && !Array.isArray(o)) return Object.fromEntries([...CARDS.map((c) => c.id), 'night'].filter((k) => Object.hasOwn(o, k) && o[k]).map((k) => [k, 1]));
-  const now = currentChapter(s)?.id; return { night: 1, ...Object.fromEntries(CARDS.filter((c) => c.id === now || isDone(s, c)).map((c) => [c.id, 1])) };
+  if (o && typeof o === 'object' && !Array.isArray(o)) return Object.fromEntries([...CARDS.map((c) => c.id), 'night', 'dusk'].filter((k) => Object.hasOwn(o, k) && o[k]).map((k) => [k, 1]));
+  const now = currentChapter(s)?.id; return { night: 1, dusk: 1, ...Object.fromEntries(CARDS.filter((c) => c.id === now || isDone(s, c)).map((c) => [c.id, 1])) };
 }
 // The card that has not been shown yet, or null: { id, title, line, first }.
 export function cardDue(s) {

@@ -11,6 +11,7 @@
 
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { LEVEL_H, FLOOR_T } from './modules.js';
+import { fireAt } from './oldyard.js';
 
 export const REST_AFTER = 8;       // seconds of stillness before sitting down
 export const CARRY_FOR = 60;       // seconds before a carried log is set down anyway
@@ -59,6 +60,8 @@ export function restSpot(state, x, z, lv = 0, taken = []) {
       ? { kind: 'bench', x: c.x + Math.cos(-(b.rot || 0) * Math.PI / 2) * side, z: c.z - Math.sin(-(b.rot || 0) * Math.PI / 2) * side, heading: -(b.rot || 0) * Math.PI / 2, rank }
       : { kind: 'fire', x, z, heading: Math.atan2(c.x - x, c.z - z), rank };
   }
+  const own = lv ? null : fireAt(state); // the bonfire in the old yard
+  if (own) { const dx = own.x + 0.5 - x, dz = own.z + 0.5 - z, d = Math.hypot(dx, dz); if (d <= FIRE_REACH && !(best && best.rank <= 10 + d)) best = { kind: 'fire', x, z, heading: Math.atan2(dx, dz), rank: 10 + d }; }
   if (best) delete best.rank;
   return best;
 }

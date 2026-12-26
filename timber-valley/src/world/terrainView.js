@@ -1,5 +1,6 @@
 // Terrain, water and scattered ground detail (grass, flowers, rocks, ferns,
 // mushrooms). All decoration is deterministic from the seed and instanced.
+import { onGround } from './merge.js';
 import * as THREE from 'three';
 import { mergeGeometries } from '../../vendor/addons/BufferGeometryUtils.js';
 import { TILE, heightAt } from '../core/worldgen.js';
@@ -205,23 +206,23 @@ function grassTuft() {
 }
 function flower(color) {
   const stem = new THREE.CylinderGeometry(0.01, 0.01, 0.22, 3); stem.translate(0, 0.11, 0);
-  const head = new THREE.IcosahedronGeometry(0.05, 0); head.translate(0, 0.24, 0);
+  const head = new THREE.OctahedronGeometry(0.055, 0); head.translate(0, 0.24, 0);
   return mergeGeometries([tag(stem, '#5f7d3e', LEAF.DECIDUOUS, '#8a7a3a'), tag(head, color, LEAF.DECIDUOUS, '#a8743c')]);
 }
 function rock() {
-  const g = new THREE.DodecahedronGeometry(0.22, 0);
+  const g = onGround(new THREE.DodecahedronGeometry(0.22, 0));
   g.scale(1, 0.6, 0.85); g.translate(0, 0.05, 0);
   return tag(g, '#8f8e86');
 }
 function bush() {
   const parts = [];
   for (let i = 0; i < 4; i++) {
-    const g = new THREE.IcosahedronGeometry(0.22 + (i % 2) * 0.06, 0);
+    const g = onGround(new THREE.IcosahedronGeometry(0.22 + (i % 2) * 0.06, 0));
     g.translate(Math.cos(i * 1.7) * 0.16, 0.18 + (i % 2) * 0.06, Math.sin(i * 1.7) * 0.16);
     parts.push(tag(g, i % 2 ? '#6a8c45' : '#5b7d3e', LEAF.DECIDUOUS, '#9a5a2e'));
   }
   // Berries
-  for (let i = 0; i < 3; i++) { const g = new THREE.IcosahedronGeometry(0.035, 0); g.translate(Math.cos(i * 2.2) * 0.24, 0.26, Math.sin(i * 2.2) * 0.24); parts.push(tag(g, '#b3394a', LEAF.DECIDUOUS, '#b3394a')); }
+  for (let i = 0; i < 3; i++) { const g = new THREE.OctahedronGeometry(0.038, 0); g.translate(Math.cos(i * 2.2) * 0.24, 0.26, Math.sin(i * 2.2) * 0.24); parts.push(tag(g, '#b3394a', LEAF.DECIDUOUS, '#b3394a')); }
   return mergeGeometries(parts);
 }
 function fern() {

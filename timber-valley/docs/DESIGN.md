@@ -372,6 +372,17 @@ Trees do not fit in a bag. Logs, planks, beams and figured wood lie in a stack a
 
 Tobben goes on while one is in another valley, by the rules in “Two good hands”. Only time that is played counts, never a closed game, and he tells in one line what he did.
 
+## Ember’s old yard
+
+Only in worlds begun from 2.26 on (`lay` 3, `state.old`, `terrain.yard`). A workbench, a log rack, a saw shed and a small house lie round Ember’s cabin, each under brambles. The player’s idea; run-down rather than burnt down, because a ruin raises questions and ash only answers one.
+
+- **Two things to do at each:** clear the brambles, take it down. A few calm strokes, no waiting. The first shows what it is, the second leaves a question. What is sound goes on the stack, what is not on the pile.
+- **The fire is for the evening.** The pile burns only when it is dark. The first evening the light stands by it, if one is close; nothing is lost by letting it be. A larger pile makes a larger fire, it burns until morning, and Tobben, the neighbours and friends on a visit sit down by it. Later four branches are enough for one any evening.
+- **Old stones are an offer.** What stood there costs a third less there. Taken down again it gives back what it took. Everything can be built anywhere, as always.
+- **The bench and the rack lie side by side**, as Ember had them: raise both where they stood and one finds out why.
+- **Never how many.** No text counts them, and only the first is a step in a chapter.
+- **The question:** why did everybody leave? Tools hung up, a beam half sawn, logs never burnt, a bed never slept in. Not answered here (DEVLOG 2.26).
+
 ## The two trades
 
 Two ways to make a living from the same forest (`systems/trade.js`). They must differ in what the player *does*. The producer plans with everything in the open: room, racks, carts, terms. The artisan listens: people say what a thing is for, and the player works out what that means.

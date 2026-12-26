@@ -6,7 +6,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 
 # What is left
 
-As of 2.25.0 (26 December 2026). 30 of the forty rings are in the game, 10 are not. Seven versions, three stops where real people play, and an iPhone app. A stop is a real stop: if the answer is no, what comes after it is planned again before anything new is built.
+As of 2.26.0 (26 December 2026). 30 of the forty rings are in the game, 10 are not. Seven versions, three stops where real people play, and an iPhone app. A stop is a real stop: if the answer is no, what comes after it is planned again before anything new is built.
 
 For every version: all ten checks pass here and on GitHub, worlds from every earlier version open, no text lists or counts what is to come, and it is looked at in pictures, upright and sideways.
 
@@ -18,28 +18,28 @@ For every version: all ten checks pass here and on GitHub, worlds from every ear
 
 166. **Tobben goes on while one is in another valley** – *done in 2.25*. Same rules, only while one plays.
 
-167. **The run-down yard** – *the player’s idea, not decided*. The first valley begins as an old timber yard that has fallen in; one tears down, keeps what is sound, burns the rest on a bonfire at dusk, and builds it up again. New worlds only. To decide: run-down or burnt down, and whether it comes before Stop 1, since it changes the opening that people would be testing.
+167. **2.26 Ember’s old yard** – *the player’s idea; done in 2.26*. In new worlds a workbench, a log rack, a saw shed and a small house lie under the brambles round Ember’s cabin. One clears them, keeps what is sound, burns the rest at dusk, and may raise each on its old stones for a third less. See DESIGN, “Ember’s old yard”. The question it leaves, why everybody left, is to be answered in What Ember knew.
 
-147. **Stop 1: five people play 2.25 on two days** – *only the player can arrange it*. What are they trying to do after two minutes, and do they open it the next day without being asked?
+147. **Stop 1: five people play 2.26 on two days** – *only the player can arrange it*. What are they trying to do after two minutes, and do they open it the next day without being asked?
 
-148. **2.26 Supper for three**. Levels 17–20: yard, first neighbour and notice board in a firmer order, the first supper at Ember’s hearth, the note in the second cup.
+148. **2.27 Supper for three**. Levels 17–20: yard, first neighbour and notice board in a firmer order, the first supper at Ember’s hearth, the note in the second cup.
    - Done when a new player eats with two others before the village grows, and the note asks without answering. Needs decision A below.
 
-149. **2.27 Three chimneys**. Levels 21–26: a quarrel settled in one’s own way, the brook with a dish that has a story, a thing with one’s own name in it, a green between the houses.
+149. **2.28 Three chimneys**. Levels 21–26: a quarrel settled in one’s own way, the brook with a dish that has a story, a thing with one’s own name in it, a green between the houses.
    - Done when the same quarrel ends differently in two worlds. New rings: the water, the name.
 
-150. **2.28 The evening of all lights**. Levels 27–30: the dock, and one evening with every window lit and one dark.
-   - Done when the evening stays within 380k triangles; the feast is at 376k today, so savings come first (84). New rings: the dock, the evening.
+150. **2.29 The evening of all lights**. Levels 27–30: the dock, and one evening with every window lit and one dark.
+   - Done when the evening stays within 380k triangles; the feast is at 368k since 2.26. New rings: the dock, the evening.
 
 151. **Stop 2: people play the village.** Are two people’s villages unlike each other? What do they think the dark window is?
 
-152. **2.29 What Ember knew**. Levels 31–34: the weaver’s hut, a wood planted with Tobben for somebody else, the great oak, the bucket with a hole.
+152. **2.30 What Ember knew**. Levels 31–34: the weaver’s hut, a wood planted with Tobben for somebody else, the great oak, the bucket with a hole.
    - Done when Tobben can be given several trees at once (left from 141 and 143). New rings: the wood, the bucket.
 
-153. **2.30 Passing it on**. Levels 35–38: a child who learns from the player, the night the lamps go out, the willow, the horse given away.
+153. **2.31 Passing it on**. Levels 35–38: a child who learns from the player, the night the lamps go out, the willow, the horse given away.
    - Done when nothing breaks and nothing is lost that night. New rings: the child, the night, the horse goes on. Needs decision B.
 
-154. **2.31 Two cups**. Levels 39–40: Hedvig and the second cup, a letter to whoever comes next, the valley from above. The two trades move to after the end in new worlds; whoever has one keeps it.
+154. **2.32 Two cups**. Levels 39–40: Hedvig and the second cup, a letter to whoever comes next, the valley from above. The two trades move to after the end in new worlds; whoever has one keeps it.
    - Done when the ending cannot be known before it, and when old worlds lose nothing. New ring: the letter. That is the fortieth.
 
 155. **Stop 3: somebody plays to the end.** Who was the second cup for? They should be able to say it themselves.
@@ -59,15 +59,15 @@ For every version: all ten checks pass here and on GitHub, worlds from every ear
 161. **The shell** (2, docs/READY.md): serves the files, answers vibration, opens the share sheet, keeps the worlds, and comes back exactly after being interrupted. Needs 159.
 162. **Tuned on a phone** (1, 84): iPhone 12 at 60 frames a second by day and 45 at night with ten lit houses. If not: simpler crowns far away first.
 163. **VoiceOver and the largest text on a phone** (23, 43).
-164. **TestFlight**, from 2.28 if decision C is taken so; then icon in 1024, pictures and text for the App Store.
+164. **TestFlight**, from 2.29 if decision C is taken so; then icon in 1024, pictures and text for the App Store.
 
 ## Decisions waiting
 
 | | Before | Question | Recommended |
 |---|---|---|---|
-| A | 2.26 | The weaver’s hut already tells that the child was Hedvig’s mother, and can be reached before the village is built. The ending is given away | The hut tells of a child, Hedvig says who at the end; new worlds only. (Or: open the Water Meadows later; or leave it) |
-| B | 2.30 | Who is the child who learns? | A neighbour’s child. (Or: somebody by boat; or Tobben’s grandchild) |
-| C | the app | When does it go to the App Store? | After 3.0, with TestFlight from 2.28. (Or: after 2.28, to be continued; or only the web) |
+| A | 2.27 | The weaver’s hut already tells that the child was Hedvig’s mother, and can be reached before the village is built. The ending is given away | The hut tells of a child, Hedvig says who at the end; new worlds only. (Or: open the Water Meadows later; or leave it) |
+| B | 2.31 | Who is the child who learns? | A neighbour’s child. (Or: somebody by boat; or Tobben’s grandchild) |
+| C | the app | When does it go to the App Store? | After 3.0, with TestFlight from 2.29. (Or: after 2.29, to be continued; or only the web) |
 | D | after release | Accounts (69) | iCloud in the app. (Or: a service of one’s own; or files, as today) |
 
 ## Set aside, not planned

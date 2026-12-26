@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.26.0 – Ember’s old yard
+In worlds you begin from now on. Worlds you already have open as they were.
+- **You inherit a timber yard that has fallen in.** Ember’s cabin is the first ruin. Others lie under the brambles around it. A few calm strokes clear them, a few more take them down.
+- **What is sound goes on your stack, the rest on a pile** by the cabin. Light it when it is dark. A larger pile makes a larger fire, and Tobben and the neighbours come and sit by it.
+- **The old stones are an offer.** Raise what stood there where it stood, for a third less timber, or build it somewhere else.
+- **For everybody:** fewer words at the start, and a lighter picture.
+
 ## 2.25.0 – The fourth leg
 - **The wooden horse can stand.** In the forgotten workshop you give it the leg it lacks, in a wood you choose. Then it stands at home, on a stump of its own.
 - **A notch of your own.** When Ember’s cabin has a door you can cut one below the forty, and another every spring.

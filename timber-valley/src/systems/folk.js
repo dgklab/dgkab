@@ -35,6 +35,7 @@ import { readWhat, whatTouches, updateWhat, whatWord, theWheel } from './purpose
 import { helpWithMarks } from './marking.js';
 import { campTouches } from './across.js';
 import { stackKey, stackTouches } from './stack.js';
+import { oldKey, oldTouches, fireAt, stillBurns } from './oldyard.js';
 import { horseTouches } from './horse.js';
 import { finish, nextTask } from './hands.js';
 import { COOKS } from '../data/hands.js';
@@ -181,7 +182,7 @@ export class Folk {
     const had = s.folk.marks, kept = {};
     // What came of your note is to stand by your door, however full the yard is.
     const tight = () => new Set([...solid, ...all.map((q) => q.z * W + q.x)]);
-    for (let t of [...campTouches(s), ...stackTouches(g), ...horseTouches(s), ...playTouches(s), ...traceTouches(s), ...workTouches(s), ...marksOf(s), ...feastTouches(s), ...posts(s), ...useTouches(s), ...clearTouches(s), ...whatTouches(s), ...turnedTouches(s), ...pairTouches(s), ...arcTouches(s), ...doorTouches(s), ...noteTouches(s), ...todayTouches(s), ...yardTouches(s, g.yards?.lanes).sort((a, b) => !had[a.key] - !had[b.key])]) {
+    for (let t of [...campTouches(s), ...oldTouches(g), ...stackTouches(g), ...horseTouches(s), ...playTouches(s), ...traceTouches(s), ...workTouches(s), ...marksOf(s), ...feastTouches(s), ...posts(s), ...useTouches(s), ...clearTouches(s), ...whatTouches(s), ...turnedTouches(s), ...pairTouches(s), ...arcTouches(s), ...doorTouches(s), ...noteTouches(s), ...todayTouches(s), ...yardTouches(s, g.yards?.lanes).sort((a, b) => !had[a.key] - !had[b.key])]) {
       let was = had[t.key] ?? t.at; const door = [-9, -9]; if (t.yard && was && Math.hypot(was[0] + 0.5 - t.mid[0], was[1] + 0.5 - t.mid[1]) > (t.main ? 11 : t.reach) + 0.5) was = null; // a yard goes where its heart goes
       if (t.far && was && Math.hypot(was[0] + 0.5 - t.mid[0], was[1] + 0.5 - t.mid[1]) > t.far) was = null; // and the timber with it
       let at = t.fixed ?? (was && (t.big ? this.stands(t, was) : this.fits(t, was, door, t.note || t.yard ? tight() : taken)) ? was : this.seek(t, t.note ? tight() : taken));
@@ -341,6 +342,7 @@ export class Folk {
     const g = this.game, s = g.state, st = g.terrain.start, own = s.buildings.find((b) => b.type === 'cabin'), c = own ? mid(own) : [st.x + 0.5, st.z + 0.5];
     const f = s.buildings.filter((b) => b.type === 'campfire').sort((a, b) => Math.hypot(a.x - c[0], a.z - c[1]) - Math.hypot(b.x - c[0], b.z - c[1]))[0];
     if (f) return [f.x + 0.5, f.z + 0.5];
+    const old = fireAt(s); if (old) return [old.x + 0.5, old.z + 0.5];
     const b = this.touches.find((t) => t.model === 't_bonfire'); return b ? [b.x + 0.5, b.z + 0.5] : c;
   }
   // Young trees set out the way you wanted them. Returns where to look.
@@ -445,7 +447,7 @@ export class Folk {
     if (this.dawn <= 0 && this.told.n < A_DAY && [updatePlay, updatePair, updatePaint, updateWhat, updateTurned, leaveTrace, helpWithMarks].some((f) => f(this.game))) { this.stale = true; this.dawn = BETWEEN; this.told.n++; } updateSkies(this.game); if (room(this.game) && updateDoor(this.game)) this.stale = true; if (s.folk.door && this.step !== onStep(s)) { this.step = onStep(s); this.stale = true; } updateLetters(this.game, dt); const g = this.game; updateMoments(g, dt, may(g, 'asks')); updateFeast(g); if (may(g, 'tale')) updateTales(g); if (may(g, 'arc')) updateArcs(g); updateWorks(this.game); updateClearing(this.game); updateUses(this.game, this); if (begin(g, this, may(g, 'today') || skyDay(s) || (s.time.t > 0.72 && !!skyToday(s)) || !!skyYesterday(s)?.next) || follow(s)) this.stale = true;
     if (this.gifts && s.time.t > 0.24) this.doorstep();
     if (feastNow(s) !== this.party) { this.stale = true; if (feastNow(s) === 'on') this.gather(); }
-    { const k = stackKey(s); if (k !== this.stack) { this.stack = k; this.stale = true; } }
+    { const k = stackKey(s) + oldKey(s); if (k !== this.stack) { this.stack = k; this.stale = true; } }
     if (this.stale) this.layout();
     for (const id of neighbours(s)) { const rec = this.rec(id); if (rec.n < LAST[id] && (rec.g += dt) >= GROW_EVERY) { rec.g = 0; this.grow(id); } }
     for (const v of [...this.list]) { v.moving = false; if (v.guest && this.party !== 'on') this.leave(v, dt); else if (this.party === 'on') this.revel(v, dt); else { if (v.state === 'dance') { v.state = 'home'; v.t = 1; } this.tend(v, dt); } v.wave = Math.max(0, v.wave - (this.party === 'on' ? dt : 0)); }
@@ -519,7 +521,7 @@ export class Folk {
       if (calls?.walk(v, dt)) this.arrive(v); else if (!v.path.length) { v.state = 'home'; v.t = 2; v.goal = null; }
       return;
     }
-    if (v.state === 'sit') { if (v.fire?.free ? (v.t -= dt) < -30 || t > 0.72 || !this.touches.some((q) => q.today && q.x === v.fire.x && q.z === v.fire.z) : night || t < 0.7 || !s.buildings.includes(v.fire)) { v.state = 'home'; v.t = 0; v.fire = null; } else { v.heading = Math.atan2(v.fire.x + 0.5 - v.x, v.fire.z + 0.5 - v.z); return; } }
+    if (v.state === 'sit') { if (v.fire?.free ? (v.t -= dt) < -30 || t > 0.72 || !this.touches.some((q) => q.today && q.x === v.fire.x && q.z === v.fire.z) : night || t < 0.7 || !stillBurns(s, v.fire)) { v.state = 'home'; v.t = 0; v.fire = null; } else { v.heading = Math.atan2(v.fire.x + 0.5 - v.x, v.fire.z + 0.5 - v.z); return; } }
     if (v.state === 'work') v.work = v.pose;
     if ((v.t -= dt) > 0) return;
     v.work = null; nailed(v); this.next(v, night, t);
@@ -539,7 +541,7 @@ export class Folk {
     if (!home) return;
     if (night) { if (!this.go(v, besides(g, home).slice(0, 2), { kind: 'bed' })) { v.state = 'in'; } return; }
     if (t > 0.74) {
-      const fire = s.buildings.filter((b) => b.type === 'campfire' && Math.hypot(b.x - home.x, b.z - home.z) < 34).sort((a, b) => Math.hypot(a.x - v.x, a.z - v.z) - Math.hypot(b.x - v.x, b.z - v.z))[0];
+      const own = fireAt(s), fire = [...(own ? [own] : []), ...s.buildings.filter((b) => b.type === 'campfire')].filter((b) => Math.hypot(b.x - home.x, b.z - home.z) < 34).sort((a, b) => Math.hypot(a.x - v.x, a.z - v.z) - Math.hypot(b.x - v.x, b.z - v.z))[0];
       const seats = fire ? g.visitors?.seats(fire, v) ?? [] : [];
       if (seats.length && this.go(v, seats.slice(0, 3), { kind: 'fire', fire })) return;
     }

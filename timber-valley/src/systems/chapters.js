@@ -22,7 +22,8 @@ export const nextStep = (s) => { const c = currentChapter(s); return c ? left(s,
 export function choices(s) { const open = openChapters(s); return open.length > 1 && !open.some((c) => c.id === s.focus) ? open : null; }
 export function choose(game, id) { const s = game.state; if (id !== null && !openChapters(s).some((c) => c.id === id)) return false; s.focus = id; game.emit('focus', { id }); return true; }
 export function progress(s, c = currentChapter(s)) {
-  if (!c) return null; const ids = Object.keys(c.steps), now = ids.find((id) => !s.goalsDone[id]);
+  // A world from before the old yard has no such step.
+  if (!c) return null; const ids = Object.keys(c.steps).filter((id) => id !== 'g_old' || s.old), now = ids.find((id) => !s.goalsDone[id]);
   return { n: ids.length - left(s, c).length, of: ids.length, steps: ids.map((id) => ({ id, name: c.steps[id], done: !!s.goalsDone[id], now: id === now })) };
 }
 // One's letter home so far: a line for each chapter, in the order they were
