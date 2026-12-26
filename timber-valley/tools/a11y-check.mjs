@@ -235,7 +235,7 @@ for (const [name, panel, tab] of views) {
         'the bag, at home': () => { ui.tab.bag = 'timber'; ui.open('bag'); ui.tab.bag = 'all'; },
         'a leg for the horse': () => { s.horse = null; s.poi.workshop_ruin = 1; ui.showContext('poi', 'workshop_ruin'); },
         'the horse': () => ui.showContext('touch', { id: 'home', horse: true, says: 'the wooden horse', opts: { sp: 'silverwood' } }),
-        'a notch': () => { s.poi.old_cabin = 1; s.mend = { x: 1, z: 1, roof: { w: 0, day: 0 }, door: { w: 0, day: 0 }, lit: 1 }; ui.showContext('poi', 'old_cabin'); },
+        'a notch': () => { s.poi.old_cabin = 1; s.mend = { x: 1, z: 1, roof: { w: 0, day: 0 }, door: { w: 0, day: 0 }, lit: 1, hearth: { w: 0, day: 0 } }; ui.showContext('poi', 'old_cabin'); },
         'something that stands there': () => ui.showContext('touch', { id: 'solve', mark: 'signpost', day: 3, said: '“You are nearly there”', says: 'a sign says “You are nearly there”', opts: { words: 'You are nearly there' } }),
         'today': () => ui.showContext('today', { t: { key: 'x', says: 'Somebody has walked here in the night' }, r: { done: true, line: 'The tracks stop at a tin box under a stone. In it: three buttons, a blue feather and a note. “For whoever looks. Put something in for the next one.” You put in a pine cone.' } }),
         'logs in the grass': () => { s.yards.timber ??= { b: s.buildings[0]?.id ?? 1, n: 9, step: 2, day: 1, ways: [], on: 0, out: true, name: null, line: null }; Object.assign(s.yards.timber, { ways: [], out: true }); ui.showContext('yard', { yard: 'timber', ask: true, says: 'logs lying in the wet grass', line: 'They were laid down for a moment. The grass is growing over them.' }); },

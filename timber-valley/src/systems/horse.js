@@ -15,4 +15,4 @@ export function mendHorse(game, sp) {
   removeItems(game, { [`${sp}_plank`]: 1 }); s.horse = { sp, day: s.time.day }; if (game.folk) game.folk.stale = true; game.emit('horse', { sp }); return HORSE.done;
 }
 // It has a stump of its own to stand on, near where one lives.
-export const horseTouches = (s) => (s.horse ? [{ key: 'home:horse', id: 'home', model: 't_horse', kind: 'solid', says: 'the wooden horse', horse: true, where: 'cabin', slim: true, opts: { sp: s.horse.sp } }] : []);
+export const horseTouches = (s) => (s.horse ? [{ key: 'home:horse', id: 'home', model: 'h_horse', kind: 'solid', says: 'the wooden horse', horse: true, where: 'cabin', slim: true, opts: { sp: s.horse.sp } }] : []);

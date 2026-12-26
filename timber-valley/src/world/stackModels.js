@@ -11,7 +11,7 @@ const done = (k, b, s = 1) => { const g = mergeGeometries(b.list, false); g.comp
 // Logs to a row, from the ground up. A few, a heap, and in the end a proper pile.
 const ROWS = [[2], [3, 2], [4, 3, 2], [5, 4, 5, 4], [5, 4, 5, 4, 5]], R = 0.095;
 export const STACK_MODELS = {
-  t_stack(k, m, { n = 1, sp = 'pine', sawn = 0 } = {}) {
+  h_stack(k, m, { n = 1, sp = 'pine', sawn = 0 } = {}) {
     const b = new Bits(), { bark, wood } = SPECIES_BY_ID[sp], rows = ROWS[n - 1], wide = rows[0] * R * 2, left = sawn ? -0.2 : 0, L = 0.92;
     for (const z of [-0.28, 0.28]) b.box(wide + 0.12, 0.06, 0.07, POST, left, 0, z);
     rows.forEach((c, r) => { for (let i = 0; i < c; i++) {
@@ -25,7 +25,7 @@ export const STACK_MODELS = {
     done(k, b, 1.14);
   },
   // On a stump, so that one sees it from where one stands.
-  t_horse(k, m, { sp = 'birch' } = {}) {
+  h_horse(k, m, { sp = 'birch' } = {}) {
     const b = new Bits(), leg = SPECIES_BY_ID[sp].wood, y = 0.3, s = 1.05;
     b.cyl(0.3, 0.34, y, SPECIES_BY_ID.oak.bark, 0, 0, 0, { seg: 9 }); b.cyl(0.27, 0.27, 0.012, SPECIES_BY_ID.oak.wood, 0, y, 0, { seg: 9 });
     const box = (w, h, d, c, x, yy, z, r) => b.box(w * s, h * s, d * s, c, x * s, y + 0.01 + yy * s, z * s, r);

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.25.0 – The fourth leg
+- **The wooden horse can stand.** In the forgotten workshop you give it the leg it lacks, in a wood you choose. Then it stands at home, on a stump of its own.
+- **A notch of your own.** When Ember’s cabin has a door you can cut one below the forty, and another every spring.
+- **Your timber lies in a stack at home**, and you see it grow and shrink. The bag holds only what fits in a bag. Nothing is lost, there is no limit, and timber is fetched by itself wherever you build.
+- **Tobben goes on working while you are in another valley**, by the same rules as before, and tells you what he did when you come home. He rests while the game is closed.
+
 ## 2.24.2 – The ring is seen
 - A new ring now shows on every goal label. On a goal without a picture it could stay hidden; now it takes the leaf's place for a moment.
 

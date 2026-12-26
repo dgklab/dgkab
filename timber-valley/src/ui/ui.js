@@ -703,7 +703,7 @@ export class UI {
     } else if (kind === 'poi') {
       const def = POIS.find((p) => p.id === obj);
       const known = g.state.poi[obj];
-      if (obj === 'old_cabin' && known && !g.guest) html = this.emberCard(opts); else if (obj === HORSE_AT && known && !g.guest && (opts.told || canMendHorse(g.state))) html = this.horseCard(def, opts); else html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${known ? esc(def.name) : 'Something here…'}</div><div class="ctx-s">${!known ? 'Walk closer to look around.' : PAGE_AT[obj] ? '' : esc(def.desc)}</div>${known && PAGE_AT[obj] ? `<p class="ctx-say cat">“${esc(PAGE_AT[obj].text)}”</p><div class="ctx-s">A page of a notebook · ${PAGE_AT[obj].when.toLowerCase()}</div>` : ''}</div>${def.kind === 'landing' && known ? `<div class="ctx-actions">${this.sailButtons()}</div>` : ''}</div>`;
+      if (obj === 'old_cabin' && known && !g.guest) html = this.emberCard(opts); else if (obj === HORSE_AT && known && !g.guest && (opts.told || canMendHorse(g.state))) html = this.horseCard(def, opts); else html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${known ? esc(def.name) : 'Something here…'}</div><div class="ctx-s">${!known ? '' : PAGE_AT[obj] ? '' : esc(def.desc)}</div>${known && PAGE_AT[obj] ? `<p class="ctx-say cat">“${esc(PAGE_AT[obj].text)}”</p><div class="ctx-s">A page of a notebook · ${PAGE_AT[obj].when.toLowerCase()}</div>` : ''}</div>${def.kind === 'landing' && known ? `<div class="ctx-actions">${this.sailButtons()}</div>` : ''}</div>`;
     }
     if (!html) return;
     this.ctx = h(html);
@@ -814,7 +814,7 @@ export class UI {
     const s = this.game.state, m = nextMend(s), whole = !!s.mend?.hearth, q = placeText(s, 'old_cabin');
     const line = m ? m.ask : waitsForDark(s) ? DARK : whole ? HOME : q.desc;
     const way = (w, i) => { const ok = hasAll(s, w.cost); return `<button class="pill mendway${ok ? '' : ' dim'}" data-ctx="mend" data-to="${i}" aria-disabled="${!ok}"><span>${esc(w.say)}</span><span class="reqs">${this.costChips(w.cost, true)}</span></button>`; };
-    return `<div class="ctx ember"><div class="ctx-body"><div class="ctx-t">${esc(q.name)}</div><p class="ctx-say">${esc(line)}</p>${m ? `<div class="says" role="group" aria-label="What do you do?">${m.ways.map(way).join('')}</div>` : ''}${mayNotch(s) || (whole && bedtime(s)) ? `<div class="ctx-actions">${mayNotch(s) ? `<button class="pill" data-ctx="notch">${NOTCH.say}</button>` : ''}${whole && bedtime(s) ? '<button class="pill go" data-ctx="sleep">Sleep</button>' : ''}</div>` : ''}</div></div>`;
+    return `<div class="ctx ember"><div class="ctx-body"><div class="ctx-t">${esc(q.name)}</div><p class="ctx-say">${esc(line)}</p>${m ? `<div class="says" role="group" aria-label="What do you do?">${m.ways.map(way).join('')}</div>` : ''}${(!m && mayNotch(s)) || (whole && bedtime(s)) ? `<div class="ctx-actions">${!m && mayNotch(s) ? `<button class="pill" data-ctx="notch">${NOTCH.say}</button>` : ''}${whole && bedtime(s) ? '<button class="pill go" data-ctx="sleep">Sleep</button>' : ''}</div>` : ''}</div></div>`;
   }
   // The family legend (data/legend.js): what you know so far, and where to look next.
   legend() {
@@ -1297,7 +1297,7 @@ export class UI {
     };
     html += (later.length ? now : known).map(card).join('');
     if (later.length) html += `<details class="more"${this.moreCraft ? ' open' : ''}><summary>${later.length} more you know, with something missing</summary>${later.map(card).join('')}</details>`;
-    if (hidden) html += `<div class="empty">More will come to you as you work.</div>`; // not how much: nothing counts what is to come
+    if (hidden && !known.length) html += `<div class="empty">More will come to you as you work.</div>`; // not how much: nothing counts what is to come
     if (!known.length && !hidden) html += `<div class="empty">No recipes match.</div>`;
     return { title: 'Craft', tabs, html };
   }
@@ -1363,7 +1363,7 @@ export class UI {
     const s = this.game.state;
     const seeds = SPECIES.filter((sp) => count(s, `${sp.id}_seed`) > 0);
     const plan = canMark(s) && !this.game.guest ? `<div class="setting"><label>Plan a felling<small>Mark trees by kind, by age or one by one, and fell them in one round</small></label><button class="pill" data-a="marks">Mark trees</button></div>` : '';
-    const html = (seeds.length ? `<p style="color:var(--ink-2);font-size:calc(13.5px * var(--ts));line-height:1.5;margin:0 4px 12px">Choose a seed, then tap open ground. Nothing you plant will ever wither.</p>
+    const html = (seeds.length ? `<p style="color:var(--ink-2);font-size:calc(13.5px * var(--ts));line-height:1.5;margin:0 4px 12px">Nothing you plant will ever wither.</p>
       <div class="grid">${seeds.map((sp) => `<button class="slot" data-a="plant" data-id="${sp.id}"><div class="ico">${itemIcon(`${sp.id}_seed`)}</div><div class="nm">${esc(sp.short)}</div><div class="ct">${count(s, `${sp.id}_seed`)}</div></button>`).join('')}</div>`
       : `<div class="empty">You have no seeds yet.<br>Felled trees often drop them.</div>`) + plan;
     return { title: 'Plant', tabs: [], html };

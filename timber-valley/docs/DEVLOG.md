@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-26 · 2.25.0 · The fourth leg
+**Question:** who shall have the horse now? Its nose is worn already, though Ember never finished it. The notch asks a second one: what happened after the fortieth spring? Neither is answered here.
+**Changed:** the horse of the forgotten workshop gets a fourth leg in a wood one chooses (one plank) and stands at home. A notch of one’s own below the forty, then one each spring. Timber lies in a stack at home in five sizes, coloured by the wood there is most of; the bag has “In the bag” and “At home”, and build cards say “You have 6 pine logs at home”. Tobben goes on while one is in another valley. The thirtieth ring.
+**Kept as it was:** the inventory and the save format. The stack is only another way of showing the same numbers. `state.horse`, `mend.notch` and `across.away` are new and may be missing.
+**Found on the way:** the time a valley has been left alone includes the time the game was closed. Tobben’s time away is therefore counted on its own, only while one plays.
+**Checks:** 602/602 pass, a11y both ways with five new views, budget, sound, newcomers, restless, title, lived.
+**Not known:** whether anybody goes back to the workshop to find the horse, whether “At home” is understood at first sight, and how it runs on a real iPhone. No playtest yet.
+
 ## 2026-12-25 · 2.24.2 · The ring is seen
 **Question:** the same as in 2.24.0: what will the next ring be for? Before this it was often never asked, because the ring was not there to see.
 **What was wrong:** on a goal without a picture of its own the ring stayed hidden unless something else redrew the label within four seconds. 2.24.1 made it fit but did not see that it was missing: its check switched the picture on by itself. Found by looking at a picture of it.

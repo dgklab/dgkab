@@ -1,6 +1,6 @@
 // Words for the wooden horse (systems/horse.js) and the notch (systems/ember.js).
 export const HORSE = {
-  ask: 'A wooden horse stands on the bench, on three legs. The fourth has cracked in the vice.',
+  ask: 'A wooden horse, on three legs. The fourth cracked in the vice.',
   none: 'It would only take a piece of plank.',
   which: 'What wood for the leg?',
   done: { title: 'It stands by itself', told: 'It rocked once, and then it stood. One leg is newer than the others, and will be for a long time.' },

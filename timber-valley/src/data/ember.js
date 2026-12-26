@@ -13,8 +13,8 @@ export const MENDS = [
   // window takes its place, and nobody has to have hung it.
   { id: 'lamp', ask: 'It is dark in there.',
     ways: [{ say: 'Hang a lamp in the window', cost: { branch: 1, resin: 1 } }],
-    title: 'A lamp in the window', told: 'It smells of pine in there now. How far does a light reach, when it gets dark?' },
-  { id: 'door', ask: 'The door lies in the grass, and the window is only a hole.',
+    title: 'A lamp in the window', told: 'How far does a light reach, when it gets dark?' },
+  { id: 'door', ask: 'The door lies in the grass.',
     ways: [{ say: 'Hang Ember’s door again', cost: { window_frame: 1, birch_plank: 3 } }, { say: 'Make a new one of oak', cost: { window_frame: 1, oak_plank: 3 } }],
     title: 'A door and a window', told: 'On the doorpost are forty small notches, one for every spring. Below the last there is room for more.' },
   { id: 'hearth', ask: 'The stones of the hearth have slid apart. Otherwise somebody could sit here.',

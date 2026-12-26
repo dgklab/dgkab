@@ -26,5 +26,5 @@ export function stackLine(s) {
 export function stackTouches(game) {
   const s = game.state, opts = stackOf(s); if (!opts || game.guest) return [];
   const b = heartOf(s, 'timber') ?? s.buildings.find((q) => q.type === 'log_rack') ?? s.buildings.find((q) => q.type === 'workbench'), st = game.terrain.start;
-  return [{ key: 'home:stack', id: 'home', model: 't_stack', kind: 'solid', says: 'your timber stack', stack: true, where: 'near', mid: b ? [b.x + 0.5, b.z + 0.5] : [st.x + 0.5, st.z + 0.5], from: 1.8, reach: 7, far: 15, slim: true, opts }];
+  return [{ key: 'home:stack', id: 'home', model: 'h_stack', kind: 'solid', says: 'your timber stack', stack: true, where: 'near', mid: b ? [b.x + 0.5, b.z + 0.5] : [st.x + 0.5, st.z + 0.5], from: 1.8, reach: 7, far: 15, slim: true, opts }];
 }
