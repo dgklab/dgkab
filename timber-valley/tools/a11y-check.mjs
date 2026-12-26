@@ -206,6 +206,7 @@ for (const [name, panel, tab] of views) {
       s.supper = { at: [c.x + 3, c.z + 3], told: 1, ...(i === 5 ? { day: 1 } : {}) }; s.folk.who.raskin ??= { day: 0, b: 0, n: 1, g: 0, spots: {} };
       ui.showContext('supper', { step: Math.max(0, i - 1) % 4 });
       if (i === 1) { const p = document.querySelector('.ctx .ctx-say'); p.textContent = 'Three bowls, and three places. One of them is empty.'; p.insertAdjacentHTML('afterend', '<div class="ctx-actions"><button class="pill go" data-ctx="supper" data-to="1">Sit down</button></div>'); }
+      return;
     }
     if (panel === 'wish') { const a = window.__timberValley; ui.close(true); a.settings.showGoals = true; while (a.game.currentGoal()) a.game.state.goalsDone[a.game.currentGoal().id] = 1; ui.refreshGoal(); document.querySelector('.goal').classList.add('open'); return; }
     if (panel === 'frame') {
