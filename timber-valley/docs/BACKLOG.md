@@ -6,7 +6,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 
 # What is left
 
-As of 2.26.0 (26 December 2026). 30 of the forty rings are in the game, 10 are not. Seven versions, three stops where real people play, and an iPhone app. A stop is a real stop: if the answer is no, what comes after it is planned again before anything new is built.
+As of 2.27.0 (26 December 2026). 31 of the forty rings are in the game, 9 are not. Six versions, three stops where real people play, and an iPhone app. A stop is a real stop: if the answer is no, what comes after it is planned again before anything new is built.
 
 For every version: all ten checks pass here and on GitHub, worlds from every earlier version open, no text lists or counts what is to come, and it is looked at in pictures, upright and sideways.
 
