@@ -45,6 +45,7 @@ export function nearby(game, { reach = 14, limit = 24 } = {}) {
   for (const t of (game.folk?.touches ?? []).filter((q) => q.door)) add('door', 'The green door', onStep(s) ? 'Look' : 'Go', t.x + 0.5, t.z + 0.5, t, onStep(s) ? 'Something on the step' : '', 40);
   for (const t of (game.folk?.touches ?? []).filter((q) => q.use)) add('use', USES[t.use].name, 'Look', t.x + 0.5, t.z + 0.5, t, 'Something of yours', 30);
   for (const t of (game.folk?.touches ?? []).filter((q) => q.ask || q.sign)) add('yard', t.sign ? nameOf(game, t.yard) : t.says[0].toUpperCase() + t.says.slice(1), 'Look', t.x + 0.5, t.z + 0.5, t, t.ask ? 'Not here before' : 'A place of yours', 30);
+  for (const t of (game.folk?.touches ?? []).filter((q) => q.stack || q.horse)) add('touch', t.says[0].toUpperCase() + t.says.slice(1), 'Look', t.x + 0.5, t.z + 0.5, t, '', 20);
   for (const t of (game.folk?.touches ?? []).filter((q) => q.note)) add('note', 'What came of your note', 'Look', t.x + 0.5, t.z + 0.5, t, noteNews(s) ? 'New' : '', 38);
   for (const t of game.guest ? [] : (game.folk?.touches ?? []).filter((q) => q.trace || q.stage || q.pair)) add('touch', t.says[0].toUpperCase() + t.says.slice(1), 'Look', t.x + 0.5, t.z + 0.5, t, t.trace && !s.folk.trace.seen ? 'Not here yesterday' : t.stage && s.folk.play.up ? 'There is a play' : '', 38);
   // What is going on today; of a trail, the end you have come to.

@@ -10,8 +10,8 @@ import { TILE } from '../core/worldgen.js';
 import { BUILDING_BY_ID } from '../data/buildings.js';
 import { SPECIES_BY_ID, STAGE_ANCIENT, STAGE_MATURE } from '../data/species.js';
 import { WHO, A_DAY, LEAVE, HAIL, SAYS } from '../data/across.js';
-import { AGAIN, ASK, COOKS, EVERY, HAD, JOB_BY_ID, POT } from '../data/hands.js';
-import { dayLine, finish, idle, mayFellOld, mayTake, newDay, nextTask, oldOnes, readHands, setJob } from './hands.js';
+import { AGAIN, ASK, COOKS, EVERY, HAD, JOB_BY_ID, POT, TASK } from '../data/hands.js';
+import { dayLine, didList, finish, idle, mayFellOld, mayTake, newDay, nextTask, oldOnes, readHands, setJob } from './hands.js';
 import { canPlace, lands, leadsAcross, tilesOf } from './construction.js';
 import { marked } from './marking.js';
 import { gainOf } from './waiting.js';
@@ -55,7 +55,7 @@ const pair = (p) => Array.isArray(p) && p.length === 2 && p.every((n) => Number.
 export function readAcross(o) {
   if (!o || typeof o !== 'object' || !['at', 'stand', 'end'].every((k) => pair(o[k]))) return null;
   const load = Array.isArray(o.load) && SPECIES_BY_ID[o.load[0]] && num(o.load[1]) ? { load: [o.load[0], Math.min(20, num(o.load[1])), ...(o.load[2] ? [1] : [])] } : {};
-  return { at: o.at, stand: o.stand, end: o.end, ...(pair(o.by) ? { by: o.by } : {}), ...(pair(o.post) ? { post: o.post } : {}), met: num(o.met), over: num(o.over), day: num(o.day), n: num(o.n), logs: num(o.logs), ...load, ...readHands(o), bowl: num(o.bowl) };
+  return { at: o.at, stand: o.stand, end: o.end, ...(pair(o.by) ? { by: o.by } : {}), ...(pair(o.post) ? { post: o.post } : {}), met: num(o.met), over: num(o.over), day: num(o.day), n: num(o.n), logs: num(o.logs), ...load, ...readHands(o), bowl: num(o.bowl), ...(num(o.away) ? { away: num(o.away) } : {}) };
 }
 export const isOver = (s) => !!s.across?.over;
 const lives = (s) => !!s.folk?.who?.[WHO];
@@ -84,7 +84,8 @@ export class Across {
   arriveAtCamp() { const [x, z] = this.a.stand; this.v = { patron: WHO, across: true, home: true, note: null, x: x + 0.5, z: z + 0.5, from: [x, z], heading: Math.atan2(this.a.end[0] - x, this.a.end[1] - z), state: 'home', path: [], t: 3, fade: 0, turn: 0, wave: 0, talk: 0, greeted: false, moving: false, stuck: 0, work: null, carry: null }; if (this.a.load || this.a.basket) this.deliver(); }
 
   update(dt) {
-    if (!this.on) return; const g = this.game, s = g.state, a = this.a, p = s.player;
+    if (!this.on) { const s = this.game.state; if (!this.game.guest && isOver(s) && (s.place ?? 'vale') !== 'vale') s.across.away = (s.across.away || 0) + dt; return; }
+    const g = this.game, s = g.state, a = this.a, p = s.player;
     if (lives(s) && !a.over) { a.met ||= s.time.day + 1; a.over = s.time.day + 1; } // one who already lives here needs no bridge to be known
     if (a.day !== s.time.day) { a.day = s.time.day; a.n = 0; newDay(a); }
     if (a.over && a.clock > 0) a.clock = Math.max(0, a.clock - dt); // only while you play
@@ -145,6 +146,24 @@ export class Across {
     const { logs: n, figured } = gainOf(s, tree); delete tree.mark; tree.stump = 200; if (tree.stage === STAGE_ANCIENT) { a.old = (a.old || 0) + 1; a.clock = EVERY; } a.n++; a.logs += n; a.load = [tree.sp, n, ...(figured ? [1] : [])]; g.emit('thinned', { tree, by: v, n: 9, logs: 0 }); return n;
   }
   deliver() { const g = this.game, a = this.a; if (a.basket) { const b = a.basket; delete a.basket; for (const [id, n] of Object.entries(b)) addItem(g, id, n, 'thinned'); g.emit('basket', { basket: b }); } if (!a.load) return; const [sp, n, rare] = a.load, first = a.logs <= n; delete a.load; if (this.v) this.v.carry = null; addItem(g, `${sp}_log`, n, 'thinned'); if (rare) addItem(g, `${sp}_figured`, 1, 'thinned'); g.emit('brought', { sp, n, first, rare: !!rare, left: marked(g).length }); }
+
+  // While you are in another valley he goes on, by the same rules, and it is
+  // done when you come home (Game.growFor). `a.away` is the time you have played
+  // over there: a closed game is no working time. `ago`: how long ago it was.
+  goOn(dt, ago) {
+    const g = this.game, s = g.state, a = this.a; if (!this.on || !a.over) return;
+    const now = s.time.day + s.time.t - ago / (g.settings.dayLength || 720), day = Math.max(0, Math.floor(now)), t = now - Math.floor(now), did = (this.did ??= { trees: 0, logs: 0, got: {}, set: 0 });
+    if (day > (a.day ?? 0)) { a.day = day; a.n = 0; newDay(a); }
+    a.clock = Math.max(0, (a.clock || 0) - dt); if ((this.rest = (this.rest ?? 0) - dt) > 0) return; this.rest = TASK;
+    if (a.load || a.basket) this.deliver();
+    if (t > COOKS[0] || t < 0.22) return;
+    const v = g.folk?.list?.find((q) => q.patron === WHO) ?? { x: a.stand[0] + 0.5, z: a.stand[1] + 0.5 }, q = this.treeFor(v);
+    if (q) { const n = this.cut(q.tree, null); if (n) { did.trees++; did.logs += n; this.deliver(); } return; }
+    const job = nextTask(g, v), set = a.set || 0; if (!job) return;
+    if (finish(g, job)) { for (const [k, n] of Object.entries(a.basket)) did.got[k] = (did.got[k] || 0) + n; this.deliver(); } did.set += (a.set || 0) - set;
+  }
+  // What he has to tell when you are home again, once.
+  awayLine() { const q = this.did; this.did = null; if (!q) return null; const l = didList({ n: q.trees, old: 0, got: q.got, set: q.set }); return l.length ? `Tobben went on: ${l.join(', ')}.${q.logs ? ` ${q.logs} logs lie on your stack.` : ''}` : null; }
 
   next() {
     const g = this.game, s = g.state, a = this.a, v = this.v, t = s.time.t, night = t > 0.86 || t < 0.22, [cx, cz] = a.at; v.work = null; v.t = 4; this.busy = null; nailed(v);

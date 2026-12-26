@@ -34,6 +34,8 @@ import { turnedTouches, updateTurned } from './lathe.js';
 import { readWhat, whatTouches, updateWhat, whatWord, theWheel } from './purposes.js';
 import { helpWithMarks } from './marking.js';
 import { campTouches } from './across.js';
+import { stackKey, stackTouches } from './stack.js';
+import { horseTouches } from './horse.js';
 import { finish, nextTask } from './hands.js';
 import { COOKS } from '../data/hands.js';
 import { SAYS } from '../data/across.js';
@@ -179,8 +181,9 @@ export class Folk {
     const had = s.folk.marks, kept = {};
     // What came of your note is to stand by your door, however full the yard is.
     const tight = () => new Set([...solid, ...all.map((q) => q.z * W + q.x)]);
-    for (let t of [...campTouches(s), ...playTouches(s), ...traceTouches(s), ...workTouches(s), ...marksOf(s), ...feastTouches(s), ...posts(s), ...useTouches(s), ...clearTouches(s), ...whatTouches(s), ...turnedTouches(s), ...pairTouches(s), ...arcTouches(s), ...doorTouches(s), ...noteTouches(s), ...todayTouches(s), ...yardTouches(s, g.yards?.lanes).sort((a, b) => !had[a.key] - !had[b.key])]) {
+    for (let t of [...campTouches(s), ...stackTouches(g), ...horseTouches(s), ...playTouches(s), ...traceTouches(s), ...workTouches(s), ...marksOf(s), ...feastTouches(s), ...posts(s), ...useTouches(s), ...clearTouches(s), ...whatTouches(s), ...turnedTouches(s), ...pairTouches(s), ...arcTouches(s), ...doorTouches(s), ...noteTouches(s), ...todayTouches(s), ...yardTouches(s, g.yards?.lanes).sort((a, b) => !had[a.key] - !had[b.key])]) {
       let was = had[t.key] ?? t.at; const door = [-9, -9]; if (t.yard && was && Math.hypot(was[0] + 0.5 - t.mid[0], was[1] + 0.5 - t.mid[1]) > (t.main ? 11 : t.reach) + 0.5) was = null; // a yard goes where its heart goes
+      if (t.far && was && Math.hypot(was[0] + 0.5 - t.mid[0], was[1] + 0.5 - t.mid[1]) > t.far) was = null; // and the timber with it
       let at = t.fixed ?? (was && (t.big ? this.stands(t, was) : this.fits(t, was, door, t.note || t.yard ? tight() : taken)) ? was : this.seek(t, t.note ? tight() : taken));
       // No room by the water: then a little further off. And no water deep enough: then it stays on its blocks.
       if (!at && t.big) { if (t.kind === 'water') t = { ...t, kind: 'solid' }; at = this.seek({ ...t, where: 'open' }, taken); }
@@ -265,7 +268,7 @@ export class Folk {
   around(t) {
     const g = this.game, s = g.state, st = g.terrain.start, home = homeOf(s, t.id), other = t.with && homeOf(s, t.with), own = s.buildings.find((b) => b.type === 'cabin') ?? s.buildings.find((b) => b.type === 'workbench');
     const mine = own ? mid(own) : [st.x + 0.5, st.z + 0.5], a = home ? mid(home) : mine, along = (p, q) => [p[0] + (q[0] - p[0]) * t.f, p[1] + (q[1] - p[1]) * t.f];
-    if (t.where === 'yard') return { at: t.mid, from: t.from, reach: t.reach };
+    if (t.where === 'yard' || t.where === 'near') return { at: t.mid, from: t.from, reach: t.reach };
     if (t.where === 'fire') { const f = this.hearth(); return { at: f, from: t.feast ? 2.9 : 2.6, reach: 10 }; }
     if (t.where === 'wheel') { const w = theWheel(s); return { at: w ? [w.x + 0.5, w.z + 0.5] : mine, from: t.key === 'what:sign' ? 1 : 1.4, reach: 9 }; }
     if (t.where === 'moor') { const land = s.folk.marks['work:ship']; return { at: land ?? mine, from: 0, reach: 30 }; }
@@ -324,7 +327,7 @@ export class Folk {
       if (d > reach || d < from || (t.kind !== 'tree' && Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z) < 1.6) || this.list.some((v) => Math.hypot(x + 0.5 - v.x, z + 0.5 - v.z) < 1.2)) continue;
       // Ribbons and noses hang where one can see the trunk.
       const bushy = t.kind === 'tree' && !['pine', 'birch', 'silverwood'].includes(g.index.trees.get(z * g.terrain.W + x)?.sp) ? 8 : 0;
-      out.push([d + r() * loose + (t.yard && t.kind === 'solid' && t.model !== 'y_fence' ? this.behind(x, z) + this.hidden(x, z) * 3 + this.walled(x, z) : t.door ? this.hidden(x, z) * 12 : t.model === 't_star' ? this.hidden(x, z) * 6 : t.note ? this.behind(x, z) * 2 + this.hidden(x, z) + d * 0.5 : this.behind(x, z)) + bushy, x, z]);
+      out.push([d + r() * loose + ((t.yard || t.id === 'home') && t.kind === 'solid' && t.model !== 'y_fence' ? this.behind(x, z) + this.hidden(x, z) * 3 + this.walled(x, z) : t.door ? this.hidden(x, z) * 12 : t.model === 't_star' ? this.hidden(x, z) * 6 : t.note ? this.behind(x, z) * 2 + this.hidden(x, z) + d * 0.5 : this.behind(x, z)) + bushy, x, z]);
     }
     out.sort((q, w) => q[0] - w[0]);
     // The audience comes on foot: not over on the other side of the water.
@@ -442,6 +445,7 @@ export class Folk {
     if (this.dawn <= 0 && this.told.n < A_DAY && [updatePlay, updatePair, updatePaint, updateWhat, updateTurned, leaveTrace, helpWithMarks].some((f) => f(this.game))) { this.stale = true; this.dawn = BETWEEN; this.told.n++; } updateSkies(this.game); if (room(this.game) && updateDoor(this.game)) this.stale = true; if (s.folk.door && this.step !== onStep(s)) { this.step = onStep(s); this.stale = true; } updateLetters(this.game, dt); const g = this.game; updateMoments(g, dt, may(g, 'asks')); updateFeast(g); if (may(g, 'tale')) updateTales(g); if (may(g, 'arc')) updateArcs(g); updateWorks(this.game); updateClearing(this.game); updateUses(this.game, this); if (begin(g, this, may(g, 'today') || skyDay(s) || (s.time.t > 0.72 && !!skyToday(s)) || !!skyYesterday(s)?.next) || follow(s)) this.stale = true;
     if (this.gifts && s.time.t > 0.24) this.doorstep();
     if (feastNow(s) !== this.party) { this.stale = true; if (feastNow(s) === 'on') this.gather(); }
+    { const k = stackKey(s); if (k !== this.stack) { this.stack = k; this.stale = true; } }
     if (this.stale) this.layout();
     for (const id of neighbours(s)) { const rec = this.rec(id); if (rec.n < LAST[id] && (rec.g += dt) >= GROW_EVERY) { rec.g = 0; this.grow(id); } }
     for (const v of [...this.list]) { v.moving = false; if (v.guest && this.party !== 'on') this.leave(v, dt); else if (this.party === 'on') this.revel(v, dt); else { if (v.state === 'dance') { v.state = 'home'; v.t = 1; } this.tend(v, dt); } v.wave = Math.max(0, v.wave - (this.party === 'on' ? dt : 0)); }

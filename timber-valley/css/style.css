@@ -921,3 +921,7 @@ body.reduced :is(.goal.lands, .goal.nudge:not(.open), .g-card) { animation: none
 .trunk .pill { min-height: 44px; } .trunk .pill::before { inset: 0; } .goal-pic.ring { background: none; animation: ring-in .9s ease-out; } .goal:not(.chapter):not(.open) .goal-pic.ring { width: 26px; height: 26px; margin: -3px 0; } .goal:not(.chapter):has(.goal-pic.ring) .leaf { width: 0; margin-right: -7px; visibility: hidden; } /* it takes the leaf's place, and the leaf still holds the height */
 @keyframes ring-in { from { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.12); } to { transform: none; opacity: 1; } }
 body.reduced .goal-pic.ring { animation: none; } @media (prefers-reduced-motion: reduce) { .goal-pic.ring { animation: none; } }
+/* What lies at home, said in the bag and on a card (systems/stack.js). */
+.bag-home { margin-bottom: 12px; min-height: 44px; } .b-home { margin: 6px 0 0; font-size: calc(12.5px * var(--ts)); line-height: 1.35; color: var(--ink-2); }
+.bag-says { margin-top: 14px; }
+.says.woods { display: grid; grid-template-columns: 1fr 1fr; } .says.woods i { display: inline-block; vertical-align: -4px; margin-right: 10px; width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgb(60 45 30 / 0.35); }

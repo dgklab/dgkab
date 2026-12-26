@@ -4,11 +4,11 @@ import * as THREE from 'three';
 import { SPECIES_BY_ID } from '../data/species.js';
 import { mergeGeometries } from '../../vendor/addons/BufferGeometryUtils.js';
 
-const PIECE = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.72 }), SHINY = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.25 });
+export const PIECE = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.72 }), SHINY = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.25 });
 const over = { bare: [null, 0], wax: ['#d99a4a', 0.16], smoked: ['#3b2a20', 0.56], varnish: ['#c7772c', 0.14], blue: ['#4f86a3', 0.62], pale: ['#eef0ea', 0.55] };
 export function toneOf(p) { const c = new THREE.Color(SPECIES_BY_ID[p.wood].wood).offsetHSL(0, 0, -0.05), [to, k] = over[p.finish]; if (to) c.lerp(new THREE.Color(to), k); return c; }
 
-class Bits {
+export class Bits {
   constructor() { this.list = []; }
   add(geo, color, x = 0, y = 0, z = 0, { rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1 } = {}) {
     const g = (geo.index ? geo.toNonIndexed() : geo).applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz))), n = g.attributes.position.count, a = new Float32Array(n * 3), c = new THREE.Color(color);

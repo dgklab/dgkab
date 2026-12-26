@@ -364,6 +364,14 @@ How far one has come is a tree one can look into (`data/rings.js`, `systems/ring
 - Worked out from what one has done, so nobody can miss one, and a world from before has them all at once. A ring never goes away.
 - When one comes the picture on the goal label is the trunk for four seconds, without words. The words are in Journal › Goals.
 
+## The fourth leg
+The three-legged horse stands on the bench of the forgotten workshop. One plank gives it a fourth leg, in a wood one chooses, and it shows for good. No goal points to it and no text says who it is for: the card says only that its nose is worn already. Below Ember’s forty notches there is room for one’s own, the first whenever one likes and then one each spring (`src/systems/horse.js`, `src/systems/ember.js`).
+
+## The timber stack
+Trees do not fit in a bag. Logs, planks, beams and figured wood lie in a stack at home, in five sizes and in the colour of the wood there is most of. It is a way of showing the inventory and nothing more: no limit, no fetching, and one can build anywhere. **Nobody shall ever have to walk home for a log.** It lies by the place where one works, finds another spot if something is built there, and closes no way (`src/systems/stack.js`).
+
+Tobben goes on while one is in another valley, by the rules in “Two good hands”. Only time that is played counts, never a closed game, and he tells in one line what he did.
+
 ## The two trades
 
 Two ways to make a living from the same forest (`systems/trade.js`). They must differ in what the player *does*. The producer plans with everything in the open: room, racks, carts, terms. The artisan listens: people say what a thing is for, and the player works out what that means.

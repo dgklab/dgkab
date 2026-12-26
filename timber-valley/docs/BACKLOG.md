@@ -6,15 +6,19 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 
 # What is left
 
-As of 2.24.2 (26 December 2026). 29 of the forty rings are in the game, 11 are not. Eight versions, three stops where real people play, and an iPhone app. A stop is a real stop: if the answer is no, what comes after it is planned again before anything new is built.
+As of 2.25.0 (26 December 2026). 30 of the forty rings are in the game, 10 are not. Seven versions, three stops where real people play, and an iPhone app. A stop is a real stop: if the answer is no, what comes after it is planned again before anything new is built.
 
 For every version: all ten checks pass here and on GitHub, worlds from every earlier version open, no text lists or counts what is to come, and it is looked at in pictures, upright and sideways.
 
 ## The game
 
-145. **2.25 The fourth leg** – *next*. Levels 13 and 16.
-   - The wooden horse from the forgotten workshop is mended, with a leg in the wood one chooses; it stays with the player until 153. A notch of one’s own is cut below Ember’s forty.
-   - Done when both are found without being told where, when neither tells what comes later, and when worlds from before get both. New ring: the horse.
+145. **2.25 The fourth leg** – *done, 26 December 2026*. Levels 13 and 16: the horse, the notch, and the thirtieth ring.
+
+165. **The timber stack** – *done in 2.25*. Timber lies at home and is seen to grow and shrink; the bag holds what fits in one. No limit and no fetching.
+
+166. **Tobben goes on while one is in another valley** – *done in 2.25*. Same rules, only while one plays.
+
+167. **The run-down yard** – *the player’s idea, not decided*. The first valley begins as an old timber yard that has fallen in; one tears down, keeps what is sound, burns the rest on a bonfire at dusk, and builds it up again. New worlds only. To decide: run-down or burnt down, and whether it comes before Stop 1, since it changes the opening that people would be testing.
 
 147. **Stop 1: five people play 2.25 on two days** – *only the player can arrange it*. What are they trying to do after two minutes, and do they open it the next day without being asked?
 

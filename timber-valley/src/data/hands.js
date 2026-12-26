@@ -3,6 +3,7 @@
 export const EVERY = 300;      // seconds of play between two ancient trees
 export const OLD_A_DAY = 5;    // ancient trees in a day, at the most
 export const LEAVE_OLD = 2;    // ancient trees always left in the valley
+export const TASK = 60;        // seconds for each thing he does while you are in another valley
 export const BASKET = 10, HANDFUL = 3; // small things in a day, and on one round
 export const SET_A_DAY = 6, SEEDS_LEFT = 2; // seedlings in a day, and seeds of each kind that stay yours
 export const COOKS = [0.76, 0.93]; // when there is something in the pot

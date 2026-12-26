@@ -365,8 +365,8 @@ export class Game extends Emitter {
   // Let the forest and the workshops here have the time that passed while you
   // were in another valley. The clock itself went on running.
   growFor(seconds) {
-    const step = 5;
-    for (let t = 0; t < Math.min(seconds, 6 * 3600); t += step) { if (t % FAR === 0) updateForest(this, FAR); updateCrafting(this, step); updateRestoration(this, step); updateGarden(this, step); updateTrade(this, step); }
+    const step = 5, all = Math.min(seconds, 6 * 3600), a = this.state.across, from = all - (a?.away || 0); if (a) delete a.away;
+    for (let t = 0; t < all; t += step) { if (t >= from) this.across.goOn(step, all - t); if (t % FAR === 0) updateForest(this, FAR); updateCrafting(this, step); updateRestoration(this, step); updateGarden(this, step); updateTrade(this, step); }
   }
 
   // Simulate time that passed while the game was closed. Nothing is ever lost

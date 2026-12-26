@@ -69,7 +69,8 @@ import { tilesOf, moveBuilding, canPlace, leadsAcross, place, demolish, rotateBu
 import { NEIGHBOURS } from './data/neighbours.js';
 import { neighboursOf, isFound } from './systems/neighbours.js';
 import { yardFor, nameOf, answerYard } from './systems/yards.js';
-import { mend, nextMend, lightSeen, waitsForDark } from './systems/ember.js';
+import { mend, nextMend, lightSeen, waitsForDark, mayNotch, notch } from './systems/ember.js';
+import { HORSE_AT, canMendHorse, legWoods, mendHorse } from './systems/horse.js';
 import { NIGHT_IN } from './data/ember.js';
 import { CHAPTER_BY_ID } from './data/chapters.js';
 import { cardDue } from './systems/steps.js';
@@ -382,7 +383,7 @@ class App {
       this.settleIn();
       this.save();
       this.last = performance.now();
-      setTimeout(() => this.ui.tell('arrival', ...trip.words), 1200);
+      const did = this.game.across?.awayLine(); setTimeout(() => this.ui.tell('arrival', ...(did ? [...trip.words.slice(0, 2), did] : trip.words)), 1200);
     } catch (e) {
       // The save from before the crossing is untouched: start from it.
       this.leaving = true;
@@ -527,6 +528,7 @@ class App {
     g.on('listened', ({ patron, line }) => { const v = g.visitors.people().find((o) => o.patron === patron); if (v) v.wave = 1.2; this.ui.toastNote(`${PATRONS[patron].name}: “${line}”`); this.ui.say(`${PATRONS[patron].name}: ${line}`); });
     g.on('letGo', ({ catch: c }) => { if (c?.fish) { this.audio.plop(0.7); this.world.fishing.ring(this.fishing.float[0], this.fishing.float[1], 1); } this.ui.showContext('fishing', this.fishing); this.save(); });
     g.on('item', ({ id }) => { if (/axe|saw/.test(id) && ['felling_axe', 'bow_saw'].includes(id)) { w.character.setTool(bestTool(g.state).id); w.character.cheer = 1.2; } });
+    g.on('notched', () => w.buildings.remake('old_cabin', true)); g.on('horse', () => w.buildings.remake(HORSE_AT, true));
     g.on('mended', ({ mend: m }) => { w.buildings.remake('old_cabin'); const q = w.buildings.pois.at(-1), o = g.terrain.pois.old_cabin; if (q.raising && !this.settings.reducedMotion) this.raise({ id: 'old_cabin', x: o.x + 0.5, z: o.z + 0.5, r: 2 }, q.raising.lasts, null, () => !!q.raising); if (w.buildings.yard) w.buildings.yard.touch?.({ x: g.terrain.pois.old_cabin.x, z: g.terrain.pois.old_cabin.z, type: 'cabin', rot: 0 }); });
     g.on('poi', ({ def }) => { if (this.ui.ctxObj === def.id) this.ui.showContext('poi', def.id); w.character.cheer = 1.2; this.save(); if (PAGE_AT[def.id]) setTimeout(() => this.ui.toastNote('A page of somebody’s notebook'), 2600); });
     g.on('weather', () => this.ui.refreshHud());
@@ -819,15 +821,20 @@ class App {
     const at = this.game.terrain.pois.old_cabin, m = nextMend(this.game.state); if (!m || !hasAll(this.game.state, m.ways[way]?.cost ?? {})) return;
     this.select(null); this.ui.hideContext(); this.walkNear(at.x, at.z, { type: 'mend', way });
   }
+  // The notch on the doorpost and the leg of the horse: a few strokes, as there.
+  goByHand(what, sp) {
+    const id = what === 'horse' ? HORSE_AT : 'old_cabin', at = this.game.terrain.pois[id], s = this.game.state; if (!at || !(what === 'horse' ? canMendHorse(s) && legWoods(s).includes(sp) : mayNotch(s))) return;
+    this.select(null); this.ui.hideContext(); this.walkNear(at.x, at.z, { type: 'mend', what, sp, id });
+  }
   updateMending(dt) {
     if (this.yes && (this.yes.left -= dt) <= 0) { if (this.ui.ctx === this.yes.card) this.ui.hideContext(); this.yes = null; }
     if (this.toldFor > 0 && (this.toldFor -= dt) <= 0 && this.ui.ctx?.classList.contains('told')) this.ui.hideContext();
-    const q = this.mending; if (!q) return; const at = this.game.terrain.pois.old_cabin, c = this.world.character;
+    const q = this.mending; if (!q) return; const id = q.id ?? 'old_cabin', at = this.game.terrain.pois[id], c = this.world.character;
     if (this.path || !at) { this.mending = null; return; } // walked away: nothing has been used
     this.face(at); q.t += dt;
     if (q.t > q.n * 0.62 + 0.25 && q.n < 4) { q.n++; if (c.swing < 0) c.startSwing(1.1); this.audio.tapWood(); this.haptic('light'); }
-    if (q.t < 2.9) return; this.mending = null; const m = mend(this.game, q.way); if (!m) return;
-    if (!this.raising) this.audio.build(); this.haptic('success'); c.cheer = 1.2; this.save(); this.ui.refreshGoal(); this.ui.showContext('poi', 'old_cabin', { told: m }); this.toldFor = 9; // what it brought to light, long enough to read
+    if (q.t < 2.9) return; this.mending = null; const m = q.what === 'horse' ? mendHorse(this.game, q.sp) : q.what ? notch(this.game) : mend(this.game, q.way); if (!m) return;
+    if (!this.raising && !q.what) this.audio.build(); else if (q.what) this.audio.pluck?.(523, 0.05, this.audio.sfx, 0.3); this.haptic('success'); c.cheer = 1.2; this.save(); this.ui.refreshGoal(); this.ui.showContext('poi', id, { told: m }); this.toldFor = 9; // what it brought to light, long enough to read
   }
   goNote(t) { this.select(null); this.ui.hideContext(); this.walkNear(t.x, t.z, { type: 'note' }); }
   atNote() {
@@ -1252,7 +1259,7 @@ class App {
       if (a.type === 'large') this.atLarge(a.work);
       if (a.type === 'today') this.touchToday(a.key);
       if (a.type === 'door') this.atDoor();
-      if (a.type === 'mend') this.mending = { way: a.way, t: 0, n: 0 };
+      if (a.type === 'mend') this.mending = { way: a.way, what: a.what, sp: a.sp, id: a.id, t: 0, n: 0 };
       if (a.type === 'note') this.atNote();
       if (a.type === 'sleep') this.sleep(a.bed, true);
       if (a.type === 'plant') this.doPlant(a.sp, a.x, a.z);

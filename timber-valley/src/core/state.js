@@ -30,6 +30,7 @@ import { readGot } from '../systems/materials.js';
 import { readLooked } from '../systems/reading.js';
 import { readTrade } from '../systems/trade.js';
 import { readAcross } from '../systems/across.js';
+import { readHorse } from '../systems/horse.js';
 import { readFocus } from '../systems/chapters.js';
 import { readTrack } from '../systems/buildbook.js';
 import { generateTerrain, generateTrees, LAY } from './worldgen.js';
@@ -111,7 +112,7 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     brook: null,      // the spring and where its water goes (systems/brook.js)
     grown: {},        // species -> { day, n }: timber you planted yourself (systems/grown.js)
     got: {},          // item -> how many you have had in all
-    across: null,     // Tobben, on the other side of the stream (systems/across.js)
+    across: null, horse: null,     // Tobben, on the other side of the stream (systems/across.js)
     trade: readTrade(null), // the two ways to make a living (systems/trade.js)
     track: null,      // the building you have set your mind on (systems/buildbook.js)
     looked: {},       // species -> close looks (systems/reading.js)
@@ -252,7 +253,7 @@ export function validate(s) {
   if (!s.named && ['Everwood', 'Timber Valley'].includes(s.forestName)) s.forestName = 'Stillwood Valley';
   s.named = true;
   s.mastery = { forestry: 0, carpentry: 0, architecture: 0, cultivation: 0, exploration: 0, ...s.mastery };
-  readLooked(s); s.got = readGot(s); s.track = readTrack(s.track); s.trade = readTrade(s.trade); s.across = readAcross(s.across); s.focus = readFocus(s.focus);
+  readLooked(s); s.got = readGot(s); s.track = readTrack(s.track); s.trade = readTrade(s.trade); s.across = readAcross(s.across); s.horse = readHorse(s.horse); s.focus = readFocus(s.focus);
   if (!s.shown && s.goalsDone.g_roof) s.goalsDone.g_light ??= 1; // past it before there was a lamp to hang
   s.rings = readRings(s.rings, s);
   s.shown = readShown(s.shown, s); for (const l of [s.buildings, ...Object.values(s.elsewhere).map((p) => p.buildings)]) for (const b of l) if (b && b.up !== undefined && ![1, 2].includes(b.up)) delete b.up;

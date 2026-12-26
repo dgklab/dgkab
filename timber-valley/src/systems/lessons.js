@@ -10,7 +10,7 @@ export const LESSONS = [
   { id: 'tree', after: 2.5, when: (c) => c.felled === 0 && c.light, say: () => 'Tap the tree in the light' },
   { id: 'walk', after: 5, when: (c) => c.felled > 0, say: () => 'Tap the ground to walk there' },
   { id: 'look', after: 9, when: (c) => c.felled > 0, say: (c) => (c.touch ? 'Drag to look around, pinch to come closer' : 'Drag to look around, scroll to come closer') },
-  { id: 'bag', after: 12, when: (c) => c.felled > 0, say: () => 'What you gather is in your Bag' },
+  { id: 'bag', after: 12, when: (c) => c.felled > 0, say: () => 'Logs lie at home. The rest is in your Bag' },
   { id: 'build', after: 4, when: (c) => c.built === 0 && c.canBuild, say: () => 'You have enough to build. Open Build' },
   { id: 'place', after: 1.2, when: (c) => c.placing, say: () => 'Move it where you like it, then build it there' },
 ];

@@ -160,8 +160,8 @@ export class BuildingView {
   }
 
   addPoi(id, p) {
-    const m = id === 'old_cabin' && this.game.state.mend, mend = m && Object.fromEntries(['roof', 'lamp', 'door', 'hearth'].map((k) => [k, m[k]?.w]));
-    const kit = buildModel(KIND_OF_POI[id], undefined, 0, { mend, drop: this.heightAt(p.x + 0.5, p.z + 0.5) - 0.02 + 0.06 });
+    const m = id === 'old_cabin' && this.game.state.mend, mend = m && Object.fromEntries(['roof', 'lamp', 'door', 'hearth'].map((k) => [k, m[k]?.w])); if (mend) mend.notch = m.notch?.length ?? 0;
+    const kit = buildModel(KIND_OF_POI[id], undefined, 0, { mend, horse: id === 'workshop_ruin' && !this.game.state.horse, drop: this.heightAt(p.x + 0.5, p.z + 0.5) - 0.02 + 0.06 });
     const group = new THREE.Group(); group.add(kit.group);
     group.position.set(p.x + 0.5, this.heightAt(p.x + 0.5, p.z + 0.5) - 0.02, p.z + 0.5);
     group.userData.poi = id;
@@ -172,10 +172,10 @@ export class BuildingView {
   }
 
   // Ember’s cabin with one more thing mended: the new look rises out of the old.
-  remake(id) {
+  remake(id, plain = false) {
     const i = this.pois.findIndex((p) => p.id === id), p = this.game.terrain.pois[id]; if (i < 0) return;
     const [was] = this.pois.splice(i, 1); was.raising?.done(); const stood = standing(was.kit.group); was.group.removeFromParent(); was.group.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
-    this.addPoi(id, p); const now = this.pois.at(-1); now.raising = new Raising(now.kit.group, { was: stood }); now.fresh = 7;
+    this.addPoi(id, p); if (plain) return; const now = this.pois.at(-1); now.raising = new Raising(now.kit.group, { was: stood }); now.fresh = 7;
     for (const [dx, dz] of [[-0.7, 0.8], [0.7, 0.8], [0, 1.2]]) this.particles.dustPuff(now.group.position.clone().add(new THREE.Vector3(dx, 0.2, dz)), '#d8cdb8', 8, 0.3);
   }
 

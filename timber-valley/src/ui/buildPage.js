@@ -8,6 +8,7 @@ import { GRADES, bestStock } from '../systems/quality.js';
 import { isKnown } from '../systems/progress.js';
 import { thumbnail } from '../world/world.js';
 import { glyph, itemIcon } from './icons.js';
+import { isTimber } from '../systems/stack.js';
 import { needChip } from './needs.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -18,12 +19,14 @@ const woods = (ui, b, options, mat) => (b.slot && options.length ? `<div class="
 const grade = (s, b, mat) => { const g = mat && !b.module ? bestStock(s, mat) : 0; return g ? `<div class="grade-note g${g}">${GRADES[g]} ${esc(SPECIES_BY_ID[mat].short.toLowerCase())} will be used</div>` : ''; };
 const buttons = (s, b, st, mat) => `<div class="b-acts"><button class="pill go" data-a="place" data-id="${b.id}" data-mat="${mat || ''}" ${st.ready ? '' : 'disabled'}>Build</button>${b.module || st.ready ? '' : `<button class="pill${s.track?.id === b.id ? ' on' : ''}" data-a="track" data-id="${b.id}" data-mat="${mat || ''}" aria-pressed="${s.track?.id === b.id}">${s.track?.id === b.id ? 'Tracking' : 'Track'}</button>`}</div>`;
 
+// How much of the timber it takes is lying at home, in plain words.
+const homeLine = (st) => { const has = st.rows.filter((r) => isTimber(r.id) && r.have > 0).map((r) => `${r.have} ${ITEM_BY_ID[r.id].name.toLowerCase()}${r.have > 1 ? 's' : ''}`); return has.length ? `<p class="b-home">You have ${esc(has.join(' and '))} at home.</p>` : ''; };
 export function buildCard(ui, b) {
   const s = ui.game.state, { options, mat } = ui.woodFor(b), st = standing(s, b, mat), n = b.module ? s.modules.filter((x) => x.m === b.id).length : s.buildings.filter((x) => x.type === b.id).length;
   const reqs = st.rows.map((r) => needChip(r.id, r.have, r.need)).join('');
   const pic = `<img alt="" loading="lazy" src="${thumbnail('building', b.id, mat)}">`;
   return `<div class="bcard${st.ready ? '' : ' cant'}${s.track?.id === b.id ? ' tracked' : ''}">${b.module ? `<div class="thumb">${pic}</div>` : `<button class="thumb" data-a="about" data-id="${b.id}" aria-label="About the ${esc(b.name.toLowerCase())}">${pic}</button>`}<div class="bc">
-    <h4>${esc(b.name)}${ui.fresh.has(b.id) && !b.module ? '<span class="new-tag">NEW</span>' : ''}</h4><p>${esc(b.desc)}</p>${woods(ui, b, options, mat)}<div class="reqs">${reqs}</div>${ui.growsNote(Object.fromEntries(st.rows.map((r) => [r.id, r.need])))}${grade(s, b, mat)}
+    <h4>${esc(b.name)}${ui.fresh.has(b.id) && !b.module ? '<span class="new-tag">NEW</span>' : ''}</h4><p>${esc(b.desc)}</p>${woods(ui, b, options, mat)}<div class="reqs">${reqs}</div>${homeLine(st)}${ui.growsNote(Object.fromEntries(st.rows.map((r) => [r.id, r.need])))}${grade(s, b, mat)}
     ${n ? `<div class="owned">${n} built</div>` : ''}${buttons(s, b, st, mat)}${b.module ? '' : `<button class="b-more" data-a="about" data-id="${b.id}">More about it</button>`}</div></div>`;
 }
 // Something further on. It has its name and its picture, unless it is one of
@@ -36,7 +39,7 @@ export function laterCard(ui, b) {
 
 export function buildPage(ui, id) {
   const s = ui.game.state, b = BUILDING_BY_ID[id], { options, mat } = ui.woodFor(b), st = standing(s, b, mat), up = opensUp(s, b), known = isKnown(s, b), tracked = s.track?.id === id;
-  const rows = st.rows.map((r) => { const left = r.need - r.have, f = r.from; return `<li class="${left > 0 ? 'short' : 'has'}"><span class="ico">${itemIcon(r.id)}</span><span class="b-n"><b>${esc(name(r.id))}</b><small>${left > 0 ? esc(f.t) : 'You have these'}</small></span><span class="b-q"><span><b>${r.have}</b> / ${r.need}</span><small>${left > 0 ? `${left} more` : glyph('check', 15)}</small></span>${left > 0 && f.ready && known ? `<button class="pill" data-a="makeit" data-id="${f.recipe}" data-n="${Math.ceil(left / RECIPE_BY_ID[f.recipe].out[r.id])}">Make</button>` : ''}</li>`; }).join('');
+  const rows = st.rows.map((r) => { const left = r.need - r.have, f = r.from; return `<li class="${left > 0 ? 'short' : 'has'}"><span class="ico">${itemIcon(r.id)}</span><span class="b-n"><b>${esc(name(r.id))}</b><small>${left > 0 ? esc(f.t) : isTimber(r.id) ? 'On the stack at home' : 'You have these'}</small></span><span class="b-q"><span><b>${r.have}</b> / ${r.need}</span><small>${left > 0 ? `${left} more` : glyph('check', 15)}</small></span>${left > 0 && f.ready && known ? `<button class="pill" data-a="makeit" data-id="${f.recipe}" data-n="${Math.ceil(left / RECIPE_BY_ID[f.recipe].out[r.id])}">Make</button>` : ''}</li>`; }).join('');
   const what = [b.station && up.things.length ? 'A place to make things' : '', FOR[b.effect] ?? '', b.bed ? 'Somewhere to sleep until morning.' : '', b.light ? 'Gives light after dark.' : '', b.seat ? 'Somewhere to sit.' : ''].filter(Boolean);
   return `<div class="b-page"><button class="b-back" data-a="about" data-id="">${glyph('back', 16)}All buildings</button>
     <div class="b-pic"><img alt="" src="${thumbnail('building', id, mat)}"></div><h3>${esc(b.name)}</h3><p>${esc(b.desc)}</p>

@@ -17,6 +17,7 @@ export const RINGS = [
   { id: 'hands', of: 'g_tobben', name: 'Two good hands', gives: 'A friend who helps, and supper by the fire.', asks: 'What did Tobben’s grandmother know about Ember?' },
   { id: 'horse', of: 'g_workshop_ruin', name: 'The forgotten workshop', gives: 'An old saw blade, and a wooden horse with three legs.', asks: 'Who was the horse for?' },
   { id: 'joints', of: 'g_carpentry', name: 'A workshop of your own', gives: 'You can make joints that hold.', asks: 'Could one finish what Ember began?' },
+  { id: 'leg', check: (s) => !!s.horse, name: 'The fourth leg', gives: 'You can mend an old thing by hand.', asks: 'Who shall have it now?' },
   { id: 'chair', of: 'g_furniture', name: 'A chair and a table', gives: 'You can furnish a room.', asks: 'Who will sit in the other chair?' },
   { id: 'house', of: 'g_cabin', name: 'A house of your own', gives: 'A home that looks as you like.', asks: 'What becomes of Ember’s cabin now?' },
   { id: 'door', check: (s) => !!s.mend?.door, name: 'A door with forty notches', gives: 'Ember’s cabin can be closed at night, and opened in the morning.', asks: 'What happened after the fortieth spring?' },

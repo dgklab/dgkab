@@ -14,6 +14,7 @@ import { LATHE_MODEL, LATHE_TOUCHES } from './latheModels.js';
 import { TURNING_MODELS } from './turningModels.js';
 import { TRADE_MODELS } from './tradeModels.js';
 import { CAMP_MODELS } from './acrossModels.js';
+import { STACK_MODELS } from './stackModels.js';
 
 const shade = (hex, l, s = 0) => '#' + new THREE.Color(hex).offsetHSL(0, s, l).getHexString();
 const STONE = '#8d8a80', STONE_D = '#6e6b63', IRON = '#5d6266', MOSS = '#66804a', ROOF_DARK = '#5b4636';
@@ -198,6 +199,9 @@ function emberCabin(k, mend, wall, dark) {
   if (mend.door === undefined) { k.box(0.42, 0.05, 0.8, dark, -0.95, 0.02, 1.45, { ry: 0.5, rz: 0.04 }); } else {
     const oak = mend.door === 1, plank = oak ? plankOf('oak') : '#94866f';
     k.box(0.42, 0.93, 0.06, plank, -0.35, y0, 1.01); for (const y of [0.18, 0.7]) k.box(0.4, 0.06, 0.03, oak ? shade(plank, -0.08) : dark, -0.35, y0 + y, 1.05); k.box(0.04, 0.05, 0.04, IRON, -0.2, y0 + 0.44, 1.06);
+    // Small notches down the doorpost, and one's own below them, paler.
+    k.box(0.09, 0.9, 0.03, oak ? shade(dark, 0.05) : dark, -0.64, y0, 1.07); for (let i = 0; i < 9; i++) k.box(0.06, 0.012, 0.01, shade(dark, 0.16), -0.64, y0 + 0.44 + i * 0.045, 1.087);
+    for (let i = 0; i < Math.min(6, mend.notch ?? 0); i++) k.box(0.07, 0.024, 0.012, '#f0d9ad', -0.64, y0 + 0.385 - i * 0.055, 1.088, { rz: 0.12 - i * 0.05 });
     if (!oak) k.box(0.1, 0.72, 0.02, fresh, -0.46, y0 + 0.1, 1.045); // one board had to be new
     k.glow(new THREE.BoxGeometry(0.5, ch * 3, 0.04), '#ffb766', at, sill + ch * 1.5, 1.0);
     k.glow(new THREE.BoxGeometry(0.04, ch * 3, 0.46), '#ffb766', 0.9, sill + ch * 1.5, 0.1); for (const [h, d, y, z] of [[0.05, 0.56, -0.04, 0.1], [0.05, 0.56, ch * 3 - 0.01, 0.1], [ch * 3, 0.035, 0, 0.1], [0.03, 0.46, ch * 1.45, 0.1]]) k.box(0.07, h, d, fresh, 0.92, sill + y, z);
@@ -922,7 +926,8 @@ export const POI_MODELS = {
     k.box(0.32, 1.2, 0.32, STONE, -0.6, 0, -0.75);
     for (let i = 0; i < 6; i++) k.add(new THREE.IcosahedronGeometry(0.14 + (i % 3) * 0.04, 0), mat(MOSS), Math.cos(i * 2.1) * 0.8, 0.1 + (i % 2) * 0.4, Math.sin(i * 2.1) * 0.9);
   },
-  ruinWorkshop(k) {
+  ruinWorkshop(k, m, { horse = false } = {}) {
+    if (horse) { const c = '#a08c70', y = 0.52; k.box(0.24, 0.1, 0.09, c, 0.02, y + 0.1, 0.02); k.box(0.07, 0.16, 0.07, c, 0.13, y + 0.16, 0.02, { rz: -0.4 }); k.box(0.12, 0.07, 0.07, c, 0.19, y + 0.29, 0.02, { rz: -0.25 }); for (const [x, z] of [[-0.07, -0.02], [0.11, -0.02], [-0.07, 0.06]]) k.box(0.035, 0.14, 0.03, c, x, y - 0.02, z); }
     for (let i = 0; i < 7; i++) k.box(0.4, 0.25 + (i % 3) * 0.1, 0.35, i % 2 ? STONE : STONE_D, -0.9 + (i % 4) * 0.6, 0, -0.9 + Math.floor(i / 4) * 1.8);
     k.box(1.2, 0.08, 0.4, '#5d4f42', 0, 0.45, 0, { rz: 0.2 });
     k.box(0.08, 0.45, 0.08, '#5d4f42', -0.5, 0, -0.15); k.box(0.08, 0.3, 0.08, '#5d4f42', 0.5, 0, 0.15);
@@ -1209,7 +1214,7 @@ const TURNS = { ...TURNING_MODELS(vertexColorMaterial), ...LATHE_MODEL(vertexCol
 export function buildModel(type, material, grade = 0, opts = {}) {
   const k = new Kit();
   GRADE = grade; GRADE_SP = material || 'pine';
-  try { (MODELS[type] || TURNS[type] || TRADE_MODELS[type] || CAMP_MODELS[type] || HOME_MODELS[type] || TOUCH_MODELS[type] || POI_MODELS[type])(k, material || 'pine', opts); } finally { GRADE = 0; GRADE_SP = null; }
+  try { (MODELS[type] || TURNS[type] || TRADE_MODELS[type] || CAMP_MODELS[type] || STACK_MODELS[type] || HOME_MODELS[type] || TOUCH_MODELS[type] || POI_MODELS[type])(k, material || 'pine', opts); } finally { GRADE = 0; GRADE_SP = null; }
   if (grade === 2) k.lustre = true;
   return k.flatten();
 }

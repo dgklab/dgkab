@@ -95,10 +95,11 @@ export function idle(game) {
 }
 const few = (n) => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? n;
 // The day in one line, or null when there is nothing to tell.
-export function dayLine(s) {
-  const a = s.across, out = []; if (!a) return null;
+export function dayLine(s) { const out = s.across ? didList(s.across) : []; return out.length ? `Tobben today: ${out.join(', ')}` : null; }
+export function didList(a) {
+  const out = [];
   if (a.n) out.push(`${few(a.n)} ${a.old >= a.n ? 'old ' : ''}tree${a.n > 1 ? 's' : ''} felled`);
   if (sum(a.got)) out.push(Object.entries(a.got).map(([k, n]) => `${n} ${n > 1 && k === 'branch' ? 'branches' : ITEM_BY_ID[k].name.toLowerCase()}`).join(', '));
   if (a.set) out.push(`${few(a.set)} planted`);
-  return out.length ? `Tobben today: ${out.join(', ')}` : null;
+  return out;
 }

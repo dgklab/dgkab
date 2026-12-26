@@ -77,7 +77,10 @@ import { YARDS, YARD_IDS } from '../data/yards.js';
 import { cardDue, stepNow } from '../systems/steps.js';
 import { goalPic } from './goalCard.js';
 import { trunk, trunkSvg } from '../systems/rings.js';
-import { nextMend, waitsForDark, placeText } from '../systems/ember.js';
+import { nextMend, waitsForDark, placeText, mayNotch } from '../systems/ember.js';
+import { HORSE_AT, canMendHorse, legWoods } from '../systems/horse.js';
+import { HORSE, NOTCH } from '../data/horse.js';
+import { atHome, isTimber, stackLine } from '../systems/stack.js';
 import { DARK, HOME } from '../data/ember.js';
 import { neighboursOf, isFound } from '../systems/neighbours.js';
 import { canMove } from '../systems/construction.js';
@@ -131,11 +134,12 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const fmtTime = (t) => { const m = Math.floor(t * 24 * 60); const hh = Math.floor(m / 60), mm = m % 60; return `${String(hh).padStart(2, '0')}:${String(mm - (mm % 10)).padStart(2, '0')}`; };
 
 const BAG_TABS = [
-  { id: 'all', name: 'All', test: () => true },
-  { id: 'timber', name: 'Timber', test: (it) => it.tags.includes('timber') },
+  // Timber lies in a stack at home, and everything else is carried (systems/stack.js).
+  { id: 'all', name: 'In the bag', test: () => true },
+  { id: 'timber', name: 'At home', home: true, test: () => true },
   { id: 'materials', name: 'Materials', test: (it) => it.tags.includes('material') || it.tags.includes('component') || it.tags.includes('relic') },
   { id: 'seeds', name: 'Seeds', test: (it) => it.tags.includes('seed') },
-  { id: 'crafted', name: 'Crafted', test: (it) => ['furniture', 'food', 'carving', 'masterwork', 'figured', 'tool'].some((t) => it.tags.includes(t)) },
+  { id: 'crafted', name: 'Crafted', test: (it) => ['furniture', 'food', 'carving', 'masterwork', 'tool'].some((t) => it.tags.includes(t)) },
 ];
 
 const blobOf = (src) => { const [head, body] = src.split(','), bin = atob(body); return new Blob([Uint8Array.from(bin, (c) => c.charCodeAt(0))], { type: head.slice(5, head.indexOf(';')) }); };
@@ -627,6 +631,11 @@ export class UI {
       const q = obj.pair, b = became(g.state, q), full = q.parts.length >= MOST_PARTS, says = b ? b.twin : q.at === 'up' ? PAIR.up : noteOf(q), theirs = b || q.at === 'home';
       html = `<div class="ctx tall turnery"><div class="ctx-body"><div class="ctx-t">${esc(b ? b.says[0].toUpperCase() + b.says.slice(1) : 'Something between two')}</div><canvas class="pair" role="img" aria-label="${q.parts.length} parts, one on top of the other"></canvas><p class="ctx-say">${theirs ? `“${esc(says)}”` : esc(says)}</p>
         ${q.at === 'home' && !g.guest ? `<p class="ctx-s">${full ? PAIR.full : PAIR.yours}</p><div class="ctx-actions"><button class="pill${full ? ' go' : ''}" data-ctx="pair" data-do="stand">Let it stand</button>${full ? '' : '<button class="pill go" data-ctx="pair" data-do="next">To the lathe</button>'}</div>` : ''}</div></div>`;
+    } else if (kind === 'touch' && obj.stack) {
+      const all = atHome(g.state).sort((a, b) => b[1] - a[1]);
+      html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">Your timber stack</div><div class="reqs">${all.slice(0, 6).map(([id, n]) => `<span class="req"><span class="mini">${itemIcon(id)}</span><b>${n}</b> ${esc(ITEM_BY_ID[id].name)}</span>`).join('')}</div><div class="ctx-s">It is fetched by itself, wherever you build.</div></div>${all.length > 6 ? '<div class="ctx-actions"><button class="pill" data-ctx="stack">All of it</button></div>' : ''}</div>`;
+    } else if (kind === 'touch' && obj.horse) {
+      html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">The wooden horse</div><p class="ctx-say">${esc(HORSE.home(SPECIES_BY_ID[obj.opts.sp].short.toLowerCase()))}</p></div></div>`;
     } else if (kind === 'touch') {
       // Something that stands by somebody’s home, or that you had a say in.
       const cap = (t) => t && t[0].toUpperCase() + t.slice(1);
@@ -694,7 +703,7 @@ export class UI {
     } else if (kind === 'poi') {
       const def = POIS.find((p) => p.id === obj);
       const known = g.state.poi[obj];
-      if (obj === 'old_cabin' && known && !g.guest) html = this.emberCard(opts); else html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${known ? esc(def.name) : 'Something here…'}</div><div class="ctx-s">${!known ? 'Walk closer to look around.' : PAGE_AT[obj] ? '' : esc(def.desc)}</div>${known && PAGE_AT[obj] ? `<p class="ctx-say cat">“${esc(PAGE_AT[obj].text)}”</p><div class="ctx-s">A page of a notebook · ${PAGE_AT[obj].when.toLowerCase()}</div>` : ''}</div>${def.kind === 'landing' && known ? `<div class="ctx-actions">${this.sailButtons()}</div>` : ''}</div>`;
+      if (obj === 'old_cabin' && known && !g.guest) html = this.emberCard(opts); else if (obj === HORSE_AT && known && !g.guest && (opts.told || canMendHorse(g.state))) html = this.horseCard(def, opts); else html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${known ? esc(def.name) : 'Something here…'}</div><div class="ctx-s">${!known ? 'Walk closer to look around.' : PAGE_AT[obj] ? '' : esc(def.desc)}</div>${known && PAGE_AT[obj] ? `<p class="ctx-say cat">“${esc(PAGE_AT[obj].text)}”</p><div class="ctx-s">A page of a notebook · ${PAGE_AT[obj].when.toLowerCase()}</div>` : ''}</div>${def.kind === 'landing' && known ? `<div class="ctx-actions">${this.sailButtons()}</div>` : ''}</div>`;
     }
     if (!html) return;
     this.ctx = h(html);
@@ -763,6 +772,8 @@ export class UI {
       if (a === 'rotate') this.app.rotateBuilding(obj);
       if (a === 'choose' || a === 'chosen') { this.showContext('module', obj, { choose: a === 'choose' }); return; }
       if (a === 'mend') { if (b.getAttribute('aria-disabled') === 'true') this.app.audio.ui(); else this.app.goMend(+b.dataset.to); return; }
+      if (a === 'leg' || a === 'notch') { this.app.goByHand(a === 'leg' ? 'horse' : 'notch', b.dataset.to); return; }
+      if (a === 'stack') { this.hideContext(); this.tab.bag = 'timber'; this.open('bag'); return; }
       if (a === 'puton' || a === 'putaway') { if (setOut(this.game, obj, a === 'puton' ? b.dataset.to : null)) { this.app.haptic('light'); this.app.save(); } this.showContext('module', obj); return; }
       if (a === 'note') { this.hideContext(); this.open('menu'); return; }
       if (a === 'launch') { this.app.launch(); return; }
@@ -793,12 +804,17 @@ export class UI {
   }
   // Ember’s cabin (systems/ember.js): what one sees there now, and the one
   // thing that can be done about it, in two ways.
+  horseCard(def, { told = null } = {}) {
+    if (told) return this.emberCard({ told });
+    const woods = legWoods(this.game.state);
+    return `<div class="ctx ember"><div class="ctx-body"><div class="ctx-t">${esc(def.name)}</div><p class="ctx-say">${esc(HORSE.ask)} ${esc(woods.length ? HORSE.which : HORSE.none)}</p>${woods.length ? `<div class="says woods" role="group" aria-label="${esc(HORSE.which)}">${woods.map((sp) => `<button class="pill" data-ctx="leg" data-to="${sp}"><i style="background:${SPECIES_BY_ID[sp].wood}"></i>${esc(SPECIES_BY_ID[sp].short)}</button>`).join('')}</div>` : ''}</div></div>`;
+  }
   emberCard({ told = null } = {}) {
     if (told) return `<div class="ctx ember told"><div class="ctx-body"><div class="ctx-t">${esc(told.title)}</div><p class="ctx-say">${esc(told.told)}</p></div></div>`;
     const s = this.game.state, m = nextMend(s), whole = !!s.mend?.hearth, q = placeText(s, 'old_cabin');
     const line = m ? m.ask : waitsForDark(s) ? DARK : whole ? HOME : q.desc;
     const way = (w, i) => { const ok = hasAll(s, w.cost); return `<button class="pill mendway${ok ? '' : ' dim'}" data-ctx="mend" data-to="${i}" aria-disabled="${!ok}"><span>${esc(w.say)}</span><span class="reqs">${this.costChips(w.cost, true)}</span></button>`; };
-    return `<div class="ctx ember"><div class="ctx-body"><div class="ctx-t">${esc(q.name)}</div><p class="ctx-say">${esc(line)}</p>${m ? `<div class="says" role="group" aria-label="What do you do?">${m.ways.map(way).join('')}</div>` : ''}${whole && bedtime(s) ? '<div class="ctx-actions"><button class="pill go" data-ctx="sleep">Sleep</button></div>' : ''}</div></div>`;
+    return `<div class="ctx ember"><div class="ctx-body"><div class="ctx-t">${esc(q.name)}</div><p class="ctx-say">${esc(line)}</p>${m ? `<div class="says" role="group" aria-label="What do you do?">${m.ways.map(way).join('')}</div>` : ''}${mayNotch(s) || (whole && bedtime(s)) ? `<div class="ctx-actions">${mayNotch(s) ? `<button class="pill" data-ctx="notch">${NOTCH.say}</button>` : ''}${whole && bedtime(s) ? '<button class="pill go" data-ctx="sleep">Sleep</button>' : ''}</div>` : ''}</div></div>`;
   }
   // The family legend (data/legend.js): what you know so far, and where to look next.
   legend() {
@@ -1223,8 +1239,8 @@ export class UI {
     const s = this.game.state;
     const tab = this.tab.bag || 'all';
     const owned = ITEMS.filter((it) => count(s, it.id) > 0);
-    const tabs = BAG_TABS.map((t) => ({ id: t.id, name: t.name, on: t.id === tab, n: owned.filter(t.test).length }));
-    const list = owned.filter(BAG_TABS.find((t) => t.id === tab).test);
+    const tabs = BAG_TABS.map((t) => ({ id: t.id, name: t.name, on: t.id === tab, n: owned.filter((it) => isTimber(it.id) === !!t.home && t.test(it)).length })), now = BAG_TABS.find((t) => t.id === tab), wood = stackLine(s);
+    const list = owned.filter((it) => isTimber(it.id) === !!now.home && now.test(it));
     let html = '';
     if (this.selItem && count(s, this.selItem)) {
       const it = ITEM_BY_ID[this.selItem];
@@ -1235,7 +1251,8 @@ export class UI {
         ${it.tags.includes('seed') ? `<p><button class="pill go" data-a="plant" data-id="${it.species}">Plant</button></p>` : ''}${it.id === 'kantele' && canPlay(this.game) ? '<p><button class="pill go" data-a="play">Sit down and play</button></p>' : ''}${it.tags.includes('food') ? `<p><button class="pill go" data-a="eat" data-id="${it.id}">Have ${it.kind === 'cup' ? 'a cup' : 'some'}</button></p>` : ''}</div></div>`;
     }
     html += list.length ? `<div class="grid">${list.map((it) => `<button class="slot${it.tags.includes('figured') || it.tags.includes('masterwork') ? ' rare' : ''}${this.selItem === it.id ? ' sel' : ''}" data-a="item" data-id="${it.id}"><div class="ico">${itemIcon(it.id)}</div><div class="nm">${esc(it.name)}</div><div class="ct">${count(s, it.id)}</div></button>`).join('')}</div>`
-      : `<div class="empty">Nothing here yet.<br>Fell a tree to fill your pack.</div>`;
+      : `<div class="empty">${now.home ? 'No timber yet.<br>Every tree you fell is stacked up at home.' : 'Nothing here yet.'}</div>`;
+    if (tab === 'all' && wood) html = `<button class="pill bag-home" data-tab="timber">At home: ${esc(wood)}</button>${html}`; else if (now.home && wood) html += '<p class="intro bag-says">It is fetched by itself, wherever you build.</p>';
     return { title: 'Bag', tabs, html };
   }
 
