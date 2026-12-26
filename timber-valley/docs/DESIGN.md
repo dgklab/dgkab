@@ -372,6 +372,16 @@ Trees do not fit in a bag. Logs, planks, beams and figured wood lie in a stack a
 
 Tobben goes on while one is in another valley, by the rules in “Two good hands”. Only time that is played counts, never a closed game, and he tells in one line what he did.
 
+## Supper for three
+
+Only in worlds begun from 2.27 on (`state.supper`, null in every other). The first people one shares the valley with sit down together before the village grows.
+
+- **The firmer order:** the yard, one neighbour, the notice board, a fire in Ember’s hearth. Nobody else writes until the three have eaten, and until the fire burns the people chapter is the only one offered. While the evening is waited for, the next step is always something one can do now.
+- **It comes by itself, and comes again.** At dusk (0.72–0.93) a table stands outside the cabin and both walk there. Whoever is in the woods has missed nothing: next evening the bowls are out again. It is said once.
+- **Three beats, and no more:** Tobben, the neighbour, the note in the second cup. The camera comes close and all news waits. Nothing follows the question, not even “Done”.
+- **The note asks, nobody answers.** The weaver’s hut tells only of a child. Hedvig says who it was, when she comes with the cup, and she comes again until she has been heard. Older worlds keep the texts they had.
+- **The table stays** in the grass.
+
 ## Ember’s old yard
 
 Only in worlds begun from 2.26 on (`lay` 3, `state.old`, `terrain.yard`). A workbench, a log rack, a saw shed and a small house lie round Ember’s cabin, each under brambles. The player’s idea; run-down rather than burnt down, because a ruin raises questions and ash only answers one.

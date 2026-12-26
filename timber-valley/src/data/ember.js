@@ -19,7 +19,8 @@ export const MENDS = [
     title: 'A door and a window', told: 'On the doorpost are forty small notches, one for every spring. Below the last there is room for more.' },
   { id: 'hearth', ask: 'The stones of the hearth have slid apart. Otherwise somebody could sit here.',
     ways: [{ say: 'Lay the stones as they lay', cost: { oak_log: 2, branch: 6 } }, { say: 'Make it wide enough for two', cost: { oak_plank: 4, branch: 6 } }],
-    title: 'A fire in the hearth', told: 'There was a note in the second cup: “For company.” So it was meant for somebody. The ribbon is woven, and by small hands. Whose?' },
+    title: 'A fire in the hearth', quiet: 'It draws, after all these years. There is one chair by it. Somebody ought to eat here again, and not alone.',
+    told: 'There was a note in the second cup: “For company.” So it was meant for somebody. The ribbon is woven, and by small hands. Whose?' },
 ];
 // The first night, before there is a bed anywhere (App.updateNight): by the
 // fire while the roof is down, and under it when it is up.

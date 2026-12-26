@@ -11,7 +11,7 @@ import { SPECIES, SPECIES_BY_ID, STAGES, RARITY_LABEL } from '../data/species.js
 import { DISH_BY_ID } from '../data/dishes.js';
 import { JOBS } from '../data/hands.js';
 import { idle } from '../systems/hands.js';
-import { LEGEND, LETTER_END, VERSIONS, partsKnown } from '../data/legend.js';
+import { LEGEND, LETTER_END, VERSIONS, partsKnown, truthOf as legendTruth } from '../data/legend.js';
 import { TALE_BY_ID } from '../data/tales.js';
 import { ARC_BY_ID } from '../data/arcs.js';
 import { USES } from '../data/uses.js';
@@ -79,6 +79,7 @@ import { goalPic } from './goalCard.js';
 import { trunk, trunkSvg } from '../systems/rings.js';
 import { cardOf, costOn } from '../systems/oldyard.js';
 import { OVERGROWN } from '../data/oldyard.js';
+import { supperCard } from '../systems/supper.js';
 import { nextMend, waitsForDark, placeText, mayNotch } from '../systems/ember.js';
 import { HORSE_AT, canMendHorse, legWoods } from '../systems/horse.js';
 import { HORSE, NOTCH } from '../data/horse.js';
@@ -94,7 +95,7 @@ import { READY_PLANS, MAX_PLANS, decodePlan, keepPlan, planCost, inWood } from '
 import { boardOf, canFulfil, gradedOk, fulfil, setAside, PATRONS } from '../systems/commissions.js';
 import { summary } from '../systems/diary.js';
 import { ASKS } from '../systems/notes.js';
-import { HEDVIG, whoIs, lookOfPerson } from '../data/hedvig.js';
+import { HEDVIG, aboutHedvig, whoIs, lookOfPerson } from '../data/hedvig.js';
 import { errorLog, errorReport, clearErrors } from '../core/errlog.js';
 import { choices, choose, currentChapter, openChapters, progress, letterHome, chapterOf } from '../systems/chapters.js';
 import { askNow } from '../systems/callers.js';
@@ -306,6 +307,8 @@ export class UI {
       const c = chapterOf(e.goal.id), to = e.ends ? e.opens : c; if (c?.card && this.app.settings.showGoals && (!e.ends || (to?.card && !g.state.shown[to.id]))) {
         this.app.audio.success(); this.tick(e.goal.title); return;
       }
+      // A question has just been asked at the table: nothing is said on top of it.
+      if (e.goal.id === 'g_supper' && !e.ends) { this.tick(e.goal.title); return; }
       if (e.ends) { // what has changed, and then how the next one begins
         const o = e.opens, wrote = e.ends.wrote, all = letterHome(g.state).at(-1), line = all === WROTE_ALL ? all : wrote;
         this.app.showEnd(line, e.ends.id, (seen) => {
@@ -504,7 +507,7 @@ export class UI {
     clearTimeout(this.bannerWait); this.bannerBusy = false;
     // News waits while a panel or a letter is open, rather than covering its heading, and
     // while everything is dark.
-    const b = this.panel || this.app.sailing || this.app.quiet || this.app.raising || this.root.querySelector('.modal') ? null : this.news.take(performance.now() / 1000);
+    const b = this.panel || this.app.sailing || this.app.quiet || this.app.raising || (this.ctx?.dataset.kind === 'supper' && this.ctxObj?.step) || this.root.querySelector('.modal') ? null : this.news.take(performance.now() / 1000);
     if (!b) { if (this.news.queue.length) this.bannerWait = setTimeout(() => this.nextBanner(), 300); return; }
     this.bannerBusy = true;
     b.sound?.();
@@ -704,6 +707,8 @@ export class UI {
       html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${esc(def.name)}</div><div class="ctx-s">${esc(this.siteLine(obj))}</div><div class="ctx-bar"><i style="width:${Math.round(obj.heal * 100)}%"></i></div></div><div class="ctx-actions"><button class="pill go" data-ctx="plant">Plant</button></div></div>`;
     } else if (kind === 'old') {
       html = this.oldCard(obj, opts);
+    } else if (kind === 'supper') {
+      html = this.supperCard(obj.step ?? 0);
     } else if (kind === 'poi') {
       const def = POIS.find((p) => p.id === obj);
       const known = g.state.poi[obj];
@@ -779,6 +784,7 @@ export class UI {
       if (a === 'leg' || a === 'notch') { this.app.goByHand(a === 'leg' ? 'horse' : 'notch', b.dataset.to); return; }
       if (a === 'old' || a === 'fire' || a === 'feed') { this.app.doOld(a, obj); return; }
       if (a === 'raiseold') { if (b.getAttribute('aria-disabled') === 'true') this.app.audio.ui(); else this.app.raiseOld(obj, b.dataset.to || null); return; }
+      if (a === 'supper') { this.app.supperDo(+b.dataset.to); return; }
       if (a === 'stack') { this.hideContext(); this.tab.bag = 'timber'; this.open('bag'); return; }
       if (a === 'puton' || a === 'putaway') { if (setOut(this.game, obj, a === 'puton' ? b.dataset.to : null)) { this.app.haptic('light'); this.app.save(); } this.showContext('module', obj); return; }
       if (a === 'note') { this.hideContext(); this.open('menu'); return; }
@@ -821,6 +827,12 @@ export class UI {
     }
     return `<div class="ctx ember${act ? '' : ' told'}"><div class="ctx-body"><div class="ctx-t">${esc(c.name)}</div><p class="ctx-say">${esc(c.line)}</p>${act}</div></div>`;
   }
+  // The table by Ember’s cabin (systems/supper.js), a step at a time.
+  supperCard(step) {
+    const c = supperCard(this.game, step), go = c.do ? `<div class="ctx-actions"><button class="pill go" data-ctx="supper" data-to="${c.do[0]}">${esc(c.do[1])}</button></div>` : '';
+    if (c.by) return `<div class="ctx person"><div class="ctx-ico"><img alt="" src="${portraitOf(lookOfPerson(c.by))}"></div><div class="ctx-body"><div class="ctx-t">${esc(whoIs(c.by).name)}</div><p class="ctx-say">“${esc(c.line)}”</p>${go}</div></div>`;
+    return `<div class="ctx ember${go ? '' : ' told'}"><div class="ctx-body"><div class="ctx-t">${esc(c.name)}</div><p class="ctx-say">${esc(c.line)}</p>${go}</div></div>`;
+  }
   horseCard(def, { told = null } = {}) {
     if (told) return this.emberCard({ told });
     const woods = legWoods(this.game.state);
@@ -843,7 +855,7 @@ export class UI {
   telling(c) {
     const s = this.game.state;
     if (c.letter) return `<div class="letter">${c.letter(s.forester, s).map((l) => `<p>${esc(l)}</p>`).join('')}<p class="sign">— ${esc(LETTER_END)}</p></div>`;
-    return `<p class="q">They say: ${esc(c.tale)}</p><p>${esc(c.truth)}</p>${s.heard.filter((k) => VERSIONS[k].of === c.id).map((k) => `<p><b>${esc(PATRONS[k].name)}:</b> “${esc(VERSIONS[k].line)}”</p>`).join('')}`;
+    return `<p class="q">They say: ${esc(c.tale)}</p><p>${esc(legendTruth(s, c))}</p>${s.heard.filter((k) => VERSIONS[k].of === c.id).map((k) => `<p><b>${esc(PATRONS[k].name)}:</b> “${esc(VERSIONS[k].line)}”</p>`).join('')}`;
   }
   // A letter comes by itself: at the very start, and at the very end.
   showLetter(c, done) {
@@ -1525,7 +1537,7 @@ export class UI {
       this.invitation = null; writeInvitation(s, this.app.settings).then((c) => { this.invitation = c; }, () => {});
     } else if (tab === 'people') {
       const by = boardOf(s).by || {};
-      const aunt = s.hedvig.n ? `<div class="jentry"><div class="ico who"><img alt="" src="${portraitOf(HEDVIG.look)}"></div><div><h4>${HEDVIG.name}</h4><p class="q">${s.hedvig.n === 1 ? 'Has been to see you' : `Has been to see you ${s.hedvig.n} times`}</p><p>${HEDVIG.about}</p></div></div>` : '';
+      const aunt = s.hedvig.n ? `<div class="jentry"><div class="ico who"><img alt="" src="${portraitOf(HEDVIG.look)}"></div><div><h4>${HEDVIG.name}</h4><p class="q">${s.hedvig.n === 1 ? 'Has been to see you' : `Has been to see you ${s.hedvig.n} times`}</p><p>${aboutHedvig(s)}</p></div></div>` : '';
       const met = Object.entries(PEOPLE).filter(([id]) => by[id]);
       html = aunt + met.map(([id, who]) => {
         const n = by[id], p = PATRONS[id];

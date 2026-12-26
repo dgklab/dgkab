@@ -25,7 +25,7 @@ export const headFound = (s) => mended(s, 'roof') || !!s.seen?.[HEAD];
 export function nextMend(s) {
   if (!s.poi.old_cabin || (s.place ?? 'vale') !== 'vale') return null;
   const m = MENDS.find((q) => !mended(s, q.id) && !(q.id === 'lamp' && mended(s, 'door'))) ?? null;
-  return m?.id === 'hearth' && s.mend.lit === undefined ? null : m?.known && s.seen?.[HEAD] ? { ...m, ...m.known } : m;
+  if (m?.id === 'hearth') return s.mend.lit === undefined ? null : s.supper ? { ...m, told: m.quiet } : m; return m?.known && s.seen?.[HEAD] ? { ...m, ...m.known } : m;
 }
 export const waitsForDark = (s) => (mended(s, 'door') || mended(s, 'lamp')) && s.mend.lit === undefined;
 // The lamp takes resin, which not every tree has: the next pine always does then.
@@ -59,7 +59,7 @@ export function mend(game, i) {
 // How a landmark is spoken of: only this one changes.
 export function placeText(s, id) {
   const p = POIS.find((q) => q.id === id); if (id !== 'old_cabin' || !s.mend?.roof) return p;
-  return { ...p, name: 'Ember’s cabin', desc: s.mend.hearth ? HOME : 'A forester’s cabin, with a roof again. Somebody loved this place once.', found: MENDS.filter((m) => s.mend[m.id]).map((m) => (s.mend[m.id].had ? m.known.told : m.told)).concat(s.mend.notch ? NOTCH.first.told : []) };
+  return { ...p, name: 'Ember’s cabin', desc: s.mend.hearth ? HOME : 'A forester’s cabin, with a roof again. Somebody loved this place once.', found: MENDS.filter((m) => s.mend[m.id]).map((m) => (s.mend[m.id].had ? m.known.told : m.id === 'hearth' && s.supper && !s.supper.day ? m.quiet : m.told)).concat(s.mend.notch ? NOTCH.first.told : []) };
 }
 // Is it evening, with a light in the window for the first time? Says who sees it.
 export function lightSeen(game) {

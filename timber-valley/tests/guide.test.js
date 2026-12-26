@@ -88,7 +88,7 @@ test('the light never stands on a tree one cannot get to', () => {
 });
 
 test('after the cabin the light comes only when asked for, and then it knows every goal', () => {
-  const later = GOALS.filter((x) => !GUIDED_GOALS.includes(x.id)); assert.equal(later.length, 11);
+  const later = GOALS.filter((x) => !GUIDED_GOALS.includes(x.id)); assert.equal(later.length, 12);
   for (const goal of later) {
     const g = newGame(); for (const x of GOALS) { if (x === goal) break; g.state.goalsDone[x.id] = 1; }
     choose(g, chapterOf(goal.id).id);

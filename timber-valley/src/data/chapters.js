@@ -29,7 +29,7 @@ export const CHAPTERS = [
   { id: 'people', free: true, pic: ['home_isa'], title: 'Share the valley', why: 'Only one chimney is smoking here. People have heard about you, and some of them write.', ask: 'Who would like to live here?',
     says: 'Only one chimney is smoking in the whole valley.',
     wrote: 'Somebody else lives here now, and people come with requests.',
-    steps: { g_yard: 'The yard', g_settler: 'A neighbour', g_board: 'A notice board', g_commission: 'A first request' } },
+    steps: { g_yard: 'The yard', g_settler: 'A neighbour', g_board: 'A notice board', g_supper: 'Supper for three', g_commission: 'A first request' } },
   { id: 'grove', free: true, pic: ['pavilion'], title: 'What the misty grove is hiding', why: 'The pale trees over there answer to no axe. The blade from the old workshop might.', by: 'solve', ask: 'Why are the trees over there so pale?',
     says: 'I found a splinter that shines when it is dark. It came from the misty grove! What would one make of a whole tree?',
     call: { line: 'You are the one with the new cabin! Look, I found this in the misty grove. It is only a splinter, but it shines when it is dark. What would one make of a whole tree?', way: 'Show me where',

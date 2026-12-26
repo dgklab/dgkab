@@ -166,6 +166,7 @@ for (const t of tabs.craft) views.push([`craft › ${t}`, 'craft', t]);
 for (const t of [...tabs.build, 'plans']) views.push([`build › ${t}`, 'build', t]);
 for (const t of ['letters', 'letter', 'orders', 'terms', 'yard', 'roads', 'customers', 'great orders', 'exhibitions', 'path', 'bench', 'turn', 'fairs', 'folk', 'at the fair', 'a price']) views.push([`trade › ${t}`, `trade:${t}`, null]);
 views.push(['a chapter', 'chapter', null], ['a chapter, small', 'chapter', 'small'], ['journal › chapter', 'chapter', 'journal'], ['two ways', 'ways', null], ['journal › two ways', 'ways', 'journal']);
+for (const c of ['a table in the grass', 'somebody is on the way', 'the host speaks', 'the guest speaks', 'in the second cup', 'the table afterwards']) views.push([c, 'supper', c]);
 views.push(['the first card', 'bigcard', 'start'], ['a later card', 'bigcard', 'smoke']);
 views.push(['journal › rings', 'rings', null]);
 views.push(['a wish', 'wish', null], ['journal › wishes', 'journal', 'goals']); // last: the goals are done from here on
@@ -200,6 +201,12 @@ for (const [name, panel, tab] of views) {
       if (tab === 'journal') { ui.tab.journal = 'goals'; ui.open('journal'); } return;
     }
     if (panel === 'rings') { const { RINGS } = await import('/src/data/rings.js'); ui.close(true); window.__timberValley.game.state.rings = Object.fromEntries(RINGS.map((r, i) => [r.id, i + 1])); ui.ringAt = 14; ui.tab.journal = 'goals'; ui.open('journal'); document.querySelector('.trunk').scrollIntoView({ block: 'center' }); return; }
+    if (panel === 'supper') { // the table by Ember's cabin, whoever sits there
+      const a = window.__timberValley, s = a.game.state, i = ['somebody is on the way', 'a table in the grass', 'the host speaks', 'the guest speaks', 'in the second cup', 'the table afterwards'].indexOf(tab), c = a.game.terrain.pois.old_cabin; ui.close(true); ui.hideContext(); a.exitMode();
+      s.supper = { at: [c.x + 3, c.z + 3], told: 1, ...(i === 5 ? { day: 1 } : {}) }; s.folk.who.raskin ??= { day: 0, b: 0, n: 1, g: 0, spots: {} };
+      ui.showContext('supper', { step: Math.max(0, i - 1) % 4 });
+      if (i === 1) { const p = document.querySelector('.ctx .ctx-say'); p.textContent = 'Three bowls, and three places. One of them is empty.'; p.insertAdjacentHTML('afterend', '<div class="ctx-actions"><button class="pill go" data-ctx="supper" data-to="1">Sit down</button></div>'); }
+    }
     if (panel === 'wish') { const a = window.__timberValley; ui.close(true); a.settings.showGoals = true; while (a.game.currentGoal()) a.game.state.goalsDone[a.game.currentGoal().id] = 1; ui.refreshGoal(); document.querySelector('.goal').classList.add('open'); return; }
     if (panel === 'frame') {
       const a = window.__timberValley; ui.close(true);
@@ -319,7 +326,7 @@ for (const [name, panel, tab] of views) {
   // Rows that all say the same thing tell nothing: gather them in one.
   const same = await page.evaluate(() => { const n = {}; for (const e of document.querySelectorAll('.sheet .jentry')) { const t = e.textContent.replace(/\s+/g, ' ').trim(); if (t) n[t] = (n[t] ?? 0) + 1; } return Object.entries(n).filter(([, k]) => k > 2).map(([t, k]) => `${k} rows say the same: “${t.slice(0, 50)}”`); });
   r.spills.push(...same);
-  if (panel && !/fair|price/.test(panel) && !['bigcard', 'card', 'stone', 'setout', 'dock', 'frame', 'wish', 'ways', 'tools', 'newer'].includes(panel) && !(panel === 'chapter' && tab !== 'journal') && r.sheet < 2) r.spills.push(`the panel itself was not measured (${r.sheet} of its texts read)`);
+  if (panel && !/fair|price/.test(panel) && !['bigcard', 'supper', 'card', 'stone', 'setout', 'dock', 'frame', 'wish', 'ways', 'tools', 'newer'].includes(panel) && !(panel === 'chapter' && tab !== 'journal') && r.sheet < 2) r.spills.push(`the panel itself was not measured (${r.sheet} of its texts read)`);
   const fresh = [...r.spills.map((x) => x.startsWith('the panel') ? x : `spills off screen: ${x}`), ...r.low.map((x) => `low contrast: ${x}`)].filter((x) => !seen.has(x));
   fresh.forEach((x) => seen.add(x));
   failed ||= r.spills.length > 0 || r.low.length > 0;

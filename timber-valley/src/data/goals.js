@@ -37,6 +37,7 @@ export const GOALS = [
   { id: 'g_yard', title: 'Make the yard your own', hint: 'You have a home now. Would anything stand better somewhere else? Tap a building and choose Move. It costs nothing, and you can always change your mind.', check: (s) => (s.stats.moved || 0) > 0 },
   { id: 'g_settler', title: 'Choose a first neighbour', hint: 'People have heard about your cabin, and written. There is room for three to stay for good, one at a time. Whom you choose, and where they live, makes this valley what it becomes.', check: (s) => Object.keys(s.folk?.who ?? {}).length > 0 },
   { id: 'g_board', title: 'Put up a board for requests', hint: 'Open Build › Utility. Travellers will pin requests to it.', check: (s) => built(s, 'notice_board') },
+  { id: 'g_supper', title: 'Have company at Ember’s cabin', hint: 'There are two cups in it, and only one chair. Give it a door, a window and a fire, and somebody may come one evening.', check: (s) => !s.supper || !!s.supper.day },
   { id: 'g_commission', title: 'Help somebody who has asked', hint: 'Tap the notice board and read the notes. Deliver whatever you can; set aside the rest.', check: (s) => (s.stats.commissions || 0) >= 1 },
   { id: 'g_saw', title: 'Make a saw for the pale trees', hint: 'The saw blade, birch planks and cord, at the workbench.', check: (s) => has(s, 'bow_saw') },
   { id: 'g_silverwood', title: 'Fell a silverwood to carve', hint: 'The pale trees of the misty grove need a bow saw. Plant their seeds to keep them thriving.', check: (s) => felled(s, 'silverwood') },

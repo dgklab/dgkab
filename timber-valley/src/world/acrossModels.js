@@ -25,6 +25,17 @@ export const CAMP_MODELS = {
     k.box(0.7, 0.09, 0.42, CLOTH, 0, 0, -0.08); k.box(0.2, 0.1, 0.36, '#e9dfc8', -0.26, 0.08, -0.08); k.box(0.42, 0.03, 0.44, '#8a5a4a', 0.13, 0.09, -0.08);
     k.box(0.02, 0.16, 0.02, DARK, 0.36, 0.76, 0.4); k.glow(new THREE.BoxGeometry(0.09, 0.13, 0.09), '#ffc56a', 0.36, 0.68, 0.4);
   },
+  // Ember's table, carried out into the grass, with a place for each. The
+  // bowls and the lantern stand there while there is somebody to eat with.
+  t_supper(k, m, { on = 0 } = {}) {
+    for (const x of [-0.42, 0.42]) { k.cyl(0.13, 0.15, 0.36, BARK, x, 0, 0, { seg: 8 }); k.cyl(0.125, 0.125, 0.012, WOOD, x, 0.355, 0, { seg: 8 }); }
+    for (let i = 0; i < 3; i++) k.box(1.36, 0.05, 0.2, ['#b58d59', '#a98050', '#bd9663'][i], 0, 0.365, -0.21 + i * 0.21);
+    if (!on) { k.cyl(0.075, 0.05, 0.05, WOOD, 0.3, 0.415, 0.02, { seg: 9 }); return; }
+    k.box(0.5, 0.008, 0.62, CLOTH, 0, 0.415, 0);
+    for (const [x, z] of [[-0.45, 0.06], [0.45, 0.05], [0.05, 0.19]]) { k.cyl(0.095, 0.06, 0.06, WOOD, x, 0.418, z, { seg: 9 }); k.cyl(0.08, 0.08, 0.01, '#d8a860', x, 0.472, z, { seg: 9 }); }
+    k.add(new THREE.SphereGeometry(0.13, 9, 6, 0, Math.PI * 2, Math.PI * 0.4, Math.PI * 0.6), k.plainMat(COAL), -0.14, 0.55, -0.12); k.cyl(0.125, 0.125, 0.012, '#c98a3a', -0.14, 0.565, -0.12, { seg: 9 });
+    k.box(0.15, 0.02, 0.15, DARK, 0.2, 0.418, -0.14); k.glow(new THREE.BoxGeometry(0.11, 0.16, 0.11), '#ffc56a', 0.2, 0.52, -0.14); k.box(0.15, 0.03, 0.15, DARK, 0.2, 0.6, -0.14);
+  },
   t_post(k) { k.box(0.11, 1.15, 0.11, WOOD, 0, 0, 0); k.box(0.16, 0.05, 0.16, DARK, 0, 1.13, 0); k.box(0.34, 0.2, 0.025, RED, 0.2, 0.86, 0, { rz: -0.12 }); k.box(0.12, 0.12, 0.12, RED, 0, 0.9, 0); for (const [x, z] of [[-0.14, 0.05], [0.12, 0.12], [0.02, -0.15]]) k.rock(0.08, x, -0.02, z, STONE); },
   t_oldcamp(k) { for (let i = 0; i < 11; i++) if (i !== 4) k.rock(0.1, Math.cos(i * 0.571) * 0.62, -0.03, Math.sin(i * 0.571) * 0.62, STONE); k.add(new THREE.CylinderGeometry(0.5, 0.54, 0.02, 10), k.plainMat('#4d463d'), 0, 0.012, 0); for (let i = 0; i < 5; i++) k.box(0.02, 0.18, 0.02, '#7f9a55', Math.cos(i * 2.2) * 0.3, 0, Math.sin(i * 2.2) * 0.3); },
 };

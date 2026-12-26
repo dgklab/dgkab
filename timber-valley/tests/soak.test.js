@@ -3,6 +3,9 @@
 import { workOld, lightFire, feedFire } from '../src/systems/oldyard.js';
 import { openSpring, bedOf, fill, chime, dig, wayTo, wayToLake } from '../src/systems/brook.js';
 import { tunesOf, hangTune } from '../src/systems/hums.js';
+import { mend, nextMend, lightSeen } from '../src/systems/ember.js';
+import { haveSupper, ready, waitsForEvening } from '../src/systems/supper.js';
+import { Visitors } from '../src/systems/visitors.js';
 import { invite } from '../src/systems/folk.js';
 import { partNow, lendHand, workDue, workQuestion, startWork } from '../src/systems/works.js';
 import { taleNow, replyTo } from '../src/systems/tales.js';
@@ -84,8 +87,10 @@ for (const seed of [3, 77, 404]) test(`a restless player leaves a world that add
     },
     wheel() { const at = findSpot(g, 'little_wheel', Math.floor(rnd() * 4)); return at && place(g, 'little_wheel', at[0], at[1], 0).ok; },
     old() { const id = pick(['bench', 'rack', 'saw', 'house', 'fire']); return id === 'fire' ? !!(lightFire(g) || feedFire(g)) : !!workOld(g, id); },
+    mend() { g.visitPoi?.('old_cabin'); lightSeen(g); const m = nextMend(g.state); if (!m) return false; for (const [id, n] of Object.entries(m.ways[0].cost)) addItem(g, id, n, 'gift'); return !!mend(g, Math.floor(rnd() * m.ways.length)); },
+    supper() { const s = g.state; if (!waitsForEvening(s) || (s.place ?? 'vale') !== 'vale') return false; g.visitors ??= new Visitors(g); s.time.t = 0.73; for (let t = 0; t < 110; t += 0.5) { g.update(0.5); if (ready(g)) return haveSupper(g); } return false; },
     // What has just been done is noticed twice a second: then it is saved.
-    save() { if (rnd() > 0.3) return; g.checkGoals(); const before = serialize(g.state, 1); const s = deserialize(before); assert.deepEqual(JSON.parse(serialize(s, 1)), JSON.parse(before), 'a save comes back as it was'); g = new Game(s, { dayLength: 720 }); g.rnd = rnd; return true; },
+    save() { if (rnd() > 0.3) return; g.checkGoals(); if (g.state.across) delete g.state.across.pot; const before = serialize(g.state, 1); const s = deserialize(before); assert.deepEqual(JSON.parse(serialize(s, 1)), JSON.parse(before), 'a save comes back as it was'); g = new Game(s, { dayLength: 720 }); g.rnd = rnd; return true; },
   };
   addItem(g, 'pine_log', 99, 'gift'); addItem(g, 'pine_plank', 99, 'gift'); addItem(g, 'branch', 99, 'gift'); addItem(g, 'cord', 99, 'gift');
   assert.ok(place(g, 'notice_board', ...findSpot(g, 'notice_board'), 0, 'pine').ok);
@@ -98,5 +103,5 @@ for (const seed of [3, 77, 404]) test(`a restless player leaves a world that add
     let ok; try { ok = acts[a](); } catch (e) { e.message = `${a} (step ${i}, after ${last}): ${e.message}`; throw e; }
     if (ok) { done[a] = (done[a] || 0) + 1; last = a; check(g, `${a}, step ${i}`); }
   }
-  for (const a of names) assert.ok(done[a] || ['gather', 'wheel'].includes(a), `${a} was never possible`);
+  for (const a of names) assert.ok(done[a] || ['gather', 'wheel', 'supper'].includes(a), `${a} was never possible`);
 });

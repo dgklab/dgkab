@@ -35,6 +35,7 @@ import { readFocus } from '../systems/chapters.js';
 import { readTrack } from '../systems/buildbook.js';
 import { generateTerrain, generateTrees, LAY, readLay } from './worldgen.js';
 import { newOld, readOld } from '../systems/oldyard.js';
+import { readSupper } from '../systems/supper.js';
 import { readShown } from '../systems/steps.js';
 import { readRings } from '../systems/rings.js';
 import { readMend, headFound } from '../systems/ember.js';
@@ -108,6 +109,7 @@ export function createNewState({ seed = (Math.random() * 2 ** 31) | 0, forestNam
     bookmarks: [],
     folk: readFolk(null), // those who have moved in (systems/folk.js)
     worn: {},         // where people walk (systems/trodden.js)
+    supper: {},       // the first supper at Ember’s cabin (systems/supper.js)
     old: terrain.yard ? newOld(terrain.yard) : null, // what is left of Ember’s yard (systems/oldyard.js)
     mend: null,       // Ember’s cabin, as far as it is mended (systems/ember.js)
     yards: {},        // places that grew from being used (systems/yards.js)
@@ -237,7 +239,7 @@ export function validate(s) {
   s.player.lv = Number.isInteger(s.player.lv) && s.player.lv >= 0 && s.player.lv <= 3 ? s.player.lv : 0;
   const c = s.commissions && typeof s.commissions === 'object' ? s.commissions : {};
   s.commissions = { done: 0, seq: 0, wait: 0, ...c, recent: Array.isArray(c.recent) ? c.recent.filter((n) => typeof n === 'string').slice(-9) : [], open: Array.isArray(c.open) ? c.open.filter((n) => n && n.wants) : [] };
-  s.lay = readLay(s.lay); s.old = readOld(s.old, s.lay, s.lay >= 3 ? generateTerrain(s.seed, 'vale', s.lay).yard : null); if (!s.old) s.goalsDone = { ...s.goalsDone, g_old: 1 }; s.mend = readMend(s.mend); if (headFound(s)) s.goalsDone.g_roof ??= 1; // found before there was a roof to raise
+  s.lay = readLay(s.lay); s.old = readOld(s.old, s.lay, s.lay >= 3 ? generateTerrain(s.seed, 'vale', s.lay).yard : null); if (!s.old) s.goalsDone = { ...s.goalsDone, g_old: 1 }; s.supper = readSupper(s.supper); if (!s.supper) s.goalsDone = { ...s.goalsDone, g_supper: 1 }; s.mend = readMend(s.mend); if (headFound(s)) s.goalsDone.g_roof ??= 1; // found before there was a roof to raise
   s.yards = readYards(s.yards); s.grown = readGrown(s.grown); s.folk = readFolk(s.folk); s.worn = readWorn(s.worn); s.brook = readBrook(s.brook); s.hums = readHums(s.hums); s.tunes = readTunes(s.tunes); s.turned = readTurned(s.turned); s.pairs = readPairs(s.pairs); s.paint = readPaint(s.paint); cleanPaint(s.buildings); cleanPaint(s.modules);
   s.fishing = readFishing(s.fishing);
   s.tasted = readTasted(s.tasted); s.gifts = readGifts(s.gifts);

@@ -13,6 +13,9 @@ export const HEDVIG = {
   about: 'Your aunt, who writes the letters. Her mother was the child at the weaver’s, and she has kept every tall tale since.',
   look: { skin: SKINS[0], hairColor: HAIR_COLORS[4], hair: 'bun', beard: 'none', hatStyle: 'none', hat: HAT_COLORS[3], jacket: JACKET_COLORS[1], trousers: TROUSER_COLORS[2], face: 'glasses', neck: 'scarf', scarf: SCARF_COLORS[3], coat: 'knitted', pack: 'basket' },
 };
+// Whose child she is, is hers to say (hedvigSays).
+const BEFORE = 'Your aunt, who writes the letters. She has kept every tall tale about Ember, and has never said who told them to her.';
+export const aboutHedvig = (s) => (s.supper && !s.seen.second_cup ? BEFORE : HEDVIG.about);
 export const whoIs = (id) => (id === 'hedvig' ? HEDVIG : Object.hasOwn(PATRONS, id ?? '') ? PATRONS[id] : null);
 export const lookOfPerson = (id) => (id === 'hedvig' ? HEDVIG : PEOPLE[id])?.look;
 
@@ -22,6 +25,8 @@ const HELLO = [
   () => 'So this is the house built in one night, singing. It has a very good door. I shall tell them that you sang.',
   () => 'I have brought something. You remember the second cup, with the ribbon? I have taken the ribbon off. There. Now it has been used. Keep it by you.',
 ];
+// Who the child was, and whose ribbon it is: hers to say, where nobody has said it before.
+const TELLS = () => 'My mother wove that ribbon. She was the child at the weaver’s. She had nobody, until Ember came back every autumn. I have taken it off. Now the cup has been used.';
 const AGAIN = [
   (n) => `${n ? `${n}! ` : ''}It is spring, and I said I would come. Do not put anything away on my account.`,
   () => 'They all want to come, you know. I told them that the boat is very small. It is not that small.',
@@ -55,15 +60,18 @@ export const seenBy = (s) => SEEN.filter(([is]) => is(s)).map(([, say]) => say(s
 const YEAR = DAYS_PER_SEASON * 4;
 // `state.hedvig` = { n: visits so far, day: of the last one }.
 export const readHedvig = (o) => (o && Number.isInteger(o.n) && o.n > 0 && Number.isInteger(o.day) ? { n: o.n, day: o.day } : { n: 0, day: -1 });
+const owes = (s) => !!s.supper && !s.seen[CUP];
 export function isDue(s) {
   const { n, day } = s.hedvig, d = s.time.day;
   if (s.legend.you === undefined || d <= s.legend.you || (s.place ?? 'vale') !== 'vale') return false;
+  if (owes(s)) return d > day; // you never came to the end of it: she comes again
   return !n || (d % YEAR < DAYS_PER_SEASON && Math.floor(d / YEAR) > Math.floor(day / YEAR));
 }
 // Her `turn`th line of this visit; { line, gift } where she gives you the cup.
 export function hedvigSays(s, turn) {
+  if (s.hedvig.n > 1 && turn === 0 && owes(s)) return { line: TELLS(), gift: true };
   const first = s.hedvig.n <= 1, open = first ? HELLO : AGAIN;
-  if (turn < open.length) return { line: open[turn](s.forester), gift: first && turn === 2 };
+  if (turn < open.length) return { line: (first && turn === 2 && s.supper ? TELLS : open[turn])(s.forester), gift: first && turn === 2 };
   const rest = seenBy(s), k = turn - open.length;
   // Another year she begins with something she did not come to last time.
   const list = [...rest, ...ALWAYS];

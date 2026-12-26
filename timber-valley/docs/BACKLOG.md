@@ -20,10 +20,10 @@ For every version: all ten checks pass here and on GitHub, worlds from every ear
 
 167. **2.26 Ember’s old yard** – *the player’s idea; done in 2.26*. In new worlds a workbench, a log rack, a saw shed and a small house lie under the brambles round Ember’s cabin. One clears them, keeps what is sound, burns the rest at dusk, and may raise each on its old stones for a third less. See DESIGN, “Ember’s old yard”. The question it leaves, why everybody left, is to be answered in What Ember knew.
 
-147. **Stop 1: five people play 2.26 on two days** – *only the player can arrange it*. What are they trying to do after two minutes, and do they open it the next day without being asked?
+147. **Stop 1: five people play 2.27 on two days** – *only the player can arrange it*. What are they trying to do after two minutes, and do they open it the next day without being asked?
 
-148. **2.27 Supper for three**. Levels 17–20: yard, first neighbour and notice board in a firmer order, the first supper at Ember’s hearth, the note in the second cup.
-   - Done when a new player eats with two others before the village grows, and the note asks without answering. Needs decision A below.
+148. **2.27 Supper for three** – *done in 2.27*. Levels 17–20: yard, first neighbour and notice board in a firmer order, the first supper at Ember’s hearth, the note in the second cup.
+   - Done when a new player eats with two others before the village grows, and the note asks without answering. Decision A taken: the hut tells of a child, Hedvig says who, in new worlds only.
 
 149. **2.28 Three chimneys**. Levels 21–26: a quarrel settled in one’s own way, the brook with a dish that has a story, a thing with one’s own name in it, a green between the houses.
    - Done when the same quarrel ends differently in two worlds. New rings: the water, the name.
@@ -65,7 +65,6 @@ For every version: all ten checks pass here and on GitHub, worlds from every ear
 
 | | Before | Question | Recommended |
 |---|---|---|---|
-| A | 2.27 | The weaver’s hut already tells that the child was Hedvig’s mother, and can be reached before the village is built. The ending is given away | The hut tells of a child, Hedvig says who at the end; new worlds only. (Or: open the Water Meadows later; or leave it) |
 | B | 2.31 | Who is the child who learns? | A neighbour’s child. (Or: somebody by boat; or Tobben’s grandchild) |
 | C | the app | When does it go to the App Store? | After 3.0, with TestFlight from 2.29. (Or: after 2.29, to be continued; or only the web) |
 | D | after release | Accounts (69) | iCloud in the app. (Or: a service of one’s own; or files, as today) |

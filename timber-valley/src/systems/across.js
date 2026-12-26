@@ -16,6 +16,8 @@ import { canPlace, lands, leadsAcross, tilesOf } from './construction.js';
 import { marked } from './marking.js';
 import { gainOf } from './waiting.js';
 import { addItem } from './progress.js';
+import { SUPPER } from '../data/supper.js';
+import { tableOf } from './supper.js';
 import { fireAt, stillBurns } from './oldyard.js';
 import { workplace, wordAt } from './yards.js';
 
@@ -104,6 +106,7 @@ export class Across {
     if (a.over && !v.greeted && near < 2.6 && !this.busy) { v.greeted = true; v.pause = 1.4; v.wave = 1.6; } if (near > 14) v.greeted = false;
     if (v.pause > 0) { v.pause -= dt; const at = v.watch ?? p; v.heading = Math.atan2(at.x - v.x, at.z - v.z); if (v.pause <= 0) v.watch = null; v.work = null; return; }
     if (v.path.length) { if (g.visitors?.walk(v, dt)) this.arrive(); else if (!v.path.length) { v.goal = null; v.t = 1; this.busy = null; } return; }
+    if (v.table) { if (tableOf(s)) { if (v.state === 'sit') return; } else { v.table = false; v.state = 'home'; v.t = 0; } }
     if (v.state === 'sit' && !a.pot) { const t = s.time.t; if (t > 0.22 && t < 0.86) { v.state = 'home'; v.t = 0; } else return; }
     if (v.state === 'work') v.work = v.pose;
     if ((v.t -= dt) > 0) return;
@@ -112,7 +115,7 @@ export class Across {
 
   go(goals, then) {
     const v = this.v, path = goals.length ? this.game.path(v.x, v.z, goals) : null; if (!path) return false;
-    v.path = path.slice(1).map(([x, z]) => [x + 0.5, z + 0.5]); v.goal = then; v.state = 'home'; v.work = null; v.stuck = 0; v.hurry = 0; if (!v.path.length) this.arrive(); return true;
+    v.path = path.slice(1).map(([x, z]) => [x + 0.5, z + 0.5]); v.goal = then; v.state = 'home'; v.work = null; v.table = false; v.stuck = 0; v.hurry = 0; if (!v.path.length) this.arrive(); return true;
   }
   // The moment there is a way, he is on it.
   cross() {
@@ -170,6 +173,7 @@ export class Across {
     const g = this.game, s = g.state, a = this.a, v = this.v, t = s.time.t, night = t > 0.86 || t < 0.22, [cx, cz] = a.at; v.work = null; v.t = 4; this.busy = null; nailed(v);
     if (v.cuts) { const tree = v.cuts; v.cuts = null; if (this.cut(tree, v)) v.carry = '#7c5238'; }
     if (v.task) { const did = v.task; v.task = null; finish(g, did); }
+    const table = a.over ? tableOf(s) : null; if (table && !a.load && !a.basket && this.go((g.visitors?.seats(table, v) ?? RING.map(([x, z]) => [table.x + x, table.z + z]).filter((q) => g.walkable(...q))).slice(0, 5), { kind: 'supper', at: [table.x + 0.5, table.z + 0.5] })) return;
     if (a.pot) { v.state = v.state === 'work' ? 'sit' : 'work'; v.pose = 'stir'; v.t = v.state === 'sit' ? 26 : 9; v.heading = Math.atan2(a.pot.mid[0] - v.x, a.pot.mid[1] - v.z); return; }
     if (a.load || a.basket) {
       const racks = RACKS.flatMap((type, i) => s.buildings.filter((b) => b.type === type).map((b) => [b, away(b.x, b.z, v.x, v.z) + i * 3])).sort((p, q) => p[1] - q[1]).slice(0, 4);
@@ -197,6 +201,7 @@ export class Across {
     if (goal.kind === 'yard') { v.state = 'work'; v.pose = 'axe'; v.t = 16 + g.rnd() * 16; return; }
     if (goal.kind === 'rack') { this.deliver(); v.t = 3; return; }
     if (goal.kind === 'sit') { v.state = 'sit'; return; }
+    if (goal.kind === 'supper') { v.state = 'sit'; v.table = true; return; }
     if (goal.kind === 'kiln') { v.state = 'work'; v.pose = 'stir'; v.t = 8 + g.rnd() * 10; return; }
     v.t = 4 + g.rnd() * 6;
   }
@@ -215,7 +220,7 @@ export class Across {
   }
   // Where he lives here he sits by the fire anyway: the pot hangs there then.
   keepPot() {
-    const g = this.game, s = g.state, a = this.a, t = s.time.t, on = a.over && t >= COOKS[0] && t < COOKS[1], own = lives(s) ? g.folk?.list.find((v) => v.patron === WHO && v.state === 'sit' && v.fire && stillBurns(s, v.fire)) : null;
+    const g = this.game, s = g.state, a = this.a, t = s.time.t, on = a.over && t >= COOKS[0] && t < COOKS[1] && !tableOf(s), own = lives(s) ? g.folk?.list.find((v) => v.patron === WHO && v.state === 'sit' && v.fire && stillBurns(s, v.fire)) : null;
     const gone = a.pot?.b && !s.buildings.some((b) => b.id === a.pot.b);
     if (a.pot && (!on || gone || (lives(s) && !own) || (!lives(s) && this.elsewhere()))) { delete a.pot; if (g.folk) g.folk.stale = true; if (this.v) { this.v.state = 'home'; this.v.t = 0; } }
     if (on && own && !a.pot) { a.pot = { at: [own.fire.x, own.fire.z], b: own.fire.id, mid: [own.fire.x + 0.5, own.fire.z + 0.5], soup: POT[a.job ?? 'fell'].soup }; g.emit('pot', { line: dayLine(s) }); }
@@ -226,7 +231,7 @@ export class Across {
   choose(id) { if (!setJob(this.game, id)) return null; if (this.v && this.v.state === 'home' && !this.v.path.length) this.v.t = 0; this.game.emit('job', { id }); return JOB_BY_ID[id].yes; }
   again() { return AGAIN; }
   // What he says before anything else, wherever he lives; null: nothing just now.
-  word() { const a = this.a; if (!a?.over) return null; if (!a.job) return ASK; if (a.pot) return this.hasBowl() ? POT[a.job].line : HAD; return idle(this.game) ? JOB_BY_ID[a.job].none ?? null : null; }
+  word() { const a = this.a; if (!a?.over) return null; if (tableOf(this.game.state) && this.v?.table) return SUPPER.calls; if (!a.job) return ASK; if (a.pot) return this.hasBowl() ? POT[a.job].line : HAD; return idle(this.game) ? JOB_BY_ID[a.job].none ?? null : null; }
 
   // What he says to you now.
   line(v) {

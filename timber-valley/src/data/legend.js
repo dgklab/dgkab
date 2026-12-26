@@ -35,7 +35,9 @@ export const LEGEND = [
     truth: 'Rowed to them, at any rate. Up here they remember somebody who came every summer, tarred the landing, carried wood for whoever was old, and never gave a name. They said “the one who stays to help”.' },
   { id: 'child', title: 'The one who never spoke', hint: 'Somebody weaves baskets in the Water Meadows.', check: (s) => !!s.poi.weaver_hut,
     tale: 'Ember lived alone for forty years, and never spoke to a living soul.',
-    truth: 'Except to a child at the weaver’s, who asked who would sit under all those trees. “That was my mother!” writes Aunt Hedvig. “She had nobody, then. Ember came back every autumn until she did. So that is how we came to be called Stillwood.”' },
+    truth: 'Except to a child at the weaver’s, who asked who would sit under all those trees. “That was my mother!” writes Aunt Hedvig. “She had nobody, then. Ember came back every autumn until she did. So that is how we came to be called Stillwood.”',
+    hush: 'Except to a child at the weaver’s, who asked who would sit under all those trees. Ember had no answer, and came back every autumn. Aunt Hedvig writes only this: “Ask me when I come.”' },
+  // `hush`: as much as one knows until Aunt Hedvig has been here (data/hedvig.js).
   { id: 'door', title: 'Where Ember went', hint: 'There is a very old willow in the Water Meadows.', check: (s) => !!s.poi.grandmother_willow,
     tale: 'Ember never died. Ember walked into the woods one evening and became a tree.',
     truth: 'The very small door in the willow is not locked. Inside stands a wooden horse with all four legs, worn smooth by a child’s hands, and a note: “I have not gone anywhere. I am only planted all over the place.”' },
@@ -61,6 +63,8 @@ export function hearVersion(s, patron) {
   if (!v || s.legend[v.of] === undefined || s.heard.includes(patron)) return null;
   s.heard.push(patron); return v.line;
 }
+// The end is hers to tell, in worlds begun from 2.27 on.
+export const truthOf = (s, c) => (!c.hush || !s.supper ? c.truth : s.seen?.second_cup ? c.truth.replace('writes Aunt', 'said Aunt') : c.hush);
 export const LETTER_END = 'Aunt Hedvig';
 export const PART = Object.fromEntries(LEGEND.map((c) => [c.id, c]));
 

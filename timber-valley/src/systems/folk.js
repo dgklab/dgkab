@@ -36,9 +36,11 @@ import { helpWithMarks } from './marking.js';
 import { campTouches } from './across.js';
 import { stackKey, stackTouches } from './stack.js';
 import { oldKey, oldTouches, fireAt, stillBurns } from './oldyard.js';
+import { awaited, setTable, supperKey, supperTouches, tableOf, guestOf } from './supper.js';
 import { horseTouches } from './horse.js';
 import { finish, nextTask } from './hands.js';
 import { COOKS } from '../data/hands.js';
+import { SUPPER } from '../data/supper.js';
 import { SAYS } from '../data/across.js';
 import { readClear, treeToday, thin, updateClearing, clearTouches, clearWord } from './clearing.js';
 import { readUses, rememberOld, useTouches, updateUses, lookAtUse } from './uses.js';
@@ -69,9 +71,9 @@ export const settlerOf = (type) => BUILDING_BY_ID[type]?.settler ?? null;
 export function updateLetters(game, dt) {
   const s = game.state, f = s.folk;
   if (f.next || f.offer.length || neighbours(s).length >= ROOM || (!s.goalsDone.g_cabin && !s.buildings.some((b) => b.type === 'cabin'))) return false;
-  if ((f.wait = Math.max(0, f.wait - dt)) > 0) return false;
+  if ((f.wait = Math.max(0, f.wait - dt)) > 0 || awaited(s)) return false; // first those who are here sit down together
   const r = mulberry32(hashString(`${s.seed}:letters:${neighbours(s).length}`));
-  const left = SETTLER_IDS.filter((id) => !f.who[id]).map((id) => [r(), id]).sort((a, b) => a[0] - b[0]).map((e) => e[1]);
+  const left = SETTLER_IDS.filter((id) => !f.who[id] && !(id === 'tobben' && s.supper && !s.supper.day)).map((id) => [r(), id]).sort((a, b) => a[0] - b[0]).map((e) => e[1]);
   f.offer = left.slice(0, 3);
   game.emit('letters', { from: f.offer });
   return true;
@@ -182,7 +184,7 @@ export class Folk {
     const had = s.folk.marks, kept = {};
     // What came of your note is to stand by your door, however full the yard is.
     const tight = () => new Set([...solid, ...all.map((q) => q.z * W + q.x)]);
-    for (let t of [...campTouches(s), ...oldTouches(g), ...stackTouches(g), ...horseTouches(s), ...playTouches(s), ...traceTouches(s), ...workTouches(s), ...marksOf(s), ...feastTouches(s), ...posts(s), ...useTouches(s), ...clearTouches(s), ...whatTouches(s), ...turnedTouches(s), ...pairTouches(s), ...arcTouches(s), ...doorTouches(s), ...noteTouches(s), ...todayTouches(s), ...yardTouches(s, g.yards?.lanes).sort((a, b) => !had[a.key] - !had[b.key])]) {
+    for (let t of [...campTouches(s), ...oldTouches(g), ...stackTouches(g), ...horseTouches(s), ...supperTouches(g), ...playTouches(s), ...traceTouches(s), ...workTouches(s), ...marksOf(s), ...feastTouches(s), ...posts(s), ...useTouches(s), ...clearTouches(s), ...whatTouches(s), ...turnedTouches(s), ...pairTouches(s), ...arcTouches(s), ...doorTouches(s), ...noteTouches(s), ...todayTouches(s), ...yardTouches(s, g.yards?.lanes).sort((a, b) => !had[a.key] - !had[b.key])]) {
       let was = had[t.key] ?? t.at; const door = [-9, -9]; if (t.yard && was && Math.hypot(was[0] + 0.5 - t.mid[0], was[1] + 0.5 - t.mid[1]) > (t.main ? 11 : t.reach) + 0.5) was = null; // a yard goes where its heart goes
       if (t.far && was && Math.hypot(was[0] + 0.5 - t.mid[0], was[1] + 0.5 - t.mid[1]) > t.far) was = null; // and the timber with it
       let at = t.fixed ?? (was && (t.big ? this.stands(t, was) : this.fits(t, was, door, t.note || t.yard ? tight() : taken)) ? was : this.seek(t, t.note ? tight() : taken));
@@ -417,6 +419,7 @@ export class Folk {
     const g = this.game, s = g.state, d = SETTLERS[v.patron], rec = this.rec(v.patron), n = v.turn++;
     if (this.party === 'on' || v.guest) return feastLine(s, n + this.list.indexOf(v) * 2);
     const did = helpLine(s, v); if (did) return did;
+    if (v.fire?.supper && v.state === 'sit') return SUPPER.calls;
     if (this.party === 'after' && n === 0) return 'I am still a little tired. It was worth every minute.';
     const word = v.patron === 'tobben' && (n === 0 || s.across?.pot) ? g.across?.word() : null; if (word) return word;
     const busy = v.state === 'work' && !v.task && wordAt(g, v); if (busy) return busy;
@@ -447,7 +450,7 @@ export class Folk {
     if (this.dawn <= 0 && this.told.n < A_DAY && [updatePlay, updatePair, updatePaint, updateWhat, updateTurned, leaveTrace, helpWithMarks].some((f) => f(this.game))) { this.stale = true; this.dawn = BETWEEN; this.told.n++; } updateSkies(this.game); if (room(this.game) && updateDoor(this.game)) this.stale = true; if (s.folk.door && this.step !== onStep(s)) { this.step = onStep(s); this.stale = true; } updateLetters(this.game, dt); const g = this.game; updateMoments(g, dt, may(g, 'asks')); updateFeast(g); if (may(g, 'tale')) updateTales(g); if (may(g, 'arc')) updateArcs(g); updateWorks(this.game); updateClearing(this.game); updateUses(this.game, this); if (begin(g, this, may(g, 'today') || skyDay(s) || (s.time.t > 0.72 && !!skyToday(s)) || !!skyYesterday(s)?.next) || follow(s)) this.stale = true;
     if (this.gifts && s.time.t > 0.24) this.doorstep();
     if (feastNow(s) !== this.party) { this.stale = true; if (feastNow(s) === 'on') this.gather(); }
-    { const k = stackKey(s) + oldKey(s); if (k !== this.stack) { this.stack = k; this.stale = true; } }
+    setTable(g); { const k = stackKey(s) + oldKey(s) + supperKey(s); if (k !== this.stack) { this.stack = k; this.stale = true; } }
     if (this.stale) this.layout();
     for (const id of neighbours(s)) { const rec = this.rec(id); if (rec.n < LAST[id] && (rec.g += dt) >= GROW_EVERY) { rec.g = 0; this.grow(id); } }
     for (const v of [...this.list]) { v.moving = false; if (v.guest && this.party !== 'on') this.leave(v, dt); else if (this.party === 'on') this.revel(v, dt); else { if (v.state === 'dance') { v.state = 'home'; v.t = 1; } this.tend(v, dt); } v.wave = Math.max(0, v.wave - (this.party === 'on' ? dt : 0)); }
@@ -511,7 +514,7 @@ export class Folk {
   tend(v, dt) {
     const g = this.game, s = g.state, p = s.player, t = s.time.t, night = t > 0.875 || t < 0.2, near = Math.hypot(p.x - v.x, p.z - v.z), calls = g.visitors;
     v.moving = false; v.wave = Math.max(0, v.wave - dt);
-    if (v.state === 'in') { v.fade = Math.max(0, v.fade - dt * 2); if (!night) { v.state = 'home'; v.t = 1 + g.rnd() * 6; v.greeted = false; } return; }
+    if (v.state === 'in') { v.fade = Math.max(0, v.fade - dt * 2); if (!night || (v.patron === guestOf(s) && tableOf(s))) { v.state = 'home'; v.t = 1 + g.rnd() * 6; v.greeted = false; } return; }
     v.fade = Math.min(1, v.fade + dt / 1.2);
     if (v.talk > 0) { v.pause = 0; v.watch = null; v.talk = near > 6 ? 0 : v.talk - dt; if (v.state !== 'sit') { v.heading = Math.atan2(p.x - v.x, p.z - v.z); v.work = null; } return; }
     if (!v.greeted && near < 2.6 && v.state !== 'sit') { v.greeted = true; v.pause = 1.4; v.wave = 1.6; }
@@ -521,10 +524,10 @@ export class Folk {
       if (calls?.walk(v, dt)) this.arrive(v); else if (!v.path.length) { v.state = 'home'; v.t = 2; v.goal = null; }
       return;
     }
-    if (v.state === 'sit') { if (v.fire?.free ? (v.t -= dt) < -30 || t > 0.72 || !this.touches.some((q) => q.today && q.x === v.fire.x && q.z === v.fire.z) : night || t < 0.7 || !stillBurns(s, v.fire)) { v.state = 'home'; v.t = 0; v.fire = null; } else { v.heading = Math.atan2(v.fire.x + 0.5 - v.x, v.fire.z + 0.5 - v.z); return; } }
+    if (v.state === 'sit') { if (v.fire?.free ? (v.t -= dt) < -30 || t > 0.72 || !this.touches.some((q) => q.today && q.x === v.fire.x && q.z === v.fire.z) : v.fire?.supper ? !tableOf(s) : night || t < 0.7 || !stillBurns(s, v.fire) || (v.patron === guestOf(s) && tableOf(s))) { v.state = 'home'; v.t = 0; v.fire = null; } else { v.heading = Math.atan2(v.fire.x + 0.5 - v.x, v.fire.z + 0.5 - v.z); return; } }
     if (v.state === 'work') v.work = v.pose;
     if ((v.t -= dt) > 0) return;
-    v.work = null; nailed(v); this.next(v, night, t);
+    v.work = null; nailed(v); this.next(v, night && !(v.patron === guestOf(s) && tableOf(s)), t);
   }
   go(v, goals, then) {
     const path = goals.length ? this.game.path(v.x, v.z, goals) : null;
@@ -540,6 +543,7 @@ export class Folk {
     if (v.fells) { const t = v.fells; v.fells = null; if (treeToday(g)) thin(g, t, v); }
     if (!home) return;
     if (night) { if (!this.go(v, besides(g, home).slice(0, 2), { kind: 'bed' })) { v.state = 'in'; } return; }
+    const table = v.patron === guestOf(s) ? tableOf(s) : null; if (table && this.go(v, (g.visitors?.seats(table, v) ?? []).slice(0, 5), { kind: 'fire', fire: table })) return;
     if (t > 0.74) {
       const own = fireAt(s), fire = [...(own ? [own] : []), ...s.buildings.filter((b) => b.type === 'campfire')].filter((b) => Math.hypot(b.x - home.x, b.z - home.z) < 34).sort((a, b) => Math.hypot(a.x - v.x, a.z - v.z) - Math.hypot(b.x - v.x, b.z - v.z))[0];
       const seats = fire ? g.visitors?.seats(fire, v) ?? [] : [];

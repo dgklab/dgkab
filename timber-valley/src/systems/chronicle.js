@@ -11,6 +11,7 @@ import { DISH_BY_ID } from '../data/dishes.js';
 import { KEEPS } from '../data/whittling.js';
 import { PATRONS } from '../data/commissions.js';
 import { TALE_BY_ID } from '../data/tales.js';
+import { guestOf } from './supper.js';
 import { telling } from './tales.js';
 import { WORK_BY_ID } from '../data/works.js';
 import { USE_PARTS } from '../data/uses.js';
@@ -57,6 +58,7 @@ function events(state) {
   for (const [key, day] of Object.entries(state.journal ?? {})) { const [kind, id = kind] = key.split(':'); put(day, kind, id); }
   const every = [state, ...Object.values(state.elsewhere ?? {})];
   for (const p of every) for (const c of p.sites ?? []) if (c.done) put(c.day, 'healed', c.id);
+  if (state.supper?.day) put(state.supper.day - 1, 'supper', guestOf(state));
   if (state.cat) put(state.cat.day, 'moggy', state.cat.name);
   return at;
 }
@@ -72,6 +74,7 @@ function tell(e, state) {
   if (has('moggy')) out.push(e.moggy[0] ? `A cat moved in. You called it ${e.moggy[0]}.` : 'A cat moved in.');
   for (const s of names('healed', SITE_BY_ID)) out.push(`${s.name} turned green again, and a ${WILDLIFE_BY_ID[s.brings].name.toLowerCase()} moved in.`);
   for (const id of e.folk ?? []) if (PATRONS[id]) out.push(`${PATRONS[id].name} moved in, for good.`);
+  if (e.supper) out.push(`There was a table outside Ember’s cabin one evening, and three bowls: ${PATRONS[e.supper[0]] ? `${PATRONS[e.supper[0]].name}’s, ` : ''}Tobben’s and yours.`);
   const said = (e.said ?? []).map((id) => state?.folk?.done?.[id] && MOMENT_BY_ID[id]?.ways[state.folk.done[id][0]]?.says).filter(Boolean);
   if (said.length) out.push(`Somebody asked what you thought, and since then ${and(said.slice(0, 3))}.`);
   for (const id of e.work ?? []) if (WORK_BY_ID[id]) out.push(`${WORK_BY_ID[id].name[0].toUpperCase()}${WORK_BY_ID[id].name.slice(1)} was finished, and everybody had had a hand in it.`);

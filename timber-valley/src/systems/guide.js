@@ -24,6 +24,7 @@ import { POI_BY_ID } from '../data/world.js';
 import { PLACE_BY_ID } from '../data/places.js';
 import { headFound, likelyWay } from './ember.js';
 import { oldOf, duskNow, placeOfOld, less } from './oldyard.js';
+import { tableOf } from './supper.js';
 import { SEASONAL } from '../data/seasonal.js';
 import { piecesLeft, frameStatus } from './outline.js';
 import { supported } from './modules.js';
@@ -60,6 +61,7 @@ const ASKED = {
   g_carving: { build: 'carving' },
   g_pavilion: { build: 'pavilion' },
   g_board: { build: 'notice_board' },
+  g_supper: { supper: true },
   g_commission: { board: true },
   g_sail: { sail: true },
   g_restore: { heal: true },
@@ -100,7 +102,7 @@ export function costOfGoal(game, id) {
   const s = game.state, t = TARGETS[id] ?? ASKED[id] ?? {}, of = (type) => { const def = BUILDING_BY_ID[type]; return isKnown(s, def) ? { cost: buildingCost(def, likelyMaterial(s, def)), ready: 'Ready to build' } : null; };
   if (t.build) { const o = oldOf(game, t.build), c = of(t.build); return c && o?.down ? { ...c, cost: less(c.cost) } : c; }
   if (t.hang && s.mend?.lamp) return null; // done: it is only not noticed yet
-  if (t.mend || t.hang) { const w = likelyWay(s); return w ? { cost: w.cost, ready: 'Ready: tap the cabin' } : null; }
+  if (t.mend || t.hang || t.supper) { const w = likelyWay(s); return w ? { cost: w.cost, ready: 'Ready: tap the cabin' } : null; }
   if (t.near) { const none = t.near.find((k) => !s.buildings.some((b) => b.type === k)); return none ? of(none) : null; }
   if (t.make) { const r = recipeFor(s, t.make); return r ? { cost: r.in, ready: 'Ready to make' } : null; }
   return null;
@@ -255,6 +257,7 @@ export function guideFor(game, ctx = {}) {
     else if (target.at) at(target.at);
     else if (target.mend) apply(nextStep(game, { old_axe_head: 1 }));
     else if (target.hang) { const w = likelyWay(s); if (w && !hasAll(s, w.cost)) apply(nextStep(game, w.cost)); else visit('old_cabin'); }
+    else if (target.supper) { const w = likelyWay(s), q = tableOf(s); if (q) at({ ...q, x: q.x + 0.5, z: q.z + 0.5 }); else if (w && !hasAll(s, w.cost)) apply(nextStep(game, w.cost)); else visit('old_cabin'); }
     else if (target.want) apply(nextStep(game, target.want));
     else if (typeof target.sail === 'string') sail(target.sail);
     else if (target.say) out.say = target.say;

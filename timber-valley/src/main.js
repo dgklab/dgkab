@@ -71,6 +71,8 @@ import { neighboursOf, isFound } from './systems/neighbours.js';
 import { yardFor, nameOf, answerYard } from './systems/yards.js';
 import { workOld, lightFire, feedFire, placeOfOld, duskNow, mayLight, costOn, oldOf } from './systems/oldyard.js';
 import { PILE, RUIN_BY_ID } from './data/oldyard.js';
+import { haveSupper, ready as tableReady, seated, supperNow, waitsForEvening } from './systems/supper.js';
+import { SUPPER as TABLE } from './data/supper.js';
 import { mend, nextMend, lightSeen, waitsForDark, mayNotch, notch } from './systems/ember.js';
 import { HORSE_AT, canMendHorse, legWoods, mendHorse } from './systems/horse.js';
 import { NIGHT_IN } from './data/ember.js';
@@ -478,6 +480,7 @@ class App {
       this.ui.refreshGoal();
     });
     g.on('setOut', ({ tree }) => { if (!this.settings.reducedMotion) w.forest.fromHand(tree); w.soil.turn(tree.x, tree.z); });
+    g.on('table', () => { this.ui.tell('ember', TABLE.told.kicker, TABLE.told.title, TABLE.told.line, { still: () => supperNow(this.game.state) }); this.ui.refreshGoal(); this.save(); });
     g.on('pot', ({ line }) => { this.audio.pluck?.(392, 0.05, this.audio.sfx, 0.3); if (line) this.ui.toastNote(line); this.save(); });
     g.on('basket', () => { this.ui.refreshGoal(); this.save(); });
     g.on('cameOfAge', ({ tree, id }) => { this.ui.toastNote(`The ${SPECIES_BY_ID[tree.sp].short.toLowerCase()} you left to Tobben is ${id === 'prime' ? 'in its prime' : id} now`, true); this.save(); });
@@ -651,6 +654,7 @@ class App {
     if (lit.sp) return { kind: 'tree', tree: lit };
     if (lit.patron) return { kind: 'person', person: lit };
     if (lit.id && lit.old) return { kind: 'touch', touch: { old: lit.id } }; // the old yard
+    if (lit.supper) return { kind: 'touch', touch: { supper: true, x: Math.floor(lit.x), z: Math.floor(lit.z) } };
     if (lit === this.game.cat) return { kind: 'cat' };
     if (lit.frame) return { kind: 'frame', tile: [lit.x, lit.z] };
     if (lit.m) return { kind: 'module', module: lit };
@@ -697,6 +701,7 @@ class App {
     if (hit.kind === 'touch' && hit.touch.trace && !this.game.guest) return this.goTrace(hit.touch);
     if (hit.kind === 'touch' && hit.touch.stage && !this.game.guest) return this.goStage(hit.touch);
     if (hit.kind === 'touch' && hit.touch.old) return this.goOld(hit.touch.old);
+    if (hit.kind === 'touch' && hit.touch.supper) return this.goSupper(hit.touch);
     if (hit.kind === 'touch' && hit.touch.yard) return this.goYard(hit.touch);
     if (hit.kind === 'touch' && hit.touch.note) return this.goNote(hit.touch);
     if (hit.kind === 'touch' && (hit.touch.today || hit.touch.keep)) return this.goToday(hit.touch);
@@ -729,6 +734,8 @@ class App {
 
   // Walk over to the visitor and hear what they have to say.
   talk(v = this.game.visitors.now) {
+    // Whoever speaks to one of them at the table has come to supper (systems/supper.js).
+    if (v && waitsForEvening(this.game.state) && seated(this.game).includes(v)) { const [x, z] = this.game.state.supper.at; return this.goSupper({ x, z }); }
     let line = v && this.game.visitors.greet(v);
     if (!line) return;
     // Somebody who has something to ask, or who has a say in it.
@@ -830,6 +837,18 @@ class App {
     const id = what === 'horse' ? HORSE_AT : 'old_cabin', at = this.game.terrain.pois[id], s = this.game.state; if (!at || !(what === 'horse' ? canMendHorse(s) && legWoods(s).includes(sp) : mayNotch(s))) return;
     this.select(null); this.ui.hideContext(); this.walkNear(at.x, at.z, { type: 'mend', what, sp, id });
   }
+  // The table by Ember’s cabin (systems/supper.js): one walks up, sits down, and listens.
+  goSupper(t) { this.select(null); this.ui.showContext('supper', { step: 0 }); this.walkNear(t.x, t.z, null); }
+  supperDo(step) {
+    const g = this.game, s = g.state, at = s.supper?.at, p = s.player; if (!at) return;
+    if (step === 1 && Math.hypot(p.x - at[0] - 0.5, p.z - at[1] - 0.5) > 2.4) { this.walkNear(at[0], at[1], { type: 'supper' }); if (this.path || this.action) { this.ui.hideContext(); return; } }
+    this.stopChopping(); this.stopFishing(); if (this.carry) this.setDownLog(); const c = this.world.character;
+    if (step === 4) { if (haveSupper(g)) { this.audio.success(); this.haptic('success'); g.checkGoals(); this.ui.refreshGoal(); this.save(); } this.ui.hideContext(); return; }
+    this.resting = { kind: 'fire', x: p.x, z: p.z, heading: Math.atan2(at[0] + 0.5 - p.x, at[1] + 0.5 - p.z) }; c.setRest('fire'); c.targetHeading = this.resting.heading; c.seat = null;
+    if (step === 3) this.audio.discover?.(); else this.audio.pickup(step); this.haptic('light'); this.ui.showContext('supper', { step });
+    // Close by, for as long as one sits there (stepBack), and clear of the card below.
+    const w = this.world, back = innerWidth < innerHeight ? 1.6 : 0.6; this.closeUp = { zoom: w.zoomTarget }; w.zoomTarget = Math.max(w.zoomTarget, 1.45); w.lookAt(at[0] + 0.5 + back, at[1] + 0.5 + back);
+  }
   // The old yard (systems/oldyard.js): up to it, and what one does there by hand.
   goOld(id) { this.select(null); this.ui.showContext('old', id); const p = placeOfOld(this.game, id); this.walkNear(Math.floor(p.x), Math.floor(p.z), null); }
   doOld(what, id) {
@@ -851,6 +870,7 @@ class App {
   updateMending(dt) {
     if (this.yes && (this.yes.left -= dt) <= 0) { if (this.ui.ctx === this.yes.card) this.ui.hideContext(); this.yes = null; }
     if (this.toldFor > 0 && (this.toldFor -= dt) <= 0 && this.ui.ctx?.classList.contains('told')) this.ui.hideContext();
+    { const k = this.ui.ctx, o = k?.isConnected && k.dataset.kind === 'supper' ? this.ui.ctxObj : null; if (o && !o.step && !!k.querySelector('.go') !== tableReady(this.game)) this.ui.showContext('supper', { step: 0 }); }
     const q = this.mending; if (!q) return; const id = q.id ?? 'old_cabin', at = q.old ? placeOfOld(this.game, id) : this.game.terrain.pois[id], c = this.world.character;
     if (this.path || !at) { this.mending = null; return; } // walked away: nothing has been used
     this.face(at); q.t += dt;
@@ -928,7 +948,7 @@ class App {
     if (this.home && kind !== 'brook') { const at = kind === 'poi' ? this.game.terrain.pois[ref] : ref; this.walkNear(at.x, at.z, null); return; }
     if (kind === 'tree') { this.onTreeTap(ref); this.ui.ctx?.querySelector('.go')?.focus({ preventScroll: true }); return; }
     if (kind === 'today') return this.goToday(ref);
-    if (kind === 'touch') { if (ref.old) return this.goOld(ref.old); if (ref.trace) return this.goTrace(ref); if (ref.stage) return this.goStage(ref); this.select(null); this.ui.showContext('touch', ref); this.walkNear(ref.x, ref.z, null); return; }
+    if (kind === 'touch') { if (ref.old) return this.goOld(ref.old); if (ref.supper) return this.goSupper(ref); if (ref.trace) return this.goTrace(ref); if (ref.stage) return this.goStage(ref); this.select(null); this.ui.showContext('touch', ref); this.walkNear(ref.x, ref.z, null); return; }
     if (kind === 'use') return this.goUse(ref);
     if (kind === 'door') return this.goDoor(ref);
     if (kind === 'note') return this.goNote(ref);
@@ -1287,6 +1307,7 @@ class App {
       if (a.type === 'door') this.atDoor();
       if (a.type === 'mend') this.mending = { way: a.way, what: a.what, sp: a.sp, id: a.id, old: a.old, t: 0, n: 0 };
       if (a.type === 'note') this.atNote();
+      if (a.type === 'supper') this.supperDo(1);
       if (a.type === 'sleep') this.sleep(a.bed, true);
       if (a.type === 'plant') this.doPlant(a.sp, a.x, a.z);
     }

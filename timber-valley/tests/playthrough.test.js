@@ -3,11 +3,14 @@
 // unobtainable item, an impossible placement), this test fails.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mend } from '../src/systems/ember.js';
+import { mend, nextMend, lightSeen } from '../src/systems/ember.js';
+import { awaited, haveSupper, ready, supperCard, tableOf } from '../src/systems/supper.js';
+import { Visitors } from '../src/systems/visitors.js';
 import { newGame, fellOne, build, findSpot, run } from './helpers.js';
 import { enqueue, stationCount } from '../src/systems/crafting.js';
 import { invite } from '../src/systems/folk.js';
-import { place, moveBuilding } from '../src/systems/construction.js';
+import { nearestSpot } from '../src/systems/spots.js';
+import { canPlace, leadsAcross, place, moveBuilding } from '../src/systems/construction.js';
 import { plant } from '../src/systems/forest.js';
 import { RECIPES } from '../src/data/recipes.js';
 import { BUILDING_BY_ID, buildingCost } from '../src/data/buildings.js';
@@ -83,7 +86,7 @@ test('a player can complete every guided goal', { timeout: 120000 }, () => {
   const mat = 'pine';
   for (const [k, v] of Object.entries(buildingCost(BUILDING_BY_ID.bridge, mat))) obtain(g, k, v);
   let spot = null, rot = 0;
-  for (rot of [1, 0]) { spot = findSpot(g, 'bridge', rot); if (spot) break; }
+  spot = nearestSpot((x, z, r) => canPlace(g, 'bridge', x, z, r).ok && leadsAcross(g, x, z, r), g.state.across.end[0], g.state.across.end[1], [0, 1], 60); rot = spot.rot; spot = [spot.x, spot.z];
   assert.ok(place(g, 'bridge', spot[0], spot[1], rot, mat).ok);
 
   g.visitPoi('workshop_ruin');
@@ -111,6 +114,12 @@ test('a player can complete every guided goal', { timeout: 120000 }, () => {
     run(g, 50, 5);
   }
   // And one worn place, brought back to life.
+  // An evening with two others, at the table by Ember's cabin.
+  g.visitors = new Visitors(g); g.state.time.t = 0.85; assert.ok(lightSeen(g));
+  for (let m; (m = nextMend(g.state));) { for (let i = 0; i < 3; i++) for (const [k, v] of Object.entries(m.ways[0].cost)) obtain(g, k, v); g.state.mend.lit ??= 0; assert.ok(mend(g, 0), m.id); }
+  { const c = g.terrain.pois.old_cabin, [px, pz] = [[2, 3], [3, 2], [-2, 3], [3, 4], [0, 4]].map(([dx, dz]) => [c.x + dx, c.z + dz]).find(([qx, qz]) => g.walkable(qx, qz)); Object.assign(g.state.player, { x: px + 0.5, z: pz + 0.5 }); } // it has stood still all this time, under a cabin
+  g.state.time.t = 0.05; for (let i = 0; i < 1300 && !g.state.across.over; i++) g.update(0.5); assert.ok(awaited(g.state), 'Tobben has come over'); assert.equal(tableOf(g.state), null, 'not by day');
+  g.state.time.t = 0.721; for (let i = 0; i < 280 && !ready(g); i++) g.update(0.5); assert.ok(ready(g), 'both of them are there'); assert.ok(supperCard(g).do); assert.ok(haveSupper(g)); g.visitors = null; run(g, 2, 1);
   const site = g.state.sites[0], def = SITE_BY_ID[site.id];
   for (const sp of ['pine', 'birch']) obtain(g, `${sp}_seed`, def.trees / 2);
   let planted = 0;

@@ -23,6 +23,7 @@ export const THREADS = {
   g_cabin: 'What would you like to see from your own door?',
   g_yard: 'You live here now. Does everything stand where you would like it?',
   g_settler: 'Only one chimney is smoking in the valley. For how long?',
+  g_supper: 'Two cups stand in Ember’s cabin, and nobody has drunk from the second.',
   g_board: 'People pass by with errands, and have nowhere to leave a note.',
   g_commission: 'Your board is up. What do people ask of a forester?',
   g_saw: 'The pale trees stand where they stood. No axe has left a mark on them.',

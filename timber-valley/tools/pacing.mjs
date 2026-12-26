@@ -24,7 +24,8 @@ import { createNewState } from '../src/core/state.js';
 import { Game } from '../src/core/game.js';
 import { mulberry32 } from '../src/core/rng.js';
 import { strike, bestTool, canFell, plant, canPlant } from '../src/systems/forest.js';
-import { mend } from '../src/systems/ember.js';
+import { lightSeen, mend, nextMend } from '../src/systems/ember.js';
+import { awaited, haveSupper, ready, supperNow } from '../src/systems/supper.js';
 import { chapterOf } from '../src/systems/chapters.js';
 import { stageOf, workOld } from '../src/systems/oldyard.js';
 import { canPlace, leadsAcross, place, moveBuilding } from '../src/systems/construction.js';
@@ -67,7 +68,7 @@ export function play(seed, after = 0) {
   listen();
   const inv = (id) => g.state.inventory[id] || 0;
   const pass = (s, what) => { spent[what] += s; for (let t = 0; t < s; t += 0.5) {
-    g.update(Math.min(0.5, s - t)); const now = g.state.playTime;
+    g.update(Math.min(0.5, s - t)); if (g.state.mend?.lamp) lightSeen(g); const now = g.state.playTime;
     if (now >= free) { const b = desk.take(now); if (b) { told.push({ t: now, kind: b.kind, title: b.t ?? b.names[0], names: b.names }); free = now + 4.2; } }
     for (const [id, on] of Object.entries(toolsReady(g.state))) if (on) tools[id] ??= now;
   } };
@@ -145,6 +146,19 @@ export function play(seed, after = 0) {
 
   // What lies under the brambles: two times a few strokes (systems/oldyard.js).
   const ruin = (id) => { const q = g.terrain.yard?.[id]; if (!q || stageOf(g.state, id)) return; walk(q.x, q.z); for (let i = 0; i < 2; i++) { pass(TAP + 3, 'deciding'); workOld(g, id); } };
+  // A door, a light seen from afar, a fire, and an evening with two others.
+  // Until that evening one gets on with other things, as the game says.
+  function kindle() {
+    const step = () => { const m = nextMend(g.state); if (!m) return false; const cost = m.ways[0].cost; for (let i = 0; i < 6; i++) for (const [id, n] of Object.entries(cost)) get(id, n); poi('old_cabin'); pass(3, 'deciding'); return !!mend(g, 0); };
+    for (let i = 0; i < 90 && !g.state.mend.hearth; i++) if (!step()) pass(20, 'waiting');
+    for (let i = 0; i < 30 && !g.state.across?.over; i++) pass(5, 'waiting'); g.visitors = null;
+    if (!awaited(g.state)) throw new Error('nobody to have supper with');
+  }
+  function supper(wait = false) {
+    if (g.state.supper.day || (!wait && !supperNow(g.state))) return; g.visitors ??= new Visitors(g);
+    for (let i = 0; i < 90 && !ready(g); i++) { pass(20, 'waiting'); const at = supperNow(g.state) && g.state.supper.at; if (at) walk(...at); }
+    if (!ready(g)) throw new Error('nobody came to supper'); pass(20, 'deciding'); haveSupper(g); pass(1, 'waiting'); g.visitors = null;
+  }
   // Fulfil notes until `goal` have been done in all.
   function deliver(goal) {
   for (let i = 0; i < 60 && (g.state.stats.commissions || 0) < goal; i++) {
@@ -161,13 +175,12 @@ export function play(seed, after = 0) {
   chop('pine'); ruin('bench'); build('workbench', undefined, false, g.terrain.yard?.bench); get('pine_plank', 2); build('log_rack', 'pine', false, g.state.buildings[0]);
   const seed1 = Object.keys(g.state.inventory).find((k) => k.endsWith('_seed'))?.replace('_seed', '') ?? 'pine';
   for (let i = 1; i < 20; i++) if (sow(seed1, Math.floor(g.state.player.x) + (i % 5) - 2, Math.floor(g.state.player.z) + 1 + Math.floor(i / 5))) break;
-  poi('old_cabin'); get('pine_plank', 4); poi('old_cabin'); pass(3, 'deciding'); if (!mend(g, 0)) throw new Error('the roof stays down'); pass(3, 'deciding'); get('resin', 1); get('branch', 1); poi('old_cabin'); pass(3, 'deciding'); if (!mend(g, 0)) throw new Error('no lamp'); pass(3, 'deciding'); get('felling_axe', 1); chop('oak'); build('sawmill'); get('pine_beam', 1); build('bridge', 'pine'); poi('workshop_ruin'); build('carpentry', 'birch'); get('furniture_set', 1); build('cabin', 'oak');
+  poi('old_cabin'); get('pine_plank', 4); poi('old_cabin'); pass(3, 'deciding'); if (!mend(g, 0)) throw new Error('the roof stays down'); pass(3, 'deciding'); get('resin', 1); get('branch', 1); poi('old_cabin'); pass(3, 'deciding'); if (!mend(g, 0)) throw new Error('no lamp'); pass(3, 'deciding'); get('felling_axe', 1); chop('oak'); build('sawmill'); get('pine_beam', 1); build('bridge', 'pine'); g.visitors ??= new Visitors(g); /* so that Tobben can walk over */ poi('workshop_ruin'); build('carpentry', 'birch'); get('furniture_set', 1); build('cabin', 'oak');
   { const b = g.state.buildings[0], at = nearestSpot((x, z) => canPlace(g, b.type, x, z, 0, b.id).ok && (x !== b.x || z !== b.z), b.x, b.z, [0], 8); pass(PANEL, 'deciding'); moveBuilding(g, b.id, at.x, at.z, 0); pass(1, 'deciding'); }
-  pass(PANEL * 3, 'deciding'); invite(g, g.state.folk.offer[0]); build(`home_${g.state.folk.next}`, 'pine');
-  get('bow_saw', 1); chop('silverwood'); build('carving', 'pine'); build('pavilion'); build('notice_board', 'pine'); pass(2, 'waiting');
-  deliver(1);
+  pass(PANEL * 3, 'deciding'); invite(g, g.state.folk.offer[0]); build(`home_${g.state.folk.next}`, 'pine'); build('notice_board', 'pine'); pass(2, 'waiting'); kindle(); supper();
+  deliver(1); supper(); get('bow_saw', 1); chop('silverwood'); supper(); build('carving', 'pine'); supper(); build('pavilion'); supper(); build('dock'); supper(true);
   // Then the other valley, while new notes find their way to the board.
-  build('dock'); pass(PANEL, 'deciding'); travelTo(g.state, 'alpine'); g = new Game(g.state, g.settings); g.rnd = rnd; listen(); pass(3, 'walking'); poi('alpine_landing'); pass(1, 'waiting');
+  pass(PANEL, 'deciding'); travelTo(g.state, 'alpine'); g = new Game(g.state, g.settings); g.rnd = rnd; listen(); pass(3, 'walking'); poi('alpine_landing'); pass(1, 'waiting');
   const reached = g.state.playTime;
   poi('mountain_hut'); chop('spruce'); travelTo(g.state, 'vale'); g = new Game(g.state, g.settings); g.rnd = rnd; listen(); g.growFor(g.state.playTime - reached);
   const site = g.state.sites.find((c) => { const p = g.state.player; return g.path(p.x, p.z, [[c.x, c.z]]); }), def = SITE_BY_ID[site.id];
@@ -230,7 +243,7 @@ export function play(seed, after = 0) {
 
 if (process.argv[1]?.endsWith('pacing.mjs')) {
   const seeds = process.argv[2] ? [+process.argv[2]] : [12345, 7, 77, 2024, 31337], runs = [];
-  for (const s of seeds) { try { runs.push(play(s, +(process.env.AFTER ?? 0))); } catch (e) { console.log(`seed ${s}: ${e.message}`); process.exitCode = 1; } }
+  for (const s of seeds) { try { runs.push(play(s, +(process.env.AFTER ?? 0))); } catch (e) { console.log(`seed ${s}: ${process.env.STACK ? e.stack : e.message}`); process.exitCode = 1; } }
   const med = (a) => a.sort((x, y) => x - y)[Math.floor(a.length / 2)];
   console.log('minutes from one goal to the next, median and longest; trees felled for it');
   for (const q of GOALS) {
