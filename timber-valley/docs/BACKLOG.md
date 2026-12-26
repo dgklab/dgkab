@@ -2,6 +2,81 @@
 
 Prioritised. Each item has acceptance criteria; an item is done when they all hold and `npm test` passes.
 
+**What is left comes first, in the order it is to be done. Everything built, and every loose idea, is under “History” below, with its number kept.** The same plan with a picture: https://claude.ai/artifact/YatDA83YTAkQJncLfhSX7x
+
+# What is left
+
+As of 2.24.2 (26 December 2026). 29 of the forty rings are in the game, 11 are not. Eight versions, three stops where real people play, and an iPhone app. A stop is a real stop: if the answer is no, what comes after it is planned again before anything new is built.
+
+For every version: all ten checks pass here and on GitHub, worlds from every earlier version open, no text lists or counts what is to come, and it is looked at in pictures, upright and sideways.
+
+## The game
+
+145. **2.25 The fourth leg** – *next*. Levels 13 and 16.
+   - The wooden horse from the forgotten workshop is mended, with a leg in the wood one chooses; it stays with the player until 153. A notch of one’s own is cut below Ember’s forty.
+   - Done when both are found without being told where, when neither tells what comes later, and when worlds from before get both. New ring: the horse.
+
+147. **Stop 1: five people play 2.25 on two days** – *only the player can arrange it*. What are they trying to do after two minutes, and do they open it the next day without being asked?
+
+148. **2.26 Supper for three**. Levels 17–20: yard, first neighbour and notice board in a firmer order, the first supper at Ember’s hearth, the note in the second cup.
+   - Done when a new player eats with two others before the village grows, and the note asks without answering. Needs decision A below.
+
+149. **2.27 Three chimneys**. Levels 21–26: a quarrel settled in one’s own way, the brook with a dish that has a story, a thing with one’s own name in it, a green between the houses.
+   - Done when the same quarrel ends differently in two worlds. New rings: the water, the name.
+
+150. **2.28 The evening of all lights**. Levels 27–30: the dock, and one evening with every window lit and one dark.
+   - Done when the evening stays within 380k triangles; the feast is at 376k today, so savings come first (84). New rings: the dock, the evening.
+
+151. **Stop 2: people play the village.** Are two people’s villages unlike each other? What do they think the dark window is?
+
+152. **2.29 What Ember knew**. Levels 31–34: the weaver’s hut, a wood planted with Tobben for somebody else, the great oak, the bucket with a hole.
+   - Done when Tobben can be given several trees at once (left from 141 and 143). New rings: the wood, the bucket.
+
+153. **2.30 Passing it on**. Levels 35–38: a child who learns from the player, the night the lamps go out, the willow, the horse given away.
+   - Done when nothing breaks and nothing is lost that night. New rings: the child, the night, the horse goes on. Needs decision B.
+
+154. **2.31 Two cups**. Levels 39–40: Hedvig and the second cup, a letter to whoever comes next, the valley from above. The two trades move to after the end in new worlds; whoever has one keeps it.
+   - Done when the ending cannot be known before it, and when old worlds lose nothing. New ring: the letter. That is the fortieth.
+
+155. **Stop 3: somebody plays to the end.** Who was the second cup for? They should be able to say it themselves.
+
+156. **3.0 The years**. A wish in spring, one of three; something nobody asked for; a year ring in winter.
+   - Done when there are 12 wishes and 12 happenings, and the first wish comes the same evening as the ending. Called endless only at about 30 of each.
+
+## Only the player can do
+
+157. **Ten minutes on a real iPhone, now**, best an older one: heat, stutter, sound, vibration, then Menu › How it went (10, 16, 122). Nothing has ever been measured on a phone.
+158. **Is the name Kinwood free?** In the App Store and as a trademark (125).
+159. **An Apple developer account and a Mac with Xcode.** The app cannot begin without them.
+160. **A privacy page with an address, and a price.** The text can be written here.
+
+## The iPhone app
+
+161. **The shell** (2, docs/READY.md): serves the files, answers vibration, opens the share sheet, keeps the worlds, and comes back exactly after being interrupted. Needs 159.
+162. **Tuned on a phone** (1, 84): iPhone 12 at 60 frames a second by day and 45 at night with ten lit houses. If not: simpler crowns far away first.
+163. **VoiceOver and the largest text on a phone** (23, 43).
+164. **TestFlight**, from 2.28 if decision C is taken so; then icon in 1024, pictures and text for the App Store.
+
+## Decisions waiting
+
+| | Before | Question | Recommended |
+|---|---|---|---|
+| A | 2.26 | The weaver’s hut already tells that the child was Hedvig’s mother, and can be reached before the village is built. The ending is given away | The hut tells of a child, Hedvig says who at the end; new worlds only. (Or: open the Water Meadows later; or leave it) |
+| B | 2.30 | Who is the child who learns? | A neighbour’s child. (Or: somebody by boat; or Tobben’s grandchild) |
+| C | the app | When does it go to the App Store? | After 3.0, with TestFlight from 2.28. (Or: after 2.28, to be continued; or only the web) |
+| D | after release | Accounts (69) | iCloud in the app. (Or: a service of one’s own; or files, as today) |
+
+## Set aside, not planned
+
+- **Wishes for the years:** a drawn map (119), somebody tells how a great work turned out (107), traces over two days (96), colours for roofs and doors (93), trees with a nest or carved letters (97, 99), what lies under the ice (135), a sketch beside each find (136), a house that remembers who helped (140), the friends by the fire on the title picture (123, 124).
+- **Only if testers ask:** a fourth valley, more yards (131), several buildings tracked at once (100), clothes earned by what one does (98), more on the water wheel (89).
+- **After the trades have moved (154):** carts that leave and visitors in the showroom (102, 103, 106), watching somebody choose a trade (105).
+- **Not now:** sharing house plans with strangers, and real players’ valleys trading things (92); both need a server.
+
+# History
+
+What was built and what was thought of on the way. “Open” and “Next” in these entries are notes from their time; what is still planned is above.
+
 ## 0.2–0.3 – deepen the core
 
 1. **Performance pass** – *partly done*
@@ -255,10 +330,8 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 
 142. **The first night** – *done in 2.22*: the cabin first, goals as cards and a label that counts, a lamp of resin, a blanket by the fire. To ask testers after two minutes: what are you trying to do, and why?
 
-143. **Two good hands** – *done in 2.23*. Open: is ten small things a day the right amount; Tobben’s grove and several trees at once (2.24). As decided: when Tobben has come across he asks what one needs most. Fell timber (one ancient tree every five minutes of play, five a day at the most, no mark needed; ribbons and the last two of a kind are left alone), gather in the forest (about ten small things a day, what the goal needs first) or plant one's seeds. Tap him to change it. In the evening he cooks by the fire. He is “he” in the texts from then on. The choice is saved with the world.
+143. **Two good hands** – *done in 2.23*. Open: is ten small things a day the right amount; Tobben’s grove and several trees at once (152). As decided: when Tobben has come across he asks what one needs most. Fell timber (one ancient tree every five minutes of play, five a day at the most, no mark needed; ribbons and the last two of a kind are left alone), gather in the forest (about ten small things a day, what the goal needs first) or plant one's seeds. Tap him to change it. In the evening he cooks by the fire. He is “he” in the texts from then on. The choice is saved with the world.
 
-144. **The rings** – *done in 2.24*: progress is a cross-section of one’s own trunk, a ring for each new thing one can do, see or understand. First step of the plan with forty levels, decided with the player: rings and no numbers; a clear end at the fortieth, with the years after opening the same evening; one dark, windy night when the lamps go out and nothing breaks; the two trades come after the end in new worlds (to be moved when there is an end, 2.31), and whoever has one keeps it.
+144. **The rings** – *done in 2.24; seen on every label since 2.24.2*: progress is a cross-section of one’s own trunk, a ring for each new thing one can do, see or understand. First step of the plan with forty levels, decided with the player: rings and no numbers; a clear end at the fortieth, with the years after opening the same evening; one dark, windy night when the lamps go out and nothing breaks; the two trades come after the end in new worlds (to be moved when there is an end, 2.31), and whoever has one keeps it.
 
-145. **The fourth leg** – *next (2.25)*: one mends the wooden horse from the forgotten workshop, and cuts a notch of one’s own in Ember’s doorpost. Then five people play it before the village is touched.
-
-146. **The plan after that**: 2.26 Supper for three · 2.27 Three chimneys · 2.28 The evening of all lights · 2.29 What Ember knew (with Tobben’s grove) · 2.30 Passing it on · 2.31 Two cups · 3.0 The years.
+145 and on: see “What is left” at the top.
