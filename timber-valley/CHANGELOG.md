@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.27.0 – Supper for three
+In worlds you begin from now on. Worlds you already have go on as they were.
+- **An evening at Ember’s cabin.** Mend the hearth and give one neighbour a home, and at dusk there is a table in the grass, with three bowls. Tobben and your neighbour are there. Sit down with them.
+- **Something lies in the second cup.** It asks more than it tells.
+- **One neighbour at a time to begin with.** The others write when the three of you have eaten. If you are out in the woods that evening they set the table again the next.
+- **Aunt Hedvig comes again** if you walked off before she had finished what she came to say.
+- **For everybody:** less to read on the tree card and at the start.
+
 ## 2.26.0 – Ember’s old yard
 In worlds you begin from now on. Worlds you already have open as they were.
 - **You inherit a timber yard that has fallen in.** Ember’s cabin is the first ruin. Others lie under the brambles around it. A few calm strokes clear them, a few more take them down.

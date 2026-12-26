@@ -11,6 +11,16 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-26 · 2.27.0 · Supper for three
+**Question:** whose are the small hands that wove the ribbon? It changes what the lone cabin means: somebody was expected there. The weaver’s hut now tells only of a child, and Hedvig says who it was when she comes with the cup. Not answered here.
+**Changed:** decision A, taken by the player, for new worlds only. A firmer order in the people chapter: the yard, a neighbour, the board, a fire in Ember’s hearth, supper, and only then more letters. A table in the grass at dusk, three beats, and the note. Whoever misses it finds it laid the next evening. The table stays.
+**Kept as it was:** every world begun earlier (`state.supper` is null there: the texts, the order and the letters are the old ones), and the save format. `state.supper` is new and may be missing.
+**Found on the way:** played by tapping, a tap on a guest gave small talk about bees and no supper; now whoever speaks to them has come to the table. News about levels and stars covered what Tobben said: all news waits while one sits there, and no “Done” follows the question. Hedvig said the thing that matters third, and whoever walked off before that never heard it: she comes again until she has.
+The simulated player carries on with other things until evening, as the game tells it to. Longest time with nothing new in its first half hour: about two and a half minutes. Supper comes after about 18 minutes of its play.
+One newcomer in one run had 1,096 words to read before the cabin; the limit is 1,060 and only goes down. The tree card said the same thing in up to eight wordings. Those and four other texts are shorter: about 45 words fewer each time. The simulated newcomer also looked for the light in the half second it takes to move; it now looks for a second and a half, and still fails if no lamp comes.
+**Checks:** 621/621 pass, a11y both ways with six new views, budget, sound, newcomers, restless, title, lived.
+**Not known:** whether anybody wonders whose hands they were, whether an evening waited for feels like looking forward or like waiting, and how it runs on a real iPhone. No playtest yet.
+
 ## 2026-12-26 · 2.26.0 · Ember’s old yard
 **Question:** why did everybody leave? The tools are hung up with care, a beam is half sawn, the logs were cut for a winter and never burnt, and the bed in the small house was never slept in. That changes what Ember’s cabin means: it was not one person who went away. Not answered here.
 **Changed:** the player’s idea, in the form decided with them (run-down and overgrown, new worlds only, before five people play). Four ruins under brambles; two times a few strokes each; a pile, and a fire at dusk; old stones that make a building a third cheaper. One new step, after the first pine: “See what the brambles hide”. Only the first is asked for, and no text says how many there are.
