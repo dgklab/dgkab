@@ -78,12 +78,12 @@ export function whatNextFor(game, tree) {
 }
 export function inTime(sec, day = 720) {
   const d = sec / day;
-  return d < 0.12 ? 'Very soon' : d < 0.45 ? 'Later today' : d < 1.3 ? 'In about a day' : `In about ${Math.round(d)} days`;
+  return d < 0.12 ? 'very soon' : d < 0.45 ? 'later today' : d < 1.3 ? 'in about a day' : `in about ${Math.round(d)} days`;
 }
 export function ifLeft(game, tree) {
   const n = whatNextFor(game, tree); if (!n) return '';
   const when = n.sec === null ? '' : inTime(n.sec, game.settings?.dayLength ?? 720);
-  return { grown: `${when}: grown, and ready to fell.`, prime: `${when} in its prime: one log more.`, old: `${when} it is old: often a rare grain.`, ancient: 'Left long enough, a few turn ancient, and golden.' }[n.id];
+  return { grown: `Ready to fell ${when}.`, prime: `One log more ${when}.`, old: `Often a rare grain ${when}.`, ancient: 'Left long enough, a few turn ancient, and golden.' }[n.id];
 }
 
 // ---- What you know. A kind of tree is known by having worked with it.

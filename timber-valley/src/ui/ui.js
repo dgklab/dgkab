@@ -1321,7 +1321,7 @@ export class UI {
       const sawn = Object.entries(needs(s, r).sawn).map(([id, n]) => `${n} ${itemName(id).toLowerCase()}`).join(', ');
       const reqs = Object.entries(r.in).map(([id, n]) => needChip(id, count(s, id), n)).join('');
       return `<div class="recipe${ok ? '' : ' locked'}"><div class="ico">${itemIcon(out[0])}</div><div><div class="recipe-t">${esc(r.name)} ${out[1] > 1 ? `<span class="x">→ ${out[1]}</span>` : ''}${this.fresh.has(r.id) ? '<span class="new-tag">NEW</span>' : ''}</div>
-        <div class="reqs">${reqs}</div>${sawn ? `<div class="wish-h">Straight from the saw: uses ${esc(sawn)}</div>` : ''}${this.growsNote(r.in)}<div class="recipe-m">${Math.max(1, Math.round(jobSeconds(s, r)))} s</div></div>
+        <div class="reqs">${reqs}</div>${sawn ? `<div class="wish-h">Sawn on the way, from ${esc(sawn)}</div>` : ''}${this.growsNote(r.in)}<div class="recipe-m">${Math.max(1, Math.round(jobSeconds(s, r)))} s</div></div>
         <div class="recipe-a"><button class="pill go" data-a="craft" data-id="${r.id}" data-n="1" ${ok ? '' : 'disabled'}>Make</button>${max >= 3 ? `<button class="pill" data-a="craft" data-id="${r.id}" data-n="${max}">× ${max}</button>` : ''}</div></div>`;
     };
     html += (later.length ? now : known).map(card).join('');

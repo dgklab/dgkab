@@ -71,7 +71,7 @@ const FURNITURE = [
 
 export const BUILDINGS = [
   { id: 'workbench', name: 'Workbench', category: 'craft', size: [1, 1], station: 'workbench', xp: 10,
-    desc: 'A sturdy bench with a vice. Hand-saw planks and make your first tools.', cost: { pine_log: 4 } },
+    desc: 'Saw planks by hand, and make your first tools.', cost: { pine_log: 4 } },
   { id: 'campfire', name: 'Campfire', category: 'garden', size: [1, 1], station: 'cooking', light: { color: '#ff9a4a', intensity: 9, height: 0.6, flicker: true }, xp: 6,
     desc: 'A ring of stones and a crackling fire, with room for a pot.', cost: { branch: 6, pine_log: 2 } },
   // What the water can do (data/turning.js).
@@ -147,7 +147,7 @@ export const BUILDINGS = [
   { id: 'notice_board', name: 'Notice Board', category: 'utility', size: [1, 1], xp: 10, unlock: { built: 'cabin' },
     desc: 'A roofed board by the path. Travellers pin requests to it; fulfil them for gifts and rare timber.', cost: { pine_plank: 4, cord: 1, branch: 4 } },
   { id: 'sawmill', name: 'Sawmill', category: 'craft', size: [2, 2], station: 'sawmill', xp: 30,
-    desc: 'A blade, a carriage and a roof. Doubles plank yield and squares beams.', cost: { pine_plank: 12, oak_log: 6, cord: 4 } },
+    desc: 'Twice the planks from every log, and beams.', cost: { pine_plank: 12, oak_log: 6, cord: 4 } },
   { id: 'carpentry', name: 'Carpenter’s Workshop', category: 'craft', size: [2, 2], station: 'carpentry', xp: 35,
     desc: 'Joinery, furniture and doors, behind walls packed with woven branches. The heart of a working village.', cost: { pine_beam: 4, cedar_shingle: 6, branch: 8 },
     slot: { tag: 'plank', count: 10, label: 'Wall timber', options: TIMBER } },

@@ -10,7 +10,7 @@ export const COOKS = [0.76, 0.93]; // when there is something in the pot
 export const ASK = 'Both feet dry! I have two good hands. What do you need most?';
 export const AGAIN = 'Of course. What shall it be?';
 export const JOBS = [
-  { id: 'fell', say: 'Fell timber', yes: 'One old one at a time, then. A ribbon means hands off, I know that much.',
+  { id: 'fell', say: 'Fell timber', yes: 'One old one at a time. A ribbon means hands off.',
     lines: ['I only take the very old ones. They have stopped being surprised.', 'I count the rings afterwards. It would be rude not to.'],
     none: 'No old ones left that I would dare to ask. Shall I plant some instead?' },
   { id: 'gather', say: 'Gather in the forest', yes: 'A basket and a whole wood. I have been training for this all my life.',
