@@ -78,7 +78,7 @@ import { cardDue, stepNow } from '../systems/steps.js';
 import { goalPic } from './goalCard.js';
 import { trunk, trunkSvg } from '../systems/rings.js';
 import { cardOf, costOn } from '../systems/oldyard.js';
-import { OVERGROWN } from '../data/oldyard.js';
+import { RUIN_BY_ID } from '../data/oldyard.js';
 import { supperCard } from '../systems/supper.js';
 import { nextMend, waitsForDark, placeText, mayNotch } from '../systems/ember.js';
 import { HORSE_AT, canMendHorse, legWoods } from '../systems/horse.js';
@@ -100,7 +100,7 @@ import { errorLog, errorReport, clearErrors } from '../core/errlog.js';
 import { choices, choose, currentChapter, openChapters, progress, letterHome, chapterOf } from '../systems/chapters.js';
 import { askNow } from '../systems/callers.js';
 import { WISH, WROTE_ALL } from '../data/chapters.js';
-import { guideFor } from '../systems/guide.js';
+import { guideFor, aboutCabin } from '../systems/guide.js';
 import { FIGURES, SKINS, HAIR_COLORS, HAIR, BEARDS, HATS, HAT_COLORS, JACKET_COLORS, TROUSER_COLORS, FACES, NECKS, SCARF_COLORS, COATS, PACKS, PAINTS, lookOf } from '../data/look.js';
 import { FOLEY } from '../data/foley.js';
 import { listSnapshots } from '../core/storage.js';
@@ -218,6 +218,9 @@ export class UI {
     // The goal hangs under the name of the valley, however tall that is.
     const under = () => r.style.setProperty('--tl', `${Math.round(this.hudTL.offsetTop + this.hudTL.offsetHeight + 8)}px`);
     under(); new ResizeObserver(under).observe(this.hudTL);
+    // And a panel that comes up from below stops under it.
+    const low = () => r.style.setProperty('--gl', `${this.goal.offsetHeight ? Math.round(this.goal.offsetTop + this.goal.offsetHeight + 8) : 0}px`);
+    low(); { const o = new ResizeObserver(low); o.observe(this.goal); o.observe(this.hudTL); }
     this.refreshHud(); this.refreshGoal();
   }
 
@@ -780,6 +783,7 @@ export class UI {
       if (a === 'move') { this.app.startMoving(obj); return; }
       if (a === 'rotate') this.app.rotateBuilding(obj);
       if (a === 'choose' || a === 'chosen') { this.showContext('module', obj, { choose: a === 'choose' }); return; }
+      if (a === 'mendways') { this.showContext('poi', obj, { ways: true }); this.ctx?.querySelector('.mendway')?.focus({ preventScroll: true }); return; }
       if (a === 'mend') { if (b.getAttribute('aria-disabled') === 'true') this.app.audio.ui(); else this.app.goMend(+b.dataset.to); return; }
       if (a === 'leg' || a === 'notch') { this.app.goByHand(a === 'leg' ? 'horse' : 'notch', b.dataset.to); return; }
       if (a === 'old' || a === 'fire' || a === 'feed') { this.app.doOld(a, obj); return; }
@@ -818,12 +822,12 @@ export class UI {
   // thing that can be done about it, in two ways.
   // The old yard: brambles, a ruin, its stones, or the fire (systems/oldyard.js).
   oldCard(id, { told = null } = {}) {
-    const g = this.game, s = g.state, c = cardOf(g, id);
+    const g = this.game, s = g.state, r = RUIN_BY_ID[id], def = r && BUILDING_BY_ID[r.type], sp = def && likelyMaterial(s, def), c = cardOf(g, id, def && isKnown(s, def) ? buildingCost(def, sp) : null);
     if (told && (told.gives || id === 'fire')) return `<div class="ctx ember told"><div class="ctx-body"><div class="ctx-t">${esc(told.title)}</div>${told.gives ? `<div class="reqs">${Object.entries(told.gives).map(([k, n]) => `<span class="req"><span class="mini">${itemIcon(k)}</span><b>+${n}</b> ${esc(ITEM_BY_ID[k].name)}</span>`).join('')}</div>` : ''}<p class="ctx-say">${esc(told.told)}</p></div></div>`;
     let act = c.do ? `<div class="ctx-actions"><button class="pill go" data-ctx="${c.do[0]}">${esc(c.do[1])}</button></div>` : '';
     if (c.up) {
-      const def = BUILDING_BY_ID[c.up], at = g.terrain.yard[id], sp = likelyMaterial(s, def), cost = costOn(g, def, sp, at.x, at.z, 0), ok = hasAll(s, cost);
-      act = isKnown(s, def) ? `<div class="says"><button class="pill mendway${ok ? '' : ' dim'}" data-ctx="raiseold" data-to="${sp ?? ''}" aria-disabled="${!ok}"><span>${esc(OVERGROWN.up)}</span><span class="reqs">${this.costChips(cost, true)}</span></button></div>` : '';
+      const at = g.terrain.yard[id], cost = costOn(g, def, sp, at.x, at.z, 0), ok = hasAll(s, cost);
+      act = isKnown(s, def) ? `<div class="says"><button class="pill mendway${ok ? '' : ' dim'}" data-ctx="raiseold" data-to="${sp ?? ''}" aria-disabled="${!ok}"><span class="what"><img alt="" src="${thumbnail('building', c.up, sp)}">${esc(c.act)}</span><span class="reqs">${this.costChips(cost, true)}</span></button></div>` : '';
     }
     return `<div class="ctx ember${act ? '' : ' told'}"><div class="ctx-body"><div class="ctx-t">${esc(c.name)}</div><p class="ctx-say">${esc(c.line)}</p>${act}</div></div>`;
   }
@@ -838,12 +842,15 @@ export class UI {
     const woods = legWoods(this.game.state);
     return `<div class="ctx ember"><div class="ctx-body"><div class="ctx-t">${esc(def.name)}</div><p class="ctx-say">${esc(HORSE.ask)} ${esc(woods.length ? HORSE.which : HORSE.none)}</p>${woods.length ? `<div class="says woods" role="group" aria-label="${esc(HORSE.which)}">${woods.map((sp) => `<button class="pill" data-ctx="leg" data-to="${sp}"><i style="background:${SPECIES_BY_ID[sp].wood}"></i>${esc(SPECIES_BY_ID[sp].short)}</button>`).join('')}</div>` : ''}</div></div>`;
   }
-  emberCard({ told = null } = {}) {
+  // While the goal is something else, what the cabin needs is one tap away and is
+  // not asked for: one thing to do at a time.
+  emberCard({ told = null, ways = false } = {}) {
     if (told) return `<div class="ctx ember told"><div class="ctx-body"><div class="ctx-t">${esc(told.title)}</div><p class="ctx-say">${esc(told.told)}</p></div></div>`;
     const s = this.game.state, m = nextMend(s), whole = !!s.mend?.hearth, q = placeText(s, 'old_cabin');
+    const goal = this.app.settings.showGoals ? this.game.aim() : null, folded = m && !ways && goal && !goal.of && (goal.build || goal.ways || !aboutCabin(goal.id));
     const line = m ? m.ask : waitsForDark(s) ? DARK : whole ? HOME : q.desc;
     const way = (w, i) => { const ok = hasAll(s, w.cost); return `<button class="pill mendway${ok ? '' : ' dim'}" data-ctx="mend" data-to="${i}" aria-disabled="${!ok}"><span>${esc(w.say)}</span><span class="reqs">${this.costChips(w.cost, true)}</span></button>`; };
-    return `<div class="ctx ember"><div class="ctx-body"><div class="ctx-t">${esc(q.name)}</div><p class="ctx-say">${esc(line)}</p>${m ? `<div class="says" role="group" aria-label="What do you do?">${m.ways.map(way).join('')}</div>` : ''}${(!m && mayNotch(s)) || (whole && bedtime(s)) ? `<div class="ctx-actions">${!m && mayNotch(s) ? `<button class="pill" data-ctx="notch">${NOTCH.say}</button>` : ''}${whole && bedtime(s) ? '<button class="pill go" data-ctx="sleep">Sleep</button>' : ''}</div>` : ''}</div></div>`;
+    return `<div class="ctx ember"><div class="ctx-body"><div class="ctx-t">${esc(q.name)}</div><p class="ctx-say">${esc(line)}</p>${folded ? `<div class="ctx-actions"><button class="pill" data-ctx="mendways">See ${esc(m.id)} options</button></div>` : m ? `<div class="says" role="group" aria-label="What do you do?">${m.ways.map(way).join('')}</div>` : ''}${(!m && mayNotch(s)) || (whole && bedtime(s)) ? `<div class="ctx-actions">${!m && mayNotch(s) ? `<button class="pill" data-ctx="notch">${NOTCH.say}</button>` : ''}${whole && bedtime(s) ? '<button class="pill go" data-ctx="sleep">Sleep</button>' : ''}</div>` : ''}</div></div>`;
   }
   // The family legend (data/legend.js): what you know so far, and where to look next.
   legend() {
@@ -1027,9 +1034,19 @@ export class UI {
     // On another tab? Then that tab is what to press.
     const tab = hint?.plan ? 'plans' : hint?.recipe ? RECIPE_BY_ID[hint.recipe].station : hint?.card ? BUILDING_BY_ID[hint.card].category : null;
     const el = want ? this.layer.querySelector(want)?.closest('.bcard,.recipe,.slot') ?? (tab && this.layer.querySelector(`.tab[data-tab="${tab}"]:not(.on)`)) : null;
-    if (cur === el) return;
-    cur?.classList.remove('hint');
-    if (el) { el.classList.add('hint'); if (!this.hintScrolled) { this.hintScrolled = true; el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
+    if (cur !== el) { cur?.classList.remove('hint'); el?.classList.add('hint'); }
+    if (el && this.hintScrolled !== el.dataset.tab && this.hintScrolled !== true) this.bringHint(el);
+  }
+  // What is marked is seen as the panel opens, and again on another tab; after
+  // that the panel stays where one has put it. At once, and not on the way
+  // there: a panel that is drawn again in the middle of it would stop half way.
+  bringHint(el) {
+    const tab = el.dataset.tab, box = el.closest(tab ? '.tabs' : '.sheet-b'); if (!box?.clientHeight) return; const v = box.getBoundingClientRect(), r = el.getBoundingClientRect(); this.hintScrolled = tab ?? true;
+    if (tab) { if (r.left < v.left + 16 || r.right > v.right - 16) box.scrollLeft += r.left - v.left - 40; return; }
+    // Taller than the panel: the end of it, where its button is.
+    const b = el.querySelector('[data-a=place], [data-a=craft], [data-a=house], [data-a=plant]')?.getBoundingClientRect() ?? r, tall = r.height > v.height, gap = tall ? 10 : Math.min(10, (v.height - r.height) / 2);
+    if (tall) { if (b.bottom > v.bottom - gap || b.top < v.top + gap) box.scrollTop += b.bottom - v.bottom + gap; }
+    else if (r.bottom > v.bottom - gap) box.scrollTop += r.bottom - v.bottom + gap; else if (r.top < v.top + gap) box.scrollTop -= v.top + gap - r.top;
   }
 
   toggle(name) { if (this.panel === name) this.close(); else this.open(name); }
@@ -1038,12 +1055,14 @@ export class UI {
     this.close(true);
     this.opener = document.activeElement;
     this.panel = name;
-    // Open on the tab the guide is pointing into.
-    if (this.hint?.dock === name && this.app.settings.showGoals) {
-      const h = guideFor(this.game, { panel: name, ask: this.app.asked });
-      if (name === 'craft' && h.recipe) this.tab.craft = RECIPE_BY_ID[h.recipe].station;
-      if (name === 'build' && h.card) this.tab.build = BUILDING_BY_ID[h.card].category;
-      if (h.plan) this.tab.build = 'plans';
+    // Open on the tab the guide is pointing into, with what it points at marked and in view.
+    this.hintScrolled = !!about; this.goal.classList.remove('open');
+    const lead = this.app.settings.showGoals && !this.game.guest ? guideFor(this.game, { panel: name, ask: this.app.asked }) : null, toHere = this.hint?.dock === name;
+    if (lead) this.hint = lead;
+    if (toHere && lead) {
+      if (name === 'craft' && lead.recipe) this.tab.craft = RECIPE_BY_ID[lead.recipe].station;
+      if (name === 'build' && lead.card) this.tab.build = BUILDING_BY_ID[lead.card].category;
+      if (lead.plan) this.tab.build = 'plans';
     }
     if (name === 'journal') this.hudTR.querySelector('.dot').classList.add('hidden');
     this.dock.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.panel === name));
@@ -1119,7 +1138,7 @@ export class UI {
   }
   onSheetClick(e) {
     const t = e.target.closest('[data-tab]');
-    if (t) { this.aboutBuilding = null; this.app.audio.ui(); this.tab[this.panel] = t.dataset.tab; this.selItem = null; this.rerender(); this.sheet.querySelector('.tab.on')?.focus({ preventScroll: true }); return; }
+    if (t) { this.aboutBuilding = null; this.app.audio.ui(); this.tab[this.panel] = t.dataset.tab; this.selItem = null; this.hintScrolled = false; this.sheet.querySelector('.sheet-b').scrollTop = 0; this.rerender(); this.sheet.querySelector('.tab.on')?.focus({ preventScroll: true }); return; }
     const b = e.target.closest('[data-a]');
     if (!b) return;
     const a = b.dataset.a, id = b.dataset.id;

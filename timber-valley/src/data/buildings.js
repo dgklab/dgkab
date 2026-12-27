@@ -149,7 +149,7 @@ export const BUILDINGS = [
   { id: 'sawmill', name: 'Sawmill', category: 'craft', size: [2, 2], station: 'sawmill', xp: 30,
     desc: 'Twice the planks from every log, and beams.', cost: { pine_plank: 12, oak_log: 6, cord: 4 } },
   { id: 'carpentry', name: 'Carpenter’s Workshop', category: 'craft', size: [2, 2], station: 'carpentry', xp: 35,
-    desc: 'Joinery, furniture and doors, behind walls packed with woven branches. The heart of a working village.', cost: { pine_beam: 4, cedar_shingle: 6, branch: 8 },
+    desc: 'Joinery, furniture and doors.', cost: { pine_beam: 4, cedar_shingle: 6, branch: 8 },
     slot: { tag: 'plank', count: 10, label: 'Wall timber', options: TIMBER } },
   { id: 'nursery', name: 'Tree Nursery', category: 'utility', size: [2, 2], effect: 'nursery', xp: 25,
     desc: 'Young trees nearby grow twice as fast.', cost: { cord: 4, resin: 3 },

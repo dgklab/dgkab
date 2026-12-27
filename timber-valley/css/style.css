@@ -476,6 +476,8 @@ body.reduced .dock button.hint, body.reduced .bcard.hint, body.reduced .recipe.h
    corner, which reads the same with any kind of colour vision. */
 .dock button.hint, .bcard.hint, .recipe.hint, .slot.hint, .tab.hint { position: relative; }
 .dock button.hint::after, .bcard.hint::after, .recipe.hint::after, .slot.hint::after, .tab.hint::after { content: ''; position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px #fff8e6; pointer-events: none; }
+/* Never on a number: those stand at the right, so there the dot stands at the left. */
+.slot.hint::after, .tab.hint:has(.n)::after, .dock button.hint:has(.badge:not(.hidden))::after { left: 5px; right: auto; }
 
 /* Timber quality */
 .grade-note { font-size: calc(12px * var(--ts)); margin: 2px 0 8px; color: #8a6a2c; }
@@ -926,3 +928,18 @@ body.reduced .goal-pic.ring { animation: none; } @media (prefers-reduced-motion:
 .bag-says { margin-top: 14px; }
 .says.woods { display: grid; grid-template-columns: 1fr 1fr; } .says.woods i { display: inline-block; vertical-align: -4px; margin-right: 10px; width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgb(60 45 30 / 0.35); }
 
+/* While a panel is open, what one is working towards can still be read: over the
+   veil, beside a panel that stands at the side and above one that comes up from
+   below. A tap on it closes the panel, as anywhere outside it. */
+.paneled .goal { z-index: 2; pointer-events: none; background: var(--paper); }
+.goal-now { flex-wrap: wrap; row-gap: 3px; }
+@media (max-width: 640px) { .sheet { height: max(min(78vh, 680px, 100dvh - var(--gl, 0px)), 60dvh); } }
+@media (max-height: 480px) and (min-width: 560px) {
+  .paneled :is(.goal, .goal.chapter), .paneled .hud-tl { max-width: calc(100vw - min(440px, 72vw) - 36px - var(--safe-l) - var(--safe-r)); }
+  .paneled .place-meta { white-space: normal; line-height: 1.25; } .ctx.ember:has(.what) .ctx-say { line-height: 1.15; } .ember .mendway .what img { display: none; }
+  .paneled .goal { max-height: calc(100dvh - var(--tl, 80px) - 12px); overflow: hidden; }
+  .paneled .goal.chapter:not(.open) { padding-right: 10px; gap: 8px; }
+}
+@media (max-height: 480px) and (min-width: 560px) and (max-width: 640px) { .paneled .goal-pic { display: none; } }
+.mendway .what { display: flex; align-items: center; gap: 8px; } .mendway .what img { width: 38px; height: 30px; object-fit: contain; margin: -4px 0 -4px -4px; }
+@media (max-height: 480px) and (min-width: 560px) { .ctx.ember { max-height: calc(100dvh - max(124px, var(--gl, 0px)) - 12px - var(--safe-b)); } }

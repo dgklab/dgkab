@@ -37,5 +37,7 @@ jobs:
         run: npm run restless
       - name: And nothing in a valley that has been lived in for hours
         run: npm run lived
+      - name: And what to do next is said, and seen, on every screen
+        run: npm run clear
       - name: The title screen and several worlds
         run: npm run title

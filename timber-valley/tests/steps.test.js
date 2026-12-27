@@ -9,6 +9,12 @@ import { MENDS, NIGHT_IN } from '../src/data/ember.js';
 import { LEGEND } from '../src/data/legend.js';
 import { mend, lightSeen, readMend } from '../src/systems/ember.js';
 import { guideFor } from '../src/systems/guide.js';
+import { ITEMS, countName, aName } from '../src/data/items.js';
+import { BUILDINGS, BUILDING_BY_ID, buildingCost } from '../src/data/buildings.js';
+import { RECIPES } from '../src/data/recipes.js';
+import { RUINS } from '../src/data/oldyard.js';
+import { cardOf, costOn, inWords, spared } from '../src/systems/oldyard.js';
+import { aboutCabin, costOfGoal } from '../src/systems/guide.js';
 import { fell } from '../src/systems/forest.js';
 import { deserialize, serialize } from '../src/core/state.js';
 
@@ -36,18 +42,42 @@ test('a world from before keeps its goals, and no card is shown for what one is 
 });
 test('it says how much there is of what is missing, and that one is ready', () => {
   const g = noYard(newGame()), s = g.state; assert.deepEqual(stepNow(g), { say: 'Go and see it', part: 0 });
-  g.visitPoi('old_cabin'); s.stats.felled.pine = 1; s.inventory.pine_log = 3; g.checkGoals(); assert.equal(g.currentGoal().id, 'g_workbench'); assert.equal(stepNow(g).say, '3 of 4 logs');
-  s.inventory.pine_log = 4; assert.equal(stepNow(g).say, 'Ready to build'); s.buildings.push({ id: 900, type: 'workbench', x: 3, z: 3, rot: 0, day: 0, mat: 'pine' }); s.stats.crafted.wb_pine_plank = 1; g.checkGoals();
-  s.inventory.pine_log = 0; s.inventory.pine_plank = 2; const q = stepNow(g); assert.equal(q.id, 'pine_plank'); assert.equal(q.say, '2 of 4 planks'); assert.ok(q.part > 0.8 && q.part < 1);
+  g.visitPoi('old_cabin'); s.stats.felled.pine = 1; s.inventory.pine_log = 3; g.checkGoals(); assert.equal(g.currentGoal().id, 'g_workbench'); assert.equal(stepNow(g).say, '3/4 Pine Logs');
+  s.inventory.pine_log = 4; assert.equal(stepNow(g).say, 'Build a Workbench'); s.buildings.push({ id: 900, type: 'workbench', x: 3, z: 3, rot: 0, day: 0, mat: 'pine' }); s.stats.crafted.wb_pine_plank = 1; g.checkGoals();
+  s.inventory.pine_log = 0; s.inventory.pine_plank = 2; const q = stepNow(g); assert.equal(q.id, 'pine_plank'); assert.equal(q.say, '2/4 Pine Planks'); assert.ok(q.part > 0.8 && q.part < 1);
   s.inventory.pine_plank = 4; assert.equal(stepNow(g).say, 'Ready: tap the cabin', 'the cord lay in the cabin');
   for (const x of GOALS) s.goalsDone[x.id] = 1; assert.equal(stepNow(g), null);
 });
 test('the first light: resin is never far away, and the lamp is seen across the stream', () => {
   for (const seed of [1, 7, 12, 777]) {
     const g = newGame(seed), s = g.state; g.visitPoi('old_cabin'); finish(s, 'start'); for (const [id, n] of Object.entries(MENDS[0].ways[0].cost)) s.inventory[id] = n; assert.ok(mend(g, 0)); delete s.inventory.resin; s.inventory.branch = 1;
-    assert.equal(stepNow(g).say, '0 of 1 resin'); const t = guideFor(g).tree; assert.equal(t.sp, 'pine'); fell(g, t); assert.ok(s.inventory.resin >= 1, `seed ${seed}: the first pine`);
+    assert.equal(stepNow(g).say, '0/1 Resin'); const t = guideFor(g).tree; assert.equal(t.sp, 'pine'); fell(g, t); assert.ok(s.inventory.resin >= 1, `seed ${seed}: the first pine`);
     assert.equal(guideFor(g).tree, g.terrain.pois.old_cabin); assert.ok(mend(g, 0)); g.checkGoals(); assert.ok(s.goalsDone.g_light); s.time.t = 0.85; assert.equal(lightSeen(g).by, 'far');
   }
   // One that was mended before there was a lamp has a window, and wants none.
   assert.deepEqual(Object.keys(readMend({ x: 1, z: 2, roof: { w: 0 }, door: { w: 0 }, lit: 3 })), ['x', 'z', 'roof', 'door', 'lit']);
+});
+
+test('what is wanted is called by its whole name, wood and all, one or many', () => {
+  const want = { birch_plank: ['Birch Plank', 'Birch Planks'], oak_beam: ['Oak Beam', 'Oak Beams'], cedar_shingle: ['Cedar Shingle', 'Cedar Shingles'], cord: ['Bark Cord', 'Bark Cord'], branch: ['Branch', 'Branches'], resin: ['Resin', 'Resin'], window_frame: ['Window Frame', 'Window Frames'] };
+  for (const [id, [one, many]] of Object.entries(want)) assert.deepEqual([countName(id, 1), countName(id, 3)], [one, many]);
+  for (const it of ITEMS) if (it.species) assert.equal(countName(it.id, 2).split(' ')[0], it.name.split(' ')[0]);
+  const used = new Set([...RECIPES.flatMap((r) => Object.keys(r.in)), ...BUILDINGS.flatMap((b) => Object.keys(buildingCost(b, b.slot?.options[0])))]); assert.ok(used.size > 20);
+  for (const id of used) assert.doesNotMatch(countName(id, 2), /sss|ss$|[^aeious]ys$/, id); assert.equal(aName('Oak Beam'), 'an Oak Beam');
+});
+test('no goal is only “ready”: what is ready to be made or built is named', () => {
+  const g = newGame(), s = g.state; for (const k of [...BUILDINGS, ...RECIPES]) s.known[k.id] = true; for (const [i, type] of ['workbench', 'sawmill', 'carpentry'].entries()) s.buildings.push({ id: 900 + i, type, x: 3 + 3 * i, z: 3, rot: 0, day: 0, mat: 'pine' });
+  let n = 0; for (const q of GOALS) { const c = costOfGoal(g, q.id); if (!c) continue; n++; assert.match(c.ready, /^(Build|Make) an? [A-Z]|^Ready: tap the cabin$/, q.id); } assert.ok(n > 8, `${n}`);
+});
+test('the old stones say what will stand there, and what they save is counted, not written', () => {
+  const g = newGame(), s = g.state;
+  for (const r of RUINS) {
+    s.old.at[r.id] = 2; const def = BUILDING_BY_ID[r.type], sp = def.slot?.options[0] ?? null, full = buildingCost(def, sp), at = g.terrain.yard[r.id], here = costOn(g, def, sp, at.x, at.z, 0), c = cardOf(g, r.id, full);
+    assert.ok(c.act.includes(def.name)); const by = spared(full); for (const [id, k] of Object.entries(full)) assert.equal(k - here[id], by[id] ?? 0, `${r.id} ${id}`); assert.ok(c.line.includes(inWords(by)), c.line);
+    assert.ok(cardOf(g, r.id).line.includes(def.name), 'and before one knows how to build it');
+  }
+  assert.equal(inWords({ oak_beam: 2, cedar_shingle: 4, door: 1 }), '2 Oak Beams, 4 Cedar Shingles and 1 Oak Door');
+});
+test('the cabin asks for something by itself only when the goal is about it', () => {
+  assert.deepEqual(GOALS.filter((q) => aboutCabin(q.id)).map((q) => q.id), ['g_cabin_ruin', 'g_roof', 'g_light', 'g_supper']); assert.equal(aboutCabin('no such goal'), false);
 });

@@ -1,0 +1,109 @@
+// Is it clear what to do next? Seven moments a new player comes to, on four
+// screens and in two text sizes, judged by where things are and what they say:
+//
+//   1. The label at the top names the wood, and the thing to make or build.
+//   2. The old stones name what will stand there, and what it saves.
+//   3. The dot that marks something never lies on a number.
+//   4. What is marked in a panel is seen whole when the panel opens: the card,
+//      or at least its button where the card is taller than the panel.
+//   5. The label can be read with every panel open.
+//   6. Ember’s cabin does not ask for one thing while the goal is another.
+//
+//   npm run clear         (needs Playwright with Chromium)
+//   OUT=folder            a picture of every moment · ROOT=folder  another copy of the game
+//   ONLY=375x667          one screen
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { execSync } from 'node:child_process';
+
+const ROOT = process.env.ROOT ?? fileURLToPath(new URL('..', import.meta.url)), OUT = process.env.OUT;
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const server = createServer(async (req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, ''), file = path.endsWith('/') ? `${path}index.html` : path;
+  try { const body = await readFile(join(ROOT, file)); res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }); res.end(body); } catch { res.writeHead(404); res.end(); }
+}).listen(0);
+let pw; try { pw = await import('playwright'); } catch { pw = createRequire(join(execSync('npm root -g').toString().trim(), 'x.js'))('playwright'); }
+const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const SCREENS = [[375, 667], [390, 844], [667, 375], [820, 1180]].filter(([w, h]) => !process.env.ONLY || process.env.ONLY === `${w}x${h}`);
+let bad = 0;
+
+async function look([width, height], size) {
+  const name = `${width}x${height}${size > 1 ? ' large' : ''}`, said = [], page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true });
+  const fail = (t) => { bad++; said.push(`FAIL  ${name}: ${t}`); }, note = (t) => said.push(`      ${name}: ${t}`);
+  page.setDefaultTimeout(60000); page.on('pageerror', (e) => fail(e.message));
+  await page.addInitScript((n) => localStorage.setItem('timbervalley.settings', JSON.stringify({ textSize: n, reducedMotion: true })), size);
+  await page.goto(`http://localhost:${server.address().port}/?autostart&fresh&seed=12345`); await page.waitForFunction(() => window.__timberValley?.world);
+  const nap = (ms) => page.waitForTimeout(ms / 2);
+  // The woods are drawn small, or the frames are so slow here that nothing keeps time. A picture gets one good frame.
+  const sharp = (k) => page.evaluate((n) => { const r = window.__timberValley.world.renderer; r.setPixelRatio(n); r.shadowMap.enabled = n >= 1; }, k), shot = async (n) => { if (!OUT) return; await sharp(1); await page.evaluate(() => document.querySelectorAll('.banner, .toast, .find').forEach((e) => e.remove())); await page.waitForTimeout(700); await page.screenshot({ path: join(OUT, `${n}-${name.replace(' ', '-')}.png`) }); await sharp(0.2); }; await sharp(0.2);
+  await page.evaluate(async () => {
+    const a = window.__timberValley, g = a.game, s = g.state, { GOALS } = await import('/src/data/goals.js'), C = await import('/src/systems/construction.js'), N = await import('/src/systems/spots.js'), B = await import('/src/data/buildings.js');
+    const { RUINS } = await import('/src/data/oldyard.js'), { layOld } = await import('/src/systems/oldyard.js'), { CHAPTERS } = await import('/src/data/chapters.js');
+    document.querySelector('.modal .btn-primary')?.click(); for (const c of CHAPTERS) s.shown[c.id] = 1; s.shown.night = s.shown.dusk = 1; a.big?.close?.(false); a.ui.big?.close(false);
+    // The goal one is at: everything before it is done. The bag holds only what is given.
+    window.scene = { g, s, a,
+      at(id, bag = {}) { a.ui.close(); a.ui.hideContext(); a.asked = null; s.goalsDone = {}; for (const q of GOALS) { if (q.id === id) break; s.goalsDone[q.id] = 1; } for (const k of Object.keys(s.inventory)) delete s.inventory[k]; Object.assign(s.inventory, bag); s.time.t = 0.4; s.weather.type = 'clear'; document.querySelectorAll('.banner, .toast, .find, .modal').forEach((e) => e.remove()); a.ui.refreshGoal(); a.ui.refreshStep(); a.hintTimer = 0; },
+      put(type, where) { const c = where ?? g.terrain.pois.old_cabin; s.known[type] = true; for (const [k, n] of Object.entries(B.buildingCost(B.BUILDING_BY_ID[type], 'pine'))) s.inventory[k] = (s.inventory[k] || 0) + n; const p = N.nearestSpot((x, z, r) => C.canPlace(g, type, x, z, r).ok, c.x + 3, c.z + 3, [0, 1], 60); C.place(g, type, p.x, p.z, p.rot, 'pine'); },
+      down(...ids) { for (const r of RUINS) if (ids.includes(r.id)) s.old.at[r.id] = 2; layOld(g); g.folk.stale = true; },
+    };
+    g.checkGoals = () => {}; s.poi.old_cabin = { day: 0 }; s.seen.old_axe_head = 1;
+  });
+  // What the label says, and whether it can be read: not under a panel, not cut off.
+  const label = () => page.evaluate(() => {
+    const el = document.querySelector('.goal'), r = el.getBoundingClientRect(), now = el.querySelector('.goal-now span'), sheet = document.querySelector('.sheet')?.getBoundingClientRect(), hud = document.querySelector('.hud-tl .chip')?.getBoundingClientRect(), W = innerWidth;
+    const range = document.createRange(); let cut = false; for (const q of [now, el.querySelector('.goal-c')]) { range.selectNodeContents(q); for (const b of range.getClientRects()) if (b.right > r.right + 1 || b.bottom > r.bottom + 1 || b.right > W) cut = true; }
+    const meets = (a, b) => b && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+    return { say: now.textContent.trim(), title: el.querySelector('.goal-c').textContent, seen: r.width > 0 && getComputedStyle(el).visibility !== 'hidden' && !meets(r, sheet) && !cut && !meets(r, hud), box: [r.left, r.right, r.top, r.bottom].map(Math.round), sheet: sheet && [sheet.left, sheet.top].map(Math.round) };
+  });
+  const says = async (want, never = /^Ready to (build|make)$|^\d+ (of|\/) ?\d+ (planks|beams|logs)$/) => { const q = await label(); (want.test(q.say) && !never.test(q.say) ? note : fail)(`the label says “${q.say}”`); };
+  const readable = async (what) => { const q = await label(); if (!q.seen) fail(`the label is hidden with ${what} open: ${q.box}, the panel begins at ${q.sheet}`); };
+  const marked = async (what, button) => {
+    const q = await page.evaluate((sel) => { const el = document.querySelector('.sheet-b .hint'), v = document.querySelector('.sheet-b').getBoundingClientRect(); if (!el) return null; const r = el.getBoundingClientRect(), b = el.querySelector(sel)?.getBoundingClientRect() ?? r, sees = (x) => x.top >= v.top - 1 && x.bottom <= v.bottom + 1; return { card: sees(r), button: sees(b), tall: r.height > v.height - 1, r: [r.top, r.bottom].map(Math.round), v: [v.top, v.bottom].map(Math.round) }; }, button);
+    if (!q) fail(`nothing is marked in ${what}`); else if (q.card || q.tall && q.button) note(`${what}: seen ${q.card ? 'whole' : 'with its button; it is taller than the panel'}`); else fail(`${what}: the marked card is at ${q.r} and the panel shows ${q.v}${q.button ? '' : ', so its button is not seen'}`);
+  };
+  // The dot against every number near it.
+  const dots = async (what, must) => {
+    const q = await page.evaluate(() => [...document.querySelectorAll('.hint')].flatMap((el) => { const c = getComputedStyle(el, '::after'); if (c.content === 'none' || !el.getClientRects().length) return []; const r = el.getBoundingClientRect(), bw = parseFloat(getComputedStyle(el).borderLeftWidth) || 0, x = r.left + bw + parseFloat(c.left) - 2, y = r.top + bw + parseFloat(c.top) - 2, d = parseFloat(c.width) + 4;
+      return [...el.querySelectorAll('.ct, .n, .badge, b, .new, .nm')].flatMap((n) => { const range = document.createRange(); range.selectNodeContents(n); return [...range.getClientRects()].filter((b) => Math.min(b.right, x + d) - Math.max(b.left, x) > 0.5 && Math.min(b.bottom, y + d) - Math.max(b.top, y) > 0.5).map(() => `${el.className} “${n.textContent}”`); }); }));
+    if (must && !(await page.$('.slot.hint'))) fail(`${what}: nothing is marked`); else if (q.length) fail(`${what}: the dot lies on ${q.join(', ')}`); else note(`${what}: no number is covered`);
+  };
+  const open = async (id) => { await page.evaluate((k) => { const a = window.__timberValley; a.ui.open(k); }, id); await nap(1500); };
+  const scene = (f, arg) => page.evaluate(f, arg);
+
+  // Ember’s cabin, with a pine to fell.
+  await scene(() => { scene.at('g_fell_pine'); }); await nap(900); await scene(() => scene.a.ui.showContext('poi', 'old_cabin')); await nap(300); await shot('7a-roof');
+  const asks = () => scene(() => [...document.querySelectorAll('.ctx .mendway')].length);
+  if (await asks()) fail(`the cabin asks for ${await asks()} things while the goal is to fell a pine`);
+  // The stones of the workbench.
+  await scene(() => { scene.s.known.workbench = true; scene.down('bench'); scene.at('g_workbench', { pine_log: 3 }); }); await nap(900); await says(/Workbench/);
+  await scene(() => scene.a.ui.showContext('old', 'bench')); await nap(400); await shot('3a-stones-bench');
+  const stones = async (what, saves) => { const t = await scene(() => document.querySelector('.ctx')?.innerText ?? ''); if (!what.test(t)) fail(`the stones do not say ${what}`); if (!saves.test(t)) fail(`the stones do not say what is saved: ${saves}`); }; await stones(/Workbench/, /1 Pine Log/);
+  // The lamp hangs, and the next thing is the log rack.
+  await scene(() => { const { s, g, a } = scene; scene.put('workbench'); scene.at('g_near', { pine_log: 6, branch: 6 }); s.known.log_rack = true; const c = g.terrain.pois.old_cabin, m = { w: 0, day: 0 }; s.mend = { x: c.x, z: c.z, roof: m, lamp: m }; a.world.buildings.remake('old_cabin'); }); await nap(900); await says(/Log Rack/);
+  await scene(() => scene.a.ui.showContext('poi', 'old_cabin')); await nap(300); await shot('7b-door'); if (await asks()) fail(`the cabin asks for ${await asks()} things while the goal is the log rack`);
+  // It is one tap away.
+  if (await scene(() => { document.querySelector('.ctx [data-ctx=mendways]')?.click(); return [...document.querySelectorAll('.ctx .mendway')].length; }) !== 2) fail('the two doors cannot be asked for'); await nap(200); await shot('7c-door-asked');
+  // Seeds.
+  for (const n of [1, 9, 10, 100]) { await scene((k) => { scene.at('g_plant', { pine_seed: k }); }, n); await nap(500); await open('plant'); await dots(`${n} seeds`, true); if (n === 10) await shot('4-seeds'); if (n === 1) await readable('Plant'); }
+  // Planks for the axe.
+  await scene(() => { scene.at('g_axe', { pine_log: 6, birch_log: 2, old_axe_head: 1, branch: 6, bark: 6, cord: 2 }); scene.s.known.felling_axe = true; }); await nap(900); await says(/^0\/2 Birch Planks$/); await shot('1a-planks-label');
+  await open('craft'); await marked('birch planks in Craft', '[data-a=craft]'); await dots('Craft'); await readable('Craft'); await shot('1b-planks');
+  // Beams at the sawmill, and then one short.
+  await scene(() => { scene.put('sawmill'); scene.at('g_beams', { oak_log: 5 }); }); await nap(900); await says(/^Make (an )?Oak Beam/); await open('craft'); await marked('oak beams in Craft', '[data-a=craft]'); await shot('2-beams');
+  await scene(() => { scene.at('g_bridge', { oak_beam: 1, cord: 2 }); scene.s.known.bridge = true; }); await nap(900); await says(/^1\/\d Oak Beams$/); await shot('1c-beams-label');
+  // The bridge.
+  await scene(async () => { const B = await import('/src/data/buildings.js'); scene.at('g_bridge', { ...B.buildingCost(B.BUILDING_BY_ID.bridge, 'pine'), pine_plank: 8 }); }); await nap(900); await says(/Footbridge/); await open('build'); await marked('the bridge in Build', '[data-a=place]'); await shot('5-bridge'); await dots('Build');
+  // The house, on its own stones, and every panel.
+  await scene(() => { scene.put('carpentry'); scene.at('g_furniture', { birch_log: 6 }); scene.s.known.cabin = true; }); await nap(900);
+  for (const id of ['craft', 'build', 'bag', 'plant', 'journal', 'settings', 'menu']) { await open(id); await readable(id); if (['craft', 'build', 'journal'].includes(id)) await shot(`6-${id}`); }
+  await scene(() => { scene.down('house'); scene.at('g_cabin', { oak_beam: 2, cedar_shingle: 2, furniture_set: 1, window_frame: 1, birch_plank: 6 }); }); await nap(900); await scene(() => scene.a.ui.showContext('old', 'house')); await nap(400); await shot('3b-stones-house'); await stones(/Forest Cabin/, /2 Oak Beams/);
+  const spill = await scene(() => { const r = document.querySelector('.ctx').getBoundingClientRect(), g = document.querySelector('.goal').getBoundingClientRect(); return r.top < g.bottom && r.left < g.right ? [r.top, g.bottom].map(Math.round) : null; }); if (spill) fail(`the card of the stones reaches the label: ${spill}`);
+  const cut = await scene(() => { const c = document.querySelector('.ctx'), b = c.querySelector('.mendway > span').getBoundingClientRect(), r = c.getBoundingClientRect(); return b.bottom > r.bottom || c.scrollHeight > c.clientHeight + 40; }); if (cut) fail('the card of the stones hides most of what it takes');
+  await page.close(); console.log(said.join('\n'));
+}
+const all = SCREENS.flatMap((s) => [[s, 1], [s, 1.3]]); const next = async () => { for (let q = all.shift(); q; q = all.shift()) await look(...q); };
+await Promise.all([next(), next(), next(), next()]); await browser.close(); server.close();
+console.log(bad ? `${bad} things are not clear` : 'ok    clear on every screen, in both text sizes'); process.exit(bad ? 1 : 0);

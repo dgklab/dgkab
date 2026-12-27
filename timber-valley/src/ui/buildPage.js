@@ -19,8 +19,8 @@ const woods = (ui, b, options, mat) => (b.slot && options.length ? `<div class="
 const grade = (s, b, mat) => { const g = mat && !b.module ? bestStock(s, mat) : 0; return g ? `<div class="grade-note g${g}">${GRADES[g]} ${esc(SPECIES_BY_ID[mat].short.toLowerCase())} will be used</div>` : ''; };
 const buttons = (s, b, st, mat) => `<div class="b-acts"><button class="pill go" data-a="place" data-id="${b.id}" data-mat="${mat || ''}" ${st.ready ? '' : 'disabled'}>Build</button>${b.module || st.ready ? '' : `<button class="pill${s.track?.id === b.id ? ' on' : ''}" data-a="track" data-id="${b.id}" data-mat="${mat || ''}" aria-pressed="${s.track?.id === b.id}">${s.track?.id === b.id ? 'Tracking' : 'Track'}</button>`}</div>`;
 
-// How much of the timber it takes is lying at home, in plain words.
-const homeLine = (st) => { const has = st.rows.filter((r) => isTimber(r.id) && r.have > 0).map((r) => `${r.have} ${ITEM_BY_ID[r.id].name.toLowerCase()}${r.have > 1 ? 's' : ''}`); return has.length ? `<p class="b-home">You have ${esc(has.join(' and '))} at home.</p>` : ''; };
+// How much of the timber it takes is lying at home, while something is short.
+const homeLine = (st) => { if (st.ready) return ''; const has = st.rows.filter((r) => isTimber(r.id) && r.have > 0).map((r) => `${r.have} ${ITEM_BY_ID[r.id].name.toLowerCase()}${r.have > 1 ? 's' : ''}`); return has.length ? `<p class="b-home">At home: ${esc(has.join(', '))}</p>` : ''; };
 export function buildCard(ui, b) {
   const s = ui.game.state, { options, mat } = ui.woodFor(b), st = standing(s, b, mat), n = b.module ? s.modules.filter((x) => x.m === b.id).length : s.buildings.filter((x) => x.type === b.id).length;
   const reqs = st.rows.map((r) => needChip(r.id, r.have, r.need)).join('');

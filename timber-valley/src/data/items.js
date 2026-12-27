@@ -77,3 +77,13 @@ for (const w of WHITTLED) add({ id: whittledId(w.of), name: w.name, kind: whittl
 export const ITEMS = items;
 export const ITEM_BY_ID = Object.fromEntries(items.map((i) => [i.id, i]));
 export const itemName = (id) => ITEM_BY_ID[id]?.name ?? id;
+
+// So many of it, in words: “Birch Planks”, “Bark Cord”, “Oak Door”. What is
+// there in heaps rather than in pieces is called the same whatever the number.
+export function countName(id, n) {
+  const t = ITEM_BY_ID[id].name; if (n === 1) return t.replace(/(ch|sh)es$/, '$1').replace(/Shingles$/, 'Shingle');
+  if (/[^aeiou]y$/.test(t)) return `${t.slice(0, -1)}ies`;
+  return /s$|Cord$|Resin$|Bark$|Veneer$|Varnish$/.test(t) ? t : /(ch|sh|x)$/.test(t) ? `${t}es` : `${t}s`;
+}
+// The name with its “a” or “an”.
+export const aName = (name) => `${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}`;

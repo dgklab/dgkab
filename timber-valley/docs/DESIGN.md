@@ -388,6 +388,8 @@ Only in worlds begun from 2.26 on (`lay` 3, `state.old`, `terrain.yard`). A work
 
 - **Two things to do at each:** clear the brambles, take it down. A few calm strokes, no waiting. The first shows what it is, the second leaves a question. What is sound goes on the stack, what is not on the pile.
 - **The fire is for the evening.** The pile burns only when it is dark. The first evening the light stands by it, if one is close; nothing is lost by letting it be. A larger pile makes a larger fire, it burns until morning, and Tobben, the neighbours and friends on a visit sit down by it. Later four branches are enough for one any evening.
+- **Say which.** The label names the wood and the thing: “0/2 Birch Planks”, “Build a Log Rack”, never “2 planks” or “Ready to build”. The stones name what can stand there, and count what they save.
+- **One thing at a time.** While the goal is something else, Ember’s cabin says what one sees, and keeps what it needs behind “See door options”. Nothing is locked.
 - **Old stones are an offer.** What stood there costs a third less there. Taken down again it gives back what it took. Everything can be built anywhere, as always.
 - **The bench and the rack lie side by side**, as Ember had them: raise both where they stood and one finds out why.
 - **Never how many.** No text counts them, and only the first is a step in a chapter.

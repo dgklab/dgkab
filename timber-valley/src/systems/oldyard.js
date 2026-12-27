@@ -7,6 +7,7 @@
 // Where the ruins lie is in the land itself (core/worldgen.js, `terrain.yard`).
 import { RUINS, RUIN_BY_ID, OVERGROWN, STONES, PILE } from '../data/oldyard.js';
 import { BUILDING_BY_ID, buildingCost, footprint } from '../data/buildings.js';
+import { countName, aName } from '../data/items.js';
 import { hasBrook } from './brook.js';
 import { addItem, removeItems, count } from './progress.js';
 
@@ -51,6 +52,9 @@ export function stonesAt(g, type, x, z, rot = 0) {
   const p = g.terrain.yard[r.id], [w, d] = footprint(BUILDING_BY_ID[type], rot); return x === p.x && z === p.z && w === r.size[0] && d === r.size[1] ? r : null;
 }
 export const less = (cost) => Object.fromEntries(Object.entries(cost).map(([id, n]) => [id, Math.ceil(n * 2 / 3)]));
+// What one is spared by building there, and how that is said: “1 Pine Log”.
+export const spared = (cost) => Object.fromEntries(Object.entries(cost).map(([id, n]) => [id, n - Math.ceil(n * 2 / 3)]).filter(([, n]) => n > 0));
+export const inWords = (cost) => Object.entries(cost).map(([id, n]) => `${n} ${countName(id, n)}`).join(', ').replace(/, ([^,]*)$/, ' and $1');
 export const costOn = (g, def, sp, x, z, rot) => { const c = buildingCost(def, sp); return stonesAt(g, def.id, x, z, rot) ? less(c) : c; };
 export const bare = (g, id) => here(g) && stageOf(g.state, id) === 2 && tiles(g, RUIN_BY_ID[id]).every(([x, z]) => !g.buildingAt(x, z) && !g.modules.touches(x, z) && !g.index.trees.has(z * g.terrain.W + x) && !hasBrook(g, x, z));
 // Seeds that fall, and other people's seedlings, keep off the stones. The
@@ -89,13 +93,17 @@ export function oldTouches(g) {
   if (!g.buildingAt(o.x, o.z)) out.push(one('fire', 'o_fire', on ? 'the fire' : 'the fire ring', { pile: o.pile ? sizeOf(o.pile) : 0, on: on ? o.fire.n : 0, ash: o.fires > 0 }));
   return out;
 }
-// What the card by it says: { name, line, do: [[what, text]], gives }.
-export function cardOf(g, id) {
+// What the card by it says: { name, line, do: [what, text] }, and on bare stones
+// { up, act }: what can stand there. `full` is what that costs anywhere else.
+export function cardOf(g, id, full = null) {
   const s = g.state;
   if (id === 'fire') {
     const on = burning(s), o = s.old;
     return { name: on ? 'The fire' : o.pile ? PILE.name : 'The fire ring', line: on ? PILE.burns[o.fire.n - 1] : o.pile ? (isDusk(s) ? PILE.dusk : PILE.day) : o.fires ? PILE.ash : PILE.none, do: mayLight(s) ? ['fire', PILE.light] : mayFeed(s) ? ['feed', PILE.feed] : null };
   }
   const r = RUIN_BY_ID[id], n = stageOf(s, id);
-  return n === 0 ? { name: OVERGROWN.name, line: OVERGROWN.line, do: ['old', OVERGROWN.say] } : n === 1 ? { name: r.name, line: r.found, do: ['old', OVERGROWN.down] } : { name: STONES.name, line: STONES.line, up: r.type };
+  return n === 0 ? { name: OVERGROWN.name, line: OVERGROWN.line, do: ['old', OVERGROWN.say] } : n === 1 ? { name: r.name, line: r.found, do: ['old', OVERGROWN.down] } : onItsStones(BUILDING_BY_ID[r.type], full);
+}
+function onItsStones(def, full) {
+  const a = aName(def.name); return { name: STONES.name, line: full ? STONES.line(a, inWords(spared(full))) : STONES.later(a), up: def.id, act: OVERGROWN.up(a) };
 }

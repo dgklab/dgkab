@@ -26,6 +26,7 @@ import { headFound, likelyWay } from './ember.js';
 import { oldOf, duskNow, placeOfOld, less } from './oldyard.js';
 import { tableOf } from './supper.js';
 import { SEASONAL } from '../data/seasonal.js';
+import { ITEM_BY_ID, aName } from '../data/items.js';
 import { piecesLeft, frameStatus } from './outline.js';
 import { supported } from './modules.js';
 import { moduleCost } from './perks.js';
@@ -67,6 +68,8 @@ const ASKED = {
   g_restore: { heal: true },
   g_commissions: { board: true },
 };
+// Is the goal one is at about Ember’s cabin? Otherwise it does not ask for anything by itself (ui.js, emberCard).
+export function aboutCabin(id) { const t = TARGETS[id] ?? ASKED[id] ?? {}; return !!(t.mend || t.hang || t.supper || t.poi === 'old_cabin'); }
 export const canAsk = (goalId) => goalId.startsWith('build:') || Object.hasOwn(ASKED, goalId) || Object.hasOwn(WAYS, goalId);
 
 const inv = (s, id) => s.inventory[id] || 0;
@@ -99,12 +102,12 @@ function recipeFor(s, id) {
 
 // What the goal one is at takes, and what is said when one has all of it.
 export function costOfGoal(game, id) {
-  const s = game.state, t = TARGETS[id] ?? ASKED[id] ?? {}, of = (type) => { const def = BUILDING_BY_ID[type]; return isKnown(s, def) ? { cost: buildingCost(def, likelyMaterial(s, def)), ready: 'Ready to build' } : null; };
-  if (t.build) { const o = oldOf(game, t.build), c = of(t.build); return c && o?.down ? { ...c, cost: less(c.cost) } : c; }
+  const s = game.state, t = TARGETS[id] ?? ASKED[id] ?? {}, of = (type) => { const def = BUILDING_BY_ID[type]; return isKnown(s, def) ? { cost: buildingCost(def, likelyMaterial(s, def)), ready: `Build ${aName(def.name)}` } : null; };
+  if (t.build) { const o = oldOf(game, t.build), c = of(t.build); return c && o?.down ? { cost: less(c.cost), ready: hasAll(s, c.cost) ? c.ready : `${c.ready} on the stones` } : c; }
   if (t.hang && s.mend?.lamp) return null; // done: it is only not noticed yet
   if (t.mend || t.hang || t.supper) { const w = likelyWay(s); return w ? { cost: w.cost, ready: 'Ready: tap the cabin' } : null; }
   if (t.near) { const none = t.near.find((k) => !s.buildings.some((b) => b.type === k)); return none ? of(none) : null; }
-  if (t.make) { const r = recipeFor(s, t.make); return r ? { cost: r.in, ready: 'Ready to make' } : null; }
+  if (t.make) { const r = recipeFor(s, t.make); return r ? { cost: r.in, ready: `Make ${aName(ITEM_BY_ID[t.make].name)}` } : null; }
   return null;
 }
 

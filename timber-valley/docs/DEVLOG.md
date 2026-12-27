@@ -11,6 +11,17 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-27 · 2.27.1 · Clear what to do next
+**Question:** none new; the ones there are kept. A player who does not know what to build wonders about the wrong thing. No text of the story, no price and nothing in the save has changed, and the order of the goals is the same.
+**From:** a picture review from outside, 13 pictures of 2.27.0. Every one of its seven points was found again in the untouched 2.27.0 before anything was changed: 140 remarks on four screens and in two text sizes, by the new `npm run clear`. Now none.
+**Changed:** the label names the wood and the thing. The stones name the building and count the saving from the real costs. The dot stands to the left of numbers, on seeds, tabs and the dock. Panels stop under the label, or leave room beside it. The cabin folds what it needs next while the goal is something else.
+**Why the marked card was out of sight:** `hintScrolled` was set the first time and never cleared, so only the first marked card of a whole session was brought into view; and the smooth scroll stopped half way when the panel was drawn again. Now each time a panel or a tab opens, at once.
+**Found on the way:** the lamp at the edge was switched off while one plants, which stopped GitHub’s run of 2.27.0. Reaching the light on the stones of a workbench, the label said one could build while Build asked for one log more: it now says “on the stones”.
+**Longer labels, fewer words elsewhere:** naming things took the newcomer from about 960 to 1,047 words, and the card of the bridge, which nobody used to see, is now read. The limit stays at 1,060, so three texts were made shorter.
+**Not done, and why:** the review also proposes calmer first moments (the dot on the book, NEW, Photo) and grouping what the house takes. Those were not asked for here. The house in stages is looked into separately and not built.
+**Checks:** 625/625 pass, clear, a11y both ways, budget, sound, newcomers, restless, title, lived.
+**Not known:** whether people understand it better. The checks say that the words are there and can be seen, not that anybody reads them. Never tried on a real iPhone.
+
 ## 2026-12-26 · 2.27.0 · Supper for three
 **Question:** whose are the small hands that wove the ribbon? It changes what the lone cabin means: somebody was expected there. The weaver’s hut now tells only of a child, and Hedvig says who it was when she comes with the cup. Not answered here.
 **Changed:** decision A, taken by the player, for new worlds only. A firmer order in the people chapter: the yard, a neighbour, the board, a fire in Ember’s hearth, supper, and only then more letters. A table in the grass at dusk, three beats, and the note. Whoever misses it finds it laid the next evening. The table stays.

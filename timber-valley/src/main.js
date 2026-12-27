@@ -1895,7 +1895,7 @@ class App {
         birds: this.game.state.buildings.filter((b) => b.type === 'birdhouse').length,
         onOwl: () => { if (Math.random() < 0.5) this.game.seeWildlife('owl'); },
       });
-      this.ui.showToward(this.mode === 'normal' && !this.ui.panel && !this.path && !this.chopping ? this.world.lightAt() : null);
+      this.ui.showToward((this.mode === 'normal' || this.mode === 'plant') && !this.ui.panel && !this.path && !this.chopping ? this.world.lightAt() : null);
       this.hudTimer -= dt;
       if (this.hudTimer <= 0) { this.hudTimer = 1; this.ui.refreshHud(); if (!this.home) this.notes.tick(1, this.game.currentGoal()?.id ?? null, this.touched > now - 1500, !!(this.path || this.chopping)); }
       this.ui.tick();

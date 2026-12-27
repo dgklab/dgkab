@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.27.1 – Clear what to do next
+- **The goal says exactly what is missing.** “0/2 Birch Planks” instead of “0 of 2 planks”, and “Build a Log Rack” or “Make an Oak Beam” instead of “Ready”.
+- **The old stones name the building** that can stand there, and count what you save by building it there.
+- **What is marked is in view** when you open Craft or Build, every time.
+- **The goal can be read with every panel open**, also with the phone on its side and with large text.
+- **The number of seeds** is no longer hidden by a dot.
+- **Ember’s cabin asks for one thing at a time.** While you are busy with something else, what it needs next is one tap away.
+- **A small lamp at the edge** shows the way when you plant, too.
+
 ## 2.27.0 – Supper for three
 In worlds you begin from now on. Worlds you already have go on as they were.
 - **An evening at Ember’s cabin.** Mend the hearth and give one neighbour a home, and at dusk there is a table in the grass, with three bowls. Tobben and your neighbour are there. Sit down with them.

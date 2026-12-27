@@ -17,8 +17,8 @@ export const RUINS = [
     name: 'A small house', found: 'There is a bed in it, made up.', told: 'The sheets still have their folds. Nobody has ever slept in it.' },
 ];
 export const RUIN_BY_ID = Object.fromEntries(RUINS.map((r) => [r.id, r]));
-export const OVERGROWN = { name: 'Brambles', line: 'There is something underneath.', say: 'Clear them away', down: 'Take it down', up: 'Raise it here' };
-export const STONES = { name: 'Old stones', line: 'It costs less here. Or build anywhere.' };
+export const OVERGROWN = { name: 'Brambles', line: 'There is something underneath.', say: 'Clear them away', down: 'Take it down', up: (name) => `Build ${name} here` };
+export const STONES = { name: 'Old stones', line: (name, saves) => (saves ? `Here you save ${saves}.` : `There is room for ${name}.`), later: (name) => `There is room here for ${name}, for less than elsewhere.` };
 export const PILE = {
   name: 'The pile', day: 'It is dry. It would burn best when it is dark.', dusk: 'Dry, and dark enough.', light: 'Light it',
   none: 'A ring of stones. Many have sat here.', ash: 'Only ash now. The stones are still warm.', feed: 'Lay branches on it',
