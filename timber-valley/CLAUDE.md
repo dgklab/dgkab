@@ -1,5 +1,18 @@
 # Kinwood – working notes for Claude
 
+## Shared work with Daniel and Codex
+
+Read [AGENTS.md](AGENTS.md) and [PROJECT_STATUS.md](PROJECT_STATUS.md) before
+starting. Check the current branch, local changes and who is editing the
+affected files. When taking an assigned task, record its ID, scope and owner
+on the board. Leave proposals pending until Daniel chooses them.
+
+Update the board at handoff. Record Daniel's decisions in
+[DECISIONS.md](docs/DECISIONS.md) and test evidence in
+[TEST_REPORT.md](docs/TEST_REPORT.md). Use the shared report format in
+AGENTS.md, including the next owner and any open questions. Keep the existing
+game design and release conventions below.
+
 ## Always propose the next iteration
 
 At the end of every iteration (and whenever an answer leaves the work at a
