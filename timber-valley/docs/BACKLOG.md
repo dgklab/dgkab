@@ -6,7 +6,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 
 # What is left
 
-As of 2.27.0 (26 December 2026). 31 of the forty rings are in the game, 9 are not. Six versions, three stops where real people play, and an iPhone app. A stop is a real stop: if the answer is no, what comes after it is planned again before anything new is built.
+As of 2.27.1 (27 December 2026). 31 of the forty rings are in the game, 9 are not. Six versions, three stops where real people play, and an iPhone app. A stop is a real stop: if the answer is no, what comes after it is planned again before anything new is built.
 
 For every version: all ten checks pass here and on GitHub, worlds from every earlier version open, no text lists or counts what is to come, and it is looked at in pictures, upright and sideways.
 
@@ -23,6 +23,10 @@ For every version: all ten checks pass here and on GitHub, worlds from every ear
 147. **Stop 1: five people play 2.27 on two days** – *only the player can arrange it*. What are they trying to do after two minutes, and do they open it the next day without being asked?
 
 148. **2.27 Supper for three** – *done in 2.27*. Levels 17–20: yard, first neighbour and notice board in a firmer order, the first supper at Ember’s hearth, the note in the second cup.
+
+168. **2.27.1 Clear what to do next** – *done in 2.27.1*. Seven points from an outside picture review: the label names the wood and the thing, the old stones name the building and count the saving, no dot on a number, what is marked is in view, the goal can be read with every panel open, and one thing at a time at Ember’s cabin. Left from the review: the dot on the book, NEW and Photo in the first minutes, and grouping what the house takes (see 169).
+
+169. **A house in stages** – *looked into, not built; three decisions wait* (docs/HOUSE_IN_STAGES.md). Frame, walls, roof, home, at the same price as today.
    - Done when a new player eats with two others before the village grows, and the note asks without answering. Decision A taken: the hut tells of a child, Hedvig says who, in new worlds only.
 
 149. **2.28 Three chimneys**. Levels 21–26: a quarrel settled in one’s own way, the brook with a dish that has a story, a thing with one’s own name in it, a green between the houses.
