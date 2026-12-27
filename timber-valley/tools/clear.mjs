@@ -12,21 +12,11 @@
 //   npm run clear         (needs Playwright with Chromium)
 //   OUT=folder            a picture of every moment · ROOT=folder  another copy of the game
 //   ONLY=375x667          one screen
-import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
-import { execSync } from 'node:child_process';
+import { join } from 'node:path';
+import { openWorld, startBrowser } from './test-browser.mjs';
 
-const ROOT = process.env.ROOT ?? fileURLToPath(new URL('..', import.meta.url)), OUT = process.env.OUT;
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
-const server = createServer(async (req, res) => {
-  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, ''), file = path.endsWith('/') ? `${path}index.html` : path;
-  try { const body = await readFile(join(ROOT, file)); res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }); res.end(body); } catch { res.writeHead(404); res.end(); }
-}).listen(0);
-let pw; try { pw = await import('playwright'); } catch { pw = createRequire(join(execSync('npm root -g').toString().trim(), 'x.js'))('playwright'); }
-const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const OUT = process.env.OUT;
+const { server, browser } = await startBrowser({ root: process.env.ROOT });
 const SCREENS = [[375, 667], [390, 844], [667, 375], [820, 1180]].filter(([w, h]) => !process.env.ONLY || process.env.ONLY === `${w}x${h}`);
 let bad = 0;
 
@@ -35,7 +25,7 @@ async function look([width, height], size) {
   const fail = (t) => { bad++; said.push(`FAIL  ${name}: ${t}`); }, note = (t) => said.push(`      ${name}: ${t}`);
   page.setDefaultTimeout(60000); page.on('pageerror', (e) => fail(e.message));
   await page.addInitScript((n) => localStorage.setItem('timbervalley.settings', JSON.stringify({ textSize: n, reducedMotion: true })), size);
-  await page.goto(`http://localhost:${server.address().port}/?autostart&fresh&seed=12345`); await page.waitForFunction(() => window.__timberValley?.world);
+  await openWorld(page, `http://localhost:${server.address().port}/?autostart&fresh&seed=12345`);
   const nap = (ms) => page.waitForTimeout(ms / 2);
   // The woods are drawn small, or the frames are so slow here that nothing keeps time. A picture gets one good frame.
   const sharp = (k) => page.evaluate((n) => { const r = window.__timberValley.world.renderer; r.setPixelRatio(n); r.shadowMap.enabled = n >= 1; }, k), shot = async (n) => { if (!OUT) return; await sharp(1); await page.evaluate(() => document.querySelectorAll('.banner, .toast, .find').forEach((e) => e.remove())); await page.waitForTimeout(700); await page.screenshot({ path: join(OUT, `${n}-${name.replace(' ', '-')}.png`) }); await sharp(0.2); }; await sharp(0.2);

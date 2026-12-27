@@ -6,30 +6,19 @@
 //   npm run restless [seed …]        (needs Playwright with Chromium)
 //   npm run lived [seed …]           in valleys that have been lived in for some hours, reaching for
 //                                    whatever is near; LONG=90 for the minutes after the goals
-import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
-import { execSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { openWorld, startBrowser } from './test-browser.mjs';
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
-const server = createServer(async (req, res) => {
-  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
-  const file = path.endsWith('/') ? `${path}index.html` : path;
-  try { const body = await readFile(join(ROOT, file)); res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }); res.end(body); }
-  catch { res.writeHead(404); res.end(); }
-}).listen(0);
-let pw;
-try { pw = await import('playwright'); } catch { pw = createRequire(join(execSync('npm root -g').toString().trim(), 'x.js'))('playwright'); }
-const LIVED = !!process.env.LIVED, seeds = process.argv.slice(2).map(Number).filter(Boolean); if (!seeds.length) seeds.push(...(LIVED ? [7, 77, 2024] : [1, 2, 3, 4]));
+const { server, browser } = await startBrowser();
+const args = process.argv.slice(2);
+const LIVED = args.includes('--lived') || !!process.env.LIVED;
+const seeds = args.filter((arg) => arg !== '--lived').map(Number).filter(Boolean);
+if (!seeds.length) seeds.push(...(LIVED ? [7, 77, 2024] : [1, 2, 3, 4]));
 const WHERE = LIVED ? ['lived', 'lived', 'lived', 'lived'] : ['vale', 'village', 'alpine', 'meadow'];
 // The valley as it is after a long time with the simulated player, one process each.
 const grown = (seed) => new Promise((ok, no) => { let out = ''; const c = spawn(process.execPath, ['--input-type=module', '-e', `import { play } from ${JSON.stringify(new URL('./pacing.mjs', import.meta.url).href)}; import { serialize } from ${JSON.stringify(new URL('../src/core/state.js', import.meta.url).href)}; process.stdout.write(serialize(play(${seed}, ${+(process.env.LONG ?? 60)}).state));`], { stdio: ['ignore', 'pipe', 'inherit'] }); c.stdout.on('data', (d) => { out += d; }); c.on('close', (k) => (k ? no(new Error('the simulated player stopped')) : ok(out))); });
 const SIZES = [[375, 667], [667, 375], [820, 1180]], SECONDS = +(process.env.SECONDS ?? 40);
 
-const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let bad = 0;
 await Promise.all(seeds.map(async (seed, i) => {
   const [width, height] = SIZES[i % 3], page = await browser.newPage({ viewport: { width, height } }), wrong = new Map();
@@ -38,8 +27,8 @@ await Promise.all(seeds.map(async (seed, i) => {
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) note(m.text().slice(0, 300)); });
   page.on('dialog', (d) => d.dismiss());
   if (LIVED) { const save = await grown(seed); await page.addInitScript((t) => { localStorage.setItem('timbervalley.save', t); }, save); }
-  await page.goto(`http://localhost:${server.address().port}/?autostart${LIVED ? '' : `&fresh&seed=${seed}`}`);
-  await page.waitForFunction(() => window.__timberValley?.world); await page.waitForTimeout(500);
+  await openWorld(page, `http://localhost:${server.address().port}/?autostart${LIVED ? '' : `&fresh&seed=${seed}`}`);
+  await page.waitForTimeout(500);
   const r = await page.evaluate(async ({ seed, SECONDS, where }) => {
     const { ITEMS } = await import('/src/data/items.js'), { RECIPES } = await import('/src/data/recipes.js'), { BUILDINGS } = await import('/src/data/buildings.js'), { GOALS } = await import('/src/data/goals.js'), { WILDLIFE } = await import('/src/data/world.js');
     const a = window.__timberValley, loop = Object.getPrototypeOf(a).loop; let s = seed * 7919 + 1; const r = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };

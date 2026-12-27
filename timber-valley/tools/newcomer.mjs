@@ -5,23 +5,10 @@
 // this fails. (tools/pacing.mjs plays by the rules; this one by the screen.)
 //
 //   npm run newcomer [seed …]        (needs Playwright with Chromium)
-import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
-import { execSync } from 'node:child_process';
+import { join } from 'node:path';
+import { openWorld, startBrowser } from './test-browser.mjs';
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
-const server = createServer(async (req, res) => {
-  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
-  const file = path.endsWith('/') ? `${path}index.html` : path;
-  try { const body = await readFile(join(ROOT, file)); res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }); res.end(body); }
-  catch { res.writeHead(404); res.end(); }
-}).listen(0);
-let pw;
-try { pw = await import('playwright'); } catch { pw = createRequire(join(execSync('npm root -g').toString().trim(), 'x.js'))('playwright'); }
+const { server, browser } = await startBrowser();
 
 // ALL=1 goes on to the last of the goals, asking “Show me” for each.
 const ALL = !!process.env.ALL, UNTIL = ALL ? 'g_commissions' : 'g_cabin', LIMIT = (ALL ? 4 : 1) * 3600; // hours of play that would be far too long
@@ -37,8 +24,7 @@ async function play(browser, seed, i) {
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true }), errors = [];
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.text().startsWith('[event')) errors.push(m.text().slice(0, 300)); if (m.text().startsWith('no lamp')) console.log(`      ${m.text()}`); });
   if (process.env.BIG) await page.addInitScript(() => localStorage.setItem('timbervalley.settings', JSON.stringify({ textSize: 1.3 }))); // the largest text
-  await page.goto(`http://localhost:${server.address().port}/?autostart&fresh&seed=${seed}`);
-  await page.waitForFunction(() => window.__timberValley?.world);
+  await openWorld(page, `http://localhost:${server.address().port}/?autostart&fresh&seed=${seed}`);
   await page.waitForTimeout(500);
   const r = await page.evaluate(async ({ UNTIL, LIMIT, ALL }) => {
     const a = window.__timberValley; let g = a.game, w = a.world; const loop = Object.getPrototypeOf(a).loop, V = w.camera.position.constructor;
@@ -136,7 +122,6 @@ async function play(browser, seed, i) {
   return { ...r, errors, width, size: `${width} × ${height}` };
 }
 
-const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let bad = 0;
 await Promise.all(seeds.map(async (seed, i) => {
   const r = await play(browser, seed, i), much = ALL || process.env.BIG ? '' : r.words > (r.width > 700 ? MOST.wide : MOST.words) ? `more than ${r.width > 700 ? MOST.wide : MOST.words} words to read` : r.early > MOST.early ? `more than ${MOST.early} words in the first minute` : r.closed > MOST.closed ? `more than ${MOST.closed} cards to close` : Object.keys(r.trouble).join().includes('nothing said so') ? 'nothing said where the light was' : r.yard.step < 2 ? 'no yard before the cabin' : '', ok = r.done && !r.errors.length && !much;

@@ -14,7 +14,7 @@
     "newcomer": "node tools/newcomer.mjs",
     "clear": "node tools/clear.mjs",
     "title": "node tools/title.mjs",
-    "lived": "LIVED=1 node tools/restless.mjs",
+    "lived": "node tools/restless.mjs --lived",
     "restless": "node tools/restless.mjs"
   }
 }

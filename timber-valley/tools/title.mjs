@@ -2,24 +2,10 @@
 // visit, a second world, back and forth, a copy, a world from elsewhere, the
 // same game in two windows, and the way in from the picture to the forester.
 // `npm run title`.
-import http from 'node:http';
-import fs from 'node:fs';
-import path from 'node:path';
-import { createRequire } from 'node:module';
-import { execSync } from 'node:child_process';
+import { startBrowser } from './test-browser.mjs';
 
-const root = path.resolve(import.meta.dirname, '..');
-const types = { '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.html': 'text/html', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
-const server = http.createServer((q, r) => {
-  const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
-  if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
-  r.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
-});
-await new Promise((ok) => server.listen(0, ok));
+const { server, browser } = await startBrowser();
 const url = `http://localhost:${server.address().port}/`;
-let chromium;
-try { ({ chromium } = await import('playwright')); } catch { ({ chromium } = createRequire(path.join(execSync('npm root -g').toString().trim(), 'x.js'))('playwright')); }
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let failed = false;
 const check = (what, ok, more = '') => { failed ||= !ok; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${more && !ok ? `: ${more}` : ''}`); };
 const WAIT = +(process.env.WAIT ?? 90000);
@@ -45,7 +31,12 @@ async function story() {
   await page.waitForSelector('.title-scene.on canvas', { timeout: 90000 }); await page.waitForFunction(() => !document.querySelector('#loading')); check('and is gone when all of it is there', await page.evaluate(() => !document.querySelector('.boot-inner').inert && document.fonts.check('16px "Chelsea Market"')));
   check('a first visit asks for a name', await page.isVisible('#forest-name'));
   await page.click('.boot-head');
-  await page.click('[data-go=name]'); check('another name is suggested', (await page.inputValue('#forest-name')) !== 'Kinwood');
+  // The suggestion changes partway through an animation. Let it settle before
+  // Playwright selects the text and replaces it with the player's own name.
+  const firstName = await page.inputValue('#forest-name');
+  await page.click('[data-go=name]');
+  await page.waitForFunction((previous) => document.querySelector('#forest-name')?.value !== previous, firstName);
+  check('another name is suggested', (await page.inputValue('#forest-name')) !== 'Kinwood');
   await page.waitForFunction(() => document.querySelector('#world canvas'), null, { timeout: 90000 }); check('the forest grows while the title screen is up', true); await page.fill('#forest-name', 'First <b>wood'); await page.click('[data-go=who]');
   await page.waitForSelector('.who-stage canvas'); check('two to choose between, and one of them stands in front', await page.evaluate(() => document.querySelectorAll('[data-go=pick]').length === 2 && document.querySelectorAll('[data-go=pick][aria-pressed=true]').length === 1));
   await page.click('[data-go=back]'); await page.click('[data-go=who]'); await page.click('[data-go=pick]:has(b:text-is("Birk"))'); await page.click('[data-go=pick]:has(b:text-is("Tuva"))'); check('the choice is seen', await page.evaluate(() => /plait/.test(document.querySelector('.who-line').textContent)));

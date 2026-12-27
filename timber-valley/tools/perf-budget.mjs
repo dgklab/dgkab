@@ -8,11 +8,7 @@
 //
 // Scenes: the opening view of seed 12345 by day, and a built-up yard at
 // night with a cabin, workshops, a free-built house, woodpiles, torches and a visitor.
-import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
+import { startBrowser } from './test-browser.mjs';
 
 // Budgets for the built world: terrain, trees, buildings, lights. Animals and
 // particles wander and spawn at random, and how far they get depends on the
@@ -21,25 +17,7 @@ import { createRequire } from 'node:module';
 const TRIANGLES = 380_000; // a frame, shadows included; what is out of the picture is not sent (world/sight.js)
 const BUDGET = { start: 160, village: 200, town: 230, wide: 250, feast: 250, aloft: 250, valley: 160, meadow: 160 };
 const LIVING_LIMIT = 60;
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
-
-async function loadPlaywright() {
-  try { return await import('playwright'); } catch { /* not a local dependency */ }
-  const { execSync } = await import('node:child_process');
-  const globalRoot = execSync('npm root -g').toString().trim();
-  return createRequire(join(globalRoot, 'noop.js'))('playwright');
-}
-
-const server = createServer(async (req, res) => {
-  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
-  try {
-    const file = path.endsWith('/') ? `${path}index.html` : path;
-    const body = await readFile(join(ROOT, file));
-    res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
-    res.end(body);
-  } catch { res.writeHead(404); res.end(); }
-}).listen(0);
+const { server, browser } = await startBrowser();
 const port = server.address().port;
 
 // Wait a number of rendered frames, not seconds. In software GL every frame
@@ -77,8 +55,6 @@ const measure = (page) => page.evaluate(async () => {
   return { tris: world.tris, calls: world.calls, living: Math.max(0, all.calls - world.calls), ms: all.ms };
 });
 
-const { chromium } = await loadPlaywright();
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));

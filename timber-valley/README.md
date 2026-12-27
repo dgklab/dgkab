@@ -59,19 +59,34 @@ Add `?autostart&fresh&seed=123` to the URL to skip the title screen with a fresh
 npm test
 ```
 
-Runs Node's built-in test runner (625 tests) over the game model, which has no DOM or WebGL dependencies. It covers content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, a scripted player that completes every goal, and one that reaches the cabin by following only the in-world guidance.
+Runs Node's built-in test runner over the game model and the local test server. These tests need no DOM or WebGL. They cover content integrity, world generation for several seeds, the forest, crafting, construction, mastery, saves and migrations, a scripted player that completes every goal, and one that reaches the cabin by following only the in-world guidance.
+
+The browser tests start their own local Node server. Install Playwright and its Chromium build once from the game folder.
 
 ```
-npm run budget
+npm install --no-save playwright
+npx playwright install chromium
 ```
 
-Renders the opening view and a built-up yard at night in headless Chromium (needs Playwright) and fails if the built world in either goes over its draw-call budget (160 and 200, and 230 for a village of 129 buildings); animals and particles, which move at random, are counted separately (limit 60). CI runs both on every push that touches the game.
+Run the same commands on Windows and Linux. Run one command at a time, as several tests already start multiple game worlds on the software renderer.
 
-```
-npm run sound
-```
+| Command | What it checks |
+| --- | --- |
+| `npm run budget` | Draw calls and triangles in eight scenes. Animals and particles have a separate limit of 60 draw calls. |
+| `npm run sound` | Offline audio levels, balance and harshness. Peaks must stay at or below -3 dBFS and at most 5% of the energy may be above 4 kHz. |
+| `npm run a11y` | Text size, contrast, reduced motion, keyboard navigation and touch targets. |
+| `npm run newcomer` | A new player follows the on-screen guidance to the cabin within the reading and interaction limits. Set `LINES=1` to see which text counted. |
+| `npm run restless` | Random interactions across several regions, followed by a save and reload check. |
+| `npm run lived` | The same interactions in worlds that have seen hours of simulated play. |
+| `npm run clear` | Goal labels and hints at seven points on four screens in two text sizes. |
+| `npm run title` | The title screen, switching worlds, saves and returning to play. |
 
-Renders the game's sounds offline and fails if any of them is harsh (more than 5% of its energy above 4 kHz) or clips (peak above −3 dBFS). CI runs it too, along with `npm run clear`, which looks at seven moments of the first hour on four screens and in two text sizes and fails if the label does not name what to do, if a dot lies on a number, or if what is marked is not in view, and `npm run a11y`, which checks text size, contrast and reduced motion on a small phone screen.
+CI also checks landscape orientation and the full goal sequence. In PowerShell, run each variant in a child process to keep the environment changes local.
+
+```powershell
+cmd.exe /c "set SIDEWAYS=1&& npm run a11y"
+cmd.exe /c "set ALL=1&& npm run newcomer"
+```
 
 ## Folders
 
