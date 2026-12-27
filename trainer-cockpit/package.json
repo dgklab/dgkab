@@ -1,0 +1,29 @@
+{
+  "name": "trainer-cockpit",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsc --noEmit && vite build && node scripts/finish-build.mjs",
+    "demo:files": "vite-node scripts/write-demo-files.ts",
+    "e2e": "node test/e2e.mjs flow & a=$!; node test/e2e.mjs sizes; b=$?; wait $a && exit $b"
+  },
+  "dependencies": {
+    "@fontsource/barlow": "^6.0.0",
+    "fflate": "^0.8.4",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^26.6.12",
+    "exceljs": "^4.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-node": "^6.0.0",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}
