@@ -250,7 +250,7 @@ export class UI {
     for (const k of ['item', 'inventory', 'unlock', 'built', 'commission', 'track']) g.on(k, again);
     g.on('built', ({ def }) => { if (g.state.track?.id === def.id) { track(g, null); this.refreshGoal(); } });
     for (const k of ['delivered', 'batchDone', 'yard', 'order', 'sold', 'piece', 'tradeMorning', 'rank', 'cart']) g.on(k, () => { if (this.panel === 'trade' && !this.tradeSoon) this.tradeSoon = setTimeout(() => { this.tradeSoon = 0; if (this.panel === 'trade') this.rerender(); }, 80); });
-    g.on('offer', () => { this.refreshDock(); this.tell('friends', 'By the door', 'Two letters', 'From two people who have heard about your timber. Each has an idea about what you might do with it.', { go: ['trade'], sound: () => this.app.audio.success() }); });
+    g.on('offer', () => { this.refreshDock(); this.tell('friends', 'By the door', 'Two letters', 'Two people have heard about your timber. Both have ideas.', { go: ['trade'], sound: () => this.app.audio.success() }); });
     g.on('way', ({ way, first, both }) => { this.refreshDock(); this.tell('answer', both ? 'Both under one roof' : first ? 'A trade of your own' : 'Another day, another way', WAYS[way].name, WAYS[way].first && first ? WAYS[way].first : 'Everything is where you left it.', { go: ['trade', 'path'], sound: () => this.app.audio.success() }); });
     g.on('rank', ({ way, rank }) => { this.tell('plans', WAYS[way].title, rank.name, `It opens: ${rank.gives.join(' · ')}`, { go: ['trade', 'path'], sound: () => this.app.audio.success() }); this.app.haptic('success'); });
     g.on('delivered', ({ coins, done }) => { const w = done.find((d) => d.ontime) ?? done[0]; this.toastNote(`The cart is back: ${coins} coins${w ? `. ${CUSTOMERS[w.c].name} ${w.pleased ? 'noticed the wood' : w.ontime ? 'got it in good time' : 'got it all'}` : ''}`); });
@@ -271,7 +271,7 @@ export class UI {
       if (def?.module) {
         if (this.freeBuildAnnounced) return;
         this.freeBuildAnnounced = true;
-        this.tell('build', 'Free building', 'Raise a house of your own', 'Whole from a plan, or piece by piece. Open Build › House plans.', { go: ['build', 'plans'], sound: discoverSound });
+        this.tell('build', 'Free building', 'Raise your own house', 'Whole or piece by piece: Build › House plans.', { go: ['build', 'plans'], sound: discoverSound });
         return;
       }
       if (e.from) { this.tell('keepsake', 'A keepsake', e.name, `${PATRONS[e.from].name} leaves you the plans. Find them in Build › Garden.`, { go, sound: discoverSound }); return; }
@@ -283,16 +283,16 @@ export class UI {
       if (['fish', 'letter', 'favourite', 'keeps', 'cat'].includes(e.kind)) { this.hudTR.querySelector('.dot').classList.remove('hidden'); return; } // the card by the water says it
       const k = { species: 'New species', figured: 'Rare timber', grade: 'Exquisite timber', ancient: 'Ancient tree', poi: 'Landmark discovered', site: 'A worn place', plant: 'In season', fish: 'A fish you had not met', letter: 'In the reeds', neighbour: 'Side by side', by: 'By the brook', turns: 'The brook turns something' }[e.kind] || 'Journal';
       this.hudTR.querySelector('.dot').classList.remove('hidden');
-      if (e.kind === 'wildlife') { if (!this.game.guest) this.toastNote(`First seen: ${e.title}`); return; } // said quietly: it is there to be looked at
+      if (e.kind === 'wildlife') { if (!this.game.guest) this.toastNote(`Spotted: ${e.title}`); return; } // said quietly: it is there to be looked at
       if (e.kind === 'glory' || (e.kind === 'figured' && this.game.state.forage?.met && this.game.state.journal[`glory:${this.game.season.id}`] === e.day)) return;
-      const sub = e.kind === 'figured' ? 'A rare grain. A masterwork awaits in a carving studio.' : e.kind === 'grade' ? 'Set aside for your next build in this wood.' : e.kind === 'poi' ? POIS.find((p) => `poi:${p.id}` === e.key)?.found : e.kind === 'species' ? SPECIES_BY_ID[e.key.split(':')[1]]?.epithet : e.kind === 'neighbour' || e.kind === 'turns' ? e.text : e.kind === 'by' ? GATHER_BY_ID[e.key.split(':')[1]]?.line : e.kind === 'site' ? 'Nothing seeds itself here. What you plant will take.' : '';
+      const sub = e.kind === 'figured' ? 'A rare grain. A masterwork awaits in a carving studio.' : e.kind === 'grade' ? 'Set aside for your next build in this wood.' : e.kind === 'poi' ? POIS.find((p) => `poi:${p.id}` === e.key)?.found : e.kind === 'species' ? SPECIES_BY_ID[e.key.split(':')[1]]?.epithet : e.kind === 'neighbour' || e.kind === 'turns' ? e.text : e.kind === 'by' ? GATHER_BY_ID[e.key.split(':')[1]]?.line : e.kind === 'site' ? 'Nothing grows here unless you plant it.' : '';
       const tab = { species: 'species', figured: 'timber', grade: 'timber', ancient: 'species', poi: 'places', wildlife: 'wildlife', site: 'places', plant: 'seasons', fish: 'wildlife', letter: 'wildlife', by: 'wildlife', neighbour: 'goals', turns: 'goals' }[e.kind];
       this.tell(e.kind, k, e.kind === 'plant' ? itemName(e.title) : e.title, e.kind === 'plant' ? 'They grow back overnight, and return every year.' : sub, tab ? { go: ['journal', tab] } : {});
     });
     g.on('knows', ({ sp, first, master }) => {
       const name = SPECIES_BY_ID[sp].short.toLowerCase(), own = this.app.settings.felling === 'look';
       if (master) this.tell('rank', RANKS[2], 'You can plan a felling', 'Mark the trees you want, for today or another day, and see to them in one round. Hold a finger on a tree, or open Plant.', { go: ['journal', 'species'], sound: successSound });
-      else if (first) this.tell('rank', RANKS[1], `You know ${name} now`, own ? 'You see its age at a glance.' : 'One tap is enough from here on. Hold a finger on a tree to look at it first, as before.', { go: ['journal', 'species'], sound: successSound });
+      else if (first) this.tell('rank', RANKS[1], `You know ${name} now`, own ? 'You see its age at a glance.' : 'One tap is enough now. Hold a finger on a tree to look first.', { go: ['journal', 'species'], sound: successSound });
       else this.toastNote(`You know ${name} now`, true);
     });
     g.on('ripened', ({ tree, age }) => { const n = SPECIES_BY_ID[tree.sp].short.toLowerCase(), says = { prime: 'has come into its prime', old: 'has grown old', ancient: 'has become ancient' }[age.id]; if (says) this.tell('ripe', 'One you left to grow', `The ${n} with the ribbon ${says}`, '', { fold: { group: 'ripe', k: 'Trees you left to grow', s: 'They have come into their own.', name: n[0].toUpperCase() + n.slice(1) } }); });
@@ -715,7 +715,7 @@ export class UI {
     } else if (kind === 'poi') {
       const def = POIS.find((p) => p.id === obj);
       const known = g.state.poi[obj];
-      if (obj === 'old_cabin' && known && !g.guest) html = this.emberCard(opts); else if (obj === HORSE_AT && known && !g.guest && (opts.told || canMendHorse(g.state))) html = this.horseCard(def, opts); else html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${known ? esc(def.name) : 'Something here…'}</div><div class="ctx-s">${!known ? '' : PAGE_AT[obj] ? '' : esc(def.desc)}</div>${known && PAGE_AT[obj] ? `<p class="ctx-say cat">“${esc(PAGE_AT[obj].text)}”</p><div class="ctx-s">A page of a notebook · ${PAGE_AT[obj].when.toLowerCase()}</div>` : ''}</div>${def.kind === 'landing' && known ? `<div class="ctx-actions">${this.sailButtons()}</div>` : ''}</div>`;
+      if (obj === 'old_cabin' && known && !g.guest) html = this.emberCard(opts); else if (obj === HORSE_AT && known && !g.guest && (opts.told || canMendHorse(g.state))) html = this.horseCard(def, opts); else html = `<div class="ctx"><div class="ctx-body"><div class="ctx-t">${known ? esc(def.name) : 'Something here…'}</div><div class="ctx-s">${!known ? '' : PAGE_AT[obj] ? '' : esc(def.desc)}</div>${known && PAGE_AT[obj] ? `<p class="ctx-say cat">“${esc(PAGE_AT[obj].text)}”</p><div class="ctx-s">From a notebook · ${PAGE_AT[obj].when.toLowerCase()}</div>` : ''}</div>${def.kind === 'landing' && known ? `<div class="ctx-actions">${this.sailButtons()}</div>` : ''}</div>`;
     }
     if (!html) return;
     this.ctx = h(html);
@@ -1340,11 +1340,11 @@ export class UI {
       const sawn = Object.entries(needs(s, r).sawn).map(([id, n]) => `${n} ${itemName(id).toLowerCase()}`).join(', ');
       const reqs = Object.entries(r.in).map(([id, n]) => needChip(id, count(s, id), n)).join('');
       return `<div class="recipe${ok ? '' : ' locked'}"><div class="ico">${itemIcon(out[0])}</div><div><div class="recipe-t">${esc(r.name)} ${out[1] > 1 ? `<span class="x">→ ${out[1]}</span>` : ''}${this.fresh.has(r.id) ? '<span class="new-tag">NEW</span>' : ''}</div>
-        <div class="reqs">${reqs}</div>${sawn ? `<div class="wish-h">Sawn on the way, from ${esc(sawn)}</div>` : ''}${this.growsNote(r.in)}<div class="recipe-m">${Math.max(1, Math.round(jobSeconds(s, r)))} s</div></div>
+        <div class="reqs">${reqs}</div>${sawn ? `<div class="wish-h">Boards sawn from ${esc(sawn)}</div>` : ''}${this.growsNote(r.in)}<div class="recipe-m">${Math.max(1, Math.round(jobSeconds(s, r)))} s</div></div>
         <div class="recipe-a"><button class="pill go" data-a="craft" data-id="${r.id}" data-n="1" ${ok ? '' : 'disabled'}>Make</button>${max >= 3 ? `<button class="pill" data-a="craft" data-id="${r.id}" data-n="${max}">× ${max}</button>` : ''}</div></div>`;
     };
     html += (later.length ? now : known).map(card).join('');
-    if (later.length) html += `<details class="more"${this.moreCraft ? ' open' : ''}><summary>${later.length} with something missing</summary>${later.map(card).join('')}</details>`;
+    if (later.length) html += `<details class="more"${this.moreCraft ? ' open' : ''}><summary>${later.length} missing something</summary>${later.map(card).join('')}</details>`;
     if (hidden && !known.length) html += `<div class="empty">More will come to you as you work.</div>`; // not how much: nothing counts what is to come
     if (!known.length && !hidden) html += `<div class="empty">No recipes match.</div>`;
     return { title: 'Craft', tabs, html };
@@ -1411,7 +1411,7 @@ export class UI {
     const s = this.game.state;
     const seeds = SPECIES.filter((sp) => count(s, `${sp.id}_seed`) > 0);
     const plan = canMark(s) && !this.game.guest ? `<div class="setting"><label>Plan a felling<small>Mark trees by kind, by age or one by one, and fell them in one round</small></label><button class="pill" data-a="marks">Mark trees</button></div>` : '';
-    const html = (seeds.length ? `<p style="color:var(--ink-2);font-size:calc(13.5px * var(--ts));line-height:1.5;margin:0 4px 12px">Nothing you plant will ever wither.</p>
+    const html = (seeds.length ? `<p style="color:var(--ink-2);font-size:calc(13.5px * var(--ts));line-height:1.5;margin:0 4px 12px">What you plant never withers.</p>
       <div class="grid">${seeds.map((sp) => `<button class="slot" data-a="plant" data-id="${sp.id}"><div class="ico">${itemIcon(`${sp.id}_seed`)}</div><div class="nm">${esc(sp.short)}</div><div class="ct">${count(s, `${sp.id}_seed`)}</div></button>`).join('')}</div>`
       : `<div class="empty">You have no seeds yet.<br>Felled trees often drop them.</div>`) + plan;
     return { title: 'Plant', tabs: [], html };

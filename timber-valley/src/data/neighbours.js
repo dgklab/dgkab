@@ -9,9 +9,9 @@ export const REACH = 2;
 const SAWS = ['sawmill', 'watermill'];
 export const NEIGHBOURS = [
   { id: 'at_hand', name: 'Wood at hand', a: ['log_rack'], b: ['workbench', ...SAWS],
-    ask: 'How far do you walk for the next log?', says: 'With a log rack beside it, a bench or a saw gets through its work a quarter faster. You fetch the logs from there.' },
+    ask: 'How far do you walk for the next log?', says: 'A nearby log rack cuts work time at benches and saws by a quarter.' },
   { id: 'from_the_saw', name: 'Straight from the saw', a: SAWS, b: ['carpentry', 'carving'],
-    ask: 'Who carries the boards from the saw to the joiner?', says: 'A workshop beside a saw needs no boards laid by. Bring logs, and what is missing is sawn as you go.' },
+    ask: 'Who carries the boards from the saw to the joiner?', says: 'A workshop beside a saw cuts missing boards from your logs.' },
   { id: 'nothing_wasted', name: 'Nothing wasted', a: ['woodpile'], b: SAWS,
     ask: 'What becomes of the slabs and ends at the sawmill?', says: 'With a woodpile beside the saw, the offcuts are kept: a branch for every log.' },
   { id: 'warm_seat', name: 'A seat in the warmth', a: ['campfire'], b: ['bench', 'bench_two', 'arbour'],

@@ -282,7 +282,8 @@ export class World {
       spot(at, Math.max(size.x, size.z) * 0.62 + size.y * 0.25 + 0.9);
     }
     // Looking at one spot on purpose: what stands in front of it thins out too.
-    const look = !it && !room && this.glance; if (look && (this.follow || Math.hypot(this.targetGoal.x - look.x, this.targetGoal.z - look.z) > 4)) this.glance = null;
+    // A card can hold the point of interest to one side of the camera centre.
+    const look = !it && !room && this.glance; if (look && (this.follow || (!this.gliding && Math.hypot(this.targetGoal.x - look.x, this.targetGoal.z - look.z) > 4))) this.glance = null;
     else if (look) spot(new THREE.Vector3(look.x, this.heightAt(look.x, look.z) + 0.5, look.z), 1.7);
     // On the way in nothing may stand in front of the forester; it closes again as the view opens.
     const a = !it && !room && !this.glance && this.arriving, me = this.game.state.player; if (a) spot(new THREE.Vector3(me.x, this.heightAt(me.x, me.z) + 0.6, me.z), 1.5 * a.open);
@@ -336,6 +337,11 @@ export class World {
     this.zoom = 2.35 * (this.zoomTarget / 2.35) ** e; this.elev = 0.46 + 0.16 * e; a.open = 1 - e * e; this.azimuth = this.azimuthTarget + a.turn * (1 - e); if (k === 1) { this.arriving = null; this.elev = 0.62; }
   }
   glide(x, z, hold = 2.6, near = 0) { this.lookAt(x, z, true); this.gliding = { x, z, t: 0, hold, zoom: this.zoomTarget }; if (near) this.zoomTarget = Math.max(near, this.zoomTarget); }
+  // Reframe immediately on rotation, keeping the hold time, sight line and return zoom.
+  reframeGlide(x, z) {
+    this.gliding.x = x; this.gliding.z = z;
+    this.targetGoal.set(x, 0, z); this.target.copy(this.targetGoal);
+  }
   endGlide() { if (!this.gliding) return false; this.zoomTarget = this.gliding.zoom; this.gliding = null; this.glance = null; this.follow = true; return true; }
   lookAt(x, z, through = false) { this.targetGoal.set(x, 0, z); this.follow = false; this.glance = through ? { x, z } : null; }
   // Where on the screen the guiding light stands, if there is one.

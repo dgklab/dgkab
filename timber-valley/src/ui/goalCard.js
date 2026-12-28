@@ -22,13 +22,26 @@ export class GoalCard {
     this.el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); this.close(false); } });
     this.tap = () => this.close(false); this.canvas = w.renderer.domElement; this.canvas.addEventListener('pointerdown', this.tap);
     ui.root.append(this.ring, this.el); ui.root.classList.add('big-goal'); ui.say(`${title}. ${line}`);
-    // The place stands clear of the card: above it, or beside it on a low screen.
-    const low = innerHeight <= 480, up = low ? 0.4 : 2.2, side = low ? 3.4 : 0, a = w.azimuthTarget, x = at.x + 0.5, z = at.z + 0.5;
-    w.glide(x + Math.sin(a) * up + Math.cos(a) * side, z + Math.cos(a) * up - Math.sin(a) * side, 1e6, 1.25); w.glance = { x, z };
+    this.frame(w);
+  }
+  frame(w, resizing = false) {
+    this.width = innerWidth; this.height = innerHeight;
+    const low = this.height <= 480, up = low ? 0.4 : 2.2;
+    const a = w.azimuthTarget, x = this.at.x + 0.5, z = this.at.z + 0.5;
+    // On a low screen centre the cabin in the space left of the card at the final zoom.
+    const near = 1.25, units = (w.camera.right - w.camera.left) / this.width * w.zoom / Math.max(near, w.zoomTarget);
+    const side = low ? (this.width - this.el.getBoundingClientRect().left) * units / 2 : 0;
+    const tx = x + Math.sin(a) * up + Math.cos(a) * side, tz = z + Math.cos(a) * up - Math.sin(a) * side;
+    if (resizing) w.reframeGlide(tx, tz);
+    else {
+      w.glide(tx, tz, 1e6, near);
+      w.glance = { x, z };
+    }
   }
   update(dt) {
     const { ui } = this, w = ui.app.world; this.t += dt; if (this.gone) return;
     if (!w.gliding || ui.panel || ui.app.mode !== 'normal' || ui.root.querySelector('.modal') || (!this.first && this.t > STAYS)) { this.close(false); return; }
+    if (this.width !== innerWidth || this.height !== innerHeight) this.frame(w, true);
     const x = this.at.x + 0.5, z = this.at.z + 0.5, p = w.project(this.v ??= new THREE.Vector3(x, w.heightAt(x, z) + 0.7, z)), r = this.first ? 84 : 74;
     this.ring.style.transform = `translate(${Math.round(p.x - r)}px, ${Math.round(p.y - r)}px)`; this.ring.classList.toggle('on', this.t > 0.6 || this.still);
   }

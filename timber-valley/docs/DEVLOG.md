@@ -11,6 +11,21 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-27 · 2.27.3 · K-07 · Mindre att läsa på vägen till stugan
+**Question:** Vem bodde här, och vem står på andra sidan bron? Frågorna finns redan. Kortare instruktioner ska ge ledtrådarna mer plats i steget ”hur gör jag?”. Gamla platser behåller sin betydelse och den som hellre hugger ved kan fortfarande avstå från berättelsen utan att förlora något.
+**Ändrat** · Claude kortade de engelska nybörjartexterna. Codex granskade ordval och spelregler, förtydligade bland annat hur mycket arbetstid vedstället sparar och behöll Embers anteckning om eken i sin helhet. Kostnader, målordning och sparformat är oförändrade.
+**Mätningar** · Alla nio fasta spelvägar nådde stugan inom ordgränserna. Minskningen var 135 ord på stående mobil, 141 på liggande mobil och 137 på surfplatta jämfört med K-06. 626 av 626 Node-tester passerade. Startvyn hade 144 av 160 tillåtna ritanrop. Med startvärde 12345 nådde modellen mål 18 efter 10 simulerade minuter. Uppdragstestet lämnade 10 grenar, 8 bark, 18 ekfrön och 0 tallfrön. Se [testrapporten](TEST_REPORT.md#k-07) för bilder, tidsgränser och omkörningar.
+**Speltest och GQI** · Inget nytt speltest med människor. Oförändrad GQI. På bilden av arbetsbänken i stående läge skymmer kortet delvis en tillfällig resursnotis.
+**Nästa steg** · Daniel ordnar speltest 147 innan beslut om 2.28. Följ vad spelarna försöker göra efter två minuter och vilka som kommer tillbaka nästa dag utan påminnelse.
+
+## 2026-12-27 · 2.27.2 · K-05 · Stugan och bron
+**Question:** Vad finns på andra sidan bron? Det är en befintlig fråga som vi vill behålla. Stugan och bron betyder samma sak som förut. I steget ”hur gör jag?” ska spelaren kunna hitta stugan och se vad byggknappen avser. Den som bara vill hugga ved kan fortfarande avstå utan att förlora något.
+**Ändrat** · Kameran räknar om målets läge när skärmen ändrar storlek. På låga skärmar centreras målet i utrymmet till vänster om kortet. Spelarens tidigare zoom sparas genom hela vridningen. Den markerade byggknappen visar byggnadens namn i liggande läge. Namnet hämtas från samma källa som kortets rubrik.
+**Bakgrund** · [K-02](audit/k-02/index.html) visade att stugans ljusring hamnade utanför skärmen och att rubriken för bron försvann ovanför panelen. De nya kontrollerna i `title` och `clear` fångade båda problemen innan respektive rättning.
+**Mätningar** · 626 av 626 Node-tester passerade. Startvyn hade 138 av 160 tillåtna ritanrop. Med startvärde 12345 nådde simuleringen mål 18 efter 10 minuter. Uppdragstestet lämnade 10 grenar, 8 bark, 18 ekfrön och 0 tallfrön. Se [testrapporten](TEST_REPORT.md#k-05) för övriga mätningar och omkörningar.
+**Speltest och GQI** · Inget nytt speltest med människor. Oförändrad GQI. Inga ändringar av kostnader, målordning eller sparformat. De två övriga observationerna från K-02 om namnfältet och husets material återstår.
+**Nästa steg** · Utred variationen i nybörjartestets ordantal i K-01 om Daniel prioriterar det. Speltest 147 återstår före nästa innehållsetapp.
+
 ## 2026-12-27 · 2.27.1 · Clear what to do next
 **Question:** none new; the ones there are kept. A player who does not know what to build wonders about the wrong thing. No text of the story, no price and nothing in the save has changed, and the order of the goals is the same.
 **From:** a picture review from outside, 13 pictures of 2.27.0. Every one of its seven points was found again in the untouched 2.27.0 before anything was changed: 140 remarks on four screens and in two text sizes, by the new `npm run clear`. Now none.

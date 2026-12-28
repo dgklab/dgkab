@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.27.3 – Less to read on the way home
+- Shorter hints leave room for Ember’s notes and the question of who lives across the bridge.
+- The old stones tell you what you save, with the building and its materials just below. The log rack tip says how much time it saves at nearby benches and saws.
+
+## 2.27.2 – The cabin and the bridge
+- Turn the phone with the first goal open and the ring of light stays around the cabin, clear of the card.
+- In landscape, the highlighted Build button names the building, even when its picture and heading have scrolled out of view.
+
 ## 2.27.1 – Clear what to do next
 - **The goal says exactly what is missing.** “0/2 Birch Planks” instead of “0 of 2 planks”, and “Build a Log Rack” or “Make an Oak Beam” instead of “Ready”.
 - **The old stones name the building** that can stand there, and count what you save by building it there.

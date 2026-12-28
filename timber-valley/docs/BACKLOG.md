@@ -6,7 +6,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 
 # What is left
 
-As of 2.27.1 (27 December 2026). 31 of the forty rings are in the game, 9 are not. Six versions, three stops where real people play, and an iPhone app. A stop is a real stop: if the answer is no, what comes after it is planned again before anything new is built.
+As of 2.27.3 (27 December 2026). 31 of the forty rings are in the game, 9 are not. Six versions, three stops where real people play, and an iPhone app. A stop is a real stop: if the answer is no, what comes after it is planned again before anything new is built.
 
 For every version: all ten checks pass here and on GitHub, worlds from every earlier version open, no text lists or counts what is to come, and it is looked at in pictures, upright and sideways.
 
@@ -25,6 +25,10 @@ For every version: all ten checks pass here and on GitHub, worlds from every ear
 148. **2.27 Supper for three** – *done in 2.27*. Levels 17–20: yard, first neighbour and notice board in a firmer order, the first supper at Ember’s hearth, the note in the second cup.
 
 168. **2.27.1 Clear what to do next** – *done in 2.27.1*. Seven points from an outside picture review: the label names the wood and the thing, the old stones name the building and count the saving, no dot on a number, what is marked is in view, the goal can be read with every panel open, and one thing at a time at Ember’s cabin. Left from the review: the dot on the book, NEW and Photo in the first minutes, and grouping what the house takes (see 169).
+
+170. **2.27.2 The cabin and the bridge** – *K-05, verified locally in 2.27.2*. With the goal open, turn the phone either way. The entire ring stays on the cabin and clear of the card. In landscape the highlighted button says “Build Footbridge” without scrolling at both 100% and 130% text size. [Test report](TEST_REPORT.md#k-05).
+
+171. **2.27.3 Less to read on the way home** – *K-07, verified locally on 28 December 2026*. Shorter instructions keep the story clues, controls and material requirements visible. All three screens reached the cabin within the existing limits, with identical results across three runs per screen. [Test report and pictures](TEST_REPORT.md#k-07).
 
 169. **A house in stages** – *looked into, not built; three decisions wait* (docs/HOUSE_IN_STAGES.md). Frame, walls, roof, home, at the same price as today.
    - Done when a new player eats with two others before the village grows, and the note asks without answering. Decision A taken: the hut tells of a child, Hedvig says who, in new worlds only.

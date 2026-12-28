@@ -78,7 +78,7 @@ export const DAYS = [
     lines: ['You blow. Half of it goes. You wished for something, and that is nobody’s business.', 'You blow again. One seed stays on, out of stubbornness.'], done: 'You leave the last one where it is. It may have a wish of its own.' },
   { id: 'one_goose', sky: true, kind: 'one', title: 'One of them came down', hint: 'It is standing by the water, looking as if that had been the plan.', spots: [at('t_goose', 'shore')], take: true, fx: 'sparkle',
     done: 'It eats out of your hand, looks you over, and tells you something long and important. Then it runs, and flies, and up there the others make room.' },
-  { id: 'fallen_star', sky: true, kind: 'find', lasts: true, title: 'Something came down in the night', hint: 'Behind the trees somewhere. The grass round it is still warm.', spots: [at('t_star', 'far')], fx: 'glow',
+  { id: 'fallen_star', sky: true, kind: 'find', lasts: true, title: 'Something came down in the night', hint: 'Somewhere behind the trees. The grass is still warm.', spots: [at('t_star', 'far')], fx: 'glow',
     done: 'It is hardly bigger than a hat, and it brightens when you come near, as if it had been waiting to be found. You let it lie where it fell. That was its own choice, after all.' },
   { id: 'lie_down', sky: true, kind: 'one', title: 'A place to lie down', hint: 'Somebody has put out furs in the snow, and a pot of something hot with a lid on.', spots: [at('t_furs', 'cabin')], sit: true,
     done: 'You lie on your back. After a while there is somebody beside you, and then one more. Nobody says anything for as long as it lasts. It is the longest conversation you have had here.' },

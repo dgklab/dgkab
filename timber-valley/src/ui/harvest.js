@@ -35,7 +35,7 @@ export class HarvestView {
   }
   finish() {
     const n = this.now; if (!n) return; clearTimeout(n.late); this.now = null;
-    const total = n.list.reduce((k, [, q]) => k + q, 0), words = `${n.list.length === 1 ? `${total} ${thingWord(n.list[0][0], total)}` : `${total} things`} from one ${n.sp.short.toLowerCase()}`;
+    const total = n.list.reduce((k, [, q]) => k + q, 0), words = `${n.sp.short} · ${total} ${n.list.length === 1 ? thingWord(n.list[0][0], total) : 'things'}`;
     if (n.plain) this.ui.toastLine(`<span class="ti">${itemIcon(n.list[0][0])}</span><span>${n.list.map(([id, q]) => `<b>${q}</b> ${esc(thingWord(id, q))}`).join(' · ')}${n.note ? ` · <i>${esc(n.note.split(' ')[0].toLowerCase())}</i>` : ''}</span>`, LINE_STAYS);
     else if (this.el) {
       const el = this.el; el.classList.add('on'); el.querySelectorAll('.h-thing').forEach((t) => t.classList.add('on'));

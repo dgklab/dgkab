@@ -7,7 +7,7 @@ export const TASK = 60;        // seconds for each thing he does while you are i
 export const BASKET = 10, HANDFUL = 3; // small things in a day, and on one round
 export const SET_A_DAY = 6, SEEDS_LEFT = 2; // seedlings in a day, and seeds of each kind that stay yours
 export const COOKS = [0.76, 0.93]; // when there is something in the pot
-export const ASK = 'Both feet dry! I have two good hands. What do you need most?';
+export const ASK = 'Both feet dry, and two good hands! What do you need?';
 export const AGAIN = 'Of course. What shall it be?';
 export const JOBS = [
   { id: 'fell', say: 'Fell timber', yes: 'One old one at a time. A ribbon means hands off.',
@@ -15,7 +15,7 @@ export const JOBS = [
     none: 'No old ones left that I would dare to ask. Shall I plant some instead?' },
   { id: 'gather', say: 'Gather in the forest', yes: 'A basket and a whole wood. I have been training for this all my life.',
     lines: ['Bark, twigs, a little resin. The wood drops things all day and never notices.', 'I look for what you need first. After that I look for what I like.'] },
-  { id: 'plant', say: 'Plant new trees', yes: 'You keep a couple of each seed. I see to the rest.',
+  { id: 'plant', say: 'Plant trees', yes: 'You keep a couple of each seed. I see to the rest.',
     lines: ['Where one has fallen there is light. That is where I put the next.', 'This one will be taller than me. Most things are.'],
     none: 'I am out of seeds. You keep the last ones. Shall I do something else?' },
 ];

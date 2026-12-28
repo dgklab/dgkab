@@ -8,8 +8,8 @@
 export const LESSONS = [
   { id: 'cabin', after: 2.5, when: (c) => c.place, say: () => 'Tap the cabin in the light' },
   { id: 'tree', after: 2.5, when: (c) => c.felled === 0 && c.light, say: () => 'Tap the tree in the light' },
-  { id: 'walk', after: 5, when: (c) => c.felled > 0, say: () => 'Tap the ground to walk there' },
-  { id: 'look', after: 9, when: (c) => c.felled > 0, say: (c) => (c.touch ? 'Drag to look around, pinch to come closer' : 'Drag to look around, scroll to come closer') },
+  { id: 'walk', after: 5, when: (c) => c.felled > 0, say: () => 'Tap the ground to walk' },
+  { id: 'look', after: 9, when: (c) => c.felled > 0, say: (c) => (c.touch ? 'Drag to look, pinch to zoom' : 'Drag to look, scroll to zoom') },
   { id: 'bag', after: 12, when: (c) => c.felled > 0, say: () => 'Your timber lies at home' },
   { id: 'build', after: 4, when: (c) => c.built === 0 && c.canBuild, say: () => 'You have enough to build. Open Build' },
   { id: 'place', after: 1.2, when: (c) => c.placing, say: () => 'Move it where you like it, then build it there' },

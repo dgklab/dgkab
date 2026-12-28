@@ -60,7 +60,12 @@ async function look([width, height], size) {
       return [...el.querySelectorAll('.ct, .n, .badge, b, .new, .nm')].flatMap((n) => { const range = document.createRange(); range.selectNodeContents(n); return [...range.getClientRects()].filter((b) => Math.min(b.right, x + d) - Math.max(b.left, x) > 0.5 && Math.min(b.bottom, y + d) - Math.max(b.top, y) > 0.5).map(() => `${el.className} “${n.textContent}”`); }); }));
     if (must && !(await page.$('.slot.hint'))) fail(`${what}: nothing is marked`); else if (q.length) fail(`${what}: the dot lies on ${q.join(', ')}`); else note(`${what}: no number is covered`);
   };
-  const open = async (id) => { await page.evaluate((k) => { const a = window.__timberValley; a.ui.open(k); }, id); await nap(1500); };
+  const open = async (id) => {
+    // scene.at resets hintTimer. Wait for the game to process the new goal before
+    // opening a panel, since the current dock hint determines the starting tab.
+    await page.waitForFunction(() => scene.a.hintTimer > 0);
+    await page.evaluate((k) => scene.a.ui.open(k), id); await nap(1500);
+  };
   const scene = (f, arg) => page.evaluate(f, arg);
 
   // Ember’s cabin, with a pine to fell.
@@ -86,6 +91,21 @@ async function look([width, height], size) {
   await scene(() => { scene.at('g_bridge', { oak_beam: 1, cord: 2 }); scene.s.known.bridge = true; }); await nap(900); await says(/^1\/\d Oak Beams$/); await shot('1c-beams-label');
   // The bridge.
   await scene(async () => { const B = await import('/src/data/buildings.js'); scene.at('g_bridge', { ...B.buildingCost(B.BUILDING_BY_ID.bridge, 'pine'), pine_plank: 8 }); }); await nap(900); await says(/Footbridge/); await open('build'); await marked('the bridge in Build', '[data-a=place]'); await shot('5-bridge'); await dots('Build');
+  if (width > height) {
+    const bridge = await scene(() => {
+      const button = document.querySelector('.bcard.hint [data-a=place][data-id=bridge]:enabled');
+      if (!button) return null;
+      const r = button.getBoundingClientRect(), panel = button.closest('.sheet-b').getBoundingClientRect();
+      // Measure the actual lines. The invisible touch target extends beyond the pill.
+      const range = document.createRange(); range.selectNodeContents(button);
+      const lines = [...range.getClientRects()].filter(line => line.width > 0);
+      return { text: button.innerText, margins: [r.top - panel.top, panel.bottom - r.bottom, r.left - panel.left, panel.right - r.right],
+        fits: lines.length > 0 && lines.every(line => line.left >= r.left && line.right <= r.right && line.top >= r.top && line.bottom <= r.bottom) };
+    });
+    if (!bridge || !/^Build\s+Footbridge$/.test(bridge.text) || bridge.margins.some(n => n < -1) || !bridge.fits)
+      fail(`the active Build button must visibly name the Footbridge and fit in the panel: ${JSON.stringify(bridge)}`);
+    else note('Build Footbridge: full name and button visible');
+  }
   // The house, on its own stones, and every panel.
   await scene(() => { scene.put('carpentry'); scene.at('g_furniture', { birch_log: 6 }); scene.s.known.cabin = true; }); await nap(900);
   for (const id of ['craft', 'build', 'bag', 'plant', 'journal', 'settings', 'menu']) { await open(id); await readable(id); if (['craft', 'build', 'journal'].includes(id)) await shot(`6-${id}`); }

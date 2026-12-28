@@ -18,7 +18,7 @@ export const SPECIES = [
     tier: 1, hardness: 6, shape: 'pine', growSec: 240, logs: [2, 3], resin: 0.55,
     bark: '#7c5238', barkUpper: '#c07a45', wood: '#e9c98f', leaf: '#3f6b3a', leafAutumn: '#3f6b3a',
     habitat: { elev: [0.12, 1], moist: [0, 0.7] },
-    figured: { name: 'Amber Pine', desc: 'Resin-soaked heartwood that glows like honey when held to the light.', chance: 0.07 },
+    figured: { name: 'Amber Pine', desc: 'Resin-soaked heartwood that glows like honey in the light.', chance: 0.07 },
   },
   {
     id: 'birch', name: 'Silver Birch', short: 'Birch', rarity: 'common', inSlice: true,
@@ -28,7 +28,7 @@ export const SPECIES = [
     tier: 1, hardness: 5, shape: 'birch', growSec: 180, logs: [1, 3], resin: 0,
     bark: '#ece7dc', wood: '#f3e5c6', leaf: '#93b956', leafAutumn: '#e2b23e',
     habitat: { elev: [0.1, 0.7], moist: [0.45, 1] },
-    figured: { name: 'Birdseye Birch', desc: 'Tiny swirling eyes scattered through the grain. Treasured by bowl-turners.', chance: 0.07 },
+    figured: { name: 'Birdseye Birch', desc: 'Tiny swirling eyes in the grain, treasured by bowl-turners.', chance: 0.07 },
   },
   {
     id: 'oak', name: 'English Oak', short: 'Oak', rarity: 'uncommon', inSlice: true,

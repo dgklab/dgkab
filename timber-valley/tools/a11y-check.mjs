@@ -200,6 +200,9 @@ for (const [name, panel, tab] of views) {
     }
     if (panel === 'newer') {
       const a = window.__timberValley, s = a.game.state; ui.close(true);
+      const { ASK } = await import('/src/data/hands.js');
+      const { YARDS } = await import('/src/data/yards.js');
+      const logs = YARDS.timber.asks.find(q => q.id === 'logs');
       s.cat = { coat: 'calico', day: 2, name: null }; s.commissions.by = { isa: 3, tobben: 6, maren: 3 };
       Object.assign(s.inventory, { pea_soup: 1, baked_potatoes: 1, rhubarb_crumble: 1, roast_squash: 1 });
       const fish = { id: 'pike', name: 'Pike', desc: 'Long, patient and full of opinions. It looks at you for a while before it goes.' }, bed = { id: 1, type: 'garden_bed', x: 30, z: 30, rot: 0, mat: 'silverwood', grade: 2, day: 0 }, line = 'The last crossing of the day is mine, and nobody is ever in a hurry on it.';
@@ -236,7 +239,7 @@ for (const [name, panel, tab] of views) {
         'a notch': () => { s.poi.old_cabin = 1; s.mend = { x: 1, z: 1, roof: { w: 0, day: 0 }, door: { w: 0, day: 0 }, lit: 1, hearth: { w: 0, day: 0 } }; ui.showContext('poi', 'old_cabin'); },
         'something that stands there': () => ui.showContext('touch', { id: 'solve', mark: 'signpost', day: 3, said: '“You are nearly there”', says: 'a sign says “You are nearly there”', opts: { words: 'You are nearly there' } }),
         'today': () => ui.showContext('today', { t: { key: 'x', says: 'Somebody has walked here in the night' }, r: { done: true, line: 'The tracks stop at a tin box under a stone. In it: three buttons, a blue feather and a note. “For whoever looks. Put something in for the next one.” You put in a pine cone.' } }),
-        'logs in the grass': () => { s.yards.timber ??= { b: s.buildings[0]?.id ?? 1, n: 9, step: 2, day: 1, ways: [], on: 0, out: true, name: null, line: null }; Object.assign(s.yards.timber, { ways: [], out: true }); ui.showContext('yard', { yard: 'timber', ask: true, says: 'logs lying in the wet grass', line: 'They were laid down for a moment. The grass is growing over them.' }); },
+        'logs in the grass': () => { s.yards.timber ??= { b: s.buildings[0]?.id ?? 1, n: 9, step: 2, day: 1, ways: [], on: 0, out: true, name: null, line: null }; Object.assign(s.yards.timber, { ways: [], out: true }); ui.showContext('yard', { yard: 'timber', ask: true, says: logs.says, line: logs.line }); },
         'a place of its own': () => { Object.assign(s.yards.timber, { step: 3, ways: [0, 1], out: false, name: 'Tobben’s Landing', line: 'The first logs Tobben carried over were put down here.' }); ui.showContext('yard', { yard: 'timber', sign: true, says: 'a sign' }); },
         'naming the place': () => ui.showContext('yard', { yard: 'timber', sign: true, says: 'a sign' }, { naming: true }),
         'take one': () => ui.showContext('today', { t: { key: 'x', says: 'A table with a sign' }, r: { line: '“Take one. Leave a good word.”', ways: [{ say: 'The jar of varnish' }, { say: 'The bag of seeds' }, { say: 'The ball of cord' }] } }),
@@ -281,7 +284,7 @@ for (const [name, panel, tab] of views) {
         'dancing': () => { a.game.folk.party = 'on'; ui.showContext('person', { patron: 'maren', line, v: { patron: 'maren', state: 'dance' } }); a.game.folk.party = null; },
         'playing': () => ui.showContext('playing', { pluck() {}, toggle() {} }),
         'a call across the water': () => ui.showContext('person', { patron: 'tobben', line: 'Hello over there! I have two good hands, and nobody to lend them to! If only one could get across!' }),
-        'over the bridge': () => { s.across.over = 1; s.across.job = null; ui.showContext('person', { patron: 'tobben', line: 'Both feet dry! I have two good hands. What do you need most?', v: { patron: 'tobben', across: true, state: 'home' } }); },
+        'over the bridge': () => { s.across.over = 1; s.across.job = null; ui.showContext('person', { patron: 'tobben', line: ASK, v: { patron: 'tobben', across: true, state: 'home' } }); },
         'something else to do': () => { s.across.over = 1; s.across.job = 'gather'; ui.showContext('person', { patron: 'tobben', line: 'Of course. What shall it be?', jobs: true, v: { patron: 'tobben', across: true, state: 'home' } }); },
         'a pot over the fire': () => { s.across.over = 1; s.across.job = 'fell'; s.across.bowl = 0; s.across.pot = { at: [0, 0], b: -1, mid: [0, 0] }; ui.showContext('person', { patron: 'tobben', line: 'Fish today. Yesterday was also fish. I am working on it.', v: { patron: 'tobben', across: true, state: 'sit' } }); delete s.across.pot; },
         'asking over': () => ui.showContext('person', { patron: 'maren', line, v: { patron: 'maren', state: 'look' } }),

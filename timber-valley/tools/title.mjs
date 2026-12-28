@@ -143,7 +143,31 @@ async function wayIn() {
   }));
   await begin(page); await words(page); check('a line is said on the way in, with nothing else on the screen', await page.evaluate(() => window.SAID.quiet && !window.SAID.modal));
   await free(page); await letter(page); check('then the letter, before anything is asked, and no goal yet', await page.evaluate(() => /Ember/.test(document.querySelector('.modal .post').textContent) && !document.querySelector('.g-card, .find, .lesson:not(.out)') && document.querySelector('.goal').classList.contains('hidden')));
+  // Open the card sideways, then turn the phone without dismissing it.
+  await page.setViewportSize({ width: 667, height: 375 });
   await page.click('.modal .post button'); await page.waitForSelector('.g-card.first'); await page.waitForSelector('.g-ring.on');
+  for (const [width, height] of [[667, 375], [375, 667], [667, 375], [568, 320], [320, 568]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction(([w, h]) => {
+      const world = window.__timberValley.world;
+      return innerWidth === w && innerHeight === h && world.target.distanceTo(world.targetGoal) < 0.02;
+    }, [width, height]);
+    // Let the renderer project the new camera position onto the next frame.
+    const box = await page.evaluate(async () => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const ring = document.querySelector('.g-ring.on').getBoundingClientRect();
+      const card = document.querySelector('.g-card.first').getBoundingClientRect();
+      const { world, game } = window.__timberValley, cabin = game.terrain.pois.old_cabin;
+      const x = cabin.x + 0.5, z = cabin.z + 0.5;
+      const p = world.project(world.target.clone().set(x, world.heightAt(x, z) + 0.7, z));
+      const centred = Math.hypot(p.x - ring.left - ring.width / 2, p.y - ring.top - ring.height / 2) < 3;
+      const clear = innerHeight <= 480 ? ring.right < card.left : ring.bottom < card.top;
+      const sight = world.glance?.x === x && world.glance.z === z;
+      return { x: ring.left, y: ring.top, centred, clear, sight, inside: ring.left >= 0 && ring.top >= 0 && ring.right <= innerWidth && ring.bottom <= innerHeight };
+    });
+    check(`cabin ring after rotation to ${width} × ${height}`, box.centred && box.clear && box.inside && box.sight, JSON.stringify(box));
+    if (process.env.OUT) await page.screenshot({ path: `${process.env.OUT}/ring-${width}x${height}.png` });
+  }
   await page.waitForFunction(() => { const r = document.querySelector('.g-ring').getBoundingClientRect(), k = `${Math.round(r.x)} ${Math.round(r.y)}`, same = window.K === k; window.K = k; return same; }, null, { polling: 700 });
   check('the first goal comes as a card, and the cabin stands clear of it, in a ring of light', await page.evaluate(() => {
     const c = document.querySelector('.g-card').getBoundingClientRect(), r = document.querySelector('.g-ring').getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;

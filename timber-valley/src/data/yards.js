@@ -5,11 +5,11 @@
 export const REACH = 7; // steps from the heart of a yard to what belongs to it
 export const YARDS = {
   timber: {
-    name: 'The timber yard', by: 'workbench', seen: 'A timber yard, by the look of it', seed: ['workbench', 'sawmill', 'watermill', 'carpentry', 'carving'],
+    name: 'The timber yard', by: 'workbench', seen: 'This looks like a timber yard', seed: ['workbench', 'sawmill', 'watermill', 'carpentry', 'carving'],
     with: ['workbench', 'sawmill', 'watermill', 'carpentry', 'carving', 'log_rack', 'woodpile', 'kiln', 'lathe', 'dye_pot', 'storage_yard', 'drying_shed', 'treatment_shed', 'loading_station', 'finishing_studio', 'design_workshop'],
     trodden: [3, 6], // work done here before the grass wears, and before it is a yard
     asks: [
-      { id: 'logs', model: 'y_logs', from: 2, says: 'logs lying in the wet grass', line: 'They were laid down for a moment. The grass is growing over them.', ways: [
+      { id: 'logs', model: 'y_logs', from: 2, says: 'logs in the wet grass', line: 'They were laid down for a moment. The grass is growing over them.', ways: [
         { say: 'Up on two beams', model: 'y_stack', says: 'logs, up in the dry', reply: 'Now the wind can get at them.', name: 'Dry Beams' },
         { say: 'Split them for winter', model: 'y_split', says: 'firewood, and more to split', reply: 'It smells of resin all the way to the trees.', name: 'Splinter Yard' },
         { say: 'Keep one to sit on', model: 'y_seat', says: 'a log to sit on', reply: 'Room for you, and for one more.', name: 'Sitting Log' }] },

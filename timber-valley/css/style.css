@@ -783,6 +783,11 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 /* The building book (ui/buildPage.js) */
 .bcard button.thumb { border: 0; padding: 0; } .bcard.tracked { border-color: #d6a846; box-shadow: 0 0 0 2px rgba(214, 168, 70, .35); }
 .b-acts { display: flex; gap: 8px; } .b-acts .pill { flex: 1; } .pill[aria-pressed=true].on { background-color: #f6e3b4; color: #5b3f0c; }
+.build-name { display: none; }
+@media (orientation: landscape) {
+  .bcard.hint .build-name { display: inline; }
+  .bcard.hint .b-acts .go { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+}
 .b-more { justify-self: start; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--moss); font-size: calc(12.5px * var(--ts)); text-decoration: underline; text-underline-offset: 3px; text-align: left; }
 .b-bar { height: 8px; border-radius: 5px; background: #e8e0cd; overflow: hidden; margin: 2px 0 10px; } .b-bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #d6a846, #6f9455); }
 .bcard.later { padding: 0; background: #faf6ec; color: var(--ink); flex-direction: row; min-height: 76px; } .bcard.later .thumb { width: 84px; height: auto; align-self: stretch; filter: saturate(.35) opacity(.75); } .bcard.later .bc { flex: 1; min-width: 0; align-content: center; }

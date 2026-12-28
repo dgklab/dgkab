@@ -6,12 +6,12 @@ import { SPECIES } from './species.js';
 import { SEASONAL } from './seasonal.js';
 
 export const FAMILIES = {
-  log: { short: 'Four of them make a workbench.', name: 'Logs', from: 'Every grown tree', text: 'The foundation of all of it. A log can be stacked, sawn into planks, squared into a beam, or put straight into a wall.', matters: 'Four pine logs make a workbench, and most of what you will ever build starts there.' },
+  log: { short: 'Four make a workbench.', name: 'Logs', from: 'Every grown tree', text: 'The foundation of all of it. A log can be stacked, sawn into planks, squared into a beam, or put straight into a wall.', matters: 'Four pine logs make a workbench, and most of what you will ever build starts there.' },
   seed: { short: 'Put one in open ground and it knows what to do.', name: 'Seeds', from: 'The crown of a felled tree', text: 'Small enough to lose in a pocket. Put one in open ground and it knows what to do.', matters: 'What you plant is yours. Whatever you build of it one day remembers that.' },
   bark: { short: 'Twisted, it becomes cord.', name: 'Bark', from: 'Every trunk, and old stumps', text: 'It comes off in strips. The inner fibres are soft, and stronger than they look.', matters: 'Twisted, it becomes cord, and cord holds nearly everything together: tools, doors, bridges.' },
   branch: { short: 'They feed a fire.', name: 'Branches', from: 'Every crown', text: 'What is left when the trunk is gone. Not much to look at, and always a use for them.', matters: 'They feed a fire, and pack the inside of walls and bridges.' },
   resin: { short: 'It seals a window and feeds a lantern.', name: 'Resin', from: 'Conifers: pine, cedar and spruce', text: 'The tree’s own bandage. It is sticky for a week and hard as glass after that.', matters: 'It seals a window, feeds a lantern, and becomes varnish.' },
-  figured: { name: 'Rare grain', from: 'A few trees, often old ones', text: 'Now and then a tree grows in a way that nobody can explain, and it shows inside.', matters: 'The bark tells you which trees to hope for.' },
+  figured: { name: 'Rare grain', from: 'A few trees, often old', text: 'Now and then a tree grows in a way that nobody can explain, and it shows inside.', matters: 'The bark gives it away.' },
   plant: { name: 'In season', from: 'The forest floor, one season at a time', text: '', matters: 'They come back overnight, and again every year.' },
 };
 // What is worth keeping a page about, in the order of the journal.

@@ -29,7 +29,7 @@ export const SKIES = [
     says: ['I counted to ninety. Then they turned, and I had to start again.', 'They have been to places. One can hear it.', 'Every year I think: take me. And then I think of my bed.'],
     after: 'There was a feather on my step. I think that it was a thank you.', was: 'the geese went over, all day long' },
   { id: 'stars', seasons: ['summer', 'autumn'], from: 0.78, to: 0.995, weather: 'clear', day: 'fallen_star', next: true,
-    omen: 'Do not go to bed too early tomorrow. That is all I am saying.', title: 'The stars are coming loose', text: 'One there. And there! Stay up for a while.',
+    omen: 'Do not go to bed too early tomorrow. That is all I am saying.', title: 'The stars are coming loose', text: 'One there. And there! Stay a while.',
     says: ['I have used up all my wishes. May I borrow one?', 'THERE! No. You looked the wrong way. There!', 'My grandmother said that each of them is somebody who has just remembered something.'],
     after: 'One of them came down on this side of the water. I heard it. It said “pff”.', was: 'the stars came loose, and people stayed up' },
   { id: 'aurora', seasons: ['winter'], from: 0.76, to: 0.995, weather: 'clear', day: 'lie_down',

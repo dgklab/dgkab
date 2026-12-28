@@ -471,8 +471,8 @@ class App {
       setTimeout(() => { if (!this.chopping && !inYard(this.game.state, this.game.state.player.x, this.game.state.player.z)) { this.carry = { t: 0 }; w.character.setCarry(SPECIES_BY_ID[tree.sp].bark); } }, 4000);
       this.save();
     });
-    g.on('hail', () => { this.ui.tell('friends', 'Across the stream', 'Somebody is waving', 'There is a kiln over there, and somebody beside it. Tap them to call across.', { still: () => !g.state.across?.met && !g.state.across?.over }); this.audio.pluck?.(520, 0.05, this.audio.sfx, 0.3); });
-    g.on('crossing', () => this.ui.toastNote('Tobben is on his way over'));
+    g.on('hail', () => { this.ui.tell('friends', 'Across the stream', 'Somebody is waving', 'By a kiln over there. Tap them to call across.', { still: () => !g.state.across?.met && !g.state.across?.over }); this.audio.pluck?.(520, 0.05, this.audio.sfx, 0.3); });
+    g.on('crossing', () => this.ui.toastNote('Tobben is on his way'));
     g.on('crossed', ({ v, line }) => {
       this.haptic('success'); this.audio.success(); this.save(); const p = g.state.player;
       if (this.mode === 'normal' && !this.ui.panel && !this.chopping && !this.fishing && !this.playing && Math.hypot(p.x - v.x, p.z - v.z) < 8) { this.path = null; this.action = null; this.select(null); this.face({ x: Math.floor(v.x), z: Math.floor(v.z) }); this.ui.showContext('person', { patron: v.patron, line, v }); }
@@ -494,7 +494,7 @@ class App {
     });
     g.on('movedIn', ({ id, building: b }) => { const V = w.character.group.position.constructor; w.particles.sparkle(new V(b.x + 1, this.game.heightAt(b.x + 1, b.z + 1) + 1.6, b.z + 1), '#ffe9a8', 30); a.success(); w.character.cheer = 1.2; this.save(); });
     g.on('grew', () => this.save());
-    g.on('ownTimber', ({ building: b }) => setTimeout(() => this.ui.toastNote(`This ${SPECIES_BY_ID[b.mat].short.toLowerCase()} you planted yourself, on day ${b.sown + 1}`, true), 900));
+    g.on('ownTimber', ({ building: b }) => setTimeout(() => this.ui.toastNote(`You planted this ${SPECIES_BY_ID[b.mat].short.toLowerCase()} on day ${b.sown + 1}`, true), 900));
     g.on('built', ({ building: b }) => { // put together piece by piece (world/raising.js), with the forester at it
       const it = w.buildings.items.get(b.id); this.save(); if (!it?.raising || this.settings.reducedMotion) { a.build(); this.haptic('medium'); return; }
       const [bw, bd] = footprint(BUILDING_BY_ID[b.type], b.rot);
