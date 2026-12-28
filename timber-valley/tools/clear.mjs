@@ -42,7 +42,10 @@ async function look([width, height], size) {
     g.checkGoals = () => {}; s.poi.old_cabin = { day: 0 }; s.seen.old_axe_head = 1;
   });
   // What the label says, and whether it can be read: not under a panel, not cut off.
-  const label = () => page.evaluate(() => {
+  // A panel can make the name of the valley taller, and the label moves down with it when
+  // the next frame is laid out. Measure what is drawn, not the moment before.
+  const label = () => page.evaluate(async () => {
+    await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
     const el = document.querySelector('.goal'), r = el.getBoundingClientRect(), now = el.querySelector('.goal-now span'), sheet = document.querySelector('.sheet')?.getBoundingClientRect(), hud = document.querySelector('.hud-tl .chip')?.getBoundingClientRect(), W = innerWidth;
     const range = document.createRange(); let cut = false; for (const q of [now, el.querySelector('.goal-c')]) { range.selectNodeContents(q); for (const b of range.getClientRects()) if (b.right > r.right + 1 || b.bottom > r.bottom + 1 || b.right > W) cut = true; }
     const meets = (a, b) => b && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
