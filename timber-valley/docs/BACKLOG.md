@@ -30,6 +30,8 @@ For every version: all ten checks pass here and on GitHub, worlds from every ear
 
 171. **2.27.3 Less to read on the way home** – *K-07, verified locally on 28 December 2026*. Shorter instructions keep the story clues, controls and material requirements visible. All three screens reached the cabin within the existing limits, with identical results across three runs per screen. [Test report and pictures](TEST_REPORT.md#k-07).
 
+172. **A neighbour shut in by the woods** – *found in K-09, a fault in the game, not fixed; Daniel decides*. Trees can grow up around a neighbour until they reach only a tile or three. Then they never come to the first supper, evening after evening, and `g_supper` cannot be done until one happens to fell the right tree. Nothing says so. Proposal: let neighbours squeeze between the trunks when there is no other way, as the player and Tobben already do (`Game.squeeze`). Done when a model test with a neighbour shut in reaches the supper, and `ALL=1` with `LUCK=0`, `1` and `6` reaches every goal in world 12. [How to see it](TEST_REPORT.md#k-09).
+
 169. **A house in stages** – *looked into, not built; three decisions wait* (docs/HOUSE_IN_STAGES.md). Frame, walls, roof, home, at the same price as today.
    - Done when a new player eats with two others before the village grows, and the note asks without answering. Decision A taken: the hut tells of a child, Hedvig says who, in new worlds only.
 

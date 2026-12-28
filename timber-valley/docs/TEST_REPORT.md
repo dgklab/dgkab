@@ -2,6 +2,54 @@
 
 [Projektöversikt](../PROJECT_STATUS.md) · [Beslut](DECISIONS.md) · [Körinstruktioner](../README.md#tests)
 
+## K-09
+
+**2026-12-28 · Claude Code · Kinwood 2.27.3, bygge 160** · Windows, Node.js 24, Playwright och Chromium med SwiftShader. Lokal arbetskopia på `claude/great-brown-tak600` med `afcfede` som bas. Spelets filer är oförändrade.
+
+**Långtestet är upprepningsbart.** `ALL=1 REPEAT=3` nådde alla 31 mål i nio av nio genomspelningar. Omgång 2 och 3 var identiska med omgång 1 på varje skärm. **Stoppet vid kvällsmaten är ett spelfel** som finns kvar i spelet.
+
+| Skärm | Startvärde | Omgång 1 / 2 / 3, simulerade minuter | Alla mål | Samma förlopp |
+| --- | ---: | --- | --- | --- |
+| 375 × 667 | 12345 | 21,7 / 21,7 / 21,7 | 3 av 3 | Ja |
+| 667 × 375 | 777 | 23,6 / 23,6 / 23,6 | 3 av 3 | Ja |
+| 820 × 1180 | 12 | 31,9 / 31,9 / 31,9 | 3 av 3 | Ja |
+
+### Mätmetod
+
+- `ALL=1` använder samma testklocka som [K-06](#k-06), med 50 ms per steg och fast slump. CSS-övergångar är avstängda i det fasta läget. Eftersom sidan inte ritar bildrutor under spelet kontrollerar klockan själv storleksändringar i gränssnittet två gånger per simulerad sekund.
+- Jämförelsen omfattar varje mål och tryck med tidpunkt och position, samt dygnstid, spelarens plats och antal träd vid varje nytt mål. Första avvikelsen skrivs ut som `DIFF` och underkänner körningen. Ord räknas inte i långtestet.
+- `LUCK=n` ger samma värld med annan, upprepningsbar slump. `VARIED=1` ger verklig slump och klocka, nu även med `ALL=1`.
+- **Standardvalet i långtestet är `LUCK=2` på alla skärmar.** Det är den första slumpväg där alla tre når målen. Valet gör att standardtestet och CI inte fångar spelfelet nedan. Mål, ledtrådar och tidsgränser är oförändrade.
+
+### Stoppet vid kvällsmaten hos Ember
+
+- **Reproduktion** · `ALL=1 LUCK=0 SIZE=820x1180 npm run newcomer -- 12` stannar vid `g_supper` efter 39,4 minuter, samma mål och tid som i GitHub-loggen. Tar cirka en minut.
+- **Orsak** · Grannen Isa når bara en ruta (`LUCK=0` och `6`, ruta 8,31) eller tre rutor (`LUCK=1`, ruta 7,30) eftersom träd och huset stänger vägen. Tobben sätter sig vid bordet men Isa kommer aldrig, och kortet säger kväll efter kväll att någon är på väg.
+- **Kontroll utan webbläsare** · I spelmodellen kom båda gästerna första kvällen när Isa kunde gå fritt. Med tre träd runt Isa blev måltiden inte av på fyra kvällar. När ett av träden fälldes kom båda första kvällen.
+- **Förekomst** · Med `LUCK` 0–6 fastnade startvärde 12 i tre av sju genomspelningar. De två mobilvärldarna klarade 14 av 14. Det säger inget om hur ofta riktiga spelare drabbas. En spelare som fäller rätt träd kommer vidare, men inget i spelet talar om det.
+- **GitHub-körningen** · Samma mål, skärm och tid talar starkt för samma orsak. Loggen visar inte var grannen stod, så just den körningen är inte bevisad.
+- **Förslag** · Låt grannar tränga sig mellan stammarna när ingen annan väg finns, som spelaren och Tobben redan kan. Se [backlogg 172](BACKLOG.md). Ingen ändring är gjord i spelet.
+
+### Rättat i testspelaren
+
+Med fast slump stannade 375 × 667 först vid `g_yard`. Efter ”Show me” kan en stilla stund göra knapparna otryckbara, så att målkortet blev kvar öppet över platsen. Testspelaren fäller nu ihop ett öppet kort före nästa steg. Ändringen gäller även det varierade långtestet. Vid `STUCK` skrivs också ut vilka grannar som är instängda och hur många rutor de når.
+
+### Övriga körningar
+
+| Kommando | Resultat |
+| --- | --- |
+| CI:s tre kommandon med `ALL=1 HIST=1 SIZE=…` och startvärde | Godkända. Samma speltider som i tabellen ovan. |
+| `REPEAT=3 npm run newcomer` | Godkänt. 1 044 / 1 019 / 1 128 ord, samma som i [K-07](#k-07). Synlighetskontrollen passerade. |
+| `VARIED=1 npm run newcomer` | Godkänt. 873 / 859 / 980 ord. |
+| `ALL=1 VARIED=1 npm run newcomer` | Godkänt. Alla 31 mål på tre skärmar efter 22,1 / 27,1 / 30,9 simulerade minuter. |
+| Negativ kontroll med annan slump i omgång 2 | Underkänd som avsett. `DIFF` vid händelse 16, där antalet träd skilde med ett. |
+| `VARIED=1` tillsammans med `REPEAT=2` eller `LUCK=3` | Avvisas med felmeddelande. |
+| `npm test` | 626 av 626 godkända, inga överhoppade. |
+
+Webbläsarkommandona kördes ett i taget, med ett undantag. `npm test` kördes delvis samtidigt med `LUCK=1` och negativkontrollen. Efter trippelkörningen ändrades bara diagnosraden för `STUCK`. CI-kommandona kördes med slutversionen. Under arbetet kördes även tillfälliga diagnosversioner av testet, som är borttagna.
+
+**Avgränsning** · Egna kontroller av Claude Code på Windows. Det nya långtestet är inte kört på GitHub eller Linux, och upprepningsbarheten är inte visad mellan olika datorer. Ingen oberoende granskning, ingen fysisk iPhone och inga speltester med människor.
+
 ## K-03
 
 **2026-12-28 · Claude Code · Kinwood 2.27.3, bygge 160** · GitHub Actions, `ubuntu-latest`, Node.js 22, Playwright med Chromium och SwiftShader. Branch `claude/great-brown-tak600`.
@@ -21,7 +69,7 @@
 
 ### Kvarstående osäkerhet
 
-Orsaken till att `ALL=1` föll för `75cabef` är inte fastställd. Den loggen kräver inloggning och har inte lästs. Därefter har alla tre skärmarna passerat i två GitHub-körningar. Lokalt på Windows passerade fem av fem avslutade genomspelningar. En sjätte (820 × 1180, startvärde 12) avbröts av bevakningens tidsgräns på 30 minuter och saknar resultat. Testet använder verklig slump, så felet kan återkomma. Loggens slut syns i så fall direkt på körningens sida.
+**Rättelse i K-09, 2026-12-28** · Den samordnande agenten i T3 har läst loggen för `75cabef` via GitHub-integrationen och lämnat ett utdrag till Claude Code. Surfplattan (820 × 1180, startvärde 12) fastnade vid `g_supper` efter 39,4 simulerade minuter. Båda mobilskärmarna klarade samma körning. Samma stopp är återskapat och utrett i [K-09](#k-09). Efter `75cabef` passerade alla tre skärmarna i två GitHub-körningar. Lokalt på Windows passerade fem av fem avslutade genomspelningar. En sjätte (820 × 1180, startvärde 12) avbröts av bevakningens tidsgräns på 30 minuter och saknar resultat.
 
 Även `51260ac` och `104e0a0` föll i `clear` på GitHub. De loggarna har inte lästs, så det är inte bekräftat att orsaken var densamma.
 
