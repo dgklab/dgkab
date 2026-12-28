@@ -12,12 +12,12 @@ import { openWorld, startBrowser } from './test-browser.mjs';
 
 // VARIED keeps the original live clock and randomness, in the short and the long test.
 // LUCK=n is another run of the same world: other chances, but the same ones each time.
-// The long test uses 2 for every screen. In 0, 1 and 6 the woods shut in a neighbour in
-// world 12, who never comes to supper: a fault in the game (docs/BACKLOG.md, 172).
+// With ALL=1, the woods shut in a neighbour in world 12 in 0, 1 and 6. Until 2.27.4 the
+// supper never began there (docs/BACKLOG.md, 172).
 const repeats = Number(process.env.REPEAT ?? 1);
 // ALL=1 goes on to the last of the goals, asking “Show me” for each.
 const ALL = !!process.env.ALL, UNTIL = ALL ? 'g_commissions' : 'g_cabin', LIMIT = (ALL ? 4 : 1) * 3600; // hours of play that would be far too long
-const fixed = !process.env.VARIED, luck = Number(process.env.LUCK ?? (fixed && ALL ? 2 : 0));
+const fixed = !process.env.VARIED, luck = Number(process.env.LUCK ?? 0);
 if (!Number.isSafeInteger(repeats) || repeats < 1 || (!fixed && repeats > 1)) throw Error('REPEAT needs a positive integer, and cannot be combined with VARIED');
 if (!Number.isSafeInteger(luck) || luck < 0 || (!fixed && luck)) throw Error('LUCK needs zero or a positive integer, and cannot be combined with VARIED');
 const { server, browser } = await startBrowser();

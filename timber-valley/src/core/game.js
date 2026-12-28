@@ -148,6 +148,20 @@ export class Game extends Emitter {
     const open = (x, z) => this.walkable(x, z) || (x === sx && z === sz) || this.index.trees.has(z * t.W + x) || !!this.folkTiles?.has(z * t.W + x) || !!(over && ((this.buildingAt(x, z) && over(this.buildingAt(x, z))) || this.modules.furnished(x, z, 0)));
     return findPath(t.W, t.H, open, sx, sz, goals, 6000, this.modules.slots.size ? (...e) => this.modules.blocked(...e) : null);
   }
+  // A neighbour the woods have grown up around: is there next to nowhere to go?
+  shutIn(x, z) {
+    const W = this.terrain.W, q = [[Math.floor(x), Math.floor(z)]], seen = new Set([q[0][1] * W + q[0][0]]), wall = this.modules.slots.size > 0;
+    for (let i = 0; i < q.length && q.length < 12; i++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const [px, pz] = q[i], nx = px + a, nz = pz + b, n = nz * W + nx;
+      if (!seen.has(n) && this.walkable(nx, nz) && !(wall && this.modules.blocked(px, pz, nx, nz))) { seen.add(n); q.push([nx, nz]); }
+    }
+    return q.length < 12;
+  }
+  // The way for them, between the trunks and past nothing else.
+  between(fromX, fromZ, goals) {
+    const t = this.terrain, sx = Math.floor(fromX), sz = Math.floor(fromZ), open = (x, z) => this.walkable(x, z) || (x === sx && z === sz) || (this.index.trees.has(z * t.W + x) && !this.folkTiles?.has(z * t.W + x));
+    return findPath(t.W, t.H, open, sx, sz, goals, 6000, this.modules.slots.size ? (...e) => this.modules.blocked(...e) : null);
+  }
   // Somewhere to stand by (x, z) when every tile round it is taken by trees or
   // by what the neighbours have put there: then between two of them.
   roundabout(x, z) {

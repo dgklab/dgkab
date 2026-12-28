@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-28 · 2.27.4 · 172 · Alla kommer till bordet
+**Question:** Vem bodde i stugan? Frågan finns redan och ställs vid kvällsmaten hos Ember. En spelare vars granne var instängd av träd fick aldrig höra den. Inget nytt läggs till och inget gammalt byter betydelse. Rättningen hör till steget ”hur gör jag?”: ett mål som såg nåbart ut gick inte att nå. Den som hellre hugger ved märker ingen skillnad.
+**Ändrat** · En granne som är väntad vid bordet, eller som når färre än tolv rutor, tar sig mellan stammarna när ingen vanlig väg finns. Tobben gör likadant på väg till bordet. Den vanliga vägen prövas alltid först. Hus, vatten, väggar och grannarnas egna saker stänger fortfarande vägen. Träden står kvar.
+**Bakgrund** · [K-09](TEST_REPORT.md#k-09) visade felet i värld 12. Spelaren och Tobben kunde redan tränga sig mellan träd i andra lägen, men inte grannarna.
+**Mätningar** · 629 av 629 Node-tester passerade. De två nya testen med en instängd granne föll på den gamla koden. Alla 31 mål nåddes i värld 12 med `LUCK=0`, `1` och `6`, där alla tre tidigare fastnade. Startvyn hade 144 av 160 tillåtna ritanrop. Med startvärde 12345 nådde modellen mål 18 efter 10 simulerade minuter. Uppdragstestet lämnade 10 grenar, 8 bark, 18 ekfrön och 0 tallfrön. Se [testrapporten](TEST_REPORT.md#172) för omkörningar.
+**Speltest och GQI** · Inget nytt speltest med människor. Oförändrad GQI. Hur ofta riktiga spelare drabbades är okänt.
+**Nästa steg** · Daniel ordnar speltest 147 innan beslut om 2.28.
+
 ## 2026-12-27 · 2.27.3 · K-07 · Mindre att läsa på vägen till stugan
 **Question:** Vem bodde här, och vem står på andra sidan bron? Frågorna finns redan. Kortare instruktioner ska ge ledtrådarna mer plats i steget ”hur gör jag?”. Gamla platser behåller sin betydelse och den som hellre hugger ved kan fortfarande avstå från berättelsen utan att förlora något.
 **Ändrat** · Claude kortade de engelska nybörjartexterna. Codex granskade ordval och spelregler, förtydligade bland annat hur mycket arbetstid vedstället sparar och behöll Embers anteckning om eken i sin helhet. Kostnader, målordning och sparformat är oförändrade.

@@ -108,7 +108,7 @@ cmd.exe /c "set ALL=1&& set VARIED=1&& npm run newcomer"
 - `REPEAT=3` opens fresh worlds for three rounds and compares each screen with its first run. A difference in goals, taps, texts, timing or totals prints the first differing event and fails the command. Event times are simulated milliseconds. `LINES=1` prints newly visible text with source and simulated minutes.
 - `ALL=1` plays every goal with the same fixed clock. It compares goals and taps, with the time of day, position and number of trees at each new goal, but does not count words. `SIZE=820x1180 npm run newcomer -- 12` plays one screen, as CI does.
 - `VARIED=1` keeps the live clock and random events, in the short test and with `ALL=1`. The long one also keeps CSS animations and takes several minutes. `VARIED=1` cannot be combined with `REPEAT` or `LUCK`.
-- `LUCK=n` plays the same world with other chances, repeatably. The short test uses 0 and the long one 2. With `ALL=1`, 0, 1 and 6 stop at the supper in world 12: the woods shut in a neighbour, a known fault in the game (backlog 172). `STUCK` then names who is shut in and where.
+- `LUCK=n` plays the same world with other chances, repeatably. The default is 0. With `ALL=1`, the woods shut in a neighbour in world 12 in 0, 1 and 6, which stopped the supper until 2.27.4 (backlog 172). `STUCK` names anybody who is shut in, and where.
 - `FAIL` after reaching the cabin means a check failed. `STUCK` means the player did not finish. A repeatability pass can coexist with a reading-limit failure. The default limits remain 1,060 words on phones, 1,200 on larger screens, 450 in the first minute and four cards to close.
 
 ## Folders

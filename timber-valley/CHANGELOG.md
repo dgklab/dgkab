@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.27.4 – Everybody comes to the table
+- A neighbour whose door the woods have grown up around squeezes between the trunks, as you can. Before, they could stay there for good, and the first supper at Ember’s cabin never began.
+- Tobben does the same when he is waited for at the table. Whoever can walk round still does.
+
 ## 2.27.3 – Less to read on the way home
 - Shorter hints leave room for Ember’s notes and the question of who lives across the bridge.
 - The old stones tell you what you save, with the building and its materials just below. The log rack tip says how much time it saves at nearby benches and saws.

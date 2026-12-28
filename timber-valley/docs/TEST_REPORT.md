@@ -2,6 +2,47 @@
 
 [Projektöversikt](../PROJECT_STATUS.md) · [Beslut](DECISIONS.md) · [Körinstruktioner](../README.md#tests)
 
+## 172
+
+**2026-12-28 · Claude Code · Kinwood 2.27.4, bygge 161** · Windows, Node.js 24, Playwright och Chromium med SwiftShader. Branch `claude/great-brown-tak600` med `06cd822` som bas.
+
+**Den instängda grannen kommer till bordet.** Värld 12 klarar alla 31 mål i de tre slumpvägar där den tidigare fastnade vid `g_supper`.
+
+| `ALL=1 SIZE=820x1180`, startvärde 12 | Före | Efter |
+| --- | --- | --- |
+| `LUCK=0` | Fastnade, 39,4 min | Alla 31 mål, 25,3 min |
+| `LUCK=1` | Fastnade, 39,6 min | Alla 31 mål, 33,4 min |
+| `LUCK=6` | Fastnade, 38,9 min | Alla 31 mål, 25,1 min |
+
+Tiderna är simulerade minuter. Det förvalda långtestet använder åter `LUCK=0` på alla skärmar, så CI kör nu fallet som tidigare fastnade. Valet av `LUCK=2` i [K-09](#k-09) gäller inte längre.
+
+### Regressionstest
+
+`tests/supper.test.js` stänger in Isa med träd när bordet är framme, med en respektive tre fria rutor kvar. Båda testen föll på den gamla koden eftersom Isa aldrig kom, och passerar nu. De kontrollerar också att Isa bara går genom trädrutor och att träden står kvar. Ett tredje test visar att en granne med fri väg inte tränger sig, och att andra hinder fortfarande stoppar.
+
+### Lokala kontroller
+
+| Kommando | Resultat |
+| --- | --- |
+| `npm test` | 629 av 629 godkända, inga överhoppade. |
+| `ALL=1 REPEAT=2 npm run newcomer` | Godkänt. 21,5 / 26,9 / 25,3 minuter, identiska omgångar. Mobiltiderna är desamma som med `LUCK=0` före rättningen. |
+| `REPEAT=2 npm run newcomer` | Godkänt. 1 044 / 1 019 / 1 128 ord, oförändrat. |
+| `budget`, `sound`, `restless`, `lived`, `title` | Godkända. Startvyn 144 av 160 ritanrop. |
+| `a11y`, stående och liggande | Godkända. |
+| `clear` | Underkänt första gången, godkänt efter rättning av testet. Se nedan. |
+
+Webbläsarkommandona kördes ett i taget. `npm test` kördes delvis samtidigt med `LUCK=0`.
+
+### Avvikelse i `clear`
+
+Första körningen föll i 667 × 375 med stor text: `the card of the stones hides most of what it takes`. Kortets höjd följer måletiketten och räknas om en bildruta efter att en panel stängts. Med panelen öppen är värdet 230 px och efteråt 157 px. Kortet underkänns från 215 px, och bara i stor text. Felet kom inte tillbaka i nya körningar, heller inte under last. Förklaringen bygger därför på de uppmätta värdena. Testet väntar nu två bildrutor före mätningen, som måletiketten redan gör sedan [K-03](#k-03). Kravet är oförändrat. Hela `clear` passerade därefter på fyra skärmar i två textstorlekar.
+
+### Bilder
+
+Uppställd scen i värld 12 med fyra tillagda träd runt Isa. Isa mellan stammarna: [stående](audit/172/between-375.png), [liggande](audit/172/between-667.png). Isa och Tobben vid bordet: [stående](audit/172/table-375.png), [liggande](audit/172/table-667.png).
+
+**Avgränsning** · Egna kontroller av Claude Code. Ingen oberoende granskning, ingen fysisk iPhone och inga speltester med människor.
+
 ## K-09
 
 **2026-12-28 · Claude Code · Kinwood 2.27.3, bygge 160** · Windows, Node.js 24, Playwright och Chromium med SwiftShader. Lokal arbetskopia på `claude/great-brown-tak600` med `afcfede` som bas. Spelets filer är oförändrade.

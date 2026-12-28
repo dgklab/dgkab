@@ -12,6 +12,7 @@ import { placeText } from '../src/systems/ember.js';
 import { chronicle } from '../src/systems/chronicle.js';
 import { awaited, guestOf, haveSupper, ready, readSupper, seated, setTable, supperCard, supperNow, supperTouches, tableOf } from '../src/systems/supper.js';
 import { SUPPER, NOTE } from '../src/data/supper.js';
+import { makeTree } from '../src/core/worldgen.js';
 import { LEGEND, truthOf } from '../src/data/legend.js';
 import { HEDVIG, aboutHedvig, hedvigSays, isDue } from '../src/data/hedvig.js';
 import { GOALS } from '../src/data/goals.js';
@@ -56,6 +57,32 @@ test('an evening missed is no loss: they come again, also after saving', () => {
   const g = world(777), s = g.state; neighbour(g); s.time.t = 0.721; assert.ok(go(g, 140, () => ready(g))); s.time.t = 0.94; go(g, 2); assert.ok(awaited(s)); assert.equal(supperCard(g).do, null);
   const back = deserialize(serialize(s)); assert.deepEqual(back.supper, s.supper); const h = new Game(back); h.visitors = new Visitors(h); h.state.time.day++; h.state.time.t = 0.721; const told = []; h.on('table', () => told.push(1));
   assert.ok(go(h, 150, () => ready(h))); assert.equal(told.length, 0, 'said only once'); assert.deepEqual(h.state.supper.at, s.supper.at);
+});
+// The woods can grow up round a neighbour's own door (backlog 172). Trees on every
+// tile next to the `room` tiles they can reach, once the table has been carried out.
+function shutIn(g, room, who = 'isa') {
+  const s = g.state, W = g.terrain.W, next = ([x, z]) => [[x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]]; s.time.t = 0.4;
+  const v = g.folk.list.find((p) => p.patron === who); go(g, 600, () => v.state === 'work' && !v.path.length); assert.equal(v.path.length, 0);
+  s.time.t = 0.721; v.t = 9; go(g, 2); assert.ok(s.supper.at && !v.path.length);
+  const inside = [[Math.floor(v.x), Math.floor(v.z)]], has = (l, q) => l.some((p) => p[0] === q[0] && p[1] === q[1]);
+  for (let i = 0; i < inside.length && inside.length < room; i++) for (const q of next(inside[i])) if (inside.length < room && g.walkable(...q) && !has(inside, q)) inside.push(q);
+  const trees = []; for (const p of inside) for (const [x, z] of next(p)) if (!has(inside, [x, z]) && (g.walkable(x, z) || g.folkTiles?.has(z * W + x)) && !g.index.trees.has(z * W + x)) { const t = makeTree(900000 + trees.length, 'pine', x, z, 4, () => 0.5); s.trees.push(t); g.index.trees.set(z * W + x, t); trees.push(t); }
+  assert.ok(trees.length); return { v, trees, inside };
+}
+for (const room of [1, 3]) test(`a neighbour the woods have shut in still comes to the table (${room} open tiles)`, () => {
+  const g = world(12), s = g.state; neighbour(g); const { v, trees, inside } = shutIn(g, room), out = [[g.terrain.start.x, g.terrain.start.z]];
+  assert.equal(g.path(v.x, v.z, out), null, 'no ordinary way out'); const n = s.buildings.length;
+  const bad = []; let between = false;
+  assert.ok(go(g, 150, () => { const x = Math.floor(v.x), z = Math.floor(v.z), tree = g.index.trees.has(z * g.terrain.W + x); between ||= tree; if (!tree && !g.walkable(x, z) && !inside.some((p) => p[0] === x && p[1] === z)) bad.push([x, z]); return ready(g); }), `only ${seated(g).map((p) => p.patron)}`);
+  assert.ok(between, 'between the trunks'); assert.deepEqual(bad, [], 'and through nothing else'); assert.ok(trees.every((t) => s.trees.includes(t) && !t.stump), 'the trees stand'); assert.equal(s.buildings.length, n);
+});
+test('nobody squeezes who can walk round, and only trees let one through', () => {
+  const g = world(12); neighbour(g); g.state.time.t = 0.721; const v = g.folk.list.find((p) => p.patron === 'isa'); let thin = false;
+  assert.ok(go(g, 140, () => { thin ||= !!v.thin; return ready(g); })); assert.ok(!thin, 'the ordinary way');
+  const h = world(12); neighbour(h); const { v: w, trees } = shutIn(h, 1), W = h.terrain.W, at = new Set(trees.map((t) => t.z * W + t.x));
+  // The same ring of something else, such as walls or water.
+  for (const t of trees) h.index.trees.delete(t.z * W + t.x); h.walkable = ((f) => (x, z) => !at.has(z * W + x) && f.call(h, x, z))(h.walkable);
+  const from = [w.x, w.z]; assert.ok(!go(h, 60, () => ready(h))); assert.deepEqual([w.x, w.z], from, 'other things still stand in the way');
 });
 test('something built where the table stood: it finds another place', () => {
   const g = world(), s = g.state; neighbour(g); s.time.t = 0.721; go(g, 3); const at = s.supper.at; assert.ok(at); g.buildingAt = ((f) => (x, z) => (x === at[0] && z === at[1] ? { id: 1 } : f.call(g, x, z)))(g.buildingAt);

@@ -113,9 +113,10 @@ export class Across {
     this.next();
   }
 
-  go(goals, then) {
-    const v = this.v, path = goals.length ? this.game.path(v.x, v.z, goals) : null; if (!path) return false;
-    v.path = path.slice(1).map(([x, z]) => [x + 0.5, z + 0.5]); v.goal = then; v.state = 'home'; v.work = null; v.table = false; v.stuck = 0; v.hurry = 0; if (!v.path.length) this.arrive(); return true;
+  // `must`: he is waited for at the table, and squeezes between the trunks if there is no other way.
+  go(goals, then, must = false) {
+    const v = this.v; let path = goals.length ? this.game.path(v.x, v.z, goals) : null; const thin = !path && must && goals.length > 0; if (thin) path = this.game.between(v.x, v.z, goals); if (!path) return false;
+    v.thin = thin; v.path = path.slice(1).map(([x, z]) => [x + 0.5, z + 0.5]); v.goal = then; v.state = 'home'; v.work = null; v.table = false; v.stuck = 0; v.hurry = 0; if (!v.path.length) this.arrive(); return true;
   }
   // The moment there is a way, he is on it.
   cross() {
@@ -173,7 +174,7 @@ export class Across {
     const g = this.game, s = g.state, a = this.a, v = this.v, t = s.time.t, night = t > 0.86 || t < 0.22, [cx, cz] = a.at; v.work = null; v.t = 4; this.busy = null; nailed(v);
     if (v.cuts) { const tree = v.cuts; v.cuts = null; if (this.cut(tree, v)) v.carry = '#7c5238'; }
     if (v.task) { const did = v.task; v.task = null; finish(g, did); }
-    const table = a.over ? tableOf(s) : null; if (table && !a.load && !a.basket && this.go((g.visitors?.seats(table, v) ?? RING.map(([x, z]) => [table.x + x, table.z + z]).filter((q) => g.walkable(...q))).slice(0, 5), { kind: 'supper', at: [table.x + 0.5, table.z + 0.5] })) return;
+    const table = a.over ? tableOf(s) : null; if (table && !a.load && !a.basket && this.go((g.visitors?.seats(table, v) ?? RING.map(([x, z]) => [table.x + x, table.z + z]).filter((q) => g.walkable(...q))).slice(0, 5), { kind: 'supper', at: [table.x + 0.5, table.z + 0.5] }, true)) return;
     if (a.pot) { v.state = v.state === 'work' ? 'sit' : 'work'; v.pose = 'stir'; v.t = v.state === 'sit' ? 26 : 9; v.heading = Math.atan2(a.pot.mid[0] - v.x, a.pot.mid[1] - v.z); return; }
     if (a.load || a.basket) {
       const racks = RACKS.flatMap((type, i) => s.buildings.filter((b) => b.type === type).map((b) => [b, away(b.x, b.z, v.x, v.z) + i * 3])).sort((p, q) => p[1] - q[1]).slice(0, 4);

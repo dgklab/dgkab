@@ -529,9 +529,13 @@ export class Folk {
     if ((v.t -= dt) > 0) return;
     v.work = null; nailed(v); this.next(v, night && !(v.patron === guestOf(s) && tableOf(s)), t);
   }
-  go(v, goals, then) {
-    const path = goals.length ? this.game.path(v.x, v.z, goals) : null;
+  // `must`: they are waited for. Then, or when the woods have shut them in, they
+  // squeeze between the trunks as you can, if there is no other way.
+  go(v, goals, then, must = false) {
+    const g = this.game; let path = goals.length ? g.path(v.x, v.z, goals) : null; const thin = !path && goals.length > 0 && (must || g.shutIn(v.x, v.z));
+    if (thin) path = g.between(v.x, v.z, goals);
     if (!path) return false;
+    v.thin = thin;
     v.path = path.slice(1).map(([x, z]) => [x + 0.5, z + 0.5]); v.goal = then; v.state = 'home'; v.stuck = 0; v.hurry = 0;
     if (!v.path.length) this.arrive(v);
     return true;
@@ -543,7 +547,7 @@ export class Folk {
     if (v.fells) { const t = v.fells; v.fells = null; if (treeToday(g)) thin(g, t, v); }
     if (!home) return;
     if (night) { if (!this.go(v, besides(g, home).slice(0, 2), { kind: 'bed' })) { v.state = 'in'; } return; }
-    const table = v.patron === guestOf(s) ? tableOf(s) : null; if (table && this.go(v, (g.visitors?.seats(table, v) ?? []).slice(0, 5), { kind: 'fire', fire: table })) return;
+    const table = v.patron === guestOf(s) ? tableOf(s) : null; if (table && this.go(v, (g.visitors?.seats(table, v) ?? []).slice(0, 5), { kind: 'fire', fire: table }, true)) return;
     if (t > 0.74) {
       const own = fireAt(s), fire = [...(own ? [own] : []), ...s.buildings.filter((b) => b.type === 'campfire')].filter((b) => Math.hypot(b.x - home.x, b.z - home.z) < 34).sort((a, b) => Math.hypot(a.x - v.x, a.z - v.z) - Math.hypot(b.x - v.x, b.z - v.z))[0];
       const seats = fire ? g.visitors?.seats(fire, v) ?? [] : [];
@@ -590,7 +594,7 @@ export class Folk {
     this.go(v, besides(g, home), { kind: 'look', at: mid(home) });
   }
   arrive(v) {
-    const goal = v.goal ?? {}; v.goal = null;
+    const goal = v.goal ?? {}; v.goal = null; v.thin = false;
     if (goal.at) v.heading = Math.atan2(goal.at[0] - v.x, goal.at[1] - v.z);
     v.carry = null;
     if (goal.kind === 'bed') { v.state = 'in'; return; }
