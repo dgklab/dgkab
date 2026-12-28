@@ -1,5 +1,6 @@
-# Kinwood: model tests and the draw-call budget on every push and
-# pull request that touches the game.
+# Kinwood: model tests and every browser check on every push and pull request
+# that touches the game. Each check has a machine of its own, so they run at the
+# same time without slowing each other, and one failure does not hide the rest.
 name: Kinwood
 on:
   push:
@@ -8,36 +9,42 @@ on:
     paths: ['timber-valley/**', '.github/workflows/timber-valley.yml']
 jobs:
   test:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Model tests, run: npm test, browser: false }
+          - { name: Draw-call budget, run: npm run budget, browser: true }
+          - { name: Sound check (no harsh or clipping sounds), run: npm run sound, browser: true }
+          - { name: 'Accessibility check (text size, contrast, reduced motion)', run: npm run a11y, browser: true }
+          - { name: 'The same, with the phone on its side', run: SIDEWAYS=1 npm run a11y, browser: true }
+          - { name: A newcomer who only follows the light reaches the cabin, run: npm run newcomer, browser: true }
+          # The same three seeds and screens as ALL=1 without arguments.
+          - { name: 'Every goal by asking “Show me”, 375x667', run: ALL=1 HIST=1 SIZE=375x667 npm run newcomer -- 12345, browser: true }
+          - { name: 'Every goal by asking “Show me”, 667x375', run: ALL=1 HIST=1 SIZE=667x375 npm run newcomer -- 777, browser: true }
+          - { name: 'Every goal by asking “Show me”, 820x1180', run: ALL=1 HIST=1 SIZE=820x1180 npm run newcomer -- 12, browser: true }
+          - { name: Somebody who presses everything breaks nothing, run: npm run restless, browser: true }
+          - { name: And nothing in a valley that has been lived in for hours, run: npm run lived, browser: true }
+          - { name: 'And what to do next is said, and seen, on every screen', run: npm run clear, browser: true }
+          - { name: The title screen and several worlds, run: npm run title, browser: true }
     defaults:
       run:
+        shell: bash
         working-directory: timber-valley
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Model tests
-        run: npm test
       - name: Install headless Chromium
+        if: matrix.browser
         run: npm install --no-save playwright && npx playwright install --with-deps chromium
-      - name: Draw-call budget
-        run: npm run budget
-      - name: Sound check (no harsh or clipping sounds)
-        run: npm run sound
-      - name: Accessibility check (text size, contrast, reduced motion)
-        run: npm run a11y
-      - name: The same, with the phone on its side
-        run: SIDEWAYS=1 npm run a11y
-      - name: A newcomer who only follows the light reaches the cabin
-        run: npm run newcomer
-      - name: And every goal by asking “Show me”
-        run: ALL=1 npm run newcomer
-      - name: Somebody who presses everything breaks nothing
-        run: npm run restless
-      - name: And nothing in a valley that has been lived in for hours
-        run: npm run lived
-      - name: And what to do next is said, and seen, on every screen
-        run: npm run clear
-      - name: The title screen and several worlds
-        run: npm run title
+      - name: ${{ matrix.name }}
+        run: |
+          if { ${{ matrix.run }}; } 2>&1 | tee "$RUNNER_TEMP/check.log"; then exit 0; fi
+          # Show the end of the log on the summary page as well.
+          text=$(tail -n 60 "$RUNNER_TEMP/check.log" | cut -c1-600 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::error title=Check failed::$text"
+          exit 1
