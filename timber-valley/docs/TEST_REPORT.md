@@ -2,6 +2,31 @@
 
 [Projektöversikt](../PROJECT_STATUS.md) · [Beslut](DECISIONS.md) · [Körinstruktioner](../README.md#tests)
 
+## K-03
+
+**2026-12-28 · Claude Code · Kinwood 2.27.3, bygge 160** · GitHub Actions, `ubuntu-latest`, Node.js 22, Playwright med Chromium och SwiftShader. Branch `claude/great-brown-tak600`.
+
+**Godkänt på Linux.** Testad commit är `c38c58227875ff44586b14faac5558cb76e40cba`. Alla 13 jobb passerade i [körning 52274643833](https://github.com/dgklab/dgkab/actions/runs/52274643833). Spelets filer är desamma som i `012224b`. Senare commits med enbart dokumentation ingår inte i det testade underlaget.
+
+| Commit | Körning | Resultat |
+| --- | --- | --- |
+| `75cabef` | [52264808796](https://github.com/dgklab/dgkab/actions/runs/52264808796) | Underkänd. `ALL=1 npm run newcomer` föll efter 194 sekunder. De sex kontrollerna före var godkända. `restless`, `lived`, `clear` och `title` hoppades över. |
+| `d8aa7b8` | [52273329109](https://github.com/dgklab/dgkab/actions/runs/52273329109) | Underkänd. 12 av 13 jobb godkända. `clear` föll. |
+| `c38c582` | [52274643833](https://github.com/dgklab/dgkab/actions/runs/52274643833) | Godkänd. 13 av 13 jobb. |
+
+### Ändringar i testmiljön
+
+- **GitHub-flödet** (`d8aa7b8`) · Kontrollerna körs parallellt på egna maskiner i stället för i följd. Ett fel stoppar inte de övriga, och slutet av loggen visas på körningens sida. Kommandon, startvärden, skärmar och gränser är desamma. Skärmarna i `ALL=1` körs nu var för sig. Tidigare delade de på en maskin.
+- **`clear`** (`c38c582`) · I 667 × 375 med stor text rapporterades måletiketten som dold när Plant öppnades. Panelen gör namnbrickan högre och etiketten flyttas ned vid nästa bildruta. Testet hann mäta dessförinnan. Samma överlappning återskapades lokalt vid mätning direkt efter öppnandet och var borta två bildrutor senare. Testet väntar nu två bildrutor före mätningen. Kraven är oförändrade. Lokalt godkändes `ONLY=667x375` i båda textstorlekarna.
+
+### Kvarstående osäkerhet
+
+Orsaken till att `ALL=1` föll för `75cabef` är inte fastställd. Den loggen kräver inloggning och har inte lästs. Därefter har alla tre skärmarna passerat i två GitHub-körningar. Lokalt på Windows passerade fem av fem avslutade genomspelningar. En sjätte (820 × 1180, startvärde 12) avbröts av bevakningens tidsgräns på 30 minuter och saknar resultat. Testet använder verklig slump, så felet kan återkomma. Loggens slut syns i så fall direkt på körningens sida.
+
+Även `51260ac` och `104e0a0` föll i `clear` på GitHub. De loggarna har inte lästs, så det är inte bekräftat att orsaken var densamma.
+
+**Avgränsning** · Egna kontroller av Claude Code. Ingen oberoende granskning, inga mätningar på fysisk iPhone och inga speltester med människor.
+
 ## K-07
 
 **27–28 december 2026 · Codex · Kinwood 2.27.3, bygge 160** · Windows, Node.js 24.15.0, npm 11.12.1, Playwright 1.66.1, Chromium 161.0.8219.4 och SwiftShader. Lokal arbetskopia på `claude/great-brown-tak600` med `104e0a0` som bas och tidigare lokala ändringar inklusive K-06.
