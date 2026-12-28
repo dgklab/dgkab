@@ -1,6 +1,202 @@
-# Kinwood · Testrapport för 2.27.1
+# Kinwood · Testrapport
 
 [Projektöversikt](../PROJECT_STATUS.md) · [Beslut](DECISIONS.md) · [Körinstruktioner](../README.md#tests)
+
+## K-07
+
+**27–28 december 2026 · Codex · Kinwood 2.27.3, bygge 160** · Windows, Node.js 24.15.0, npm 11.12.1, Playwright 1.66.1, Chromium 161.0.8219.4 och SwiftShader. Lokal arbetskopia på `claude/great-brown-tak600` med `104e0a0` som bas och tidigare lokala ändringar inklusive K-06.
+
+### Kontroller under textarbetet
+
+| Kommando | Resultat |
+| --- | --- |
+| `node tools/offline.mjs` | 257 filer, bygge 160. |
+| `npm run pacing -- 12345` | Modellen nådde stugan efter 10 simulerade minuter och sista målet efter 22 minuter. |
+| `npm run sound` | Godkänt. Ljudbalans inom 4,5 dB för arbete och 4,0 dB för belöningar. Gränsen är 6 dB. |
+| `npm run budget` | Alla åtta scener godkända. Startvyn hade 144 av 160 ritanrop och festscenen 238 av 250 med cirka 368 000 av 380 000 trianglar. |
+
+Ovanstående mätningar gäller spelmekanik, ljud och grafik under arbetet med K-07. Textkontrollen utgår från [K-06](#k-06) med samma inställningar, skärmar, startvärden och gränser.
+
+### Vägen till stugan
+
+Claude kortade de engelska texterna och gjorde egna kodkontroller. Codex granskade ändringarna, justerade bland annat tipset om arbetstid, behöll Embers ursprungliga anteckning om eken och körde testerna. I tillgänglighetstestet hämtas två exempel nu från spelets egna texter för arbetsuppdrag och timmerbeställningar.
+
+Första kontrollen med `LINES=1 npm run newcomer` gav 1 037, 1 018 och 1 127 ord före slutredigeringen. Därefter kördes `REPEAT=3 LINES=1 npm run newcomer`. Alla nio spelvägar nådde stugan. För varje skärm stämde mål, tryck och räknade texter överens i samtliga tre omgångar. Varje rad avser samma startvärde och skärm som i K-06.
+
+| Skärm | Startvärde | Ord K-06 | Ord K-07 | Gräns | Marginal | Första minuten | Kort att stänga |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 375 × 667 | 12345 | 1 179 | 1 044 | 1 060 | 16 | 268 | 1 |
+| 667 × 375 | 777 | 1 160 | 1 019 | 1 060 | 41 | 261 | 1 |
+| 820 × 1180 | 12 | 1 265 | 1 128 | 1 200 | 72 | 271 | 2 |
+
+Gränserna är fortsatt 450 ord första minuten och fyra kort att stänga. På stående mobil behövdes liksom i K-06 ett nytt försök för att få den glömda verkstaden i bild. Stugan nåddes efter 8,3 simulerade minuter på stående mobil och 8,1 på övriga skärmar. Resultaten gäller synliga ord längs dessa spelvägar. De säger inget om hur mycket spelare läser eller förstår.
+
+### Bildkontroll
+
+Codex tog bilder i en separat Playwright-körning av `tools/newcomer.mjs` med extra rendering och skärmdumpar i minnet. Den körningen gav en annan väg på stående mobil (8,1 minuter, 996 ord). Den ingår inte i jämförelsen. På båda skärmarna syns besparingen, byggnadens namn och materialkraven. I stående läge täcker arbetsbänkens kort delvis en tillfällig resursnotis. Ingen layout ändrades i K-07.
+
+| Motiv | Stående mobil | Liggande mobil |
+| --- | --- | --- |
+| Arbetsbänk på gamla stenar | [375 × 667](audit/k-07/375-stone.png) | [667 × 375](audit/k-07/667-stone.png) |
+| Vedställets effekt på arbetstiden | [375 × 667](audit/k-07/375-rack.png) | [667 × 375](audit/k-07/667-rack.png) |
+| Material till stugan | [375 × 667](audit/k-07/375-cabin.png) | [667 × 375](audit/k-07/667-cabin.png) |
+
+### Övriga tester och omkörningar
+
+Den 27 december godkändes `npm test` med 626 av 626 tester och inga överhoppade. Både `npm run a11y` och `SIDEWAYS=1 npm run a11y` godkändes. `npm run restless` klarade fyra världar och `npm run lived` tre, inklusive sparning och återladdning.
+
+I `VARIED=1 LINES=1 npm run newcomer` nådde liggande mobil stugan med 955 ord på 255 sekunder. Stående mobil och surfplatta avbröts vid tidsgränsen på 300 sekunder under stugmålet, efter 6,5 respektive 6,7 simulerade minuter. Den 28 december kördes de om separat med samma gränser och inställningar plus `SIZE=375x667` och `-- 12345` respektive `SIZE=820x1180` och `-- 12`. Båda godkändes med 843 ord på 38 sekunder respektive 985 ord på 73 sekunder. Slumpen och tidpunkterna för meddelanden varierar i det här läget.
+
+| Kontroll | Första körningen 27 december | Omkörning 28 december |
+| --- | --- | --- |
+| `npm run title` | Alla tre delarna nådde 90 sekunders väntetid vid sidladdning, namnformuläret eller första instruktionen. | `ONLY=story`, `ONLY=sizes` och `ONLY=way` kördes separat. Samtliga 59 kontroller godkändes. |
+| `npm run clear` | Sidinläsningen överskred 90 sekunder. | Godkänt med `ONLY` satt till i tur och ordning `375x667`, `390x844`, `667x375` och `820x1180`. Både 100 och 130 procent textstorlek för varje skärm. |
+| `ALL=1 npm run newcomer` | Körningen avbröts. Loggen innehöll bara starten, inget resultat. | Alla 31 mål nåddes med `ALL=1` per skärm. `SIZE=375x667 npm run newcomer -- 12345` tog 21,9 simulerade minuter, `SIZE=667x375 npm run newcomer -- 777` tog 27,7 och `SIZE=820x1180 npm run newcomer -- 12` tog 31,1. |
+
+Omkörningarna gjordes med färre samtidiga spelvärldar per kommando. Inga tidsgränser ändrades. Orsaken till tidsfelen är inte fastställd.
+
+I de långa genomspelningarna fick testspelaren ibland försöka igen när målknappar som ”Show me” inte gick att trycka på. På alla tre skärmarna saknade ett tryck på silverwood omedelbar effekt. På mobil förekom väntan på ledtrådar vid de sista uppdragen. Ingen spelväg fastnade permanent. Det långa testet mäter inte ordantal.
+
+**Avgränsning** · Lokala kontroller av Codex, inklusive egna textjusteringar. Ingen ytterligare oberoende granskning av slutversionen. Modelltesterna omfattar äldre sparformat. Inga nya GitHub-körningar, mätningar på fysisk iPhone eller speltester med människor. [Speltest 147](playtest/index.html) återstår.
+
+## K-06
+
+**2026-12-27 · Codex · Kinwood 2.27.2, bygge 159** · Windows, Node.js 24.15.0, npm 11.12.1, Playwright 1.66.1, Chromium 161.0.8219.4 och SwiftShader. Lokal arbetskopia på `claude/great-brown-tak600` med `104e0a0` som bas och K-05 kvar lokalt.
+
+**Upprepningen är godkänd. Standardtestet överskrider ordgränsen på alla tre skärmar.** Tre separata serier med tre omgångar vardera gav identiska textloggar för varje skärm. Alla 27 genomspelningar nådde stugan. Inom varje serie jämförde testet också mål, tryck, positioner och tidpunkter. Alla tre serier avslutades med kod 1 på grund av ordantalet.
+
+| Skärm | Startvärde | Ord i omgång 1 / 2 / 3 | Gräns | Över | Första minuten | Kort att stänga |
+| --- | ---: | --- | ---: | ---: | ---: | ---: |
+| 375 × 667 | 12345 | 1 179 / 1 179 / 1 179 | 1 060 | 119 | 293 | 1 |
+| 667 × 375 | 777 | 1 160 / 1 160 / 1 160 | 1 060 | 100 | 286 | 1 |
+| 820 × 1180 | 12 | 1 265 / 1 265 / 1 265 | 1 200 | 65 | 302 | 2 |
+
+Gränserna på 450 ord första minuten och fyra kort klarades. Vid 375 × 667 fick spelaren försöka igen för att få den glömda verkstaden i bild. Varje skärm har sitt eget startvärde. Skillnader mellan skärmar kan därför bero på både spelväg och layout.
+
+### Underlag för Daniel och Claude
+
+[Alla räknade texter per skärm](audit/k-06/texter.md). Summorna har kontrollerats mot samtliga 27 genomspelningar i de tre serierna. Speltext och gränser är oförändrade. Mätmetoden har ändrats sedan K-01, så skillnaden i ordantal visar inte att mer text har lagts till.
+
+Jag föreslår att först se över återkommande instruktioner. [Tipset om vedstället](../src/data/neighbours.js#L12) bidrar med 24 ord, [meddelandet om två brev](../src/ui/ui.js#L253) med 20 och [tipset om husritningar](../src/ui/ui.js#L274) med 13 på alla tre skärmar. Det är sammanlagt 57 ord, vilket inte räcker för att klara någon av gränserna ens om allt tas bort. Två ytterligare exempel är [verkstaden bredvid sågen](../src/data/neighbours.js#L14) med 21 ord på båda mobilerna och [instruktionen om ett tryck på trädet](../src/ui/ui.js#L295) med 20 ord på liggande mobil och surfplatta. Kontrollera efter varje ändring vilka texter som då visas.
+
+### Metod och körningar
+
+[Nybörjartestet](../tools/newcomer.mjs) använder i det korta standardläget [en testklocka](../tools/newcomer-page.mjs) med 50 ms per bildsteg. Slump, bildsteg, fördröjda händelser och ljudets schemaläggning följer samma förlopp. CSS-övergångar och animationer är avstängda i detta läge. Vid avvikelse anges första skilda händelsen. Testet rapporterar `FAIL` för en avslutad spelväg med underkänt resultat och `STUCK` för en ofullständig spelväg.
+
+Ett ord räknas vid första mätningen där dess mittpunkt syns på skärmen och innanför alla klippande ytor. Testet kontrollerar även vad som ligger över texten vid den punkten. Redan räknade ord i samma normaliserade text räknas inte igen vid rullning. Det är en uppskattning av synlighet vid mättillfällena, inte en mätning av faktisk läsning.
+
+```powershell
+cmd.exe /c "set REPEAT=3&& set LINES=1&& npm run newcomer"
+cmd.exe /c "set VARIED=1&& set LINES=1&& npm run newcomer"
+```
+
+**Övriga kontroller** · `npm test` godkändes med 626 av 626 tester och inga överhoppade. Den sista körningen med `VARIED=1` och `LINES=1` godkändes med 1 044 / 1 034 / 1 176 ord i tabellens skärmordning. Alla tre nådde stugan och både målet och broknappens namn registrerades. Båda korta lägena använder färdigvisade paneler. Det varierade läget använder vanlig slump och verklig tid för meddelanden. Resultatet gäller dessa tre spelvägar. Det ersätter inte standardtestet som även körs i [GitHub-flödet](../../.github/workflows/timber-valley.yml).
+
+**Avgränsning** · Lokala egenkontroller av Codex. Ingen ny körning av `ALL=1`, övriga webbläsarsviter eller GitHub under K-06. Inga nya mänskliga speltester, mätningar på fysisk iPhone eller oberoende granskningar.
+
+### Avvikelser under arbetet
+
+- Första provet med `LINES=1` gav 1 055 / 1 042 / 1 155 ord i tabellens skärmordning. Den godkända körningen var missvisande. Förstorade tryckytor på knappar gjorde att synliga texter som ”Build a Footbridge” missades. Efter korrigering gav ett diagnostiskt prov 1 178 / 1 168 / 1 294 ord och underkänt.
+- Den första trippelkörningen med aktiv kontroll av passiva etiketter gav 1 133 / 1 131 / 1 127 ord på stående mobil. Första skillnaden kom vid händelse 299 kring ”First seen Roe Deer”. Övriga skärmar gav 1 160 respektive 1 265 ord i alla omgångar. Ljudmotorn använder slump vid schemaläggning av musik. När även ljudklockan följde testtiden blev de två efterföljande serierna stabila.
+- [Synlighetstestet](../tools/newcomer-visibility.mjs) hade först en felplacerad kontrolltext till höger som faktiskt syntes. När den placerades utanför panelen passerade kontrollen. Den täcker alla fyra kanter, dold och täckt text, en knapp med förstorad tryckyta, passiva etiketter, radbrytning och upprepad rullning.
+- Första försöket med `VARIED=1` gav missvisande låga 404 / 477 / 442 ord. Paneler som höll på att tonas in missades. Båda mätlägena använder nu samma färdigvisade paneler och kontrollen omfattar även fördröjd intoning. Den tredje fasta serien bekräftade samma resultat efter ändringen.
+- Efter ändringen avbröts ett varierat försök före stugan. Loggen visar över 5 100 sekunders förfluten tid i varje vy vid sessionsavbrottet, vilket överstiger gränsen på 300 sekunder. Dessa ofullständiga resultat är inte jämförbara. Vid omkörningen ovan klarades samma tidsgräns på 216–229 sekunder.
+
+## K-01
+
+**2026-12-27 · Codex · Kinwood 2.27.2, bygge 159** · Windows, Node.js 24.15.0, npm 11.12.1, Playwright 1.66.1, Chromium 161.0.8219.4 och SwiftShader. Lokal arbetskopia på `claude/great-brown-tak600` med `104e0a0` som bas och K-05 kvar lokalt.
+
+**Samma karta gav olika texter.** Alla nio vanliga genomspelningar nådde stugan. Fem överskred ordgränsen. Alla tre kommandon avslutades med kod 1. Loggens `STUCK` avsåg i dessa fall ordantalet. Ingen vy överskred gränsen på 450 ord första minuten eller fyra kort att stänga.
+
+| Skärm | Startvärde | A | B | C | Gräns | Rader som varierade |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 375 × 667 | 12345 | **1 079** | **1 087** | **1 087** | 1 060 | 32 |
+| 667 × 375 | 777 | 1 035 | **1 102** | **1 092** | 1 060 | 41 |
+| 820 × 1180 | 12 | 1 149 | 1 107 | 1 147 | 1 200 | 30 |
+
+A är [omkörningen med textlogg i K-05](#k-05). B och C är två nya omgångar med samma kommando, en i taget. Den tidigare körningen utan textlogg ligger kvar under K-05 och ingår inte i jämförelsen. Jämför inom varje rad eftersom olika skärmar använder olika startvärden.
+
+```powershell
+cmd.exe /c "set LINES=1&& npm run newcomer"
+```
+
+### Vad ändrades mellan körningarna?
+
+- **Liggande mobil** · Mellan A och B tillkom 18 rader med 131 ord och 14 rader med 64 ord försvann. Det gav 67 fler ord. Två texter på vardera 24 ord var [tipset om vedstället](../src/data/neighbours.js#L12) och [anteckningen om den gamla eken](../src/data/notebook.js#L9). [Trähästens fråga](../src/ui/ui.js#L843) ändrades beroende på vilka träslag spelaren kunde välja.
+- **Stående mobil** · B och C landade båda på 1 087 ord. Vardera hade 12 egna textrader med sammanlagt 62 ord som saknades i den andra. C innehöll bland annat anteckningen om eken och ett fynd med beskrivningen ”Tiny swirling eyes…”.
+- **Bron** · ”Build a Footbridge” i målet och ”Footbridge” i byggpanelen räknades vardera en gång i samtliga nio loggar. De förklarar ingen av skillnaderna mellan A, B och C.
+
+[Samtliga varierande texter per skärm och körning](audit/k-01/ordskillnader.md). Summan av gemensamma och varierande ord stämdes av mot varje logg.
+
+### Varför räcker inte samma startvärde?
+
+[Spelet](../src/core/game.js#L63) använder startvärdet för terrängen men blandar in `Date.now()` i slumpgeneratorn för händelser. [Utbytet från träd](../src/systems/forest.js#L73) varierar därmed, bland annat mängden stockar, kåda och frön. Det kan ändra spelarens väg och vilka kort och fynd som visas.
+
+[Nybörjartestet](../tools/newcomer.mjs#L52) räknar varje unikt textstycke första gången det upptäcks, efter att siffror och viss interpunktion tagits bort. Det mäter även tillfälliga meddelanden. Spelet stegas fram i simulerad tid medan vissa paneler och meddelanden följer verklig tid. Panelkontrollen jämför med neder- och högerkanten och kan även räkna text som rullats ut ovanför panelens synliga del. Hur många ord detta påverkar har inte mätts.
+
+### Kontrollförsök med fast slumpstart
+
+Tre nya spelomgångar i 375 × 667 med startvärde 12345 gav **1 072**, 1 044 och 1 049 ord. Samtliga nådde stugan. Försöket avslutades med kod 1 eftersom första resultatet låg över gränsen. 25 textrader varierade. Bland dem fanns texten vid den gamla eken och två rader om sågning av björk och ek. Tiden vid bron varierade redan mellan 2,5 och 2,7 simulerade minuter.
+
+Metod för D–F i [radjämförelsen](audit/k-01/ordskillnader.md) · En separat Node-körning i minnet med samma test och argument som `SIZE=375x667 LINES=1 node tools/newcomer.mjs 12345 12345 12345`. Före sidladdningen ersatte Playwright via `page.route` enbart `mulberry32((state.seed ^ Date.now()) >>> 0)` med `mulberry32(state.seed >>> 0)` i webbläsarens svar för `src/core/game.js`. En ersättning bekräftades per sida. Ingen projektfil ändrades för försöket. Övriga klockor, `Math.random()` och webbläsarens animationer behölls. Kommandot utan ersättningen är ett vanligt test.
+
+**Slutsats** · En fast start för spelets slumpgenerator räcker inte för att avgöra om en ändring ökat textmängden. Vi har bekräftat variation i både spelväg och texturval. Hur mycket varje tidskälla, slumpval och synlighetskontroll bidrar är fortfarande öppet.
+
+### Rekommendation till Daniel · K-06
+
+1. Inför ett upprepningsbart test i testmiljön. Styr spelhändelsernas slump och testklockan, vänta på färdiga paneler och logga mål, tryck och nya texter. Jämför det första steget där två körningar skiljer sig.
+2. Kontrollera textrader mot synlig del av skärmen och rullbara paneler på alla fyra sidor. Prova särskilt rader ovanför panelens överkant. Behåll även ett separat test med varierande spelvägar.
+3. Behåll dagens gränser. Kontrollera först att tre körningar per skärm ger samma textlista och ordantal. Om den upprepningsbara vägen fortfarande blir för lång, ge Daniel och Claude de konkreta raderna att bedöma innan någon speltext kortas.
+
+Förslaget är inte genomfört. K-01 omfattar egna automatiserade kontroller och analys. Inget mänskligt speltest, ingen fysisk iPhone, ingen oberoende granskning och ingen ny körning av övriga testsviter.
+
+## K-05
+
+**2026-12-27 · Codex · 2.27.2, bygge 159** · Lokal arbetskopia på `claude/great-brown-tak600` med `104e0a0` som bas. Windows, Node.js 24.15.0, npm 11.12.1, Playwright 1.66.1, Chromium 161.0.8219.4 och SwiftShader.
+
+### Före rättningarna
+
+- `ONLY=way` med `npm run title` mot 2.27.1 fångade [fynd 1](audit/k-02/index.html#04-mal). Ringens vänsterkant hamnade på −46 px i 375 × 667 och −51 px i 320 × 568. I den mindre vyn nådde ringen också ner till kortet.
+- `ONLY=667x375` med `npm run clear` fångade [fynd 2](audit/k-02/index.html#5-bridge) före knappändringen. Knappen saknade namnet vid både 100 och 130 %. Vid en upprepning saknades även markeringen för ekbalkar vid 100 %.
+
+### Omkörningar och bilder
+
+- Under första bildkörningen med `npm run clear` och `OUT` registrerades sju avvikelser. Fem gällde saknade markeringar för bron eller ekbalkar och två gällde broknappen. Vid stor text visade bilden fliken Structures markerad medan en annan flik fortfarande var öppen. Vid normal text syntes hela namnet trots underkänt mått. Testet väntar nu på att spelet har uppdaterat ledtråden efter det förberedda målbytet. Det mäter textradernas plats i knappen separat från den utökade tryckytan.
+- `npm run title` med `OUT` kontrollerar att ringen följer stugan, ryms i bilden och går fri från kortet. Alla fem lägen passerade med samma kort öppet. [667 × 375](audit/k-05/ring-667x375.png) → [375 × 667](audit/k-05/ring-375x667.png) → 667 × 375 → [568 × 320](audit/k-05/ring-568x320.png) → [320 × 568](audit/k-05/ring-320x568.png).
+
+### Lokala kontroller av bygge 159
+
+| Kommando | Resultat |
+| --- | --- |
+| `node tools/offline.mjs` och `npm test` | 257 filer i offlinebygget. 626 av 626 tester godkända, inga överhoppade. |
+| `npm run title` | Godkänt, inklusive de fem lägena ovan, ”Show me”, sparade världar och återgång till spelet. |
+| `npm run clear` | Omkörning utan `OUT` godkänd i alla åtta kombinationer av skärm och textstorlek. Både bron och ekbalkarna markerades. Hela ”Build Footbridge” syntes i 667 × 375 vid 100 och 130 %. |
+| `npm run a11y` med och utan `SIDEWAYS=1` | Godkänt i båda riktningarna med 130 % text. |
+| `npm run pacing -- 12345` | Simuleringen nådde mål 18 efter 10 minuter och sista målet efter 22 minuter. |
+| `npm run budget` | Alla åtta scener godkända. Startvyn hade 138 av 160 ritanrop. Festscenen hade 237 av 250 ritanrop och cirka 366 000 av 380 000 trianglar. |
+| `npm run sound` | Godkänt. |
+| `npm run restless` och `npm run lived` | Godkänt i fyra startlägen och tre redan spelade världar med sparning och återläsning. |
+| `npm run newcomer` | Underkänt på ordantalet i två mobilvyer. Vid omkörning med `LINES=1` överskred en vy gränsen. Samtliga tre spelare nådde stugan båda gångerna. |
+| `npm run newcomer` med `ALL=1` | Godkänt. Alla 31 mål nåddes med startvärdena 12345, 777 och 12. Vissa tryck behövde upprepas. Den här varianten mäter inte ordgränsen. |
+| `npm run clear` med `ONLY=667x375` och `OUT` | Godkänd separat bildkörning. [Normal text](audit/k-05/5-bridge-667x375.png) och [130 %](audit/k-05/5-bridge-667x375-large.png). Codex kontrollerade även bilderna visuellt. |
+
+### Ordantal för 2.27.2
+
+| Skärm | Startvärde | Första körningen | Omkörning med `LINES=1` | Gräns |
+| --- | --- | --- | --- | --- |
+| 375 × 667 | 12345 | **1 108** | **1 079** | 1 060 |
+| 667 × 375 | 777 | **1 063** | 1 035 | 1 060 |
+| 820 × 1180 | 12 | 1 110 | 1 149 | 1 200 |
+
+Testspelaren fick upprepa vissa tryck. Samma skärmar och startvärden gav [varierande ordantal i 2.27.1](#ordantal). Vid omkörningen räknades ”Footbridge” en gång i byggpanelen i varje vy. Den nya knapptexten är dold i stående läge, där överskridandet kvarstod. För 375 × 667 minskade antalet ord utanför kort och paneler från 450 till 419, medan byggpanelen gick från 63 till 69. Orsaken till variationen återstår att utreda i K-01. Ingen gräns har ändrats.
+
+Alla resultat för K-05 är lokala egenkontroller av Codex. GitHub och en oberoende granskare har inte verifierat bygge 159.
+
+### Mänskligt speltest för K-05
+
+Inga nya försök med människor eller fysisk iPhone. Bilder och automatiska mått visar vad som syns. Hur snabbt spelare förstår nästa steg återstår att observera i [speltest 147](BACKLOG.md).
+
+## 2.27.1 · Windows-anpassning
 
 **2026-12-27 · Codex · Windows**
 
@@ -42,3 +238,31 @@ I den stående mobilvyn återstod två ord till gränsen vid den godkända körn
 - Spelstarten överskred först 30 sekunder i nybörjartestet. Vid överlappande körningar nådde även `clear` och nybörjartestet tidsgränser. [Startkontrollen](../tools/test-browser.mjs) kontrollerar nu HTTP-svar och väntar upp till 90 sekunder på världen. Kör ett webbläsarkommando i taget.
 - Namnförslaget hann ändras medan Playwright skrev i fältet. [Startskärmstestet](../tools/title.mjs) väntar nu in namnbytet. Den separata kontrollen av inmatning under animationen finns kvar.
 - Linux med Node.js 22 och GitHub Actions återstår att verifiera för dessa ändringar. Inga slutsatser om fysisk iPhone, verklig bildfrekvens eller mänskliga spelupplevelser dras av de här körningarna.
+
+## K-02
+
+**Visuell granskning · Codex · 2026-12-27 · Kinwood 2.27.1 · Windows · `104e0a0`**
+
+[Bildrapport med 66 bilder och fyra prioriterade fynd](audit/k-02/index.html). Bilderna är hämtade från två olika världar. Inga ändringar gjordes i spelet.
+
+### Manuell granskning av Codex
+
+- T3:s webbläsare med iPhone SE som storleksprofil. Fem bildpar från en ny värld, Tall Timber, från namnval till första målet och ”Show me”.
+- [Fynd 1](audit/k-02/index.html#04-mal) · Öppna första målkortet liggande. Vrid till stående medan kortet är öppet. I 667 × 375 var ringens vänsterkant på x = 143. I 375 × 667 var den på x = −46 vid två växlingar i samma spelomgång. Bredden var 168 CSS-pixlar. ”Show me” fungerade. [GoalCard](../src/ui/goalCard.js) väljer kameraförskjutning när kortet skapas. Kontrollera hur kameran räknas om vid ändrad höjd.
+- [Fynd 2](audit/k-02/index.html#5-bridge) · I liggande läge med både normal och stor text syns byggknappen i det markerade kortet men dess rubrik och bild har rullat ut ur synfältet. Målet till vänster namnger bron. [Gränssnittet](../src/ui/ui.js) prioriterar knappen i höga kort och [clear](../tools/clear.mjs) tillåter det. Testa framöver att även byggnadens namn syns intill knappen.
+- **Avgränsning** · Förhandsvisningen behövde ett nytt försök för att byta skärmstorlek. En extra bild efter ”Show me” kunde inte sparas när den automatiska godkännandekontrollen nådde sin användningsgräns. De fem bildparen fanns redan sparade.
+
+### Automatiserade kontroller
+
+| Kommando i PowerShell | Resultat |
+| --- | --- |
+| `$env:ONLY='375x667'; npm run clear` med `OUT` satt till en tillfällig bildmapp | Godkänt vid 100 och 130 %. 28 bilder. |
+| `$env:ONLY='667x375'; npm run clear` med samma `OUT` | 28 bilder. Slutstatusen försvann vid sessionsbytet. Omkörning utan `OUT` godkänd vid båda textstorlekarna. |
+
+Playwright och Chromium med SwiftShader. [Bildtestet](../tools/clear.mjs) sätter upp 14 vyer med startvärde 12345, minskad rörelse och förberedda mål. Det döljer tillfälliga meddelanden före bilden. De här vyerna visar enskilda moment, inte en sammanhängande genomspelning.
+
+En separat lokal Playwright-kontroll av rapporten öppnade samtliga 66 bilder och provade navigering samt länkar till fynd vid bredderna 320, 375, 667, 768, 1024 och 1440. Inget horisontellt spill. Den första kontrollen antog fel startbild för bakåtknappen. När startbilden valdes uttryckligen passerade kontrollen.
+
+### Mänskligt speltest
+
+Inga nya försök med människor eller fysisk iPhone. Vid [speltest 147](BACKLOG.md) föreslår jag att Daniel observerar om spelaren upptäcker att namnet går att ändra och kan säga vilket material som behövs härnäst vid husgrunden. De två frågorna gäller fynd 3 och 4.

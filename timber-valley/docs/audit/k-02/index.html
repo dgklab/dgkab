@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kinwood · Visuell granskning K-02</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#1e372e;--sub:#4c6056;--rule:#d4d7c9;--paper:#f8f6ef;--green:#204d3d}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{width:min(1120px,93%);margin:auto;padding:28px 0 42px}
+header,.toolbar,footer,.head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-bottom:18px;border-bottom:1px solid var(--rule)}
+header strong{font: bold 27px Georgia,serif;letter-spacing:-.8px}
+small,.tag,header span,.num{font:bold 12px/1.5 system-ui,sans-serif;letter-spacing:.085em;text-transform:uppercase;color:var(--sub)}
+h1,h2,h3{font-family:Georgia,serif;font-weight:normal;line-height:1.13;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,60px);letter-spacing:-.035em;margin:28px 0 14px}
+h2{font-size:clamp(26px,3vw,34px);margin:0}
+h3{font-size:23px;margin:6px 0}
+p{margin:8px 0;color:var(--sub)}
+.intro{font-size:18px;max-width:76ch;margin-bottom:26px}
+a{color:var(--green);text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid #b76324;outline-offset:3px}
+.board{padding:clamp(14px,2.4vw,28px);background:#fffef9;border:1px solid var(--rule);border-radius:18px;scroll-margin:10px}
+button,select{min-height:44px;font:inherit;color:var(--green);border:1px solid #aeb9ac;background:#fffef9;border-radius:9px;padding:8px 13px;cursor:pointer}
+button:hover,select:hover{background:#edf1e9}
+button[aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}
+button:disabled{opacity:.52;cursor:default}
+select{max-width:100%;font-weight:600;min-width:0}
+.toolbar{margin:16px 0}
+.choice{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pair{display:grid;grid-template-columns:1fr 2fr;gap:clamp(16px,3vw,36px);align-items:start}
+figure{margin:0}
+figure img{display:block;width:100%;border-radius:10px;box-shadow:0 2px 6px #1c362622}
+figcaption{font-size:13px;font-weight:600;color:var(--sub);margin:0 0 7px}
+#caption{font-size:17px;margin-top:18px;max-width:58ch;color:var(--ink)}
+#source{font-size:14px}
+.findings{margin:36px 0 24px}
+article{padding:20px 0;border-top:1px solid var(--rule);display:grid;grid-template-columns:130px 1.15fr 1fr;gap:20px}
+article p{margin:4px 0}
+article a{display:inline-block;margin-top:8px;font-weight:600;font-size:14px}
+.tag{display:inline-block;background:#e6eadf;padding:5px 10px;border-radius:6px}
+.first{color:#8f3418;background:#fae3d3}
+footer{border-top:1px solid var(--rule);font-size:14px;padding-top:16px;margin-top:24px;color:var(--sub)}
+@media(max-width:750px){article{grid-template-columns:1fr;gap:6px}.pair{grid-template-columns:1fr}.pair figure:first-child{width:min(100%,320px);margin:auto}#caption{font-size:16px}.toolbar{align-items:flex-start}select{width:100%}main{padding-top:14px}}
+@media print{.toolbar,article a{display:none}.board,article{break-inside:avoid}body{background:white}}
+</style>
+</head>
+<body>
+<main>
+<header><strong>Kinwood</strong><span>Visuell granskning · K-02 · 2.27.1</span></header>
+<h1>Från första brevet till egen stuga</h1>
+<p class="intro">Prioritera två ögonblick där vägledningen tappar en viktig detalj. När spelaren vänder skärmen skärs ljusringen av. Vid brobygget kan namnet på det som ska byggas försvinna ovanför knappen.</p>
+<section class="board" id="bilder" aria-label="Bildjämförelse">
+<div class="head"><h2 id="heading">Stugan efter rotation</h2><span class="num" id="number"></span></div>
+<div class="toolbar">
+<select id="scene" aria-label="Välj spelmoment"></select>
+<div class="choice"><button id="normal" aria-pressed="true">100 %</button><button id="large" aria-pressed="false">130 %</button></div>
+<div class="choice"><button id="prev" aria-label="Föregående bildpar">←</button><button id="next" aria-label="Nästa bildpar">→</button></div>
+</div>
+<div class="pair">
+<figure><figcaption>Stående · 375 × 667</figcaption><a id="portrait" target="_blank" rel="noopener"><img id="p" alt=""></a></figure>
+<div><figure><figcaption>Liggande · 667 × 375</figcaption><a id="landscape" target="_blank" rel="noopener"><img id="l" alt=""></a></figure>
+<p id="caption" aria-live="polite"></p><p id="source"></p></div>
+</div>
+<p style="font-size:13px">Öppna en bild i full storlek genom att välja den. De fem första bildparen visar standardtext.</p>
+</section>
+<h2 class="findings">Vad jag skulle ändra först</h2>
+<article>
+<div><span class="tag first">1 · Hög</span></div>
+<div><h3>Behåll stugan i bild</h3><p>Öppna ”A roof before nightfall” liggande. Vrid till stående utan att stänga kortet. Av ringens bredd på 168 CSS-pixlar hamnar 46 utanför vänsterkanten. Det hände vid två växlingar i samma spelomgång. ”Show me” fungerade fortfarande.</p><a href="#04-mal">Jämför målmarkeringen ↑</a></div>
+<div><strong>Förslag och kontroll</strong><p>Beräkna kamerans mål på nytt när skärmens proportioner ändras. Testa båda riktningarna med kortet öppet. Hela ringen ska omge stugan, ligga inom bilden och gå fri från kortet.</p></div>
+</article>
+<article>
+<div><span class="tag first">2 · Hög</span></div>
+<div><h3>Visa vad ”Build” bygger</h3><p>I liggande läge ser spelaren två materiallistor och två byggknappar. Det markerade kortets rubrik och bild har rullat ur sikte vid både 100 och 130 %. Måltexten i vänsterkanten syns fortfarande.</p><a href="#5-bridge">Jämför brobygget ↑</a></div>
+<div><strong>Förslag och kontroll</strong><p>Behåll byggnadens namn vid knappen på höga kort, exempelvis ”Build Footbridge”. När panelen öppnas ska namn och aktiv knapp synas tillsammans vid båda textstorlekarna utan att spelaren rullar.</p></div>
+</article>
+<article>
+<div><span class="tag">3 · Medel</span></div>
+<div><h3>Lyft nästa material</h3><p>På husgrunden är fem brister röda samtidigt. I måltexten står 2/4 ekbalkar. Kopplingen till rätt rad i kortet kan göras tydligare.</p><a href="#3b-stones-house">Jämför materialkraven ↑</a></div>
+<div><strong>Prova med spelare</strong><p>Markera nästa material med en liten pil och behåll alla kostnader. Fråga vad spelaren skulle hämta härnäst. Förslaget kan bedömas separat från beslutet om att bygga huset i etapper.</p></div>
+</article>
+<article>
+<div><span class="tag">4 · Låg</span></div>
+<div><h3>Gör namnvalet synligt</h3><p>I liggande läge döljs etiketten ”Name your forester” visuellt. Namnet Birk syns på både valet och inmatningsfältet. Det kan vara svårt att förstå att det andra namnet går att ändra.</p><a href="#02-val">Jämför figurvalet ↑</a></div>
+<div><strong>Prova med spelare</strong><p>Be en förstagångsspelare döpa om figuren utan hjälp. Prova vid behov en pennikon i fältet. Kontrollera att knappen ”Walk in” fortfarande ryms.</p></div>
+</article>
+<section class="board">
+<h2>Det som redan fungerar</h2>
+<p>På <a href="#01-start">startskärmen</a> får stugan plats bredvid formuläret när skärmen ligger ned. <a href="#03-brev">Brevet</a> ryms i sin helhet och knappen går att se direkt. I <a href="#1b-planks">Craft</a> visar guldramen exakt vilket recept som ger björkplankorna. Behåll kopplingen mellan namn, markering och knapp även på större byggkort.</p>
+</section>
+<h3>Underlag och begränsningar</h3>
+<p>66 oförändrade skärmbilder i 19 bildpar vid standardtext och 14 extra par med stor text. De första tio bilderna är från en ny värld i T3:s webbläsare. Övriga 56 kommer från förberedda spelmoment i projektets test <code>npm run clear</code>, med startvärde 12345 och minskad rörelse. Testet tar bort tillfälliga meddelanden före bilden. Det är ingen sammanhängande genomspelning.</p>
+<p>Bedömningen gäller skärmlayout i Windows. Faktiska användarbeteenden, beröring på en fysisk iPhone, skärmurtag och tangentbord återstår att kontrollera. De två sista fynden är hypoteser för speltestet.</p>
+<footer><span>Codex · 27 december 2026 · Git 104e0a0</span><a href="../../TEST_REPORT.md">Testrapport</a><a href="../../../PROJECT_STATUS.md">Projektstatus</a></footer>
+</main>
+<script>
+const scenes = [["01-start","Skogens namn","Träskylten och den ljusa startknappen går att urskilja även över skogen. I liggande läge flyttas formuläret åt vänster så att stugan och bryggan blir kvar i blickfånget."],["02-val","Val av skogvaktare","I stående läge står det ”Name your forester” ovanför fältet. I liggande läge syns namnet Birk två gånger utan någon synlig uppmaning att skriva i fältet."],["03-brev","Hedvigs brev","Hela brevet, underskriften och knappen ”Into the forest” ryms i båda lägena i den här spelomgången."],["04-mal","Stugan efter rotation","Läs från liggande till stående. När det första målkortet ligger kvar och skärmen vänds hamnar ringens vänsterkant 46 CSS-pixlar utanför bilden. Kortet får fortfarande plats."],["05-spel","Efter ”Show me”","Ljuset är synligt över stugan i båda lägena. Figurens röda mössa gör det lättare att hitta spelaren bland de gröna träden. Den liggande vyn visar mer av strandlinjen."],["7a-roof","Embers tak","Kortet erbjuder takalternativ medan målet handlar om att fälla en tall. Alternativen tar ingen plats innan spelaren ber om dem."],["3a-stones-bench","Arbetsbänken","Platsen, besparingen på en tallstock och det enda materialkravet ryms tillsammans. Jämför med stugans sex materialkrav."],["7b-door","Dörrvalet stängt","Det aktuella målet gäller ett vedställ. Dörrvalet är tydligt avskilt bakom ”See door options”."],["7c-door-asked","Dörrvalet öppet","Skillnaden mellan björk och ek syns direkt. Alternativen ligger under varandra i stående läge och bredvid varandra i liggande."],["4-seeds","Plantering","Markeringen sitter till vänster och antalet tio till höger. Vid större text går de fortfarande att se var för sig."],["1a-planks-label","Björkplankor i världen","Målet visar träslag och antal. Markeringen vid Craft pekar vidare till tillverkningen."],["1b-planks","Björkplankor i Craft","Tall och björk har liknande symboler. Guldramen, namnet och knappen ”Make” syns tillsammans på rätt kort."],["2-beams","Ekbalkar vid sågverket","Måltexten anger träslag och rätt recept har en tydlig ram, även med stor text."],["1c-beams-label","Inför bron","Målet visar 1/4 Oak Beams. Det går att se både vad som fattas och hur långt arbetet kommit."],["5-bridge","Bron i Build","I liggande läge syns knappen ”Build” till höger, men namnet Footbridge och bron ligger ovanför rullningsytan. Målet till vänster ger fortfarande en ledtråd."],["6-craft","Möbler i Craft","Målet anger två björkstolar. Receptet som lyfts fram är björkplankor, ett material på vägen. Det är värt att se om nya spelare gör kopplingen."],["6-build","Byggkatalogen","När listan står högst upp i liggande läge syns både Tree Nursery och Footbridge med bilder. Jämför med när spelet rullar ned till brons knapp."],["6-journal","Målet i dagboken","Dagboken sätter stolarna i sitt sammanhang. Med stor text i liggande läge krävs rullning för att läsa hela förklaringen."],["3b-stones-house","Stugans material","Fem av sex materialkrav är röda. Målet ovanför pekar ut ekbalkarna. I liggande läge med stor text ligger tillgång och krav tätt på tre rader."]];
+const get = id => document.getElementById(id);
+const select = get('scene');
+scenes.forEach(([key,title],i) => select.add(new Option(String(i+1).padStart(2,'0')+'  '+title,key)));
+let large = false;
+function show(){
+  const index = select.selectedIndex;
+  const [key,title,caption] = scenes[index];
+  const live = index < 5, big = !live && large;
+  get('heading').textContent=title;
+  get('number').textContent='Moment '+(index+1)+' av '+scenes.length;
+  get('caption').textContent=caption;
+  get('source').textContent=live?'Spelomgång i T3 · Standardtext':'Förberett testläge · Text '+(big?'130':'100')+' %';
+  get('normal').setAttribute('aria-pressed',String(!big));
+  get('large').setAttribute('aria-pressed',String(big));
+  get('large').disabled=live;
+  for(const [id,anchor,size,label] of [['p','portrait','375x667','stående'],['l','landscape','667x375','liggande']]){
+    const file = 'bilder/'+key+'-'+(live?id:size+(big?'-large':''))+'.png';
+    get(anchor).href=file;
+    get(id).alt=title+' i '+label+' läge med '+(big?'stor':'normal')+' text';
+    get(id).src=file;
+  }
+}
+function choose(key){
+  select.value=key;
+  if(select.selectedIndex<0)select.value='04-mal';
+  show();
+}
+select.onchange=show;
+get('normal').onclick=()=>{large=false;show()};
+get('large').onclick=()=>{large=true;show()};
+function step(n){select.selectedIndex=(select.selectedIndex+n+scenes.length)%scenes.length;show()}
+get('prev').onclick=()=>step(-1);
+get('next').onclick=()=>step(1);
+for(const link of document.querySelectorAll('a[href^="#"]')) link.onclick=e=>{
+  e.preventDefault();choose(link.hash.slice(1));get('bilder').scrollIntoView();select.focus({preventScroll:true});
+};
+choose(location.hash.slice(1));
+</script>
+</body></html>
