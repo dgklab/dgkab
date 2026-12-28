@@ -16,6 +16,10 @@
 
 Tiderna är simulerade minuter. Det förvalda långtestet använder åter `LUCK=0` på alla skärmar, så CI kör nu fallet som tidigare fastnade. Valet av `LUCK=2` i [K-09](#k-09) gäller inte längre.
 
+### GitHub
+
+**Godkänt på Linux.** Testad commit är `e1af16850d26bbf10fc9ebba71a0e1b64aba5015`. Alla 13 jobb passerade i [körning 52401652046](https://github.com/dgklab/dgkab/actions/runs/52401652046) vid första försöket. Där ingår `ALL=1` på alla tre skärmarna, med `LUCK=0`. Senare commits med enbart dokumentation ingår inte i det testade underlaget.
+
 ### Regressionstest
 
 `tests/supper.test.js` stänger in Isa med träd när bordet är framme, med en respektive tre fria rutor kvar. Båda testen föll på den gamla koden eftersom Isa aldrig kom, och passerar nu. De kontrollerar också att Isa bara går genom trädrutor och att träden står kvar. Ett tredje test visar att en granne med fri väg inte tränger sig, och att andra hinder fortfarande stoppar.
