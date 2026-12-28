@@ -2,7 +2,7 @@
 
 [Projektöversikt](../PROJECT_STATUS.md) · [Backlogg](BACKLOG.md) · [Testresultat](TEST_REPORT.md)
 
-**Senast uppdaterad 2026-12-28 av Codex.** Daniel fattar besluten. Den som tar emot ett beslut dokumenterar datum, val och konsekvens här.
+**Senast uppdaterad 2026-12-28 av Claude Code.** Daniel fattar besluten. Den som tar emot ett beslut dokumenterar datum, val och konsekvens här.
 
 ## Öppna frågor
 
@@ -38,5 +38,6 @@ Daniel kan svara med en rad per val. Nya berättelsetexter för etapperna ska vi
 | 2026-12-27 | Daniel | Genomför K-06 enligt [förslaget från K-01](TEST_REPORT.md#k-01). | Codex stabiliserar nybörjartestet och kontrollerar textens synlighet. Gränserna och prov med varierande spelvägar behålls. |
 | 2026-12-27 | Daniel | Genomför K-07. | Claude kortar nybörjartexterna. Codex granskar och verifierar med oförändrade ordgränser. Daniel tar ställning till designändringar. |
 | 2026-12-28 | Daniel | Gör Claude Code till huvudutvecklare och lämna över K-08 till Claude. | Claude ansvarar även för tester, dokumentation och Git. Codex används för [specialiststöd och oberoende granskning](../AGENTS.md#när-codex-behövs). Riktmärket är 80–90 procent av arbetet för Claude. Daniel beslutar om publicering. |
+| 2026-12-28 | Daniel | Pusha arbetsbranchen och genomför K-03. | Claude pushar `claude/great-brown-tak600` till `dgklab/dgkab` utan force och följer GitHub-testerna till slutresultat. Beslutet omfattar inte merge, PR eller release. |
 
 Vid ett nytt beslut, flytta frågan till tabellen över bekräftade beslut och uppdatera uppgiften på tavlan. Om ett beslut ersätts, spara historiken och hänvisa till det nya beslutet.

@@ -4,14 +4,14 @@
 
 Arbetsbranch [claude/great-brown-tak600](https://github.com/dgklab/dgkab/tree/claude/great-brown-tak600/timber-valley). Spelet i bygge 160 finns i den lokala committen `012224b`. GitHub har fortfarande 2.27.1 på branchen, senast `104e0a0`.
 
-**Nytt för Daniel** · K-08 är klar. Bygge 160 är incheckat lokalt men inte pushat. K-03 väntar på att du godkänner en push. [Speltestet med fem personer](docs/playtest/index.html) återstår inför beslut om 2.28.
+**Nytt för Daniel** · Du har godkänt push till arbetsbranchen. Claude Code pushar bygge 160 och följer testerna på GitHub (K-03). [Speltestet med fem personer](docs/playtest/index.html) återstår inför beslut om 2.28.
 
 ## Just nu
 
 | Vem | Senast rapporterat | Nästa steg |
 | --- | --- | --- |
 | 🟣 Daniel · spelägare | Speltestet på två dagar saknar rapporterade resultat. | Se vad spelarna försöker göra efter två minuter och vilka som återkommer dag två utan påminnelse. |
-| 🟠 Claude Code · huvudutvecklare | ✅ K-08 klar. Bygge 160 finns i lokala commits. | K-03 när Daniel har godkänt push till arbetsbranchen. |
+| 🟠 Claude Code · huvudutvecklare | 🟢 K-03 pågår. | Följa GitHub-körningen till slutresultat och dokumentera testad commit. |
 | 🔵 Codex · specialist och granskare | ✅ Arbetsregler uppdaterade och K-08 överlämnad till Claude. | Inget aktivt granskningsuppdrag. |
 
 T3 Code är arbetsytan. Tavlan visar vad som rapporterats i den här projektkopian. Den läser inte andra chattar automatiskt.
@@ -22,7 +22,7 @@ T3 Code är arbetsytan. Tavlan visar vad som rapporterats i den här projektkopi
 | --- | --- | --- | --- |
 | 147 | Daniel | ⚪ Planerad | Låt fem personer prova spelet. Sammanställ observationerna från båda dagarna. |
 | 169 | Daniel | 🟡 Väntar på beslut | Ta ställning till [tre val om huset](docs/DECISIONS.md#huset). Claude är föreslagen för genomförandet om Daniel beställer det. |
-| K-03 | Claude Code | 🟡 Väntar på Daniels godkännande av push | Pusha `claude/great-brown-tak600`, kontrollera [Linux-resultaten](https://github.com/dgklab/dgkab/actions/workflows/timber-valley.yml) och dokumentera vilken commit som testades. Bygge 160 är ännu inte verifierat på GitHub. |
+| K-03 | Claude Code | 🟢 Pågår | 2026-12-28 · Pusha `claude/great-brown-tak600`, kontrollera [Linux-resultaten](https://github.com/dgklab/dgkab/actions/workflows/timber-valley.yml) och dokumentera vilken commit som testades i `docs/TEST_REPORT.md`. |
 
 ## Klart lokalt
 
