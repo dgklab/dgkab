@@ -112,7 +112,10 @@ async function look([width, height], size) {
   // The house, on its own stones, and every panel.
   await scene(() => { scene.put('carpentry'); scene.at('g_furniture', { birch_log: 6 }); scene.s.known.cabin = true; }); await nap(900);
   for (const id of ['craft', 'build', 'bag', 'plant', 'journal', 'settings', 'menu']) { await open(id); await readable(id); if (['craft', 'build', 'journal'].includes(id)) await shot(`6-${id}`); }
-  await scene(() => { scene.down('house'); scene.at('g_cabin', { oak_beam: 2, cedar_shingle: 2, furniture_set: 1, window_frame: 1, birch_plank: 6 }); }); await nap(900); await scene(() => scene.a.ui.showContext('old', 'house')); await nap(400); await shot('3b-stones-house'); await stones(/Forest Cabin/, /2 Oak Beams/);
+  await scene(() => { scene.down('house'); scene.at('g_cabin', { oak_beam: 2, cedar_shingle: 2, furniture_set: 1, window_frame: 1, birch_plank: 6 }); }); await nap(900);
+  // The room for the card follows the goal label, one frame after a panel closes. On
+  // a slow machine 400 ms can pass without that frame: wait for two, as label() does.
+  await scene(() => scene.a.ui.showContext('old', 'house')); await nap(400); await scene(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))); await shot('3b-stones-house'); await stones(/Forest Cabin/, /2 Oak Beams/);
   const spill = await scene(() => { const r = document.querySelector('.ctx').getBoundingClientRect(), g = document.querySelector('.goal').getBoundingClientRect(); return r.top < g.bottom && r.left < g.right ? [r.top, g.bottom].map(Math.round) : null; }); if (spill) fail(`the card of the stones reaches the label: ${spill}`);
   const cut = await scene(() => { const c = document.querySelector('.ctx'), b = c.querySelector('.mendway > span').getBoundingClientRect(), r = c.getBoundingClientRect(); return b.bottom > r.bottom || c.scrollHeight > c.clientHeight + 40; }); if (cut) fail('the card of the stones hides most of what it takes');
   await page.close(); console.log(said.join('\n'));
