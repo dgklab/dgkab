@@ -2,13 +2,12 @@
 
 [Projektöversikt](../PROJECT_STATUS.md) · [Backlogg](BACKLOG.md) · [Testresultat](TEST_REPORT.md)
 
-**Senast uppdaterad 2026-12-27 av Codex.** Daniel fattar besluten. Den som tar emot ett beslut dokumenterar datum, val och konsekvens här.
+**Senast uppdaterad 2026-12-28 av Codex.** Daniel fattar besluten. Den som tar emot ett beslut dokumenterar datum, val och konsekvens här.
 
 ## Öppna frågor
 
 | När | Daniel tar ställning till | Underlag |
 | --- | --- | --- |
-| Nästa tekniska uppgift | Ska Codex först undersöka textmängden (K-01) eller göra en visuell granskning (K-02)? | [Testrapport](TEST_REPORT.md#ordantal) |
 | Före nästa innehållsetapp | Vad visar speltestet med fem personer på två dagar? Behöver planen för 2.28 ändras? | [Punkt 147 och 149](BACKLOG.md) · [Speltestprotokoll](playtest/index.html) |
 | Före eventuell byggstart för punkt 169 | Vilken lösning, vilket stöd för sparfiler och vilka hus ska ingå? | [Huset](#huset) |
 
@@ -33,5 +32,11 @@ Daniel kan svara med en rad per val. Nya berättelsetexter för etapperna ska vi
 | 2026-12-27 | Daniel | Genomför Windows-anpassningen och den automatiserade testningen. | Codex får ändra testmiljön. Spelkoden lämnas orörd i uppdraget. [Resultat](TEST_REPORT.md). |
 | 2026-12-27 | Daniel | Inför en gemensam projektöversikt, arbetsregler, testrapport och beslutslogg. | Claude och Codex uppdaterar [samma tavla](../PROJECT_STATUS.md) när de arbetar i denna projektkopia. |
 | 2026-12-27 | Daniel | Säkra Windows-anpassningen och projektstyrningen i Git. | Codex checkar in arbetet på `claude/great-brown-tak600` och synkroniserar med GitHub. |
+| 2026-12-27 | Daniel | Prioritera den visuella granskningen K-02. | Codex granskar båda skärmriktningarna och lämnar bilder och prioriterade fynd. K-01 om textmängden ligger kvar som förslag. |
+| 2026-12-27 | Daniel | Genomför K-05 för de två högst prioriterade fynden i K-02. | Codex rättar ljusringen vid rotation och byggkortets namn samt lägger till regressionstester. |
+| 2026-12-27 | Daniel | Prioritera K-01 om nybörjartestets ordantal. | Codex jämför upprepade körningar och föreslår en lösning med oförändrade testgränser. |
+| 2026-12-27 | Daniel | Genomför K-06 enligt [förslaget från K-01](TEST_REPORT.md#k-01). | Codex stabiliserar nybörjartestet och kontrollerar textens synlighet. Gränserna och prov med varierande spelvägar behålls. |
+| 2026-12-27 | Daniel | Genomför K-07. | Claude kortar nybörjartexterna. Codex granskar och verifierar med oförändrade ordgränser. Daniel tar ställning till designändringar. |
+| 2026-12-28 | Daniel | Gör Claude Code till huvudutvecklare och lämna över K-08 till Claude. | Claude ansvarar även för tester, dokumentation och Git. Codex används för [specialiststöd och oberoende granskning](../AGENTS.md#när-codex-behövs). Riktmärket är 80–90 procent av arbetet för Claude. Daniel beslutar om publicering. |
 
 Vid ett nytt beslut, flytta frågan till tabellen över bekräftade beslut och uppdatera uppgiften på tavlan. Om ett beslut ersätts, spara historiken och hänvisa till det nya beslutet.

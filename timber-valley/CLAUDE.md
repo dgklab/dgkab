@@ -13,6 +13,18 @@ Update the board at handoff. Record Daniel's decisions in
 AGENTS.md, including the next owner and any open questions. Keep the existing
 game design and release conventions below.
 
+Claude Code is the primary developer. Own planning, game design, narrative,
+implementation, debugging, performance, automated and WebGL testing, documentation,
+Git, versioning and release preparation. Daniel decides priorities, design and
+publication and arranges human playtests and measurements on a physical iPhone.
+
+Use the [shared handoff rules](AGENTS.md#när-codex-behövs) for Codex involvement.
+Request focused help after two distinct documented attempts at a technical
+blocker, for critical changes such as saves or architecture, for independent
+review of a major release, or at Daniel's request. Include the exact question,
+files, revision, attempts and test evidence. Reuse applicable evidence across
+agents to avoid duplicate full runs. All version and CI requirements still apply.
+
 ## Always propose the next iteration
 
 At the end of every iteration (and whenever an answer leaves the work at a

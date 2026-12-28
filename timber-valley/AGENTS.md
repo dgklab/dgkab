@@ -7,11 +7,24 @@ Börja i [projektöversikten](PROJECT_STATUS.md). Den är Daniels ingång till v
 | Roll | Huvudansvar |
 | --- | --- |
 | Daniel | Bestämmer mål, prioriteringar, designval och publicering. Ordnar speltester med människor och mätningar på fysisk iPhone. |
-| Claude | Föreslår och bygger spelmekanik, innehåll och berättelse. Testar sina ändringar och beskriver vad som behöver granskas. |
-| Codex | Ansvarar för teknisk utveckling, felsökning, testmiljö, kodgranskning och verifiering. Skiljer egna kontroller från oberoende granskning. |
+| Claude Code | Huvudutvecklare. Driver projektplanering, speldesign, berättelse, programmering, felsökning, prestanda, testmiljö, automatiserade tester inklusive WebGL, dokumentation, Git och releaseförberedelser. |
+| Codex | Teknisk specialist och oberoende granskare. Gör avgränsade kontroller och granskar större versioner inför release. Skiljer egna ändringar från oberoende granskning. |
 | T3 Code | Samlar arbetsmappar och konversationer. Varje uppgift har en person eller agent som ansvarig. |
 
 Daniel kan fördela arbetet annorlunda i ett enskilt uppdrag. Ett förslag, ett branchnamn eller en tidigare commit är inte belägg för att en agent arbetar just nu.
+
+## När Codex behövs
+
+Claude driver normalt uppgiften från plan till verifierad leverans. Riktmärket är 80–90 procent av arbetet för Claude och 10–20 procent för Codex. Det är en plan för ansvarsfördelningen och ingen garanti för kvotbesparing.
+
+Koppla in Codex när något av följande gäller.
+
+- Claude har gjort två olika, dokumenterade försök att lösa ett tekniskt problem och sitter fortfarande fast.
+- En ändring berör sparsystem, arkitektur eller annan kritisk funktion.
+- En större spelversion är redo för oberoende slutgranskning.
+- Daniel ber om en andra bedömning eller ger Codex ett särskilt uppdrag.
+
+Ange frågan, ändrade filer, version eller commit, gjorda försök och testresultat vid överlämning. Codex utgår från underlaget och gör riktade stickprov. Kör om hela sviten bara när ändringarna eller osäkerheten motiverar det. Versionskrav och CI gäller som tidigare.
 
 ## När du tar en uppgift
 
@@ -40,4 +53,4 @@ Använd följande fält i en kort rapport efter utfört arbete.
 | Git | Lokalt, committat, pushat eller publicerat |
 | Nästa steg | Vem tar över, vad återstår och vad behöver Daniel besluta? |
 
-För nya samtal i T3 kan rubrikerna börja med **01 Projektledning**, **02 Claude – spelutveckling**, **03 Codex – testning**, **04 Codex – teknik** eller **05 Release**. Lägg gärna till uppgiftens ID. Håll statusen i projektfilerna så att den går att hitta oavsett samtal.
+För nya samtal i T3 används gärna **01 Projektledning**, **02 Spelutveckling** och **03 Testning och kvalitet** med Claude Code, samt **04 Teknisk specialist** och **05 Releasegranskning** med Codex. Lägg gärna till uppgiftens ID. Välj rätt agent när du öppnar samtalet. Rubriken styr inte agentvalet.
