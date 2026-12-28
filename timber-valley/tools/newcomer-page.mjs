@@ -1,8 +1,10 @@
-// Installed by Playwright before autostart, in the short repeatable test only.
+// Installed by Playwright before autostart, in the repeatable tests.
 // One tick drives the game's own animation frame and pending UI timeouts.
-export function installClock(seed) {
-  const epoch = Date.UTC(2026, 0, 1), timers = new Map(), frames = new Map();
-  let now = 0, id = 0;
+export function installClock({ seed, luck = 0, observe = false }) {
+  // The game mixes the date into its chances, so another date is another run.
+  const epoch = Date.UTC(2026, 0, 1) + luck * 1000, timers = new Map(), frames = new Map();
+  let now = 0, id = 0, ticks = 0;
+  seed += luck * 7919;
   const wallTime = performance.now.bind(performance);
   Date.now = () => epoch + now;
   performance.now = () => now;
@@ -22,6 +24,25 @@ export function installClock(seed) {
     return id;
   };
   window.clearTimeout = key => timers.delete(key);
+  // The page draws no frame while the test plays, so the browser never reports a new
+  // size. In the long test look for one twice a second, as the layout follows from it.
+  const watched = new Set();
+  const sizeOf = el => `${el.offsetWidth} ${el.offsetHeight}`;
+  if (observe) window.ResizeObserver = class {
+    constructor(fn) { this.fn = fn; this.sizes = new Map(); }
+    observe(el) { this.sizes.set(el, ''); watched.add(this); }
+    unobserve(el) { this.sizes.delete(el); }
+    disconnect() { this.sizes.clear(); watched.delete(this); }
+    look() {
+      let changed = false;
+      for (const [el, size] of this.sizes) {
+        if (!el.isConnected) { this.sizes.delete(el); continue; }
+        const next = sizeOf(el);
+        if (next !== size) { this.sizes.set(el, next); changed = true; }
+      }
+      if (changed) this.fn([], this); else if (!this.sizes.size) watched.delete(this);
+    }
+  };
   window.newcomerClock = {
     wallTime,
     tick() {
@@ -29,6 +50,7 @@ export function installClock(seed) {
       const due = [...timers].filter(([, timer]) => timer.at <= now).sort((a, b) => a[1].at - b[1].at);
       for (const [key, timer] of due) if (timers.delete(key)) timer.fn(...timer.args);
       for (const [key, frame] of [...frames]) if (frames.delete(key)) frame(now);
+      if (++ticks % 10 === 0) for (const o of [...watched]) o.look();
     },
   };
 }
