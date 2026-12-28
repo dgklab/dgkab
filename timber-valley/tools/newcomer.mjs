@@ -6,12 +6,17 @@
 //
 //   npm run newcomer [seed …]        (needs Playwright with Chromium)
 import { join } from 'node:path';
+import { installClock, installReader, settlePanels } from './newcomer-page.mjs';
+import { checkReader } from './newcomer-visibility.mjs';
 import { openWorld, startBrowser } from './test-browser.mjs';
 
-const { server, browser } = await startBrowser();
-
+// VARIED keeps the original live clock and randomness. ALL always uses them.
+const repeats = Number(process.env.REPEAT ?? 1);
 // ALL=1 goes on to the last of the goals, asking “Show me” for each.
 const ALL = !!process.env.ALL, UNTIL = ALL ? 'g_commissions' : 'g_cabin', LIMIT = (ALL ? 4 : 1) * 3600; // hours of play that would be far too long
+const fixed = !ALL && !process.env.VARIED;
+if (!Number.isSafeInteger(repeats) || repeats < 1 || (!fixed && repeats > 1)) throw Error('REPEAT needs a positive integer and the repeatable short test');
+const { server, browser } = await startBrowser();
 // Do first, read later (docs/DESIGN.md): before 2.07 it was about 1300 words, 480 in the first minute, and 8 to 10 cards.
 // A large screen shows more at once.
 const MOST = { words: 1060, wide: 1200, early: 450, closed: 4 };
@@ -24,41 +29,55 @@ async function play(browser, seed, i) {
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true }), errors = [];
   page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.text().startsWith('[event')) errors.push(m.text().slice(0, 300)); if (m.text().startsWith('no lamp')) console.log(`      ${m.text()}`); });
   if (process.env.BIG) await page.addInitScript(() => localStorage.setItem('timbervalley.settings', JSON.stringify({ textSize: 1.3 }))); // the largest text
+  if (fixed) await page.addInitScript(installClock, seed);
+  if (!ALL) await page.addInitScript(installReader);
   await openWorld(page, `http://localhost:${server.address().port}/?autostart&fresh&seed=${seed}`);
-  await page.waitForTimeout(500);
+  if (!ALL) await settlePanels(page);
+  if (!fixed) await page.waitForTimeout(500);
   const r = await page.evaluate(async ({ UNTIL, LIMIT, ALL }) => {
     const a = window.__timberValley; let g = a.game, w = a.world; const loop = Object.getPrototypeOf(a).loop, V = w.camera.position.constructor;
     // Time goes as fast as it can, and only the last picture is drawn.
-    a.loop = () => {}; await new Promise((ok) => setTimeout(ok, 100));
+    const clock = window.newcomerClock, wallTime = clock?.wallTime ?? performance.now.bind(performance);
+    const wait = ms => clock ? Promise.resolve() : new Promise(ok => setTimeout(ok, ms));
+    if (!clock) { a.loop = () => {}; await wait(100); }
     const draw = w.renderer.render; w.renderer.render = () => {}; w.renderer.domElement.setPointerCapture = () => {};
-    let now = a.last, t = 0; const start = performance.now();
-    const step = (sec) => { for (let i = 0; i < sec * 20; i++) { now += 50; t += 0.05; loop.call(a, now); } };
+    let now = a.last, t = 0; const start = wallTime();
+    const step = (sec) => {
+      for (let i = 0; i < sec * 20; i++) {
+        now += 50; t += 0.05;
+        if (clock) clock.tick();
+        else loop.call(a, now);
+      }
+    };
     const settle = () => { w.scene.updateMatrixWorld(); w.camera.updateMatrixWorld(); w.camera.matrixWorldInverse.copy(w.camera.matrixWorld).invert(); };
-    const log = [], done = [], trouble = {}, hist = []; let yarded = null, last = '', since = 0, waited = 0;
+    const log = [], trace = [], trouble = {}, hist = []; let yarded = null, last = '', since = 0, waited = 0;
     const note = (what) => { trouble[what] = (trouble[what] || 0) + 1; };
     const at = (x, y) => document.elementFromPoint(x, y);
-    const touch = (x, y) => { const el = at(x, y); if (!el) return false; const o = { clientX: x, clientY: y, pointerId: 1, pointerType: 'touch', bubbles: true, cancelable: true, isPrimary: true }; el.dispatchEvent(new PointerEvent('pointerdown', o)); el.dispatchEvent(new PointerEvent('pointerup', o)); el.dispatchEvent(new MouseEvent('click', o)); return true; };
+    const event = (...entry) => { if (clock) trace.push([Math.round(t * 1000), ...entry]); };
+    const touch = (x, y) => {
+      const el = at(x, y); if (!el) return false;
+      event('tap', a.chopping ? 'strike' : last, Math.round(x), Math.round(y));
+      const o = { clientX: x, clientY: y, pointerId: 1, pointerType: 'touch', bubbles: true, cancelable: true, isPrimary: true };
+      el.dispatchEvent(new PointerEvent('pointerdown', o)); el.dispatchEvent(new PointerEvent('pointerup', o)); el.dispatchEvent(new MouseEvent('click', o)); return true;
+    };
     // Presses a button where a finger would: scrolled into view, and not under anything else.
     const press = async (el, name) => {
       if (!el) return false;
       const look = () => { const b = el.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2, top = at(x, y); return { b, x, y, top }; };
       let { b, x, y, top } = look();
-      if (!top || (top !== el && !el.contains(top))) { el.scrollIntoView({ block: 'nearest' }); await new Promise((ok) => setTimeout(ok, 450)); ({ b, x, y, top } = look()); } // sheets slide in real time
+      if (!top || (top !== el && !el.contains(top))) { el.scrollIntoView({ block: 'nearest' }); await wait(450); ({ b, x, y, top } = look()); } // sheets slide in real time
       if (!el.isConnected) return false;
       if (!b.width || !top || (top !== el && !el.contains(top))) { note(`${name.replace(/\s+/g, ' ')} is covered by ${top?.className || top?.tagName}`); return false; }
       last = name; hist.push(`${(t/60).toFixed(1)} press ${name}`); touch(x, y); return true;
     };
     // What there is to read: every line the first time it is on the screen. In a sheet, only what shows without scrolling.
-    const lines = new Map(), closed = new Set(); let words = 0;
+    const lines = [], closed = new Set(); let words = 0;
     const reads = () => {
-      const walk = document.createTreeWalker(a.ui.root, NodeFilter.SHOW_TEXT);
-      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-        const text = n.data.replace(/[\d\s·/×–.,:]+/g, ' ').trim(), el = n.parentElement; if (text.length < 3 || lines.has(text) || el.closest('.sr-only, .hidden, [hidden], script')) continue;
-        const r = el.getBoundingClientRect(); if (!r.width || !r.height || !el.checkVisibility()) continue; // what is folded away is not read
-        const sheet = el.closest('.sheet'); if (sheet) { const b = sheet.getBoundingClientRect(); if (r.top > b.bottom - 4 || r.left > b.right - 4) continue; }
-        const from = el.closest('.sheet') ? `panel ${a.ui.panel}` : el.closest('.ctx') ? 'card by a thing' : el.closest('.find') ? 'find' : el.closest('.modal') ? 'letter' : 'rest', k = text.split(' ').length;
-        lines.set(text, { from, k, t }); words += k;
-      }
+      window.readNewWords(a.ui.root, (el, text, k) => {
+        const from = el.closest('.sheet') ? `panel ${a.ui.panel}` : el.closest('.ctx') ? 'card by a thing' : el.closest('.find') ? 'find' : el.closest('.modal') ? 'letter' : 'rest';
+        event('text', from, text);
+        lines.push({ text, from, k, t }); words += k;
+      });
       for (const el of a.ui.root.querySelectorAll('.modal, .find:not(.small), .g-card.first')) closed.add(el);
     };
     let canvas = w.renderer.domElement;
@@ -79,29 +98,29 @@ async function play(browser, seed, i) {
     };
     const swap = () => { if (w === a.world) return; g = a.game; w = a.world; w.renderer.render = () => {}; canvas = w.renderer.domElement; canvas.setPointerCapture = () => {}; }; // another valley
     let turned = false;
-    while (t < LIMIT && !g.state.goalsDone[UNTIL] && performance.now() - start < (ALL ? 1200000 : 300000)) {
+    while (t < LIMIT && !g.state.goalsDone[UNTIL] && wallTime() - start < (ALL ? 1200000 : 300000)) {
       const goal = g.currentGoal()?.id;
       if (yarded === null && (g.state.yards?.timber?.step ?? 0) >= 2) yarded = t / 60;
-      if (goal !== log.at(-1)?.goal) { log.push({ goal, t }); since = t; }
+      if (goal !== log.at(-1)?.goal) { log.push({ goal, t }); event('goal', goal); since = t; }
       if (t - since > (ALL ? 1800 : 900)) break;
-      step(0.5); await new Promise((ok) => setTimeout(ok, 0));
+      step(0.5); await wait(0);
       swap(); const h = a.hint, ui = a.ui;
       if (!ALL) reads();
-      if (a.sailing || document.querySelector(".veil")) { await new Promise((ok) => setTimeout(ok, 200)); continue; }
+      if (a.sailing || document.querySelector(".veil")) { await wait(200); continue; }
       if (a.chopping || a.path) { waited = 0; if (a.chopping) { while (a.chopping && !a.chopping.resolved && a.chopping.t < a.chopping.interval * 0.6) step(0.05); if (a.chopping && a.ringPos && at(a.ringPos.x, a.ringPos.y) === canvas) touch(a.ringPos.x, a.ringPos.y); } continue; }
       if (a.mode !== 'normal' && !ui.dock.classList.contains('hidden')) note('the dock shows under another bar');
       if (a.mode === 'place' && a.placing.moving && !turned) { turned = true; await press(document.querySelector('.modebar [data-m=rot]'), 'Rotate'); step(0.3); continue; }
       if (a.mode === 'place') { const go = document.querySelector('.modebar .go'); if (go?.disabled) await press(document.querySelector('.modebar [data-m=cancel]'), 'Cancel'); else await press(go, go?.textContent.trim()); step(1); continue; }
       if (a.mode === 'mark') { const b = document.querySelector('.modebar .hint') ?? document.querySelector('.modebar [data-m=done]'); await press(b, `Mark › ${b.textContent.trim()}`); step(0.6); continue; }
       if (a.mode === 'plant') { const near = document.querySelector('.modebar [data-m=here]'); if (h?.tree && goal !== 'g_plant') { await reach(h.tree.x + 0.5, h.tree.z + 0.5, 'a place to plant'); step(1); continue; } if (near && !near.disabled && goal === 'g_plant') await press(near, 'Plant near me'); else await press(document.querySelector('.modebar [data-m=done]'), 'Done'); step(1); continue; }
-      if (ui.big) { step(1); if (ui.big) await press(ui.root.querySelector('.g-card .go'), 'the card of a goal'); step(2); await new Promise((ok) => setTimeout(ok, 620)); continue; }
+      if (ui.big) { step(1); if (ui.big) await press(ui.root.querySelector('.g-card .go'), 'the card of a goal'); step(2); await wait(620); continue; }
       if (ui.panel === 'letters') { await press(ui.layer.querySelector('[data-a=findplace]') ?? ui.layer.querySelector('[data-a=invite]') ?? ui.layer.querySelector('[data-close]'), 'Letters'); step(1); continue; }
       if (ui.panel) {
         const card = ui.layer.querySelector('.hint'), b = !card ? [...ui.layer.querySelectorAll('[data-a=deliver]:not(:disabled)')][0] : card && (card.matches('button') ? card : card.querySelector('button.go:not(:disabled)') ?? card.querySelector('button:not(:disabled)'));
         if (b) { await press(b, `${b.textContent.trim()} › ${(card ?? b).textContent.trim().slice(0, 24)}`); step(1); } else { step(0.6); if (!ui.layer.querySelector('.hint')) await press(ui.layer.querySelector('[data-close],.x,.close,[aria-label=Close]'), 'Close'); }
         continue;
       }
-      if (ui.finds.el && !ui.finds.el.matches('.small')) { await press(ui.finds.el.querySelector('[data-find=ok]'), 'Good to know'); await new Promise((ok) => setTimeout(ok, 320)); continue; }
+      if (ui.finds.el && !ui.finds.el.matches('.small')) { await press(ui.finds.el.querySelector('[data-find=ok]'), 'Good to know'); await wait(320); continue; }
       const axe = ui.ctx?.isConnected && ui.ctx.dataset.kind === 'tree' && ui.ctx.querySelector('[data-ctx=fell]');
       if (axe) { await press(axe, 'Fell'); step(0.5); continue; }
       if (g.aim()?.ways) { if (!ui.goal.classList.contains('open')) await press(ui.goal.querySelector('.goal-b'), 'Which way now?'); else await press(ui.goalWays.querySelector('.way'), 'A way'); step(0.4); continue; }
@@ -115,18 +134,32 @@ async function play(browser, seed, i) {
     }
     settle(); if (!ALL) w.renderer.render = draw;
     const yard = g.state.yards?.timber ?? {};
-    return { yard: { step: yard.step ?? 0, at: yarded }, goals: (await import('/src/data/goals.js')).GOALS.length, words, closed: closed.size, lines: [...lines].map(([q, l]) => `${(l.t / 60).toFixed(1)} ${l.from}: ${q}`), early: [...lines.values()].reduce((q, l) => q + (l.t < 60 ? l.k : 0), 0), from: Object.fromEntries([...new Set([...lines.values()].map((l) => l.from))].map((f) => [f, [...lines.values()].reduce((q, l) => q + (l.from === f ? l.k : 0), 0)])), hist, done: !!g.state.goalsDone[UNTIL], min: t / 60, log, trouble, last, mode: a.mode, panel: a.ui.panel, hint: a.hint && { dock: a.hint.dock, card: a.hint.card, recipe: a.hint.recipe, tree: a.hint.tree?.sp ?? !!a.hint.tree }, goal: g.currentGoal()?.id, real: (performance.now() - start) / 1000 };
+    return { trace, yard: { step: yard.step ?? 0, at: yarded }, goals: (await import('/src/data/goals.js')).GOALS.length, words, closed: closed.size, lines: lines.map(l => `${(l.t / 60).toFixed(1)} ${l.from}: ${l.text}`), early: lines.reduce((q, l) => q + (l.t < 60 ? l.k : 0), 0), from: Object.fromEntries([...new Set(lines.map((l) => l.from))].map((f) => [f, lines.reduce((q, l) => q + (l.from === f ? l.k : 0), 0)])), hist, done: !!g.state.goalsDone[UNTIL], min: t / 60, log, trouble, last, mode: a.mode, panel: a.ui.panel, hint: a.hint && { dock: a.hint.dock, card: a.hint.card, recipe: a.hint.recipe, tree: a.hint.tree?.sp ?? !!a.hint.tree }, goal: g.currentGoal()?.id, real: (wallTime() - start) / 1000 };
   }, { UNTIL, LIMIT, ALL });
   if (SHOT) { await page.evaluate(() => { const a = window.__timberValley; a.world.renderer.render(a.world.scene, a.world.camera); }); await page.screenshot({ path: join(SHOT, `newcomer-${seed}.png`) }); }
-  await page.close(); server.unref();
+  await page.close();
   return { ...r, errors, width, size: `${width} × ${height}` };
 }
 
 let bad = 0;
-await Promise.all(seeds.map(async (seed, i) => {
+const baseline = [];
+async function check(seed, i, run) {
   const r = await play(browser, seed, i), much = ALL || process.env.BIG ? '' : r.words > (r.width > 700 ? MOST.wide : MOST.words) ? `more than ${r.width > 700 ? MOST.wide : MOST.words} words to read` : r.early > MOST.early ? `more than ${MOST.early} words in the first minute` : r.closed > MOST.closed ? `more than ${MOST.closed} cards to close` : Object.keys(r.trouble).join().includes('nothing said so') ? 'nothing said where the light was' : r.yard.step < 2 ? 'no yard before the cabin' : '', ok = r.done && !r.errors.length && !much;
   if (!ok) bad++;
-  console.log(`${ok ? 'ok   ' : 'STUCK'} seed ${seed}, ${r.size}: ${r.done ? (ALL ? `all ${r.goals} goals` : 'a cabin') : `at ${r.goal}`} after ${r.min.toFixed(1)} min of play (${r.real.toFixed(0)} s)`);
+  if (repeats > 1) {
+    const current = [...r.trace, ['totals', r.words, r.early, r.closed, r.done]];
+    if (run === 1) baseline[i] = current;
+    else {
+      const first = baseline[i];
+      let at = 0;
+      while (at < first.length && JSON.stringify(first[at]) === JSON.stringify(current[at])) at++;
+      if (at !== first.length || at !== current.length) {
+        bad++;
+        console.log(`DIFF seed ${seed}, run ${run}, event ${at + 1}: ${JSON.stringify(first[at])} vs ${JSON.stringify(current[at])}`);
+      } else console.log(`PASS seed ${seed}, run ${run}: same goals, taps, texts and totals as run 1`);
+    }
+  }
+  console.log(`${ok ? 'ok   ' : r.done ? 'FAIL ' : 'STUCK'} seed ${seed}, ${r.size}: ${r.done ? (ALL ? `all ${r.goals} goals` : 'a cabin') : `at ${r.goal}`} after ${r.min.toFixed(1)} min of play (${r.real.toFixed(0)} s)`);
   console.log(`      ${r.log.map((l) => `${l.goal?.slice(2)} ${(l.t / 60).toFixed(1)}`).join(' · ')}`);
   if (!ALL) console.log(`      to read: ${r.words} words, ${r.early} of them in the first minute; ${r.closed} cards to close; a yard after ${r.yard.at?.toFixed(1)} min (${Object.entries(r.from).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${k} ${n}`).join(', ')})`);
   if (much) console.log(`      ${much}: LINES=1 shows them`);
@@ -135,6 +168,17 @@ await Promise.all(seeds.map(async (seed, i) => {
   for (const [k, n] of Object.entries(r.trouble)) console.log(`      ${n} × ${k}`);
   if (!ok && !process.env.HIST) console.log(r.hist.slice(-8).map((l) => `      ${l.replace(/\s+/g, ' ').slice(0, 200)}`).join('\n'));
   if (!ok) console.log(`      last: ${r.last}; mode ${r.mode}, panel ${r.panel}, lit ${JSON.stringify(r.hint)}${r.errors.length ? `, errors ${r.errors.slice(0, 3).join(' | ')}` : ''}`);
-}));
-await browser.close(); server.close();
+}
+try {
+  if (!ALL) {
+    await checkReader(browser);
+    console.log('PASS text visibility, scrolling and duplicate checks');
+  }
+  for (let run = 1; run <= repeats; run++) {
+    if (repeats > 1) console.log(`REPEAT ${run}/${repeats}`);
+    await Promise.all(seeds.map((seed, i) => check(seed, i, run)));
+  }
+} finally {
+  await browser.close(); server.close();
+}
 process.exit(bad ? 1 : 0);

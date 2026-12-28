@@ -239,7 +239,7 @@ The family tells tall tales about Ember Stillwood; the valley remembers somethin
 - **One line for an everyday thing.** Bark, seeds, branches: a line under the label that goes by itself. A tap opens the journal, where the whole of it is. Only a rare find has a card one closes.
 - **The first three trees have a small card**: what it gives, and the axe. Age, health and waiting are told to somebody who has used an axe.
 - **What one can make now comes first.** The rest is folded, and stays as one leaves it.
-- **It is counted.** `npm run newcomer` reads the screen as a newcomer does and fails above 1100 words before the cabin (1300 on an iPad), 460 in the first minute, or four cards to close. The limits only go down.
+- **It is counted.** `npm run newcomer` reads the screen as a newcomer does and fails above 1,060 words before the cabin (1,200 on screens wider than 700 px), 450 in the first minute, or four cards to close. The limits only go down.
 
 ## A place of its own (2.11)
 

@@ -75,7 +75,7 @@ Run the same commands on Windows and Linux. Run one command at a time, as severa
 | `npm run budget` | Draw calls and triangles in eight scenes. Animals and particles have a separate limit of 60 draw calls. |
 | `npm run sound` | Offline audio levels, balance and harshness. Peaks must stay at or below -3 dBFS and at most 5% of the energy may be above 4 kHz. |
 | `npm run a11y` | Text size, contrast, reduced motion, keyboard navigation and touch targets. |
-| `npm run newcomer` | A new player follows the on-screen guidance to the cabin within the reading and interaction limits. Set `LINES=1` to see which text counted. |
+| `npm run newcomer` | A new player follows the on-screen guidance to the cabin. The short test uses a fixed clock and seeded randomness. See the options below. |
 | `npm run restless` | Random interactions across several regions, followed by a save and reload check. |
 | `npm run lived` | The same interactions in worlds that have seen hours of simulated play. |
 | `npm run clear` | Goal labels and hints at seven points on four screens in two text sizes. |
@@ -87,6 +87,25 @@ CI also checks landscape orientation and the full goal sequence. In PowerShell, 
 cmd.exe /c "set SIDEWAYS=1&& npm run a11y"
 cmd.exe /c "set ALL=1&& npm run newcomer"
 ```
+
+### Newcomer measurements
+
+The short test checks the reader against a scrolling panel first. It counts each
+word position in a normalized text once, when its midpoint is visible in the
+viewport and inside clipping ancestors. A panel that scrolls can reveal additional
+words. The test samples the UI as it plays, so these counts are a measure of text
+exposure in the tested route, not how much a person actually reads.
+
+Run these commands separately in PowerShell:
+
+```powershell
+cmd.exe /c "set REPEAT=3&& set LINES=1&& npm run newcomer"
+cmd.exe /c "set VARIED=1&& npm run newcomer"
+```
+
+- `REPEAT=3` opens fresh worlds for three rounds and compares each screen with its first run. A difference in goals, taps, texts, timing or totals prints the first differing event and fails the command. Event times are simulated milliseconds. `LINES=1` prints newly visible text with source and simulated minutes.
+- `VARIED=1` keeps the live clock and random events for a separate short playthrough. Both short modes skip CSS animations and transitions so the reader samples settled panels. The long `ALL=1` route retains live timing and animations. Neither variant accepts multiple repeats.
+- `FAIL` after reaching the cabin means a check failed. `STUCK` means the player did not finish. A repeatability pass can coexist with a reading-limit failure. The default limits remain 1,060 words on phones, 1,200 on larger screens, 450 in the first minute and four cards to close.
 
 ## Folders
 
