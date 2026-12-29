@@ -8,6 +8,7 @@
 // Static terrain is regenerated from the seed on every load; only the living
 // parts (trees, buildings, ...) are stored in the save file.
 import { mulberry32, makeNoise } from './rng.js';
+import { findPath } from './path.js';
 import { PLACE_BY_ID } from '../data/places.js';
 import { RUINS } from '../data/oldyard.js';
 import { SLICE_SPECIES, SPECIES_BY_ID, STAGE_MATURE, STAGE_YOUNG, STAGE_SAPLING, STAGE_ANCIENT } from '../data/species.js';
@@ -102,6 +103,40 @@ function oldYard(land, seed) {
     if (!best) return null; out[id] = best; taken.push({ x: best.x + w / 2, z: best.z + d / 2, r: Math.max(w, d) / 2 });
   }
   return out;
+}
+
+// The paths of the old yard, grown over but still to be seen: from the fire to
+// the cabin, to where one begins and to everything Ember had. They say that it
+// was one place (systems/oldyard.js), and nothing tall stands in them in a new
+// world. `lane` are the tiles beside them as well.
+const rooms = new WeakMap(), AIRY = 10, APART = 2.2;
+export function yardRoom(land) {
+  if (!land.yard) return null; if (rooms.has(land)) return rooms.get(land);
+  const { W, H, tiles, pois, start, yard } = land, c = pois.old_cabin, shut = poiTiles(land), fire = yard.fire, boxes = RUINS.map((r) => ({ ...yard[r.id], size: r.size }));
+  for (const q of boxes) for (let b = 0; b < q.size[1]; b++) for (let a = 0; a < q.size[0]; a++) shut.add((q.z + b) * W + q.x + a);
+  const open = (x, z) => x > 0 && z > 0 && x < W - 1 && z < H - 1 && [TILE.GRASS, TILE.SAND].includes(tiles[z * W + x]) && !shut.has(z * W + x);
+  const round = (q, w = 1, d = 1) => { const out = []; for (let b = -1; b <= d; b++) for (let a = -1; a <= w; a++) if ((a < 0 || b < 0 || a === w || b === d) && open(q.x + a, q.z + b)) out.push([q.x + a, q.z + b]); return out; };
+  const [bench, rack, saw, house] = ['bench', 'rack', 'saw', 'house'].map((id) => boxes[RUINS.findIndex((r) => r.id === id)]), door = [[c.x + 2, c.z], [c.x, c.z + 2], [c.x + 2, c.z + 1], [c.x + 1, c.z + 2]].filter((q) => open(...q));
+  const paths = [[fire, door], [fire, [[start.x, start.z]]], [fire, round(bench)], [bench, round(rack)], [fire, round(saw, ...saw.size)], [fire, round(house, ...house.size)]].map(([from, goals]) => (goals.length ? findPath(W, H, (x, z) => open(x, z) || (x === from.x && z === from.z), from.x, from.z, goals, 6000) : null) ?? []);
+  const lane = new Set(); for (const p of paths) for (const [x, z] of p) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) lane.add((z + b) * W + x + a);
+  const near = (x, z) => Math.hypot(x - start.x, z - start.z) < AIRY || Math.hypot(x - c.x, z - c.z) < AIRY || lane.has(z * W + x), out = { paths, lane, near }; rooms.set(land, out); return out;
+}
+// Is it too close for one more tree here, where one walks and builds?
+export function tooClose(land, trees, x, z) {
+  const r = yardRoom(land); return !!r && r.near(x, z) && (r.lane.has(z * land.W + x) || trees.some((t) => Math.hypot(t.x - x, t.z - z) < APART));
+}
+// Room between the trunks round the yard. Nothing is lost: what stood too close
+// stands a little further into the woods instead, the same kinds and as many.
+function airy(land, trees, first, seed) {
+  const { W, H, tiles, region, elevTile } = land, r = yardRoom(land), reserved = poiTiles(land), rnd = mulberry32(seed ^ 0x61c3f), kept = [], moved = [];
+  for (const t of [...first, ...trees.filter((q) => !first.includes(q))]) (tooClose(land, kept, t.x, t.z) ? moved : kept).push(t);
+  const free = clearOf(land, Array.from({ length: W * H }, (_, i) => ({ x: i % W, z: Math.floor(i / W) })).filter(({ x, z }) => { const i = z * W + x; return x > 1 && z > 1 && x < W - 2 && z < H - 2 && tiles[i] === TILE.GRASS && !reserved.has(i) && elevTile[i] <= land.treeLine && !r.near(x, z); }));
+  for (const t of moved) {
+    let best = null, bs = Infinity;
+    for (const q of free) { const d = Math.hypot(q.x - t.x, q.z - t.z); if (d >= bs || region[q.z * W + q.x] !== region[t.z * W + t.x]) continue; const k = d + rnd() * 5; if (k < bs && !kept.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < 1.9)) { bs = k; best = q; } }
+    if (best) { t.x = best.x; t.z = best.z; } kept.push(t);
+  }
+  return kept.sort((a, b) => a.id - b.id);
 }
 
 // The High Valley: a long lake between mountains, fed by a river from the
@@ -344,12 +379,13 @@ export function generateTrees(terrain, worldSeed) {
 
   // A few pines and birches close to the start so the first minute is generous.
   const near = [[-5, -1], [-4, 3], [5, 2], [4, -3], [-2, 5], [1, -5], [6, -1]];
+  const first = [];
   near.forEach(([dx, dz], k) => {
     const x = start.x + dx, z = start.z + dz, i = z * W + x;
     if (tiles[i] === TILE.WATER || trees.some((t) => t.x === x && t.z === z)) return;
-    trees.push(makeTree(id++, k % 3 === 2 ? 'birch' : 'pine', x, z, STAGE_MATURE, rnd));
+    first.push(makeTree(id++, k % 3 === 2 ? 'birch' : 'pine', x, z, STAGE_MATURE, rnd)); trees.push(first.at(-1));
   });
-  return { trees: terrain.yard ? clearOf(terrain, trees) : trees, nextId: id };
+  return { trees: terrain.yard ? airy(terrain, clearOf(terrain, trees), first.filter((t) => clearOf(terrain, [t]).length), seed) : trees, nextId: id };
 }
 // What stands in the old yard has grown over it, not up through it, and one
 // can see it from where one usually looks (the south-east).

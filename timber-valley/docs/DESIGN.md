@@ -392,6 +392,9 @@ Only in worlds begun from 2.26 on (`lay` 3, `state.old`, `terrain.yard`). A work
 - **One thing at a time.** While the goal is something else, Ember’s cabin says what one sees, and keeps what it needs behind “See door options”. Nothing is locked.
 - **Old stones are an offer.** What stood there costs a third less there. Taken down again it gives back what it took. Everything can be built anywhere, as always.
 - **The bench and the rack lie side by side**, as Ember had them: raise both where they stood and one finds out why.
+- **Seen without being told.** Brambles have a colour no other bush has, bare earth round the foot, a stake with a rag on it, and a glint when one is near, whatever the goal is. The card still only says that something lies underneath. A tap on what one sees hits it, with at least 48 px to aim at.
+- **One place.** Worn paths tie the fire to the cabin and to everything Ember had. In a new world no tree stands in them, and near the start and the cabin the trunks stand at least 2.2 tiles apart. A tree that would be too close is moved into the woods, never taken away, and nothing is moved in a world that has been saved. The wind sows by the same rule there.
+- **Help while the hand is on it.** A bench, a rack or a saw starts on its own stones when they are near, and can be moved like anything else. Small lights show the tiles close enough to a partner, only for the first pair and those already found. Anywhere is still a good place.
 - **Never how many.** No text counts them, and only the first is a step in a chapter.
 - **The question:** why did everybody leave? Tools hung up, a beam half sawn, logs never burnt, a bed never slept in. Not answered here (DEVLOG 2.26).
 

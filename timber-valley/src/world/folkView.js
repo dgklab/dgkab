@@ -117,6 +117,28 @@ export class FolkView {
     return best;
   }
 
+  // What still stands of the old yard, and the box it fills (a ray through it
+  // hits what one sees, not the ground behind it).
+  standing() {
+    return (this.game.folk?.touches ?? []).filter((t) => t.old && t.old !== 'fire' && t.opts.n < 2).map((t) => { const [w, d] = t.size, [x, z] = t.mid, y = this.heightAt(x, z); return { t, box: new THREE.Box3(new THREE.Vector3(x - w / 2 - 0.15, y - 0.1, z - d / 2 - 0.15), new THREE.Vector3(x + w / 2 + 0.15, y + (w > 1 ? 1.45 : 1.05), z + d / 2 + 0.15)) }; });
+  }
+  // How far along the ray the nearest of them is: { touch, far } or null.
+  oldOnRay(ray) {
+    const p = new THREE.Vector3(); let best = null;
+    for (const { t, box } of this.standing()) if (ray.intersectBox(box, p)) { const far = p.distanceTo(ray.origin); if (!best || far < best.far) best = { touch: t, far }; }
+    return best;
+  }
+  // A finger is wide: at least 48 px across, and 8 px outside what is drawn.
+  oldNear(x, y, project) {
+    let best = null, near = Infinity;
+    for (const { t, box } of this.standing()) {
+      const at = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => project(new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z)));
+      const span = (k) => { const lo = Math.min(...at.map((p) => p[k])), hi = Math.max(...at.map((p) => p[k])); return [(lo + hi) / 2, Math.max(24, (hi - lo) / 2 + 8)]; };
+      const [cx, rx] = span('x'), [cy, ry] = span('y'), d = Math.hypot((x - cx) / rx, (y - cy) / ry); if (d < 1.05 && d < near) { near = d; best = t; }
+    }
+    return best;
+  }
+
   // Paths. The ground's own colours are changed at the corner of a tile.
   wear(first = false) {
     const s = this.game.state, W1 = this.game.terrain.W + 1;

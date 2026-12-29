@@ -16,7 +16,7 @@ import { plantingSpot } from './systems/nearby.js';
 import { offer } from './systems/table.js';
 import { markOut, unmark, buildOn } from './systems/outline.js';
 import { nearestSpot } from './systems/spots.js';
-import { FrameMeter, Sharpness } from './core/pace.js';
+import { FrameMeter, Sharpness, StartMeter } from './core/pace.js';
 import { siteAt } from './systems/restoration.js';
 import { CALL } from './data/across.js';
 import { Visitors } from './systems/visitors.js';
@@ -27,7 +27,8 @@ import { restSpot, inYard, REST_AFTER, CARRY_FOR } from './systems/rest.js';
 import { Game } from './core/game.js';
 import { createNewState, importSave as parseImport } from './core/state.js';
 import { saveGame, loadGame, hasSave, restoreSnapshot, loadSettings, saveSettings, claim, isElsewhere, bringWorld, copyWorld, listWorlds } from './core/storage.js';
-import { World } from './world/world.js';
+import { World, readyThumbnail } from './world/world.js';
+import { currentChapter } from './systems/chapters.js';
 import { AudioEngine } from './audio/audio.js';
 import { UI } from './ui/ui.js';
 import { Title } from './ui/title.js';
@@ -67,10 +68,10 @@ import { answerAsk, callOf } from './systems/callers.js';
 import { aimAt, endAt, outlineFor } from './systems/standing.js';
 import { tilesOf, moveBuilding, canPlace, leadsAcross, place, demolish, rotateBuilding } from './systems/construction.js';
 import { NEIGHBOURS } from './data/neighbours.js';
-import { neighboursOf, isFound } from './systems/neighbours.js';
+import { neighboursOf, isFound, wouldHelp, within, TOLD } from './systems/neighbours.js';
 import { yardFor, nameOf, answerYard } from './systems/yards.js';
-import { workOld, lightFire, feedFire, placeOfOld, duskNow, mayLight, costOn, oldOf } from './systems/oldyard.js';
-import { PILE, RUIN_BY_ID } from './data/oldyard.js';
+import { workOld, lightFire, feedFire, placeOfOld, duskNow, mayLight, costOn, oldOf, startsOn, stonesAt, oldGlints } from './systems/oldyard.js';
+import { PILE, RUIN_BY_ID, STONES } from './data/oldyard.js';
 import { haveSupper, ready as tableReady, seated, supperNow, waitsForEvening } from './systems/supper.js';
 import { SUPPER as TABLE } from './data/supper.js';
 import { mend, nextMend, lightSeen, waitsForDark, mayNotch, notch } from './systems/ember.js';
@@ -113,7 +114,7 @@ class App {
     this.mode = 'normal';
     this.path = null; this.action = null; this.chopping = null; this.selected = null;
     this.saveTimer = 0; this.hudTimer = 0;
-    this.meter = new FrameMeter(); this.sharp = new Sharpness();
+    this.meter = new FrameMeter(); this.sharp = new Sharpness(); this.began = new StartMeter();
     applyComfort(this.settings);
   }
 
@@ -153,12 +154,15 @@ class App {
       const lent = before ? (await before.done.catch(() => null))?.world.retire() ?? null : null;
       const made = make();
       if (!made) { this.lent = lent; return null; }
+      const took = this.began.took, t0 = performance.now(); let t = t0; const lap = (what) => { const n = performance.now(); took[what] = n - t; t = n; };
       const { state, fresh = false } = made, away = (Date.now() - (state.savedAt || Date.now())) / 1000;
       const game = new Game(state, this.settings), summary = fresh ? null : game.catchUp(away);
-      game.visitors = new Visitors(game); game.cat = new Cat(game);
+      game.visitors = new Visitors(game); game.cat = new Cat(game); lap('land');
       await new Promise((r) => setTimeout(r, 0)); // let the title screen draw in between
-      const world = new World(game, $('#world'), this.settings, lent ?? this.lent); this.lent = null;
+      const world = new World(game, $('#world'), this.settings, lent ?? this.lent); this.lent = null; lap('models');
       await world.warm().catch((e) => console.warn('warming', e)); // it still plays, only less smoothly at first
+      lap('programs');
+      { const c = currentChapter(state); if (c?.pic) readyThumbnail('building', c.pic[0], 'pine', c.pic[1] ?? null); } // the picture on the goal label; nobody waits for it
       return { ...made, game, summary, world, at: Date.now() };
     })();
     return stage.done;
@@ -176,7 +180,7 @@ class App {
     const boot = $('#boot'); loadingDone();
     boot.classList.add('fade');
     setTimeout(() => boot.remove(), 1300);
-    this.last = performance.now();
+    this.last = this.beganAt = performance.now();
     requestAnimationFrame((t) => this.loop(t));
     // The first thing in a new world is a letter (data/legend.js). In one from
     // before there were letters, it is waiting when you come back.
@@ -186,6 +190,7 @@ class App {
     this.lessons = new Lessons(this.settings.learnt ??= {}); if (knowsAlready(state)) for (const id of ['cabin', 'tree', 'walk', 'look', 'bag', 'build', 'place']) this.lessons.did(id);
     // How long that took, once it is on the screen (“How it went”).
     if (fresh && this.tapped) requestAnimationFrame(() => requestAnimationFrame(() => { state.diary.wait = (performance.now() - this.tapped) / 1000; }));
+    if (this.tapped) requestAnimationFrame(() => { this.began.took.wait = performance.now() - this.tapped; });
     const back = () => {
       if (post) bring(() => { if (!fresh && away > GREET && summary) this.welcomeBack(summary); else this.save(); });
       else if (summary && away > GREET) this.welcomeBack(summary);
@@ -1445,7 +1450,8 @@ class App {
     const o = this.outline?.type === type ? this.outline : null; // where one has seen it stand
     if (o) { this.placing = { ...this.placing, x: o.x, z: o.z, rot: o.rot }; if (Math.hypot(o.x - p.x, o.z - p.z) > 4) { this.world.follow = false; this.world.targetGoal.set(o.x + 1, 0, o.z + 1); } }
     else if (def.place) this.placing = { ...this.placing, ...this.findWaterSpot(type) };
-    else this.placing = { ...this.placing, ...(this.besideNeighbour(type) ?? this.findFreeSpot(type, this.placing.x, this.placing.z)) };
+    else this.placing = { ...this.placing, ...(startsOn(this.game, type) ?? this.besideNeighbour(type) ?? this.findFreeSpot(type, this.placing.x, this.placing.z)) };
+    const { x, z } = this.placing; if (Math.hypot(x - p.x, z - p.z) > 5) { this.world.follow = false; this.world.targetGoal.set(x + 0.5, 0, z + 0.5); }
     this.updateGhost();
   }
   // Pairs you know of (data/neighbours.js) are offered straight away: beside the
@@ -1612,12 +1618,14 @@ class App {
     const cost = pl.moving ? {} : costOn(this.game, def, pl.mat, pl.x, pl.z, pl.rot);
     const afford = hasAll(this.game.state, cost);
     // Whoever it would stand beside: a trail of dots, and a word about it.
-    const near = c.ok ? neighboursOf(this.game.state, { id: pl.moving?.id, type: pl.type, x: pl.x, z: pl.z, rot: pl.rot }) : [];
-    const meets = near.map(({ pair }) => (isFound(this.game.state, pair.id) ? pair.name : 'Something may come of this'))[0], yard = c.ok && !this.home ? yardFor(this.game.state, { id: pl.moving?.id, type: pl.type, x: pl.x, z: pl.z, rot: pl.rot }) : null;
-    this.world.buildings.showGhost(pl.type, pl.mat, pl.x, pl.z, pl.rot, c.ok && afford, [...near.map((n) => n.other), ...(yard && !yard.own && !near.some((n) => n.other === yard.heart) ? [yard.heart] : [])]);
+    const it = { id: pl.moving?.id, type: pl.type, x: pl.x, z: pl.z, rot: pl.rot }, near = c.ok ? neighboursOf(this.game.state, it) : [];
+    // And whom it would do well beside: small lights where that is close enough.
+    const would = this.home ? [] : wouldHelp(this.game.state, it), good = would.flatMap(({ other }) => within(other)).filter(([x, z]) => !this.game.buildingAt(x, z) && !this.game.treeAt(x, z)), called = (b) => BUILDING_BY_ID[b.type].name.toLowerCase();
+    const meets = near.map(({ pair, other }) => (isFound(this.game.state, pair.id) ? pair.name : pair.id === TOLD ? `Within reach of the ${called(other)}` : 'Something may come of this'))[0], yard = c.ok && !this.home ? yardFor(this.game.state, { id: pl.moving?.id, type: pl.type, x: pl.x, z: pl.z, rot: pl.rot }) : null;
+    this.world.buildings.showGhost(pl.type, pl.mat, pl.x, pl.z, pl.rot, c.ok && afford, [...near.map((n) => n.other), ...(yard && !yard.own && !near.some((n) => n.other === yard.heart) ? [yard.heart] : [])], good);
     const s = this.game.state;
     const mats = def.slot && !pl.moving ? def.slot.options.filter((sp) => s.seen[`${sp}_log`]).map((sp) => `<button class="mat-chip${sp === pl.mat ? ' on' : ''}${hasAll(s, buildingCost(def, sp)) ? '' : ' short'}" data-m="mat:${sp}"><i style="background:${SPECIES_BY_ID[sp].wood}"></i>${SPECIES_BY_ID[sp].short} <small>${count(s, `${sp}_${def.slot.tag}`)}/${def.slot.count}</small></button>`).join('') : '';
-    const msg = !c.ok ? `${c.reason} · tap the ground to move it` : !afford ? 'Not enough materials' : meets ? meets : yard && !yard.own ? `Part of ${nameOf(this.game, yard.kind).replace('The ', 'the ')}` : def.place === 'bridge' ? (leadsAcross(this.game, pl.x, pl.z, pl.rot) ? 'It reaches across' : 'Both ends are on the same side') : 'Tap to move · tap twice to build';
+    const msg = !c.ok ? `${c.reason} · tap the ground to move it` : !afford ? 'Not enough materials' : meets ? meets : stonesAt(this.game, pl.type, pl.x, pl.z, pl.rot) ? STONES.on : would.length ? `It helps closer to the ${called(would[0].other)}` : yard && !yard.own ? `Part of ${nameOf(this.game, yard.kind).replace('The ', 'the ')}` : def.place === 'bridge' ? (leadsAcross(this.game, pl.x, pl.z, pl.rot) ? 'It reaches across' : 'Both ends are on the same side') : 'Tap to move · tap twice to build';
     this.ui.showModebar(`<div class="modebar-top"><span class="modebar-t">${this.escape(def.name)}</span><span class="modebar-h${c.ok && afford ? '' : ' bad'}">${this.escape(msg)}</span></div>
       ${mats ? `<div class="modebar-row">${mats}</div>` : ''}
       <div class="modebar-row"><button class="pill" data-m="cancel">${glyph('close', 15)} Cancel</button><button class="pill" data-m="rot">${glyph('rotate', 15)} Rotate</button><span class="spacer"></span>${c.ok ? `<button class="pill go" data-m="place" ${afford ? '' : 'disabled'}>${glyph('check', 15)} ${pl.moving ? 'Put it here' : 'Build here'}</button>` : `<button class="pill go" data-m="spot">${glyph('pin', 15)} Find a place</button>`}</div>`,
@@ -1842,6 +1850,7 @@ class App {
       this.meter.frame(gap, `${this.home ? 'visit' : { vale: 'vale', alpine: 'high valley', meadow: 'water meadows' }[this.game.terrain.place]}, ${this.game.isNight ? 'night' : 'day'}`);
       if (this.sharp.frame(gap, 1000 / (this.settings.saver ? 30 : 60))) this.world.setSharpness(this.sharp.scale);
     }
+    if (now - this.beganAt < 60000 && !document.hidden) this.began.frame(gap, (now - this.beganAt) / 1000);
     const dt = Math.min(0.1, gap / 1000);
     this.last = now;
     try {
@@ -1858,7 +1867,7 @@ class App {
         this.updateStorey();
         if (this.wayOut) { const o = this.home ? null : wayOut(this.game); this.wayOut = o && (o.building ?? o.module); }
         this.outline = this.settings.showGoals && !this.home ? outlineFor(this.game) : null; this.world.buildings.showOutline(this.mode === 'normal' ? this.outline : null);
-        this.shimmer = this.home ? null : shimmerSpots(this.game);
+        this.shimmer = this.home ? null : [...shimmerSpots(this.game), ...oldGlints(this.game)];
         this.hint = this.settings.showGoals && !this.home ? guideFor(this.game, { panel: this.ui.panel, mode: this.mode, choppingId: this.chopping?.tree.id, prevTree: this.hint?.tree, ask: this.asked, seed: this.plantSp }) : null;
         this.ui.applyHint(this.hint);
         this.updateGiving(); if (!this.giving) this.pointAtKind();
@@ -1900,8 +1909,8 @@ class App {
       if (this.hudTimer <= 0) { this.hudTimer = 1; this.ui.refreshHud(); if (!this.home) this.notes.tick(1, this.game.currentGoal()?.id ?? null, this.touched > now - 1500, !!(this.path || this.chopping)); }
       this.ui.tick();
       // Panel pictures, one at a time, while the forester stands still.
-      this.aheadTimer = (this.aheadTimer ?? 3) - dt;
-      if (this.aheadTimer <= 0 && this.mode === 'normal' && !this.home && !this.ui.panel && !this.path && !this.chopping) this.aheadTimer = this.ui.drawAhead() ? 0.3 : 6;
+      this.aheadTimer = (this.aheadTimer ?? 9) - dt;
+      if (this.aheadTimer <= 0 && this.mode === 'normal' && !this.home && !this.ui.panel && !this.path && !this.chopping && !this.coming && !this.world.gliding && now - (this.touched ?? 0) > 700) this.aheadTimer = this.ui.drawAhead() ? 1.2 : 6;
       this.saveTimer += dt;
       if (this.saveTimer > 15) { this.saveTimer = 0; this.save(); }
     } catch (e) {

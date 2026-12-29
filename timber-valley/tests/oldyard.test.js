@@ -4,10 +4,11 @@ import assert from 'node:assert/strict';
 import { newGame } from './helpers.js';
 import { Game } from '../src/core/game.js';
 import { serialize, deserialize } from '../src/core/state.js';
-import { generateTerrain } from '../src/core/worldgen.js';
+import { generateTerrain, generateTrees, yardRoom, tooClose } from '../src/core/worldgen.js';
 import { RUINS, PILE, OVERGROWN, STONES } from '../src/data/oldyard.js';
-import { workOld, lightFire, feedFire, mayLight, burning, stageOf, costOn, oldTouches, cardOf, less, fireAt, oldOf } from '../src/systems/oldyard.js';
-import { plant, plantFor, removeTree } from '../src/systems/forest.js';
+import { workOld, lightFire, feedFire, mayLight, burning, stageOf, costOn, oldTouches, cardOf, less, fireAt, oldOf, startsOn, oldGlints, oldPaths } from '../src/systems/oldyard.js';
+import { yardGround } from '../src/systems/yards.js';
+import { plant, plantFor, removeTree, addTree } from '../src/systems/forest.js';
 import { place, canPlace } from '../src/systems/construction.js';
 import { BUILDING_BY_ID, buildingCost } from '../src/data/buildings.js';
 import { addItem, count } from '../src/systems/progress.js';
@@ -62,4 +63,33 @@ test('it is all there again after saving', () => {
 });
 test('nothing says how many there are, and every find is short', () => {
   for (const t of [...RUINS.flatMap((r) => [r.name, r.found, r.told]), ...Object.values(OVERGROWN).filter((x) => typeof x === 'string'), STONES.line, ...PILE.burns, PILE.first.told]) { assert.ok(!/\b(one|two|three|four|five|all|another|last) (more|of them|ruins?|left)\b|\d/i.test(t), t); assert.ok(t.length < 130, t); }
+});
+test('room to walk and build round the yard, and not a tree fewer', () => {
+  for (const seed of [1, 7, 77, 404, 777, 12345]) {
+    const land = generateTerrain(seed, 'vale', 3), { trees } = generateTrees(land, seed), r = yardRoom(land), W = land.W;
+    const old = new Map(generateTrees(generateTerrain(seed, 'vale', 2), seed).trees.map((t) => [t.id, t])); // the same woods without the yard
+    for (const t of trees) assert.equal(old.get(t.id).sp, t.sp); assert.ok(trees.length > old.size - 30, 'only what stood on the yard itself is gone');
+    assert.equal(new Set(trees.map((t) => t.z * W + t.x)).size, trees.length, 'one tree a tile'); assert.ok(!trees.some((t) => r.lane.has(t.z * W + t.x)), 'nothing stands in the paths');
+    const near = trees.filter((t) => r.near(t.x, t.z)); for (const a of near) for (const b of near) assert.ok(a === b || Math.hypot(a.x - b.x, a.z - b.z) >= 2.2);
+    assert.ok(trees.filter((t) => Math.hypot(t.x - land.start.x, t.z - land.start.z) < 9 && t.stage >= 3).length >= 3, 'and there is still something to fell');
+    assert.ok(r.paths.every((p) => p.length), `every place has its path in ${seed}`); assert.deepEqual(generateTrees(generateTerrain(seed, 'vale', 3), seed).trees, trees, 'the same every time');
+  }
+});
+test('a wood that has been saved is left alone, crowded or not', () => {
+  const g = newGame(5), r = yardRoom(g.terrain), i = [...r.lane].find((k) => g.walkable(k % g.terrain.W, Math.floor(k / g.terrain.W)) && !g.index.trees.has(k)); addTree(g, { ...g.state.trees[0], id: g.state.nextId++, x: i % g.terrain.W, z: Math.floor(i / g.terrain.W) });
+  const was = g.state.trees.map((t) => [t.id, t.x, t.z]); assert.deepEqual(new Game(deserialize(serialize(g.state))).state.trees.map((t) => [t.id, t.x, t.z]), was);
+  assert.ok(tooClose(g.terrain, g.state.trees, i % g.terrain.W, Math.floor(i / g.terrain.W)), 'the wind sows nothing there');
+  assert.equal(tooClose(generateTerrain(5, 'vale', 2), g.state.trees, 20, 34), false, 'nor is anything changed in an older world');
+});
+test('it is noticed when one is near, and only what nobody has cleared', () => {
+  const g = newGame(), b = at(g, 'bench'); Object.assign(g.state.player, { x: b.x + 2, z: b.z + 2 }); const n = oldGlints(g).length; assert.ok(n >= 1);
+  workOld(g, 'bench'); assert.equal(oldGlints(g).length, n - 1); Object.assign(g.state.player, { x: 60, z: 60 }); assert.deepEqual(oldGlints(g), []);
+  assert.ok(oldPaths(g).length >= 5); assert.ok([...yardGround(g).values()].some(([, kind]) => kind === 'old'));
+});
+test('building begins on the old stones when they are near, and the stones say what stands close by', () => {
+  const g = newGame(), b = at(g, 'bench'); Object.assign(g.state.player, { x: b.x + 2, z: b.z + 2 }); assert.equal(startsOn(g, 'workbench'), null); down(g, 'bench'); down(g, 'rack');
+  assert.deepEqual(startsOn(g, 'workbench'), { x: b.x, z: b.z, rot: 0 }); assert.equal(startsOn(g, 'cabin'), null); assert.equal(startsOn(g, 'beehive'), null);
+  const cost = buildingCost(BUILDING_BY_ID.log_rack, 'pine'); assert.ok(!/Close to/.test(cardOf(g, 'rack', cost).line));
+  g.state.known.workbench = true; for (const [id, n] of Object.entries(buildingCost(BUILDING_BY_ID.workbench))) addItem(g, id, n, 'gift'); assert.ok(place(g, 'workbench', b.x, b.z, 0).ok);
+  assert.match(cardOf(g, 'rack', cost).line, /Close to your workbench\.$/); assert.equal(startsOn(g, 'workbench'), null, 'somebody stands there now');
 });

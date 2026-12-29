@@ -196,8 +196,19 @@ export class BuildingView {
     }
     this.dots.count = n; this.dots.visible = n > 0; this.dots.instanceMatrix.needsUpdate = true;
   }
-  showGhost(type, mat, x, z, rot, ok, near = []) {
-    this.trail({ type, x, z, rot }, near);
+  // Small lights on every tile that is close enough to one it would do well by.
+  reach(tiles) {
+    if (!this.reachDots) {
+      if (!tiles.length) return;
+      this.reachDots = new THREE.InstancedMesh(new THREE.RingGeometry(0.13, 0.22, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffe9a8', transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false }), 120);
+      this.reachDots.frustumCulled = false; this.reachDots.renderOrder = 3; this.scene.add(this.reachDots);
+    }
+    const m = new THREE.Matrix4(); let n = 0;
+    for (const [x, z] of tiles) if (n < 120) { m.setPosition(x + 0.5, this.heightAt(x + 0.5, z + 0.5) + 0.1, z + 0.5); this.reachDots.setMatrixAt(n++, m); }
+    this.reachDots.count = n; this.reachDots.visible = n > 0; this.reachDots.instanceMatrix.needsUpdate = true;
+  }
+  showGhost(type, mat, x, z, rot, ok, near = [], good = []) {
+    this.trail({ type, x, z, rot }, near); this.reach(good);
     const grade = mat ? bestStock(this.game.state, mat) : 0;
     const key = `${type}|${mat}|${rot}|${grade}`;
     if (!this.ghost || this.ghost.key !== key) {
@@ -236,6 +247,7 @@ export class BuildingView {
   }
   hideGhost() {
     if (this.dots) this.dots.visible = false;
+    if (this.reachDots) this.reachDots.visible = false;
     if (!this.ghost) return;
     this.ghost.group.removeFromParent();
     this.ghost.group.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); // the ghost has its own of both

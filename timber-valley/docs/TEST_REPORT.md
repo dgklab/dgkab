@@ -2,6 +2,80 @@
 
 [Projektöversikt](../PROJECT_STATUS.md) · [Beslut](DECISIONS.md) · [Körinstruktioner](../README.md#tests)
 
+## 173
+
+**2026-12-29 · Claude Code · Kinwood 2.27.5, bygge 162** · Windows, Node.js 24, Playwright och Chromium. Lokalt på `claude/great-brown-tak600` med `7d38de8` som bas. Inte pushat och därför inte testat på GitHub.
+
+Fem observationer från Daniels eget speltest i Safari på iPhone. Speltest 147 är ett annat test och återstår.
+
+### 1. Starten
+
+**Jämnare på datorn, inte bekräftat på iPhone.** Väntan från tryck till dalen och ojämnheten efteråt har olika orsaker. Mätt med nya `npm run startup` på riktigt grafikkort (AMD, 390 × 844), en körning per ruta.
+
+| | 2.27.4 | 2.27.5 | 2.27.4, processor ÷6 | 2.27.5, processor ÷6 |
+| --- | ---: | ---: | ---: | ---: |
+| Titelskärmen klar | 5,1 s | 5,1 s | 9,0 s | 9,2 s |
+| Tryck till dalen | 2,5 s | 2,4 s | 2,8 s | 2,6 s |
+| Tryck till första rörelse | 2,8 s | 2,5 s | 3,4 s | 2,9 s |
+| Längsta bildruta, 0–5 s | 283 ms | 100 ms | 483 ms | 217 ms |
+| Längsta bildruta, 5–10 s | 150 ms | 50 ms | 267 ms | 100 ms |
+| Bildrutor över 50 ms, 0–10 s | 5 | 1 | 22 | 8 |
+| Nya grafikprogram, 0–10 s | 7 | 0 | 7 | 0 |
+| Panelbilder ritade, 0–10 s | 22 | 1 | 20 | 1 |
+
+- **Väntan efter trycket** är här nästan helt titelskärmens inzoomning på cirka 2,5 sekunder. Den är oförändrad. Därefter följer en kameraåkning på cirka 6 sekunder som ett tryck avbryter.
+- **Hacken efteråt** kom av grafikprogram som skapades första gången de behövdes och av 45 panelbilder som ritades 3–17 sekunder in i spelet. Programmen görs nu klara före titelskärmen. Bara bilder som en panel faktiskt kan visa ritas, från nionde sekunden och när skärmen inte har rörts på 0,7 sekunder.
+- **Kvar:** fem nya program skapas efter tio sekunder. Längsta bildrutan då var 18 ms, eller 100 ms med långsam processor.
+- **Begränsning:** Safari skapar grafikprogram på ett annat sätt och en telefon har mindre minne och kan bli varm. Processorbromsen efterliknar ingen iPhone.
+
+**Så kontrollerar Daniel på iPhone:** starta en ny värld, spela i drygt en minut och öppna Settings › Speed on this device › Copy report. Raderna `start`, `made ready` och `second 0–10`, `10–30`, `30–60` visar väntan, bildrutor per sekund och stopp över 0,1 sekund. När inget händer ritar spelet färre bilder för att spara batteri, så cirka 30 bilder per sekund i sista raden är väntat.
+
+### 2. Snåren
+
+`clear` trycker på mitten, toppen och två sidor av alla fyra snåren, på fyra skärmar och i två textstorlekar, med ett annat mål aktivt. Alla 128 provpunkter och 32 riktiga tryck träffade. Kortet säger fortfarande bara att något ligger under. [Före](audit/173/yard-before-375.png) och efter: [stående](audit/173/yard-after-375.png), [liggande](audit/173/yard-after-667.png).
+
+### 3. Delmålen i målkortet
+
+Ett steg per rad. Bock för klart, fylld punkt och fet stil för nu, tom ring för kommande. `clear` kontrollerar raderna, att markeringarna skiljer sig utan färg och att knapparna går att trycka på. Bilder: [stående](audit/173/steps-375.png), [liggande med stor text](audit/173/steps-667-large.png). Det stängda kortet och materiallistorna är oförändrade.
+
+### 4. Träden
+
+| Startvärde | Inom 9 rutor från start | Inom 11 rutor från stugan | Skapade träd i världen |
+| --- | --- | --- | --- |
+| 12345 | 15 → 12 | 47 → 24 | 320 → 320 |
+| 777 | 24 → 12 | 47 → 28 | 381 → 381 |
+
+Samma arter och åldrar, jämfört träd för träd med 2.27.4 i sex världar. När spelet börjar är det ett träd färre än förut i båda världarna (316 mot 317 och 378 mot 379), eftersom spelet även tidigare röjer några träd vid start. Sparade världar laddas med varje träd på sin plats. Vindens frön följer samma avstånd kring gården, men bara i världar med Embers gård.
+
+### 5. Sambanden
+
+Stigar i gräset binder ihop platserna kring stugan. Vid placering visar små ljus rutorna som enligt `data/neighbours.js` är tillräckligt nära, med texten ”It helps closer to the workbench” eller ”Within reach of the workbench”. Bilder: [ljusen](audit/173/place-away-375.png), [liggande](audit/173/place-away-667.png), [stenarna](audit/173/stones-375.png). Att spelaren förstår sambanden bättre kan bara människor visa.
+
+### Lokala kontroller
+
+| Kommando | Resultat |
+| --- | --- |
+| `npm test` | 635 av 635 godkända, inga överhoppade. |
+| `npm run pacing 12345` | Mål 18 efter 10 simulerade minuter. Genomspelningen tog 21 minuter. |
+| `REPEAT=2 npm run newcomer` | Godkänt efter rättning. 1 027 / 1 002 / 1 142 ord, identiska omgångar. |
+| `ALL=1 REPEAT=2 npm run newcomer` | Godkänt efter rättning. 25,5 / 26,3 / 29,2 minuter, identiska omgångar. |
+| `ALL=1`, värld 12, `LUCK=1` och `6` | Godkända. 27,8 och 28,5 minuter. |
+| `clear`, `restless`, `lived`, `title` | Godkända. |
+| `a11y`, stående och liggande | Godkända. |
+| `budget`, `sound` | Godkända. Startvyn 134 av 160 ritanrop. |
+
+Webbläsarkommandona kördes ett i taget, `npm test` delvis samtidigt. `budget`, `sound`, stående `a11y` och `LUCK=1` och `6` kördes före den sista rättningen, som bara gäller knappradens bredd på låga, liggande skärmar.
+
+### Avvikelser och omkörningar
+
+- **Tre Node-tester föll först.** Två räknade Embers gamla stigar som nya och skiljer nu på dem. `soak` med startvärde 404 fick aldrig frågan om ett stort bygge. Med andra slumptal gick det i samma värld i sex av åtta körningar, och i 60 nya världar fanns alltid plats. Testet kräver nu bygget bara om frågan har kommit upp.
+- **Placeringen kraschade** vid första bildprovet på grund av en namnkrock. Node-testerna fångade den inte. Rättad före kontrollerna nedan.
+- **`clear` kördes om.** De nya kontrollerna stoppade tre gånger på en testscen utan knappar. Nästa körning gav fyra fel på snåren eftersom testet mätte medan kameran rörde sig. Testet väntar nu tills bilden står still, och två delkörningar i rad blev godkända.
+- **Nybörjartestet fastnade** i värld 777 på 667 × 375, både i det korta och det långa testet. Kortet vid husets stenar täckte Craft när raden hade sex knappar. Felet fanns redan i 2.27.4, men testets väg gick inte dit. Raden är nu lika bred med sex knappar som med fem. `clear` kontrollerar det.
+- **En Node-körning avbröts** när skalet stängdes och kördes om i sin helhet.
+
+**Avgränsning** · Egna kontroller av Claude Code. Ingen oberoende granskning, ingen fysisk iPhone och inget nytt speltest med människor.
+
 ## 172
 
 **2026-12-28 · Claude Code · Kinwood 2.27.4, bygge 161** · Windows, Node.js 24, Playwright och Chromium med SwiftShader. Branch `claude/great-brown-tak600` med `06cd822` som bas.

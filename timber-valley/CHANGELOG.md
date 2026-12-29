@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.27.5 – Easier to see, easier to find
+- **Brambles look like brambles.** What lies overgrown round Ember’s cabin has a colour of its own, pale flowers and a stake that somebody drove in, and catches the light when you are near. A tap on what you see is enough, whatever the goal is.
+- **The open goal lists its steps one below the other**: a tick for what is done, a filled dot for now, a ring for what comes. With the phone on its side they stand beside what is asked for now.
+- **Room between the trees** round the start and the yard, and paths to walk in new worlds. There are as many trees as before; some stand a little further in. Worlds you have already begun are left as they are.
+- **Ember’s old paths** still show in the grass and lead between the places round the cabin.
+- **Building helps you see what belongs together.** A bench, log rack or saw begins on its old stones when they are near. Move it, and small lights show how close is close enough.
+- **Craft stays free with the phone on its side**, also when Trade has come to the row of buttons and the card of the old stones is open.
+- **A smoother beginning.** More is made ready before the title is shown, and pictures for the panels wait until your hands are still. Settings › Speed on this device now also tells how the first minute ran.
+
 ## 2.27.4 – Everybody comes to the table
 - A neighbour whose door the woods have grown up around squeezes between the trunks, as you can. Before, they could stay there for good, and the first supper at Ember’s cabin never began.
 - Tobben does the same when he is waited for at the table. Whoever can walk round still does.

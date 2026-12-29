@@ -78,7 +78,8 @@ Run the same commands on Windows and Linux. Run one command at a time, as severa
 | `npm run newcomer` | A new player follows the on-screen guidance to the cabin. `ALL=1` goes on to the last of the 31 goals. Both use a fixed clock and seeded randomness. See the options below. |
 | `npm run restless` | Random interactions across several regions, followed by a save and reload check. |
 | `npm run lived` | The same interactions in worlds that have seen hours of simulated play. |
-| `npm run clear` | Goal labels and hints at seven points on four screens in two text sizes. |
+| `npm run clear` | Goal labels, hints, the steps on the open goal and taps on the brambles, nine points on four screens in two text sizes. |
+| `npm run startup` | How long from the title to the valley, and how evenly the first 35 seconds run. Prints numbers and has no limit to pass. `GPU=1` uses the graphics card, `SLOW=4` a slower processor, `ROOT=folder` another copy to compare with. It says nothing about Safari. |
 | `npm run title` | The title screen, switching worlds, saves and returning to play. |
 
 CI also checks landscape orientation and the full goal sequence. In PowerShell, run each variant in a child process to keep the environment changes local.

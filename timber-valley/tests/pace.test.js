@@ -1,7 +1,7 @@
 // Sharpness that gives way when the device cannot keep up, and the frame meter.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Sharpness, FrameMeter, SCALES } from '../src/core/pace.js';
+import { Sharpness, FrameMeter, StartMeter, SCALES } from '../src/core/pace.js';
 
 // A device whose frame time depends on how many pixels it draws.
 const play = (s, ms, frames, goal) => { let changes = 0; for (let i = 0; i < frames; i++) if (s.frame(ms(s.scale, i), goal)) changes++; return changes; };
@@ -29,4 +29,11 @@ test('the meter tells the usual speed and the slow moments apart', () => {
   const d = m.of('day'); assert.equal(d.fps, 50); assert.ok(d.low >= 19 && d.low <= 21, `${d.low}`);
   assert.equal(m.of('night').fps, 60); assert.ok(m.of('night').low >= 58);
   assert.match(m.report({ version: 1 }), /version: 1\nday: 50 frames a second, slowest 5% at 20 .*\nnight: 60/);
+});
+test('how a visit began: every stop counts, and a minute in the background does not', () => {
+  const m = new StartMeter(); assert.deepEqual(m.lines(), []); m.took = { wait: 2512, land: 300, models: 1100, programs: 2300 };
+  for (let i = 0; i < 100; i++) m.frame(20, i / 50); m.frame(430, 3); m.frame(60000, 4); for (let i = 0; i < 10; i++) m.frame(25, 12); m.frame(500, 61);
+  const [wait, ready, ...spans] = m.lines(); assert.equal(wait, 'start: 2.5 s from the tap to the valley'); assert.match(ready, /land 0.3 s, models 1.1 s, drawing 2.3 s/);
+  assert.equal(spans.length, 2); assert.match(spans[0], /^second 0–10: 42 frames a second, 1 stops over 0.1 s, longest 430 ms$/); assert.match(spans[1], /^second 10–30: 40 frames/);
+  assert.ok(new FrameMeter().report({ version: '1' }, m.lines()).includes(wait));
 });

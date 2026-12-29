@@ -6,7 +6,7 @@ Prioritised. Each item has acceptance criteria; an item is done when they all ho
 
 # What is left
 
-As of 2.27.4 (28 December 2026). 31 of the forty rings are in the game, 9 are not. Six versions, three stops where real people play, and an iPhone app. A stop is a real stop: if the answer is no, what comes after it is planned again before anything new is built.
+As of 2.27.5 (29 December 2026). 31 of the forty rings are in the game, 9 are not. Six versions, three stops where real people play, and an iPhone app. A stop is a real stop: if the answer is no, what comes after it is planned again before anything new is built.
 
 For every version: all ten checks pass here and on GitHub, worlds from every earlier version open, no text lists or counts what is to come, and it is looked at in pictures, upright and sideways.
 
@@ -29,6 +29,8 @@ For every version: all ten checks pass here and on GitHub, worlds from every ear
 170. **2.27.2 The cabin and the bridge** – *K-05, verified locally in 2.27.2*. With the goal open, turn the phone either way. The entire ring stays on the cabin and clear of the card. In landscape the highlighted button says “Build Footbridge” without scrolling at both 100% and 130% text size. [Test report](TEST_REPORT.md#k-05).
 
 171. **2.27.3 Less to read on the way home** – *K-07, verified locally on 28 December 2026*. Shorter instructions keep the story clues, controls and material requirements visible. All three screens reached the cabin within the existing limits, with identical results across three runs per screen. [Test report and pictures](TEST_REPORT.md#k-07).
+
+173. **2.27.5 Easier to see, easier to find** – *done locally in 2.27.5; the start is still to be measured on an iPhone*. Five things Daniel met while playing on an iPhone in Safari, his own playtest and not 147, which is still to come. (1) The start: no new shader programs and fewer long frames in the first ten seconds here, and Copy report tells the same on the phone. (2) Brambles: every tap on what one sees opens the card, at all four places, on four screens. (3) The open goal has one step to a row, told apart without colour, with its buttons within reach. (4) At least 2.2 tiles between trunks near the start and the cabin, open paths, as many trees, saved worlds untouched. (5) Placing shows what stands well together by the real rules in `data/neighbours.js`. [Checks](TEST_REPORT.md#173).
 
 172. **A neighbour shut in by the woods** – *done in 2.27.4*. Trees could grow up around a neighbour until they reached only a tile or three. Then they never came to the first supper, and `g_supper` could not be done until one happened to fell the right tree. Now neighbours squeeze between the trunks when there is no other way, as the player and Tobben already did. Model tests shut a neighbour in and wait for the supper, and `ALL=1` with `LUCK=0`, `1` and `6` reaches every goal in world 12. [Checks](TEST_REPORT.md#172).
 

@@ -25,6 +25,24 @@ export function neighboursOf(state, b) {
   }
   return out;
 }
+// While one is placing: whom it would do well beside, though it stands too far
+// off now. Only pairs one has found, and the first, which Ember's own yard
+// shows. The rest are still to be found. [{ pair, other }], the nearest first.
+export const TOLD = 'at_hand', FAR = 14;
+export function wouldHelp(state, b) {
+  const near = new Set(neighboursOf(state, b).map((n) => n.pair)), out = [];
+  for (const pair of NEIGHBOURS) {
+    const kinds = partners(pair, b.type); if (!kinds || near.has(pair) || !(pair.id === TOLD || isFound(state, pair.id))) continue;
+    for (const other of state.buildings) if (other.id !== b.id && kinds.includes(other.type) && apart(b, other) <= FAR && !neighboursOf(state, other).some((n) => n.pair === pair && n.other.id !== b.id)) out.push({ pair, other });
+  }
+  return out.sort((p, q) => apart(b, p.other) - apart(b, q.other)).slice(0, 3);
+}
+// Every tile that is close enough to `b`: [[x, z], …].
+export function within(b) {
+  const [x, z, X, Z] = box(b), out = [];
+  for (let c = z - REACH; c <= Z + REACH; c++) for (let a = x - REACH; a <= X + REACH; a++) if (a < x || a > X || c < z || c > Z) out.push([a, c]);
+  return out;
+}
 // Is there such a pair here, with a building that `which` accepts?
 export const paired = (state, id, which = () => true) => state.buildings.some((b) => which(b) && neighboursOf(state, b).some((n) => n.pair.id === id));
 export const stationPaired = (state, id, station) => paired(state, id, (b) => BUILDING_BY_ID[b.type]?.station === station);

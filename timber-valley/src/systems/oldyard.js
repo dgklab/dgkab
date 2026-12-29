@@ -8,6 +8,8 @@
 import { RUINS, RUIN_BY_ID, OVERGROWN, STONES, PILE } from '../data/oldyard.js';
 import { BUILDING_BY_ID, buildingCost, footprint } from '../data/buildings.js';
 import { countName, aName } from '../data/items.js';
+import { yardRoom } from '../core/worldgen.js';
+import { neighboursOf, isFound, TOLD } from './neighbours.js';
 import { hasBrook } from './brook.js';
 import { addItem, removeItems, count } from './progress.js';
 
@@ -33,6 +35,15 @@ export function layOld(g) {
   take([g.state.old.x, g.state.old.z]);
 }
 
+// What nobody has cleared yet catches the light now and then when one is near,
+// whatever the goal is: [{ x, z, kind }].
+export function oldGlints(g, radius = 11) {
+  if (!here(g)) return []; const p = g.state.player;
+  return RUINS.filter((r) => !stageOf(g.state, r.id)).map((r) => ({ ...middle(g, r), kind: 'old' })).filter((q) => Math.hypot(q.x - p.x, q.z - p.z) < radius);
+}
+// The paths between what Ember had, as long as the land remembers them.
+export const oldPaths = (g) => (here(g) ? yardRoom(g.terrain).paths : []);
+
 // --- Evenings. A fire burns from when it is lit until the next morning.
 export const isDusk = (s) => s.time.t >= DUSK || s.time.t < DAWN;
 const night = (s) => (s.time.t < DAWN ? s.time.day - 1 : s.time.day);
@@ -46,6 +57,8 @@ export const stillBurns = (s, fire) => (fire.old ? !!fireAt(s) : s.buildings.inc
 // The first evening there is something to burn: said once.
 export const duskNow = (g) => here(g) && !g.state.old.fires && g.state.old.pile > 0 && isDusk(g.state);
 
+// What stands close enough to these stones to do well by it (of the pairs one knows).
+const beside = (g, r) => neighboursOf(g.state, { type: r.type, ...g.terrain.yard[r.id], rot: 0 }).find((n) => n.pair.id === TOLD || isFound(g.state, n.pair.id))?.other ?? null;
 // What can be raised on these stones, and for what: a third less than elsewhere.
 export function stonesAt(g, type, x, z, rot = 0) {
   if (!here(g)) return null; const r = RUINS.find((q) => q.type === type); if (!r || stageOf(g.state, r.id) < 2) return null;
@@ -60,6 +73,12 @@ export const bare = (g, id) => here(g) && stageOf(g.state, id) === 2 && tiles(g,
 // Seeds that fall, and other people's seedlings, keep off the stones. The
 // player may plant there; then nothing is offered until the tree is gone.
 export const onStones = (g, x, z) => here(g) && RUINS.some((r) => bare(g, r.id) && tiles(g, r).some(([a, b]) => a === x && b === z));
+// Whoever wants to build one of the small ones begins on its stones, if they are
+// near. It can be moved from there like anything else. (The house has a way of its own.)
+export function startsOn(g, type, far = 20) {
+  const r = RUINS.find((q) => q.type === type && q.id !== 'house'), p = g.state.player; if (!r || !bare(g, r.id)) return null;
+  const { x, z } = g.terrain.yard[r.id]; return Math.hypot(x - p.x, z - p.z) <= far ? { x, z, rot: 0 } : null;
+}
 // Where to look when somebody wants to build this: the ruin of one, or its stones.
 export function oldOf(g, type) {
   if (!here(g)) return null; const r = RUINS.find((q) => q.type === type); if (!r || g.state.buildings.some((b) => b.type === type)) return null;
@@ -102,8 +121,9 @@ export function cardOf(g, id, full = null) {
     return { name: on ? 'The fire' : o.pile ? PILE.name : 'The fire ring', line: on ? PILE.burns[o.fire.n - 1] : o.pile ? (isDusk(s) ? PILE.dusk : PILE.day) : o.fires ? PILE.ash : PILE.none, do: mayLight(s) ? ['fire', PILE.light] : mayFeed(s) ? ['feed', PILE.feed] : null };
   }
   const r = RUIN_BY_ID[id], n = stageOf(s, id);
-  return n === 0 ? { name: OVERGROWN.name, line: OVERGROWN.line, do: ['old', OVERGROWN.say] } : n === 1 ? { name: r.name, line: r.found, do: ['old', OVERGROWN.down] } : onItsStones(BUILDING_BY_ID[r.type], full);
+  return n === 0 ? { name: OVERGROWN.name, line: OVERGROWN.line, do: ['old', OVERGROWN.say] } : n === 1 ? { name: r.name, line: r.found, do: ['old', OVERGROWN.down] } : onItsStones(g, r, full);
 }
-function onItsStones(def, full) {
-  const a = aName(def.name); return { name: STONES.name, line: full ? STONES.line(a, inWords(spared(full))) : STONES.later(a), up: def.id, act: OVERGROWN.up(a) };
+function onItsStones(g, r, full) {
+  const def = BUILDING_BY_ID[r.type], a = aName(def.name), by = beside(g, r);
+  return { name: STONES.name, line: full ? STONES.line(a, inWords(spared(full))) + (by ? ` ${STONES.beside(BUILDING_BY_ID[by.type].name.toLowerCase())}` : '') : STONES.later(a), up: def.id, act: OVERGROWN.up(a) };
 }

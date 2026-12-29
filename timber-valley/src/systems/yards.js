@@ -18,6 +18,7 @@ import { BUILDING_BY_ID, footprint } from '../data/buildings.js';
 import { TILE } from '../core/worldgen.js';
 import { mulberry32, hashString } from '../core/rng.js';
 import { apart } from './neighbours.js';
+import { oldPaths } from './oldyard.js';
 import { room } from './rhythm.js';
 import { EMBER, asBuilding } from './ember.js';
 import { CROPS } from '../data/garden.js';
@@ -206,6 +207,8 @@ export function yardGround(game) {
       for (let i = 1; i < n; i++) { const x = cx + (bx - cx) * i / n, z = cz + (bz - cz) * i / n; wear(Math.round(x), Math.round(z), full * 0.75, kind); }
     }
   }
+  // Ember's own paths, half grown over: where the places round the cabin lie.
+  for (const p of oldPaths(game)) for (const [x, z] of p) { wear(x, z, 0.5, 'old'); wear(x + 1, z, 0.34, 'old'); wear(x, z + 1, 0.34, 'old'); }
   for (const l of game.yards?.lanes ?? []) for (const [x, z] of l.tiles) { wear(x, z, 0.52, 'lane'); wear(x + 1, z, 0.3, 'lane'); wear(x, z + 1, 0.3, 'lane'); }
   return out;
 }

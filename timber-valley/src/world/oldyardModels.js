@@ -10,6 +10,8 @@ import { mulberry32 } from '../core/rng.js';
 const HALF = Math.PI / 2, tone = (c, l) => `#${new THREE.Color(c).offsetHSL(0, 0, l).getHexString()}`;
 const done = (k, b, o) => { const g = mergeGeometries(b.list, false); g.computeVertexNormals(); k.add(g, PIECE, 0, 0, 0, o); };
 const OLD = '#8a7a68', DARK = '#5f5145', ROT = '#6e6a4e', STONE = '#9a958b', MOSS = '#6f8a4c', LEAF = ['#4a6b3c', '#577a43', '#3f5d38', '#66874a'], STEEL = '#8d969b';
+// No other bush is the colour of these: rust and bronze, with pale flowers.
+const BRAMBLE = ['#80543f', '#946d45', '#6f4a40', '#6e6c3c'], BLOOM = '#f6e8ec', BERRY = '#a32c58', EARTH = '#b89f78', PALE = '#cfc8ba';
 const SIZE = { bench: [1, 1], rack: [1, 1], saw: [2, 2], house: [2, 3] };
 const beam = (b, L, w, c, x, y, z, r) => b.add(new THREE.BoxGeometry(L, w, w), c, x, y, z, r);
 
@@ -18,8 +20,16 @@ function thicket(b, w, d, r, much) {
   const n = Math.round((much ? 11 : 5) + w * d * (much ? 5.5 : 1.4));
   for (let i = 0; i < n; i++) {
     const edge = !much || r() < 0.4, a = r() * Math.PI * 2, x = edge ? Math.cos(a) * (w / 2 + 0.06) : (r() - 0.5) * w, z = edge ? Math.sin(a) * (d / 2 + 0.06) : (r() - 0.5) * d, s = (edge ? (much ? 0.24 : 0.15) : 0.38) + r() * 0.13;
-    b.add(onGround(new THREE.IcosahedronGeometry(s, 0)), LEAF[Math.floor(r() * 4)], x, s * 0.5 + (edge ? 0 : 0.3 + r() * 0.3), z, { ry: r() * 6, sy: 0.75, sx: 1.2 });
-    if (much && i % 3 === 0) b.add(new THREE.OctahedronGeometry(0.06, 0), i % 8 ? '#7d2f45' : '#4b2b4d', x + s * 0.7, s + 0.22, z + s * 0.6);
+    b.add(onGround(new THREE.IcosahedronGeometry(s, 0)), (much ? BRAMBLE : LEAF)[Math.floor(r() * 4)], x, s * 0.5 + (edge ? 0 : 0.3 + r() * 0.3), z, { ry: r() * 6, sy: 0.75, sx: 1.2 });
+    if (much && i % 3 === 0) b.add(new THREE.OctahedronGeometry(0.075, 0), BERRY, x + s * 0.7, s + 0.22, z + s * 0.6);
+    if (much && i % 3 === 1) b.add(new THREE.OctahedronGeometry(0.1, 0), BLOOM, x + s * 0.5, s * 0.5 + (edge ? 0.2 : 0.7) + s * 0.5, z + s * 0.5, { sy: 0.6 });
+  }
+  // Bare earth and pale stones round the foot of it, and a stake somebody drove
+  // in, with a rag on it: a person has been here. It does not say what for.
+  if (much) {
+    b.add(new THREE.CylinderGeometry(0.5, 0.52, 0.02, 14), EARTH, 0, 0.015, 0, { sx: w + 0.55, sz: d + 0.55 });
+    for (let i = 0; i < 5 + w * 2; i++) { const a = (i + r() * 0.5) / (5 + w * 2) * Math.PI * 2; b.add(onGround(new THREE.IcosahedronGeometry(0.1 + r() * 0.05, 0)), PALE, Math.cos(a) * (w / 2 + 0.24), 0.03, Math.sin(a) * (d / 2 + 0.24), { ry: r() * 6, sy: 0.6 }); }
+    const px = w * 0.36, pz = d * 0.3, H = 1.25 + w * 0.12; b.box(0.09, H, 0.09, '#c4b394', px, 0, pz, { rz: -0.1 }); b.box(0.34, 0.2, 0.03, '#8fc3d4', px + 0.3, H - 0.3, pz + 0.02, { rz: -0.22, ry: -0.5 });
   }
   if (much) for (let i = 0; i < 2 + w * 2; i++) b.add(new THREE.TorusGeometry(0.3 + r() * 0.16, 0.018, 3, 6, 2.6), '#6b4a3c', (r() - 0.5) * w, 0.12, (r() - 0.5) * d, { ry: r() * 6 });
 }

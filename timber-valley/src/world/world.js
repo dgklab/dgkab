@@ -208,9 +208,21 @@ export class World {
 
   // Have the browser make its programs beside the game rather than in the
   // middle of it, and draw once unseen, so that the first picture is quick.
+  // What is only seen now and then is drawn once as well: the woods that open up
+  // for the first view, the light, the ring and the marker. Made in the first
+  // seconds of play they were what it stopped for.
   async warm() {
     await this.renderer.compileAsync(this.scene, this.camera);
     this.update(0, { activeStations: new Set() });
+    await new Promise((r) => setTimeout(r, 0)); // the title screen may draw in between
+    const now = [this.ring, this.marker, this.beacon].map((o) => [o, o.visible]); this.wear(true);
+    try { await this.renderer.compileAsync(this.scene, this.camera); for (const [o] of now) o.visible = true; this.renderer.render(this.scene, this.camera); }
+    finally { for (const [o, was] of now) o.visible = was; this.wear(this.thinned); }
+  }
+  // The woods as they are, or as they are while something behind them is looked at.
+  wear(thin) {
+    const [from, to] = thin ? [treeMaterialInstanced, treeMaterialThin] : [treeMaterialThin, treeMaterialInstanced];
+    this.scene.traverse((o) => { if (o.material === from) o.material = to; });
   }
   // Got ready, but another world was chosen: hand back the renderer.
   retire() {
@@ -295,9 +307,7 @@ export class World {
     const thin = !!(it || room || this.glance || a || s);
     if (!thin && !this.thinned) return;
     if ((room || this.glance || a || s) && !it && this.thinned && (this.thinTick = (this.thinTick ?? 0) + 1) % 30) return; // now and then, for new plants
-    this.thinned = thin;
-    const [from, to] = thin ? [treeMaterialInstanced, treeMaterialThin] : [treeMaterialThin, treeMaterialInstanced];
-    this.scene.traverse((o) => { if (o.material === from) o.material = to; });
+    this.thinned = thin; this.wear(thin);
   }
 
   // Convert a screen drag (pixels) to a world-space pan of the camera target.
@@ -399,6 +409,9 @@ export class World {
     const person = this.visitors.hit(clientX - rect.left, clientY - rect.top, (v) => this.project(v));
     if (person) return { kind: 'person', person, point, tile };
     if (this.cat.hit(clientX - rect.left, clientY - rect.top, (v) => this.project(v))) return { kind: 'cat', point, tile };
+    // Under the brambles: what one sees of it, unless something stands before it.
+    const old = this.game.folk ? this.folk.oldOnRay(this.raycaster.ray) : null;
+    if (old && !(hits[0]?.distance < old.far)) return { kind: 'touch', touch: old.touch, point, tile };
     for (const h of hits) {
       let o = h.object;
       if (h.instanceId !== undefined && o.userData.instTrees) {
@@ -416,6 +429,8 @@ export class World {
     }
     const touch = this.game.folk ? this.folk.touchAt(point.x, point.z) : null;
     if (touch) return { kind: 'touch', touch, point, tile };
+    const beside = this.game.folk ? this.folk.oldNear(clientX - rect.left, clientY - rect.top, (v) => this.project(v)) : null;
+    if (beside) return { kind: 'touch', touch: beside, point, tile };
     const wetAt = tile[1] * this.game.terrain.W + tile[0]; if (hasBrook(this.game, ...tile)) return { kind: 'brook', i: wetAt, point, tile };
     const stone = stoneAt(this.game.state, point.x, point.z);
     if (stone) return { kind: 'stone', stone, point, tile };
@@ -566,8 +581,8 @@ export class World {
       this.shimmerT = this.settings.reducedMotion ? 1.2 : 0.35;
       for (const sp of ctx.shimmer) {
         const y = this.heightAt(sp.x, sp.z);
-        const c = sp.kind === 'golden' ? '#ffd36a' : sp.kind === 'ancient' ? '#f4e3a0' : '#e8f4ff';
-        this.particles.mote(new THREE.Vector3(sp.x + (Math.random() - 0.5) * 1.6, y + 0.4 + Math.random() * (sp.kind === 'landmark' ? 2 : 3.5), sp.z + (Math.random() - 0.5) * 1.6), c, 0.03);
+        const c = sp.kind === 'old' ? '#fff0b8' : sp.kind === 'golden' ? '#ffd36a' : sp.kind === 'ancient' ? '#f4e3a0' : '#e8f4ff';
+        this.particles.mote(new THREE.Vector3(sp.x + (Math.random() - 0.5) * 1.6, y + 0.4 + Math.random() * (sp.kind === 'old' ? 1 : sp.kind === 'landmark' ? 2 : 3.5), sp.z + (Math.random() - 0.5) * 1.6), c, 0.03);
       }
     }
     this.updateCamera();
@@ -656,6 +671,7 @@ const thumbCache = new Map();
 function thumbSetup() {
   if (thumbRenderer) return;
   thumbRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  thumbRenderer.debug.checkShaderErrors = location.search.includes('autostart'); // as above: asking makes the game wait
   thumbRenderer.setSize(192, 144);
   thumbRenderer.setPixelRatio(1.5);
   thumbRenderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -696,10 +712,29 @@ function seenFrom(root) {
   return { w: box.max.x - box.min.x, h: box.max.y - box.min.y, at: right.multiplyScalar(c.x).addScaledVector(up, c.y) };
 }
 export const hasThumbnail = (kind, id, material) => thumbCache.has(`${kind}|${id}|${material || ''}`);
+const thumbKey = (kind, id, material, mend) => `${kind}|${id}|${material || ''}${mend ? JSON.stringify(mend) : ''}`;
 export function thumbnail(kind, id, material, mend = null) {
-  const key = `${kind}|${id}|${material || ''}${mend ? JSON.stringify(mend) : ''}`;
+  const key = thumbKey(kind, id, material, mend);
   if (thumbCache.has(key)) return thumbCache.get(key);
   thumbSetup();
+  const url = shoot(sitting(kind, id, material, mend), kind);
+  thumbCache.set(key, url);
+  return url;
+}
+// The same, but the browser makes the programs beside the game first (ui.js: drawAhead).
+let drawing = false;
+export const drawingThumbnail = () => drawing;
+export async function readyThumbnail(kind, id, material, mend = null) {
+  if (drawing) return; drawing = true;
+  try {
+    thumbSetup(); const holder = sitting(kind, id, material, mend);
+    await thumbRenderer.compileAsync(holder, thumbCam, thumbScene);
+    await new Promise((r) => setTimeout(r, 0));
+    const key = thumbKey(kind, id, material, mend); if (!thumbCache.has(key)) thumbCache.set(key, shoot(holder, kind));
+  } catch (e) { console.warn('panel picture', e); } finally { drawing = false; }
+}
+// Somebody or something to take a picture of, and the picture.
+function sitting(kind, id, material, mend = null) {
   let obj;
   if (kind === 'building') {
     const [type, up] = id.split('+'), kit = buildModel(type, material, 0, { upper: true, picture: true, up: +up || 0, mend }); obj = kit.group;
@@ -710,7 +745,10 @@ export function thumbnail(kind, id, material, mend = null) {
   else if (kind === 'animal') { obj = animalPortrait(id); obj.rotation.y = FACING[id] ?? 0.35; }
   else if (kind === 'fish') { obj = new THREE.Group(); const f = fishModel(FISH.find((q) => q.id === id)); f.rotation.x = Math.PI / 2; obj.add(f); obj.rotation.y = -Math.PI / 4; }
   else obj = new THREE.Mesh(treeGeometry(id, 1, 3), treeMaterial);
-  const holder = new THREE.Group(); holder.add(obj); thumbScene.add(holder);
+  const holder = new THREE.Group(); holder.add(obj); return holder;
+}
+function shoot(holder, kind) {
+  thumbScene.add(holder);
   const box = new THREE.Box3().setFromObject(holder);
   const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
   let r = Math.max(size.x, size.y, size.z) * 0.62;
@@ -723,6 +761,5 @@ export function thumbnail(kind, id, material, mend = null) {
   thumbRenderer.render(thumbScene, thumbCam);
   const url = thumbRenderer.domElement.toDataURL('image/png');
   thumbScene.remove(holder);
-  thumbCache.set(key, url);
   return url;
 }

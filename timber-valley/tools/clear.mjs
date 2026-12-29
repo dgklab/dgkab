@@ -1,4 +1,4 @@
-// Is it clear what to do next? Seven moments a new player comes to, on four
+// Is it clear what to do next? Nine moments a new player comes to, on four
 // screens and in two text sizes, judged by where things are and what they say:
 //
 //   1. The label at the top names the wood, and the thing to make or build.
@@ -8,6 +8,9 @@
 //      or at least its button where the card is taller than the panel.
 //   5. The label can be read with every panel open.
 //   6. Ember’s cabin does not ask for one thing while the goal is another.
+//   7. The open card has one step to a row, told apart by shape, and its buttons
+//      can be seen and tapped.
+//   8. A tap on the brambles as they are seen opens their card, whatever the goal.
 //
 //   npm run clear         (needs Playwright with Chromium)
 //   OUT=folder            a picture of every moment · ROOT=folder  another copy of the game
@@ -71,6 +74,16 @@ async function look([width, height], size) {
   };
   const scene = (f, arg) => page.evaluate(f, arg);
 
+  // The brambles, tapped where one sees them: the middle, the top, both sides.
+  await scene(() => scene.at('g_fell_pine')); await nap(600);
+  for (const id of ['bench', 'rack', 'saw', 'house']) {
+    const spots = await scene(async (k) => { const { a, g } = scene, r = a.world.folk.standing().find((q) => q.t.old === k); if (!r) return null; a.ui.hideContext(); a.path = null; a.world.lookAt(r.t.mid[0], r.t.mid[1]); /* until the camera stands still, however slowly it is drawn */ for (let was = null, i = 0, still = 0; i < 120 && still < 3; i++) { await new Promise((ok) => requestAnimationFrame(ok)); const p = a.world.project(r.box.min), v = Math.round(p.x) + ',' + Math.round(p.y); still = v === was ? still + 1 : 0; was = v; } const m = r.box.getCenter(r.box.min.clone()), at = (x, y, z) => { const v = m.clone(); v.set(x, y, z); const p = a.world.project(v); return [p.x, p.y]; }; const w = r.t.size[0] / 2, d = r.t.size[1] / 2; return [at(m.x, m.y, m.z), at(m.x, r.box.max.y - 0.15, m.z), at(m.x - w * 0.7, m.y * 0.6 + r.box.min.y * 0.4, m.z + d * 0.7), at(m.x + w * 0.7, m.y * 0.6 + r.box.min.y * 0.4, m.z - d * 0.7)]; }, id);
+    if (!spots) { fail(`the ${id} is not under any brambles`); continue; } let n = 0;
+    for (const [x, y] of spots) if (await scene(([a, b, k]) => { const h = scene.a.world.pick(a, b); return h.kind === 'touch' && h.touch.old === k; }, [x, y, id])) n++;
+    await page.touchscreen.tap(...spots[0]); await page.waitForSelector('.ctx', { timeout: 4000 }).catch(() => {}); const card = await scene(() => document.querySelector('.ctx')?.innerText ?? ''); if (id === 'bench') await shot('0-brambles');
+    if (n < 4 || !/Brambles/.test(card)) fail(`brambles (${id}): ${n} of 4 taps hit them, and the card says “${card.slice(0, 30)}”`); else note(`brambles (${id}): every tap hits them`);
+  }
+  await scene(() => { scene.a.exitMode?.(); scene.a.ui.hideContext(); scene.a.path = null; scene.a.world.follow = true; });
   // Ember’s cabin, with a pine to fell.
   await scene(() => { scene.at('g_fell_pine'); }); await nap(900); await scene(() => scene.a.ui.showContext('poi', 'old_cabin')); await nap(300); await shot('7a-roof');
   const asks = () => scene(() => [...document.querySelectorAll('.ctx .mendway')].length);
@@ -84,6 +97,13 @@ async function look([width, height], size) {
   await scene(() => scene.a.ui.showContext('poi', 'old_cabin')); await nap(300); await shot('7b-door'); if (await asks()) fail(`the cabin asks for ${await asks()} things while the goal is the log rack`);
   // It is one tap away.
   if (await scene(() => { document.querySelector('.ctx [data-ctx=mendways]')?.click(); return [...document.querySelectorAll('.ctx .mendway')].length; }) !== 2) fail('the two doors cannot be asked for'); await nap(200); await shot('7c-door-asked');
+  // The open card, with something done, something now and something to come.
+  await scene(() => { scene.a.ui.hideContext(); scene.s.focus = 'people'; scene.at('g_board'); }); await nap(900); await page.tap('.goal-b'); await nap(400); await shot('8-steps');
+  const steps = await scene(() => { const g = document.querySelector('.goal'), li = [...g.querySelectorAll('.goal-steps li')], r = li.map((e) => e.getBoundingClientRect()), look = (c) => { const e = g.querySelector(`.goal-steps .${c} i`); if (!e) return null; const s = getComputedStyle(e); return [e.textContent, s.backgroundColor === 'rgba(0, 0, 0, 0)', s.borderTopWidth].join(); }; return { n: li.length, rows: r.every((q, i) => q.height > 0 && (!i || q.top >= r[i - 1].bottom - 1 && Math.abs(q.left - r[0].left) < 1)), marks: ['did', 'now', 'to'].map(look), h: g.scrollHeight - g.clientHeight }; });
+  if (steps.n < 3 || !steps.rows) fail(`the steps are not one to a row: ${JSON.stringify(steps)}`); if (steps.marks.includes(null) || new Set(steps.marks).size < 3) fail(`the steps look the same without colour: ${steps.marks.join(' | ')}`); else note(`${steps.n} steps, one to a row${steps.h > 1 ? `, and ${steps.h} px to scroll` : ''}`);
+  const pills = await scene(() => [...document.querySelectorAll('.goal .goal-more:not(.hidden)')].map((b) => { b.scrollIntoView({ block: 'nearest' }); const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return [b.textContent, r.bottom <= innerHeight && r.right <= innerWidth && b.contains(document.elementFromPoint(x, y))]; })); if (!pills.length || pills.some((p) => !p[1])) fail(`a button on the open card cannot be tapped: ${JSON.stringify(pills)}`);
+  else { await page.tap('.goal .goal-more:has-text("Show me")'); await nap(300); if (!(await scene(() => scene.a.asked))) fail('a tap on Show me does nothing'); }
+  await scene(() => { document.querySelector('.goal').classList.remove('open'); scene.a.asked = scene.s.focus = null; });
   // Seeds.
   for (const n of [1, 9, 10, 100]) { await scene((k) => { scene.at('g_plant', { pine_seed: k }); }, n); await nap(500); await open('plant'); await dots(`${n} seeds`, true); if (n === 10) await shot('4-seeds'); if (n === 1) await readable('Plant'); }
   // Planks for the axe.
@@ -117,6 +137,8 @@ async function look([width, height], size) {
   // a slow machine 400 ms can pass without that frame: wait for two, as label() does.
   await scene(() => scene.a.ui.showContext('old', 'house')); await nap(400); await scene(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))); await shot('3b-stones-house'); await stones(/Forest Cabin/, /2 Oak Beams/);
   const spill = await scene(() => { const r = document.querySelector('.ctx').getBoundingClientRect(), g = document.querySelector('.goal').getBoundingClientRect(); return r.top < g.bottom && r.left < g.right ? [r.top, g.bottom].map(Math.round) : null; }); if (spill) fail(`the card of the stones reaches the label: ${spill}`);
+  // With Trade there are six buttons, and the card still leaves the one that is asked for free.
+  if (width > height) { const under = await scene(() => { const d = document.querySelector('.dock'), t = d.querySelector('[data-panel=trade]'), had = [...d.children].map((b) => b.className); for (const b of d.children) b.classList.remove('hidden'); t.classList.remove('hidden'); d.classList.add('six'); const r = d.querySelector('[data-panel=craft]').getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); [...d.children].forEach((b, i) => { b.className = had[i]; }); d.classList.remove('six'); return top?.closest('[data-panel=craft]') ? null : top?.className ?? 'nothing'; }); if (under) fail(`Craft lies under ${under} with six buttons and the card of the house open`); }
   const cut = await scene(() => { const c = document.querySelector('.ctx'), b = c.querySelector('.mendway > span').getBoundingClientRect(), r = c.getBoundingClientRect(); return b.bottom > r.bottom || c.scrollHeight > c.clientHeight + 40; }); if (cut) fail('the card of the stones hides most of what it takes');
   await page.close(); console.log(said.join('\n'));
 }

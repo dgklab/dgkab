@@ -3,7 +3,7 @@ import { onStones } from './oldyard.js';
 import { wantsResin } from './ember.js';
 import { SPECIES_BY_ID, STAGE_SPROUT, STAGE_MATURE, STAGE_ANCIENT } from '../data/species.js';
 import { TOOLS } from '../data/tools.js';
-import { makeTree, TILE } from '../core/worldgen.js';
+import { makeTree, tooClose, TILE } from '../core/worldgen.js';
 import { addItem, addXp, discover, level, count } from './progress.js';
 import { GOLDEN_CHANCE } from './perks.js';
 import { ANCIENT_AT, comeOfAge } from './waiting.js';
@@ -271,7 +271,7 @@ function naturalSeeding(game) {
     let neighbours = 0;
     for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) if (game.index.trees.has((z + dz) * game.terrain.W + x + dx)) neighbours++;
     if (neighbours > 5) continue;
-    if (game.nearBuilding(x, z, 1) || isWorn(s, x, z) || inFrame(game, x, z) || keepsOff(game, x, z) || onStones(game, x, z)) continue;
+    if (game.nearBuilding(x, z, 1) || isWorn(s, x, z) || inFrame(game, x, z) || keepsOff(game, x, z) || onStones(game, x, z) || tooClose(game.terrain, s.trees, x, z)) continue;
     const t = makeTree(s.nextId++, parent.sp, x, z, STAGE_SPROUT, rnd);
     t.g = 0; addTree(game, t);
     return;

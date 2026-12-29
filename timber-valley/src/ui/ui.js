@@ -65,7 +65,7 @@ import { GRADES, bestStock } from '../systems/quality.js';
 import { TOOLS } from '../data/tools.js';
 import { itemIcon, glyph } from './icons.js';
 import { needChip, showTrees } from './needs.js';
-import { thumbnail, hasThumbnail, portraitOf } from '../world/world.js';
+import { thumbnail, hasThumbnail, readyThumbnail, drawingThumbnail, portraitOf } from '../world/world.js';
 import { YES, PEOPLE, TIER_NAMES } from '../data/people.js';
 import { SITES, SITE_BY_ID } from '../data/restoration.js';
 import { siteStatus } from '../systems/restoration.js';
@@ -434,8 +434,9 @@ export class UI {
       ${n < 2 ? '' : `<div class="row-btns"><button class="pill" data-a="ring" data-id="${at - 1}" aria-label="The ring inside it"${at ? '' : ' disabled'}>Inwards</button><button class="pill" data-a="ring" data-id="${at + 1}" aria-label="The ring outside it"${last ? ' disabled' : ''}>Outwards</button></div>`}</div></div>`;
   }
   tick(title) { const el = this.goal; el.classList.remove('ticked'); void el.offsetWidth; el.classList.add('ticked'); clearTimeout(this.ticks); this.ticks = setTimeout(() => el.classList.remove('ticked'), 2600); this.say(`Done: ${title}`); }
-  // The steps of the chapter one is in, as one line of text.
-  renderSteps(p) { return p.steps.map((q) => `<span class="${q.done ? 'did' : q.now ? 'now' : 'to'}">${q.done ? '<i aria-hidden="true">✓</i><span class="sr-only">done: </span>' : ''}${esc(q.name)}</span>`).join(' <span class="dot-s" aria-hidden="true">·</span> '); }
+  // The steps of the chapter one is in, one on each line. Three marks of different
+  // shape (style.css: .goal-steps), so that nobody has to go by the colours.
+  renderSteps(p) { return `<ul role="list">${p.steps.map((q) => `<li class="${q.done ? 'did' : q.now ? 'now' : 'to'}"${q.now ? ' aria-current="step"' : ''}><i aria-hidden="true">${q.done ? '✓' : ''}</i><span>${q.done ? '<span class="sr-only">done: </span>' : ''}${esc(q.name)}</span></li>`).join('')}</ul>`; }
   renderWays(ways, attr = 'data-way') { return ways.map((c) => { const p = progress(this.game.state, c); return `<button class="way" ${attr}="${c.id}"${attr === 'data-id' ? ' data-a="way"' : ''}><b>${esc(c.ask)}</b><span>${c.by ? `${PATRONS[c.by].name}: “${esc(c.says)}”` : esc(c.why)}${p.n ? ` ${p.n} of ${p.of} steps taken.` : ''}</span></button>`; }).join(''); }
   takeWay(id) { this.app.audio.ui(); if (choose(this.game, id)) { this.app.showAim(id); this.app.asked = null; this.app.haptic('light'); this.app.save(); } this.refreshGoal(); if (!this.panel) this.goal.querySelector('.goal-b').focus({ preventScroll: true }); }
   refreshDockBadges() {
@@ -1174,7 +1175,7 @@ export class UI {
     if (a === 'voice') { this.app.audio.chop(FOLEY[id], 'steel', true); this.toastNote(FOLEY[id].note); }
     if (a === 'speed') {
       const box = this.sheet.querySelector('.save-box'), r = this.app.world.renderer, size = r.domElement;
-      box.value = this.app.meter.report({ version: VERSION, graphics: `${this.app.settings.quality}${this.app.settings.saver ? ', easy on the battery' : ''}`, picture: `${size.width} × ${size.height}, sharpness ${this.app.sharp.scale}`, built: `${g.state.buildings.length} buildings, ${g.state.modules.length} pieces`, device: navigator.userAgent });
+      box.value = this.app.meter.report({ version: VERSION, graphics: `${this.app.settings.quality}${this.app.settings.saver ? ', easy on the battery' : ''}`, picture: `${size.width} × ${size.height}, sharpness ${this.app.sharp.scale}`, built: `${g.state.buildings.length} buildings, ${g.state.modules.length} pieces`, device: navigator.userAgent }, this.app.began.lines());
       box.select(); navigator.clipboard?.writeText(box.value).catch(() => {}); this.toastNote('Report copied · it is also in the box under Saves');
     }
     if (a === 'errcopy') { const box = this.sheet.querySelector('.save-box'); box.value = errorReport({ version: VERSION, seed: g.state.seed, device: navigator.userAgent }); box.select(); navigator.clipboard?.writeText(box.value).catch(() => {}); /* the text is selected in the box either way */ this.toastNote('Error log copied'); }
@@ -1360,12 +1361,20 @@ export class UI {
   }
   // Pictures for the panels are drawn one at a time while nothing else is
   // going on, so opening Build or the journal for the first time is smooth.
-  // Returns false when there was nothing left to draw.
+  // Only what a panel would show now: there is no hurry with an animal nobody has
+  // met. Returns false when there was nothing left to draw.
   drawAhead() {
-    for (const b of BUILDINGS) if (isKnown(this.game.state, b)) { const { mat } = this.woodFor(b); if (!hasThumbnail('building', b.id, mat)) { thumbnail('building', b.id, mat); return true; } }
-    for (const sp of SPECIES) if (sp.inSlice && !hasThumbnail('tree', sp.id)) { thumbnail('tree', sp.id); return true; }
-    for (const w of WILDLIFE) if (!hasThumbnail('animal', w.id)) { thumbnail('animal', w.id); return true; }
+    const s = this.game.state, next = (kind, id, mat) => { if (hasThumbnail(kind, id, mat)) return false; readyThumbnail(kind, id, mat); return true; };
+    if (drawingThumbnail()) return true;
+    for (const b of this.firstBuilds()) if (next('building', b.id, this.woodFor(b).mat)) return true;
+    for (const sp of SPECIES) if (sp.inSlice && s.journal[`species:${sp.id}`] !== undefined && next('tree', sp.id)) return true;
+    for (const w of WILDLIFE) if (s.journal[`wildlife:${w.id}`] !== undefined && next('animal', w.id)) return true;
     return false;
+  }
+  // Before the first thing stands the book is open at the first page: what can be built now. The rest of it opens after that.
+  firstBuilds() {
+    const s = this.game.state, all = BUILDINGS.filter((b) => isKnown(s, b)), can = s.buildings.length || s.goalsDone.g_workbench ? [] : all.filter((b) => standing(s, b, this.woodFor(b).mat).ready);
+    return can.length ? can : all;
   }
   renderBuild() {
     const s = this.game.state;

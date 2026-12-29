@@ -31,10 +31,12 @@ test('data: every yard asks, with at least two answers, and nothing has the same
   assert.equal(new Set(names).size, names.length); assert.equal(YARD_IDS.reduce((n, k) => n + YARDS[k].asks.length, 0), 7); for (const k of YARD_IDS) assert.ok(YARDS[k].by && YARDS[k].seen);
 });
 
+// Worn by this yard; Ember's own old paths (systems/oldyard.js) are there from the start.
+const trodden = (g) => [...yardGround(g)].filter(([, [, kind]]) => kind !== 'old').map(([k]) => k);
 test('one bench is enough: it grows by work, by an answer, and by somebody coming', () => {
   const g = newGame(), s = g.state, told = []; g.on('yardGrew', (e) => told.push(e.step)); g.on('yardAsks', (e) => told.push(e.ask.id));
-  assert.deepEqual(s.yards, {}); const b = put(g, 'workbench'); assert.equal(s.yards.timber.step, 0); assert.equal(yardTouches(s).length, 0); assert.equal(yardGround(g).size, 0);
-  work(g, 3); assert.equal(s.yards.timber.step, 1); assert.ok(yardGround(g).size > 4);
+  assert.deepEqual(s.yards, {}); const b = put(g, 'workbench'); assert.equal(s.yards.timber.step, 0); assert.equal(yardTouches(s).length, 0); assert.equal(trodden(g).length, 0);
+  work(g, 3); assert.equal(s.yards.timber.step, 1); assert.ok(trodden(g).length > 4);
   work(g, 9); assert.equal(s.yards.timber.step, 1, 'alone and unanswered it stays a spot');
   day(g); assert.equal(askOf(s, 'timber').id, 'logs'); assert.ok(g.folk.touches.some((t) => t.yard && t.ask)); assert.ok(nearby(g, { reach: 60 }).some((q) => q.kind === 'yard'));
   assert.equal(answerYard(g, 'timber', 9), null); assert.ok(answerYard(g, 'timber', 0)); assert.equal(s.yards.timber.step, 2); assert.equal(askOf(s, 'timber'), null);
@@ -48,10 +50,10 @@ test('what belongs there joins it, and nothing is lost by moving', () => {
   const g = newGame(7), s = g.state, b = put(g, 'workbench'); work(g, 6); assert.equal(s.yards.timber.step, 1);
   const rack = put(g, 'log_rack', b, 2, REACH - 1); assert.equal(s.yards.timber.step, 2); assert.equal(yardFor(s, rack).kind, 'timber'); assert.equal(membersOf(s, 'timber').length, 1);
   assert.equal(yardFor(s, { type: 'log_rack', x: b.x + REACH + 4, z: b.z, rot: 0 }), null); assert.equal(yardFor(s, { type: 'beehive', x: b.x + 2, z: b.z, rot: 0 }), null);
-  const before = [...yardGround(g).keys()]; let to = null; for (let x = 4; x < g.terrain.W - 4 && !to; x++) for (let z = 4; z < g.terrain.H - 4 && !to; z++) if (Math.hypot(x - b.x, z - b.z) > 14 && canPlace(g, 'workbench', x, z, 0, b.id).ok) to = [x, z];
+  const before = trodden(g); let to = null; for (let x = 4; x < g.terrain.W - 4 && !to; x++) for (let z = 4; z < g.terrain.H - 4 && !to; z++) if (Math.hypot(x - b.x, z - b.z) > 14 && canPlace(g, 'workbench', x, z, 0, b.id).ok) to = [x, z];
   assert.ok(moveBuilding(g, b.id, to[0], to[1], 0).ok); run(g, 2); assert.equal(s.yards.timber.step, 2);
   for (const t of g.folk.touches.filter((q) => q.yard)) assert.ok(Math.hypot(t.x - to[0], t.z - to[1]) < 8, `${t.key} came along`);
-  assert.ok(!before.some((k) => yardGround(g).has(k)));
+  assert.ok(!before.some((k) => trodden(g).includes(k)));
   demolish(g, b.id); assert.equal(yardTouches(s).length, 0); assert.equal(yardFor(s, rack), null); run(g, 5); const c = put(g, 'workbench'); assert.equal(s.yards.timber.b, c.id); assert.equal(s.yards.timber.step, 2, 'it remembers');
 });
 

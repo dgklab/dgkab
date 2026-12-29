@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { newGame, run } from './helpers.js';
 import { place, moveBuilding, canPlace } from '../src/systems/construction.js';
 import { enqueue, jobSeconds, needs, cancelJob } from '../src/systems/crafting.js';
-import { neighboursOf, isFound, paired, apart, morningSeed } from '../src/systems/neighbours.js';
+import { neighboursOf, wouldHelp, within, isFound, paired, apart, morningSeed } from '../src/systems/neighbours.js';
 import { NEIGHBOURS } from '../src/data/neighbours.js';
 import { BUILDING_BY_ID, buildingCost } from '../src/data/buildings.js';
 import { RECIPE_BY_ID } from '../src/data/recipes.js';
@@ -100,4 +100,13 @@ test('a world from before keeps its yard: pairs that stood there are found witho
 test('never more than three steps of making in a row among the goals', () => {
   const MAKING = new Set(['g_workbench', 'g_planks', 'g_axe', 'g_sawmill', 'g_beams', 'g_carpentry', 'g_furniture', 'g_cabin', 'g_saw', 'g_carving', 'g_pavilion', 'g_board']);
   let n = 0; for (const x of GOALS) { n = MAKING.has(x.id) ? n + 1 : 0; assert.ok(n <= 3, x.id); }
+});
+test('while one is placing: the first pair is shown, the others not before they are found', () => {
+  const g = clear(newGame()), s = g.state, bench = put(g, 'workbench'), at = (type, d) => ({ type, x: bench.x + d, z: bench.z, rot: 0 });
+  assert.deepEqual(wouldHelp(s, at('log_rack', 6)).map((n) => n.other), [bench]); assert.deepEqual(wouldHelp(s, at('log_rack', 2)), [], 'close enough already');
+  assert.deepEqual(wouldHelp(s, at('log_rack', 20)), [], 'too far off to speak of'); assert.deepEqual(wouldHelp(s, at('campfire', 6)), []);
+  const tiles = within(bench); assert.equal(tiles.length, 24); for (const [x, z] of tiles) assert.ok(neighboursOf(s, { type: 'log_rack', x, z, rot: 0 }).length, 'what is lit is what counts');
+  const rack = put(g, 'log_rack', bench); assert.deepEqual(wouldHelp(s, at('log_rack', 6)), [], 'the bench has one'); assert.equal(wouldHelp(s, { ...rack, x: bench.x + 6 })[0].other, bench, 'but for the one being moved');
+  const saw = put(g, 'sawmill', bench, 6, 12), pile = { type: 'woodpile', x: saw.x + 6, z: saw.z, rot: 0 };
+  assert.deepEqual(wouldHelp(s, pile), [], 'a secret stays one'); s.journal['near:nothing_wasted'] = { day: 1 }; assert.equal(wouldHelp(s, pile)[0].other, saw);
 });

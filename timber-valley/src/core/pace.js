@@ -31,6 +31,26 @@ export class Sharpness {
   }
 }
 
+// How a visit began, for the same report: what was waited for, and how evenly the
+// first minute ran. The meter below leaves out the longest gaps, and those are
+// what one notices here.
+const SPANS = [[0, 10], [10, 30], [30, 60]], STOP = 100, AWAY = 8000;
+export class StartMeter {
+  constructor() { this.took = {}; this.spans = SPANS.map(() => ({ n: 0, sum: 0, stops: 0, worst: 0 })); }
+  // `since`: seconds from the first picture of the valley to this one.
+  frame(ms, since) {
+    const k = this.spans[SPANS.findIndex(([a, b]) => since >= a && since < b)]; if (!k || ms > AWAY) return;
+    k.n++; k.sum += ms; k.worst = Math.max(k.worst, ms); if (ms > STOP) k.stops++;
+  }
+  lines() {
+    const s = (ms) => `${(ms / 1000).toFixed(1)} s`, { wait, land, models, programs } = this.took, out = [];
+    if (wait !== undefined) out.push(`start: ${s(wait)} from the tap to the valley`);
+    if (land !== undefined) out.push(`made ready: land ${s(land)}, models ${s(models ?? 0)}, drawing ${s(programs ?? 0)}`);
+    this.spans.forEach((k, i) => { if (k.n) out.push(`second ${SPANS[i].join('–')}: ${Math.round(1000 / (k.sum / k.n))} frames a second, ${k.stops} stops over 0.1 s, longest ${Math.round(k.worst)} ms`); });
+    return out;
+  }
+}
+
 // Counts frames for the report in Settings: `where` keeps day, night and so
 // on apart. 2 ms wide columns, so it never grows.
 export class FrameMeter {
@@ -48,8 +68,8 @@ export class FrameMeter {
     while (i > 0 && (left -= k.bins[i]) > 0) i--;
     return { fps: Math.round(1000 / (k.sum / k.n)), low: Math.min(Math.round(1000 / (k.sum / k.n)), Math.round(1000 / (i * 2 + 1))), n: k.n };
   }
-  report(meta = {}) {
-    const lines = ['Kinwood speed report', ...Object.entries(meta).map(([k, v]) => `${k}: ${v}`)];
+  report(meta = {}, start = []) {
+    const lines = ['Kinwood speed report', ...Object.entries(meta).map(([k, v]) => `${k}: ${v}`), ...start];
     for (const w of Object.keys(this.kinds)) { const r = this.of(w); if (r) lines.push(`${w}: ${r.fps} frames a second, slowest 5% at ${r.low} (${Math.round(this.kinds[w].sum / 1000)} s measured)`); }
     return lines.join('\n');
   }
