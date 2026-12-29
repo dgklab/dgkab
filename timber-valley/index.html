@@ -228,6 +228,7 @@
   <link rel="modulepreload" href="src/systems/works.js">
   <link rel="modulepreload" href="src/systems/yards.js">
   <link rel="modulepreload" href="src/ui/buildPage.js">
+  <link rel="modulepreload" href="src/ui/copy.js">
   <link rel="modulepreload" href="src/ui/fairView.js">
   <link rel="modulepreload" href="src/ui/goalCard.js">
   <link rel="modulepreload" href="src/ui/harvest.js">
@@ -319,7 +320,7 @@
       window.notHere = () => { if (l.querySelector('button')) return; l.classList.add('stuck'); l.querySelector('p').textContent = 'The forest could not be reached. Are you connected?'; const b = document.createElement('button'); b.textContent = 'Try again'; b.onclick = () => location.reload(); l.append(b); };
     })();
   </script>
-  <link rel="stylesheet" href="css/style.css?v=162">
+  <link rel="stylesheet" href="css/style.css?v=163">
   <div id="app">
     <div id="world" role="img" aria-label="The forest, seen from above. The button Around you lists what is near."></div>
     <div id="ui"></div>
@@ -338,6 +339,6 @@
     </div>
   </div>
   <noscript>Kinwood needs JavaScript and WebGL to grow its forest.</noscript>
-  <script type="module" src="src/main.js?v=162" onerror="notHere()"></script>
+  <script type="module" src="src/main.js?v=163" onerror="notHere()"></script>
 </body>
 </html>

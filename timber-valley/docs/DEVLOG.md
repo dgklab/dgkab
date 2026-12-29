@@ -11,6 +11,14 @@ Each entry has these parts:
 
 Scores may only go up when there is new evidence.
 
+## 2026-12-29 · 2.27.6 · 174 · Lugnare första minuter
+**Question:** Vem bodde i stugan? Frågan finns redan. Färre markeringar gör att den inte konkurrerar med pricken på boken, NEW och Photo. Inget gammalt får ny betydelse. Ändringen hör till steget ”hur gör jag?”. Allt går fortfarande att öppna, och den som hellre hugger ved förlorar inget.
+**Ändrat** · Fram till att taket är lagat, eller högst åtta minuter, är bara nästa handling markerad. Pricken och NEW sparas och visas efteråt. Photo ligger i menyn tills dess. Kopiering av rapporter, sparfiler och koder fungerar utan https. Går det inte ligger texten markerad, och spelet påstår inte längre att den är kopierad. Små fyndkort läggs inte över målet eller ett meddelande.
+**Val** · Åtta minuter är samma gräns som övriga knappar redan har. Markeringarna styrs av taket och inte av tiden till stugan, eftersom boken är till nytta när spelaren har klarat sina första mål.
+**Mätningar** · 639 av 639 Node-tester passerade. Startvyn hade 137 av 160 tillåtna ritanrop. Med startvärde 12345 nådde modellen mål 18 efter 10 simulerade minuter. Uppdragstestet lämnade 6 grenar, 7 bark, 16 ekfrön och 0 tallfrön. Se [testrapporten](TEST_REPORT.md#174).
+**Speltest och GQI** · Inget nytt speltest med människor. Oförändrad GQI.
+**Nästa steg** · Daniel mäter starten på sin iPhone. Speltest 147 återstår innan beslut om 2.28.
+
 ## 2026-12-29 · 2.27.5 · 173 · Lättare att se, lättare att hitta
 **Question:** Vad ligger under snåren, och hur hängde Embers gård ihop? Frågorna fanns redan men var svåra att upptäcka. Stigarna ger de gamla platserna ny betydelse: de hörde till samma gård. Ändringarna hör till stegen ”hur gör jag?” och ”hur får jag det att fungera bra?”. Den som bara vill hugga ved kan gå förbi snåren, strunta i ljusen vid placeringen och bygga var som helst utan att förlora något.
 **Ändrat** · **Starten:** mer görs klart innan titelskärmen visas och panelernas bilder ritas när spelaren inte rör skärmen. **Snåren:** egen färg, bar jord, en stör med tygbit och ett glimt när man är nära. Tryck på det man ser räknas. **Målkortet:** delmålen står under varandra med tre olika markeringar, i liggande läge bredvid texten. Journalen visar samma lista. **Träden:** minst 2,2 rutor mellan stammarna nära start och stuga och fria stigar i nya världar. **Sambanden:** bänk, vedställ och såg börjar på sina gamla stenar när de är nära, och små ljus visar vad som är tillräckligt nära. **Knapparna:** Craft täcks inte längre av stenkortet på liggande mobil när Trade har tillkommit.

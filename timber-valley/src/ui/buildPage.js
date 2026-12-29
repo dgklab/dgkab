@@ -26,7 +26,7 @@ export function buildCard(ui, b) {
   const reqs = st.rows.map((r) => needChip(r.id, r.have, r.need)).join('');
   const pic = `<img alt="" loading="lazy" src="${thumbnail('building', b.id, mat)}">`;
   return `<div class="bcard${st.ready ? '' : ' cant'}${s.track?.id === b.id ? ' tracked' : ''}">${b.module ? `<div class="thumb">${pic}</div>` : `<button class="thumb" data-a="about" data-id="${b.id}" aria-label="About the ${esc(b.name.toLowerCase())}">${pic}</button>`}<div class="bc">
-    <h4>${esc(b.name)}${ui.fresh.has(b.id) && !b.module ? '<span class="new-tag">NEW</span>' : ''}</h4><p>${esc(b.desc)}</p>${woods(ui, b, options, mat)}<div class="reqs">${reqs}</div>${homeLine(st)}${ui.growsNote(Object.fromEntries(st.rows.map((r) => [r.id, r.need])))}${grade(s, b, mat)}
+    <h4>${esc(b.name)}${ui.isNew(b.id) && !b.module ? '<span class="new-tag">NEW</span>' : ''}</h4><p>${esc(b.desc)}</p>${woods(ui, b, options, mat)}<div class="reqs">${reqs}</div>${homeLine(st)}${ui.growsNote(Object.fromEntries(st.rows.map((r) => [r.id, r.need])))}${grade(s, b, mat)}
     ${n ? `<div class="owned">${n} built</div>` : ''}${buttons(s, b, st, mat)}${b.module ? '' : `<button class="b-more" data-a="about" data-id="${b.id}">More about it</button>`}</div></div>`;
 }
 // Something further on. It has its name and its picture, unless it is one of

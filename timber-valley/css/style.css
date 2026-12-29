@@ -420,6 +420,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .swatch { width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
 .swatch.on { box-shadow: 0 0 0 2px var(--paper-solid), 0 0 0 4px var(--ink); }
 .save-box { width: 100%; min-height: 70px; font: 11px/1.4 ui-monospace, monospace; border-radius: 12px; border: 1px solid var(--line); padding: 8px; margin-top: 8px; resize: vertical; }
+.save-box.out-box { min-height: 150px; font-size: 16px; -webkit-user-select: text; user-select: text; } /* smaller, and an iPhone zooms in on it */
 .row-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 
 /* Welcome back */
@@ -877,11 +878,11 @@ body.reduced .strings .rings i { animation: string-still .8s ease-out; }
 .boot[data-light=night] .sign { filter: brightness(.8) saturate(.9) drop-shadow(0 7px 7px rgba(8, 10, 16, .5)); }
 
 /* An everyday find: one line under the label, clear of every button, gone by itself. */
-.find.small { top: calc(124px * var(--ts) + var(--safe-t)); bottom: auto; display: flex; align-items: center; gap: 12px; width: max-content; max-width: min(360px, calc(100vw - 24px)); min-height: 56px; padding: 8px 18px 8px 10px; border: 0; text-align: left; color: var(--ink); font: inherit; }
+.find.small { top: max(calc(124px * var(--ts) + var(--safe-t)), var(--gl, 0px)); bottom: auto; display: flex; align-items: center; gap: 12px; width: max-content; max-width: min(360px, calc(100vw - 24px)); min-height: 56px; padding: 8px 18px 8px 10px; border: 0; text-align: left; color: var(--ink); font: inherit; }
 .find.small .ico { flex: none; width: 40px; height: 40px; display: grid; place-items: center; } .find.small .ico svg { width: 36px; height: 36px; }
 .find.small b { display: block; font: 400 calc(17px * var(--ts))/1.2 var(--serif); } .find.small small { display: block; font-size: calc(13px * var(--ts)); line-height: 1.35; color: var(--ink-2); }
 .more { margin-top: 6px; } .more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: #4c6133; font-size: calc(14px * var(--ts)); text-decoration: underline; text-underline-offset: 3px; list-style: none; } .more summary::-webkit-details-marker { display: none; }
-@media (max-height: 480px) { .find.small { left: 50%; transform: translateX(-50%); top: calc(12px + var(--safe-t)); bottom: auto; } }
+@media (max-height: 480px) { .find.small { left: 54%; transform: translateX(-50%); top: calc(12px + var(--safe-t)); bottom: auto; } }
 @media (max-height: 480px) { .ctx.treecard:not(.near) { width: min(344px, calc(100vw - 24px)); } .ctx.treecard .ctx-actions { flex-wrap: nowrap; } .ctx.treecard .ctx-actions .pill { white-space: nowrap; } }
 
 /* Welcome back: the valley is the greeting, and the words lie under it. */

@@ -51,7 +51,8 @@ import { DOOR, OPEN } from '../data/door.js';
 import { callNow, couldLeave, mayKnock } from '../systems/door.js';
 import { viewName } from '../core/views.js';
 import { drawPostcard } from './postcard.js';
-import { News, toolsReady } from '../systems/news.js';
+import { copyText, selectAll, BY_HAND } from './copy.js';
+import { News, toolsReady, quietStart } from '../systems/news.js';
 import { WISHES, wishKey } from '../data/wishes.js';
 import { GOALS } from '../data/goals.js';
 import { howKnown, inBook, standing, track } from '../systems/buildbook.js';
@@ -279,10 +280,10 @@ export class UI {
       else this.tell('plans', 'New plans', e.name, 'Find them in Build.', { go, sound: discoverSound, fold: UNLOCK_FOLD });
     });
     g.on('journal', (e) => {
-      if (['building', 'season', 'species', 'figured'].includes(e.kind)) { if (e.kind === 'species' || e.kind === 'figured') this.hudTR.querySelector('.dot').classList.remove('hidden'); return; } // their cards say it
-      if (['fish', 'letter', 'favourite', 'keeps', 'cat'].includes(e.kind)) { this.hudTR.querySelector('.dot').classList.remove('hidden'); return; } // the card by the water says it
+      if (['building', 'season', 'species', 'figured'].includes(e.kind)) { if (e.kind === 'species' || e.kind === 'figured') this.markJournal(true); return; } // their cards say it
+      if (['fish', 'letter', 'favourite', 'keeps', 'cat'].includes(e.kind)) { this.markJournal(true); return; } // the card by the water says it
       const k = { species: 'New species', figured: 'Rare timber', grade: 'Exquisite timber', ancient: 'Ancient tree', poi: 'Landmark discovered', site: 'A worn place', plant: 'In season', fish: 'A fish you had not met', letter: 'In the reeds', neighbour: 'Side by side', by: 'By the brook', turns: 'The brook turns something' }[e.kind] || 'Journal';
-      this.hudTR.querySelector('.dot').classList.remove('hidden');
+      this.markJournal(true);
       if (e.kind === 'wildlife') { if (!this.game.guest) this.toastNote(`Spotted: ${e.title}`); return; } // said quietly: it is there to be looked at
       if (e.kind === 'glory' || (e.kind === 'figured' && this.game.state.forage?.met && this.game.state.journal[`glory:${this.game.season.id}`] === e.day)) return;
       const sub = e.kind === 'figured' ? 'A rare grain. A masterwork awaits in a carving studio.' : e.kind === 'grade' ? 'Set aside for your next build in this wood.' : e.kind === 'poi' ? POIS.find((p) => `poi:${p.id}` === e.key)?.found : e.kind === 'species' ? SPECIES_BY_ID[e.key.split(':')[1]]?.epithet : e.kind === 'neighbour' || e.kind === 'turns' ? e.text : e.kind === 'by' ? GATHER_BY_ID[e.key.split(':')[1]]?.line : e.kind === 'site' ? 'Nothing grows here unless you plant it.' : '';
@@ -296,9 +297,9 @@ export class UI {
       else this.toastNote(`You know ${name} now`, true);
     });
     g.on('ripened', ({ tree, age }) => { const n = SPECIES_BY_ID[tree.sp].short.toLowerCase(), says = { prime: 'has come into its prime', old: 'has grown old', ancient: 'has become ancient' }[age.id]; if (says) this.tell('ripe', 'One you left to grow', `The ${n} with the ribbon ${says}`, '', { fold: { group: 'ripe', k: 'Trees you left to grow', s: 'They have come into their own.', name: n[0].toUpperCase() + n.slice(1) } }); });
-    g.on('version', () => this.hudTR.querySelector('.dot').classList.remove('hidden'));
+    g.on('version', () => this.markJournal(true));
     g.on('legend', ({ part }) => {
-      this.hudTR.querySelector('.dot').classList.remove('hidden'); this.app.save();
+      this.markJournal(true); this.app.save();
       if (part.letter) { const wait = () => (this.panel || this.root.querySelector('.modal') ? setTimeout(wait, 1500) : this.root.isConnected && this.showLetter(part)); wait(); return; }
       this.tell('legend', 'The legend of Ember Stillwood', part.title, 'Journal › Story', { go: ['journal', 'stats'], sound: () => this.app.audio.discover?.() });
     });
@@ -382,9 +383,15 @@ export class UI {
     this.tools = ready; this.dock.classList.toggle('six', !!ready.trade); if (ready.trade) { const w = s.trade.way; this.dock.querySelector('.tg').innerHTML = glyph(w === 'artisan' && !s.trade.both ? 'bowl' : 'cart'); const d = this.dock.querySelector('[data-panel=trade] .badge'); d.classList.toggle('hidden', !!w || !!this.lettersRead); d.textContent = '2'; }
     this.dock.classList.toggle('hidden', !!this.modebar || this.app.mode === 'photo' || !Object.values(ready).some(Boolean));
   }
+  // Something new in the journal: a dot, once the first roof is up (systems/news.js).
+  markJournal(on = this.unread) {
+    this.unread = on; const show = !!on && !quietStart(this.game.state), b = this.hudTR.querySelector('[data-act=journal]'); if (!b) return;
+    b.querySelector('.dot').classList.toggle('hidden', !show); b.setAttribute('aria-label', show ? 'Journal, something new' : 'Journal');
+  }
+  isNew(id) { return this.fresh.has(id) && !quietStart(this.game.state); }
   refreshHud() {
     const g = this.game, s = g.state;
-    if (!g.guest) this.refreshDock();
+    if (!g.guest) { this.refreshDock(); this.markJournal(); }
     this.hudTL.querySelector('.place-name').textContent = placeOf(s).id === 'vale' ? s.forestName : placeOf(s).name.replace('The ', '');
     const w = s.weather.type;
     const night = g.isNight;
@@ -519,7 +526,7 @@ export class UI {
     // On wide screens the open suggestion card hangs from the top: stay below it.
     const card = this.goal.getBoundingClientRect();
     if (this.goal.matches('.open:not(.hidden)') && card.top < innerHeight / 3) el.style.top = `${card.bottom + 10}px`;
-    this.root.appendChild(el);
+    this.root.appendChild(el); this.finds.under();
     this.say([b.k, b.t, b.s].filter(Boolean).join('. '));
     // A longer queue moves along a little faster.
     const hold = (b.s ? 3600 : 2600) * (this.news.queue.length > 1 ? 0.65 : 1);
@@ -900,7 +907,7 @@ export class UI {
   renderMenu() {
     const s = this.game.state;
     return { title: 'Menu', tabs: [], html: `<div class="menu-list"><p class="jnote">${esc(s.forestName)} is saved as you go. You can leave at any time.</p>
-      <button class="btn-primary" data-a="keepon">Keep playing</button><button class="btn-quiet" data-a="totitle">Main menu</button>${this.doorNote()}<button class="btn-quiet" data-a="worlds">Your worlds</button><button class="btn-quiet" data-a="open" data-id="settings">Settings</button><button class="btn-quiet" data-a="howitwent">How it went</button>
+      <button class="btn-primary" data-a="keepon">Keep playing</button><button class="btn-quiet" data-a="totitle">Main menu</button>${this.doorNote()}<button class="btn-quiet" data-a="worlds">Your worlds</button><button class="btn-quiet" data-a="open" data-id="settings">Settings</button>${this.tools.photo ? '' : '<button class="btn-quiet" data-a="photo">Take a picture</button>'}<button class="btn-quiet" data-a="howitwent">How it went</button>
       <p class="jnote">For the maker of the game: how long you have played and how far you have come. You see all of it before you send it.</p></div>` };
   }
   // What they say about you (data/tales.js), next to what really happened.
@@ -1055,7 +1062,7 @@ export class UI {
     if (this.game.guest !== (name === 'greet') && !(this.game.guest && name === 'near')) return;
     this.close(true);
     this.opener = document.activeElement;
-    this.panel = name;
+    this.panel = name; this.speedText = null;
     // Open on the tab the guide is pointing into, with what it points at marked and in view.
     this.hintScrolled = !!about; this.goal.classList.remove('open');
     const lead = this.app.settings.showGoals && !this.game.guest ? guideFor(this.game, { panel: name, ask: this.app.asked }) : null, toHere = this.hint?.dock === name;
@@ -1065,7 +1072,7 @@ export class UI {
       if (name === 'build' && lead.card) this.tab.build = BUILDING_BY_ID[lead.card].category;
       if (lead.plan) this.tab.build = 'plans';
     }
-    if (name === 'journal') this.hudTR.querySelector('.dot').classList.add('hidden');
+    if (name === 'journal') this.markJournal(false);
     this.dock.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.panel === name));
     this.scrim = h(`<div class="scrim"></div>`);
     this.scrim.addEventListener('click', () => this.close());
@@ -1091,6 +1098,7 @@ export class UI {
   rerender() {
     if (!this.panel) return;
     const body = this.sheet.querySelector('.sheet-b');
+    if (document.activeElement?.classList.contains('out-box') && body.contains(document.activeElement) && this.panel === 'settings') return; // somebody is copying by hand
     const scroll = body.scrollTop;
     const fn = { bag: this.renderBag, craft: this.renderCraft, build: this.renderBuild, plant: this.renderPlant, journal: this.renderJournal, settings: this.renderSettings, menu: this.renderMenu, went: this.renderWent, board: this.renderBoard, letters: this.renderLetters, near: this.renderNear, greet: this.renderGreet, trade: renderTrade }[this.panel];
     const { title, tabs, html } = fn.call(this);
@@ -1106,9 +1114,9 @@ export class UI {
     // same button again afterwards.
     const d = active && body.contains(active) ? active.dataset : null;
     const keepSearch = active?.classList?.contains('search');
-    const pasted = body.dataset.for === title && this.sheet.querySelector('.save-box')?.value; // half-written codes stay
+    const pasted = body.dataset.for === title && this.sheet.querySelector('.save-box:not(.out-box)')?.value; // half-written codes stay
     body.innerHTML = html; body.dataset.for = title;
-    if (pasted) { const box = body.querySelector('.save-box'); if (box) box.value = pasted; }
+    if (pasted) { const box = body.querySelector('.save-box:not(.out-box)'); if (box) box.value = pasted; }
     body.scrollTop = scroll;
     for (const el of body.querySelectorAll('.scrollrow .on')) if (el.offsetLeft + el.offsetWidth > el.parentElement.clientWidth) el.parentElement.scrollLeft = el.offsetLeft - 12;
     if (keepSearch) { const s = body.querySelector('.search'); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }
@@ -1133,11 +1141,14 @@ export class UI {
     if (e.target.dataset.set === 'dayLength') { this.app.settings.dayLength = +e.target.value; this.app.applySettings(); this.rerender(); }
   }
   // Hand a text over: the phone's own list of ways to share, or a copy.
-  handOver(text, copied, failed = 'This browser would not copy it. Please try again') {
-    const no = () => this.toastNote(failed), copy = () => (navigator.clipboard ? navigator.clipboard.writeText(text).then(() => this.toastNote(copied), no) : no());
+  handOver(text, copied, failed = 'This browser would not copy it. Please try again', box = null) {
+    const copy = () => copyText(text, box).then((ok) => this.toastNote(ok ? copied : failed));
     if (canShare()) navigator.share({ text }).catch((e) => { if (e.name !== 'AbortError') copy(); }); else copy();
   }
+  // The text is in a box one can see: copied, or selected and ready to be.
+  copyBox(box, copied) { copyText(box.value, box).then((ok) => { if (!ok && box.isConnected) { box.scrollIntoView({ block: 'nearest' }); selectAll(box); } this.toastNote(ok ? copied : BY_HAND); }); }
   onSheetClick(e) {
+    if (e.target.closest('button') && document.activeElement?.classList.contains('out-box')) document.activeElement.blur(); // Safari leaves it there
     const t = e.target.closest('[data-tab]');
     if (t) { this.aboutBuilding = null; this.app.audio.ui(); this.tab[this.panel] = t.dataset.tab; this.selItem = null; this.hintScrolled = false; this.sheet.querySelector('.sheet-b').scrollTop = 0; this.rerender(); this.sheet.querySelector('.tab.on')?.focus({ preventScroll: true }); return; }
     const b = e.target.closest('[data-a]');
@@ -1145,6 +1156,7 @@ export class UI {
     const a = b.dataset.a, id = b.dataset.id;
     this.app.audio.ui();
     const g = this.game;
+    if (a === 'photo') { this.close(); this.app.enterPhoto(); return; }
     if (a === 'item') { this.selItem = this.selItem === id ? null : id; this.rerender(); }
     if (a === 'craft') {
       const r = enqueue(g, id, +b.dataset.n || 1);
@@ -1170,17 +1182,17 @@ export class UI {
     if (a === 'textsize') { this.app.settings.textSize = Number(id); this.app.applySettings(); this.rerender(); }
     if (a === 'look') { this.app.settings[id] = b.dataset.c; this.app.applySettings(); this.rerender(); }
     if (a === 'rename') { const v = prompt('Name your forest', g.state.forestName); if (v && v.trim()) { g.state.forestName = v.trim().slice(0, 40); this.refreshHud(); this.app.save(); this.rerender(); } }
-    if (a === 'storycopy') { navigator.clipboard?.writeText(asText(g.state)).then(() => this.toastNote('The story is copied'), () => this.toastNote('This browser would not copy it. Please try again')); return; }
-    if (a === 'export') { const box = this.sheet.querySelector('.save-box'); box.value = exportSave(g.state); box.select(); navigator.clipboard?.writeText(box.value).catch(() => {}); /* the text is selected in the box either way */ }
+    if (a === 'storycopy') { copyText(asText(g.state)).then((ok) => this.toastNote(ok ? 'The story is copied' : 'This browser would not copy it. Please try again')); return; }
+    if (a === 'export') { const box = this.sheet.querySelector('.save-box:not(.out-box)'); box.value = exportSave(g.state); this.copyBox(box, 'Save copied · keep it somewhere safe'); }
     if (a === 'voice') { this.app.audio.chop(FOLEY[id], 'steel', true); this.toastNote(FOLEY[id].note); }
     if (a === 'speed') {
-      const box = this.sheet.querySelector('.save-box'), r = this.app.world.renderer, size = r.domElement;
-      box.value = this.app.meter.report({ version: VERSION, graphics: `${this.app.settings.quality}${this.app.settings.saver ? ', easy on the battery' : ''}`, picture: `${size.width} × ${size.height}, sharpness ${this.app.sharp.scale}`, built: `${g.state.buildings.length} buildings, ${g.state.modules.length} pieces`, device: navigator.userAgent }, this.app.began.lines());
-      box.select(); navigator.clipboard?.writeText(box.value).catch(() => {}); this.toastNote('Report copied · it is also in the box under Saves');
+      const r = this.app.world.renderer, size = r.domElement;
+      this.speedText = this.app.meter.report({ version: VERSION, graphics: `${this.app.settings.quality}${this.app.settings.saver ? ', easy on the battery' : ''}`, picture: `${size.width} × ${size.height}, sharpness ${this.app.sharp.scale}`, built: `${g.state.buildings.length} buildings, ${g.state.modules.length} pieces`, device: navigator.userAgent }, this.app.began.lines());
+      document.activeElement?.blur?.(); this.rerender(); this.copyBox(this.sheet.querySelector('.out-box'), 'Report copied');
     }
-    if (a === 'errcopy') { const box = this.sheet.querySelector('.save-box'); box.value = errorReport({ version: VERSION, seed: g.state.seed, device: navigator.userAgent }); box.select(); navigator.clipboard?.writeText(box.value).catch(() => {}); /* the text is selected in the box either way */ this.toastNote('Error log copied'); }
+    if (a === 'errcopy') { const box = this.sheet.querySelector('.save-box:not(.out-box)'); box.value = errorReport({ version: VERSION, seed: g.state.seed, device: navigator.userAgent }); this.copyBox(box, 'Error log copied'); }
     if (a === 'errclear') { clearErrors(); this.rerender(); }
-    if (a === 'import') { const box = this.sheet.querySelector('.save-box'); this.app.importSave(box.value); }
+    if (a === 'import') { const box = this.sheet.querySelector('.save-box:not(.out-box)'); this.app.importSave(box.value); }
     if (a === 'note') { write(g, g.state.folk.note === id ? null : id); this.app.audio.ui(); this.app.haptic('light'); this.app.save(); this.rerender(); return; }
     if (a === 'keepon') { this.app.audio.ui(); this.close(); return; }
     if (a === 'open') { this.open(id); return; }
@@ -1200,30 +1212,30 @@ export class UI {
     if (a === 'showwish') { this.close(); this.app.askFor(id); this.refreshGoal(); this.goal.classList.add('open'); return; }
     if (a === 'house') { const plan = this.planBy(id); if (plan) { this.close(true); this.app.startHouse(plan, this.tab.wood || null); } }
     if (a === 'invite') {
-      const box = this.sheet.querySelector('.save-box'), code = this.invitation;
+      const box = this.sheet.querySelector('.save-box:not(.out-box)'), code = this.invitation;
       if (!code) { this.toastNote('One moment, please try again'); return; }
-      box.value = code; box.focus(); box.select(); navigator.clipboard?.writeText(code).catch(() => {}); this.toastNote('Invitation copied · send it to a friend');
+      box.value = code; this.copyBox(box, 'Invitation copied · send it to a friend');
     }
     if (a === 'howitwent') { this.open('went'); return; }
-    if (a === 'wentshare') { this.handOver(this.sheet.querySelector('.went').value, 'Copied · paste it in a message', 'What it says is in the box: hold a finger on it to copy'); return; }
+    if (a === 'wentshare') { { const box = this.sheet.querySelector('.went'); this.handOver(box.value, 'Copied · paste it in a message', BY_HAND, box); } return; }
     if (a === 'greet') {
       const code = this.app.leaveGreeting(+id); this.close();
       if (!code) return;
       this.handOver(code, 'Greeting copied · send it to your friend');
       return;
     }
-    if (a === 'visit' && isGreeting(this.sheet.querySelector('.save-box').value)) {
-      const box = this.sheet.querySelector('.save-box'), r = layGreeting(g, box.value);
+    if (a === 'visit' && isGreeting(this.sheet.querySelector('.save-box:not(.out-box)').value)) {
+      const box = this.sheet.querySelector('.save-box:not(.out-box)'), r = layGreeting(g, box.value);
       if (!r.ok) { this.toastNote(r.reason); return; }
       box.value = ''; this.app.save(); this.close(); this.app.goNear({ kind: 'stone', ref: r.stone }); return;
     }
-    if (a === 'visit' && isPlay(this.sheet.querySelector('.save-box').value)) { const play = openPlay(this.sheet.querySelector('.save-box').value); if (!play) { this.toastNote(TOUR.bad); return; } this.close(); showTour(this.app, play, true); return; }
-    if (a === 'visit') readInvitation(this.sheet.querySelector('.save-box').value).then((r) => { if (r.ok) this.app.visit(r.state); else this.toastNote(r.reason); });
+    if (a === 'visit' && isPlay(this.sheet.querySelector('.save-box:not(.out-box)').value)) { const play = openPlay(this.sheet.querySelector('.save-box:not(.out-box)').value); if (!play) { this.toastNote(TOUR.bad); return; } this.close(); showTour(this.app, play, true); return; }
+    if (a === 'visit') readInvitation(this.sheet.querySelector('.save-box:not(.out-box)').value).then((r) => { if (r.ok) this.app.visit(r.state); else this.toastNote(r.reason); });
     if (a === 'wood') { this.tab.wood = id; this.rerender(); }
-    if (a === 'plancopy') { const box = this.sheet.querySelector('.save-box'); box.value = g.state.plans[+id].code; box.focus(); box.select(); navigator.clipboard?.writeText(box.value).catch(() => {}); this.toastNote('Code copied · send it to a friend'); }
+    if (a === 'plancopy') { const box = this.sheet.querySelector('.save-box:not(.out-box)'); box.value = g.state.plans[+id].code; this.copyBox(box, 'Code copied · send it to a friend'); }
     if (a === 'plandrop') { if (b.dataset.sure) { g.state.plans.splice(+id, 1); this.app.save(); this.rerender(); } else { b.dataset.sure = 1; b.textContent = 'Sure?'; } }
     if (a === 'planadd') {
-      const box = this.sheet.querySelector('.save-box'), r = decodePlan(box.value), kept = r.ok ? keepPlan(g, r.plan) : r;
+      const box = this.sheet.querySelector('.save-box:not(.out-box)'), r = decodePlan(box.value), kept = r.ok ? keepPlan(g, r.plan) : r;
       if (kept.ok) { this.app.save(); box.value = ''; this.rerender(); }
       this.toastNote(kept.ok ? `${r.plan.name} is among your plans` : kept.reason);
     }
@@ -1340,7 +1352,7 @@ export class UI {
       const out = Object.entries(r.out)[0];
       const sawn = Object.entries(needs(s, r).sawn).map(([id, n]) => `${n} ${itemName(id).toLowerCase()}`).join(', ');
       const reqs = Object.entries(r.in).map(([id, n]) => needChip(id, count(s, id), n)).join('');
-      return `<div class="recipe${ok ? '' : ' locked'}"><div class="ico">${itemIcon(out[0])}</div><div><div class="recipe-t">${esc(r.name)} ${out[1] > 1 ? `<span class="x">→ ${out[1]}</span>` : ''}${this.fresh.has(r.id) ? '<span class="new-tag">NEW</span>' : ''}</div>
+      return `<div class="recipe${ok ? '' : ' locked'}"><div class="ico">${itemIcon(out[0])}</div><div><div class="recipe-t">${esc(r.name)} ${out[1] > 1 ? `<span class="x">→ ${out[1]}</span>` : ''}${this.isNew(r.id) ? '<span class="new-tag">NEW</span>' : ''}</div>
         <div class="reqs">${reqs}</div>${sawn ? `<div class="wish-h">Boards sawn from ${esc(sawn)}</div>` : ''}${this.growsNote(r.in)}<div class="recipe-m">${Math.max(1, Math.round(jobSeconds(s, r)))} s</div></div>
         <div class="recipe-a"><button class="pill go" data-a="craft" data-id="${r.id}" data-n="1" ${ok ? '' : 'disabled'}>Make</button>${max >= 3 ? `<button class="pill" data-a="craft" data-id="${r.id}" data-n="${max}">× ${max}</button>` : ''}</div></div>`;
     };
@@ -1455,10 +1467,10 @@ export class UI {
     if (navigator.canShare?.(data)) {
       try { await navigator.share(data); return; } catch (e) { if (e.name === 'AbortError') return; }
     }
-    if (text) navigator.clipboard?.writeText(text).catch(() => {});
+    const copied = text ? await copyText(text) : false;
     const a = document.createElement('a'), url = URL.createObjectURL(blob);
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
-    this.toastNote(text ? 'Postcard saved and invitation copied · send them together' : 'Picture saved');
+    this.toastNote(!text ? 'Picture saved' : copied ? 'Postcard saved and invitation copied · send them together' : 'Postcard saved · copy the invitation below it');
   }
 
   // --- Journal
@@ -1635,6 +1647,7 @@ if (!now && !plant && !tree) return ''; // the other seasons say what they have 
       <div class="setting"><label>Graphics</label><div class="seg">${['low', 'medium', 'high'].map((q) => `<button class="${st.quality === q ? 'on' : ''}" data-a="quality" data-id="${q}">${q[0].toUpperCase() + q.slice(1)}</button>`).join('')}</div></div>
       ${toggle('saver', 'Easy on the battery', 'Half as many pictures a second. The game runs just as fast')}
       <div class="setting"><label>Speed on this device<small>${esc(this.speedLine())}</small></label><button class="pill" data-a="speed">Copy report</button></div>
+      ${this.speedText ? `<textarea class="save-box out-box" readonly aria-label="Speed report">${esc(this.speedText)}</textarea>` : ''}
       <div class="section-t">Felling</div>
       <div class="setting stack"><label>When you tap a tree<small>${{ quick: 'One you know well is felled at once. New, rare and ribboned trees are shown first.', look: 'Always look first, whichever tree it is.', mark: 'It is marked, to be felled when you say so.' }[st.felling]}</small></label><div class="seg">${FELLING.filter((f) => f !== 'mark' || canMark(s)).map((f) => `<button class="${st.felling === f ? 'on' : ''}" data-a="felling" data-id="${f}" aria-pressed="${st.felling === f}">${{ quick: 'Quick', look: 'Look first', mark: 'Mark' }[f]}</button>`).join('')}</div></div>
       <div class="section-t">Saves</div>

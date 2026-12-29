@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.27.6 – Calmer first minutes
+- **Only the next thing is marked until the cabin has its roof.** No dot on the journal and no NEW before that. What was new is kept and marked afterwards.
+- **Photo comes to the row of buttons when the roof is up.** Until then it is in the menu, as Take a picture.
+- **Copying works on more devices.** Reports, saves, invitations and codes can be copied when the browser has no clipboard, as on a phone that plays from a computer at home. If it still cannot be done, the text stays selected for you to copy by hand, and the game no longer says that it was copied.
+- The speed report opens right below its button.
+- A small card about something you found no longer lies on the goal or on a message.
+
 ## 2.27.5 – Easier to see, easier to find
 - **Brambles look like brambles.** What lies overgrown round Ember’s cabin has a colour of its own, pale flowers and a stake that somebody drove in, and catches the light when you are near. A tap on what you see is enough, whatever the goal is.
 - **The open goal lists its steps one below the other**: a tick for what is done, a filled dot for now, a ring for what comes. With the phone on its side they stand beside what is asked for now.

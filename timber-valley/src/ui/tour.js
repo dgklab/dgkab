@@ -3,6 +3,7 @@ import { PLAY, END, TOUR } from '../data/play.js';
 import { curtainUp, setScene, act, moveTo, moveBy } from '../systems/play.js';
 import { sceneSound } from '../core/staging.js';
 import { drawStage } from './stageDraw.js';
+import { copyText } from './copy.js';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 // `home`: is there a valley to go back to? Resolves when it is over.
@@ -22,7 +23,7 @@ export function showTour(app, play, home) {
       else if (l.said) {
         const e = play.end, n = play.name; acts.append(el('p', 'tour-there', !e ? TOUR.unsaid(n) : e.id === l.said.id ? TOUR.same(n) : e.id === 'quiet' ? TOUR.silent(n) : TOUR.there(n, e.say)));
         const tell = button(TOUR.tell, () => {
-          const text = TOUR.reply(n, l.said), says = (t) => { tell.textContent = t; }, copy = () => (navigator.clipboard ? navigator.clipboard.writeText(text).then(() => says(TOUR.told), () => says(TOUR.untold)) : says(TOUR.untold));
+          const text = TOUR.reply(n, l.said), says = (t) => { tell.textContent = t; }, copy = () => copyText(text).then((ok) => says(ok ? TOUR.told : TOUR.untold));
           if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share({ text }).catch((e) => { if (e.name !== 'AbortError') copy(); }); else copy();
         }); tell.classList.add('tour-tell');
         if (!home) acts.append(el('p', 'tour-own', TOUR.own)); button(PLAY.more, () => { l.said = null; l.i = -1; start(); }); button(home ? TOUR.back : TOUR.go, close, true).focus({ preventScroll: true });

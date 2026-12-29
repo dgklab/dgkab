@@ -36,8 +36,13 @@ export class FindCards {
   line1(c) {
     this.el = h(`<button class="find small" data-find="journal" aria-label="${esc(`${c.k}: ${c.name}. ${c.short} Read more in the journal`)}"><span class="ico">${itemIcon(c.id)}</span><span><b>${esc(c.name)}</b><small>${esc(c.short)}</small></span></button>`);
     this.el.addEventListener('click', () => { this.ui.app.audio.ui(); this.close(); this.ui.tab.journal = 'materials'; this.ui.page = c.id; this.ui.open('journal'); });
-    this.ui.root.appendChild(this.el); this.ui.app.audio.discover(); this.ui.say(`${c.k}. ${c.name}. ${c.short}`);
+    this.ui.root.appendChild(this.el); this.under(); this.ui.app.audio.discover(); this.ui.say(`${c.k}. ${c.name}. ${c.short}`);
     const el = this.el; setTimeout(() => { if (this.el === el) this.close(); }, SMALL_STAYS);
+  }
+  // Below a message that is being told, never on top of it.
+  under() {
+    const b = this.ui.root.querySelector('.banner'); if (!b || !this.el?.matches('.small')) return;
+    const low = b.offsetTop + b.offsetHeight + 8; if (this.el.offsetTop < low) this.el.style.top = `${low}px`;
   }
   // As it would look, whoever asks (tools/a11y-check.mjs).
   sample(id) { const s = this.ui.game.state; return cardFor({ state: { ...s, seen: { [id]: true } } }, id); }

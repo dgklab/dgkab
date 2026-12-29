@@ -1,4 +1,4 @@
-// Is it clear what to do next? Nine moments a new player comes to, on four
+// Is it clear what to do next? Eleven moments a new player comes to, on four
 // screens and in two text sizes, judged by where things are and what they say:
 //
 //   1. The label at the top names the wood, and the thing to make or build.
@@ -11,6 +11,10 @@
 //   7. The open card has one step to a row, told apart by shape, and its buttons
 //      can be seen and tapped.
 //   8. A tap on the brambles as they are seen opens their card, whatever the goal.
+//   9. Until the roof is up only the next thing is marked: no dot on the journal, no
+//      NEW, and Photo is in the menu. Then what was new is marked after all.
+//  10. Copy report never says it is copied when it is not: without a clipboard the
+//      text is in view, selected, and stays so.
 //
 //   npm run clear         (needs Playwright with Chromium)
 //   OUT=folder            a picture of every moment · ROOT=folder  another copy of the game
@@ -37,7 +41,7 @@ async function look([width, height], size) {
     const { RUINS } = await import('/src/data/oldyard.js'), { layOld } = await import('/src/systems/oldyard.js'), { CHAPTERS } = await import('/src/data/chapters.js');
     document.querySelector('.modal .btn-primary')?.click(); for (const c of CHAPTERS) s.shown[c.id] = 1; s.shown.night = s.shown.dusk = 1; a.big?.close?.(false); a.ui.big?.close(false);
     // The goal one is at: everything before it is done. The bag holds only what is given.
-    window.scene = { g, s, a,
+    window.scene = { g, s, a, C,
       at(id, bag = {}) { a.ui.close(); a.ui.hideContext(); a.asked = null; s.goalsDone = {}; for (const q of GOALS) { if (q.id === id) break; s.goalsDone[q.id] = 1; } for (const k of Object.keys(s.inventory)) delete s.inventory[k]; Object.assign(s.inventory, bag); s.time.t = 0.4; s.weather.type = 'clear'; document.querySelectorAll('.banner, .toast, .find, .modal').forEach((e) => e.remove()); a.ui.refreshGoal(); a.ui.refreshStep(); a.hintTimer = 0; },
       put(type, where) { const c = where ?? g.terrain.pois.old_cabin; s.known[type] = true; for (const [k, n] of Object.entries(B.buildingCost(B.BUILDING_BY_ID[type], 'pine'))) s.inventory[k] = (s.inventory[k] || 0) + n; const p = N.nearestSpot((x, z, r) => C.canPlace(g, type, x, z, r).ok, c.x + 3, c.z + 3, [0, 1], 60); C.place(g, type, p.x, p.z, p.rot, 'pine'); },
       down(...ids) { for (const r of RUINS) if (ids.includes(r.id)) s.old.at[r.id] = 2; layOld(g); g.folk.stale = true; },
@@ -92,6 +96,16 @@ async function look([width, height], size) {
   await scene(() => { scene.s.known.workbench = true; scene.down('bench'); scene.at('g_workbench', { pine_log: 3 }); }); await nap(900); await says(/Workbench/);
   await scene(() => scene.a.ui.showContext('old', 'bench')); await nap(400); await shot('3a-stones-bench');
   const stones = async (what, saves) => { const t = await scene(() => document.querySelector('.ctx')?.innerText ?? ''); if (!what.test(t)) fail(`the stones do not say ${what}`); if (!saves.test(t)) fail(`the stones do not say what is saved: ${saves}`); }; await stones(/Workbench/, /1 Pine Log/);
+  // Only the next thing is marked, until the roof is up.
+  const marks = () => scene(() => { const v = (e) => !!e?.getClientRects().length, s = document.querySelector('.hud-tr [data-act=journal]'); return { dot: v(s.querySelector('.dot')), says: s.getAttribute('aria-label'), photo: v(document.querySelector('.dock [data-act=photo]')), news: [...document.querySelectorAll('.new-tag')].filter(v).length, lit: [...document.querySelectorAll('.dock .hint, .sheet .hint')].filter(v).length }; });
+  await scene(() => { scene.put('workbench'); scene.at('g_planks', { pine_log: 4 }); scene.s.known.wb_pine_plank = true; scene.a.ui.fresh.add('wb_pine_plank'); scene.a.ui.markJournal(true); scene.a.ui.refreshHud(); }); await nap(900); await open('craft'); await shot('9-quiet');
+  const calm = await marks(); if (calm.dot || calm.photo || calm.news || !calm.lit) fail(`before the roof something else is marked: ${JSON.stringify(calm)}`);
+  await open('menu'); if (!(await scene(() => !!document.querySelector('.sheet [data-a=photo]')))) fail('Photo is not in the menu before the roof'); await page.tap('.sheet [data-a=photo]'); await nap(500); if (await scene(() => scene.a.mode) !== 'photo') fail('Take a picture in the menu does nothing'); await scene(() => scene.a.exitMode());
+  await scene(() => { scene.at('g_light', { pine_log: 4 }); scene.a.ui.refreshHud(); }); await nap(600); await open('craft'); const later = await marks(); if (!later.dot || !later.photo || !later.news || !/new/.test(later.says)) fail(`with the roof up what is new is not marked: ${JSON.stringify(later)}`); else note('one thing marked before the roof, and the rest after it');
+  await scene(() => { scene.a.ui.close(); scene.a.ui.fresh.clear(); scene.a.ui.markJournal(false); for (const b of [...scene.s.buildings]) scene.C.demolish(scene.g, b.id); });
+  // The report of the speed, where there is no clipboard.
+  await scene(() => { Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }); document.execCommand = () => false; }); await open('settings'); await page.locator('[data-a=speed]').scrollIntoViewIfNeeded(); await page.tap('[data-a=speed]'); await nap(600); await scene(() => scene.g.emit('inventory', {}));
+  const report = await scene(() => { const b = document.querySelector('.out-box'), v = document.querySelector('.sheet-b').getBoundingClientRect(), r = b?.getBoundingClientRect(); return b && { chosen: b.selectionEnd - b.selectionStart === b.value.length && b.value.length > 100, seen: r.top >= v.top - 2 && r.top < v.bottom - 60, says: document.querySelector('.toasts').textContent }; }); await shot('10-report'); if (!report?.chosen || !report.seen || /copied/i.test(report.says) || !/to copy it/.test(report.says)) fail(`the report cannot be copied by hand: ${JSON.stringify(report)}`); await scene(() => scene.a.ui.close());
   // The lamp hangs, and the next thing is the log rack.
   await scene(() => { const { s, g, a } = scene; scene.put('workbench'); scene.at('g_near', { pine_log: 6, branch: 6 }); s.known.log_rack = true; const c = g.terrain.pois.old_cabin, m = { w: 0, day: 0 }; s.mend = { x: c.x, z: c.z, roof: m, lamp: m }; a.world.buildings.remake('old_cabin'); }); await nap(900); await says(/Log Rack/);
   await scene(() => scene.a.ui.showContext('poi', 'old_cabin')); await nap(300); await shot('7b-door'); if (await asks()) fail(`the cabin asks for ${await asks()} things while the goal is the log rack`);

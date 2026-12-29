@@ -29,6 +29,7 @@ Daniel kan svara med en rad per val. Nya berättelsetexter för etapperna ska vi
 
 | Datum | Beslutsfattare | Beslut | Konsekvens |
 | --- | --- | --- | --- |
+| 2026-12-29 | Daniel | Arbeta med Kinwood i två timmar. Pusha den verifierade versionen och kontrollera GitHub. | Claude får pusha till `claude/great-brown-tak600` och följa GitHub-testerna. Ingen merge eller publicering. Besluten om huset och speltest 147 återstår. |
 | 2026-12-29 | Daniel | Gör de klickbara platserna vid de övervuxna byggnaderna tydligare och visa delmålen i det öppna målkortet som en punktlista. | 173 omfattar även Daniels observationer om trög start i Safari på iPhone, tätt stående träd och svårigheten att förstå gårdens layout. Materiallistorna och besluten om huset i 169 berörs inte. Leveransen är lokal, utan push, publicering eller PR. |
 | 2026-12-29 | Claude Code, inom 173 | Flytta träd som står för tätt i stället för att ta bort dem, och bara i nya världar. Visa ljus vid placering bara för vedställets par och par som spelaren redan hittat. Låt bänk, vedställ och såg börja på sina gamla stenar när de är nära. | Antalet träd och sparade världar är oförändrade och de dolda paren förblir hemligheter. Daniel kan ändra valen. |
 | 2026-12-27 | Daniel | Genomför Windows-anpassningen och den automatiserade testningen. | Codex får ändra testmiljön. Spelkoden lämnas orörd i uppdraget. [Resultat](TEST_REPORT.md). |

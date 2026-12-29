@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newGame } from './helpers.js';
-import { News, GAP, LATELY, firstEvening, toolsReady } from '../src/systems/news.js';
+import { News, GAP, LATELY, firstEvening, toolsReady, quietStart } from '../src/systems/news.js';
 import { serialize, deserialize } from '../src/core/state.js';
 
 const item = (kind, t, extra) => ({ kind, k: kind, t, s: '', ...extra });
@@ -35,6 +35,11 @@ test('tools come to the dock as there is a use for them, and none is held back f
   const s = newGame().state, on = () => Object.keys(toolsReady(s)).filter((k) => toolsReady(s)[k]);
   assert.deepEqual(on(), []); s.seen.pine_log = s.seen.pine_seed = true; assert.deepEqual(on(), ['bag', 'build']);
   s.buildings.push({ type: 'workbench' }); assert.deepEqual(on(), ['bag', 'build', 'craft']);
-  s.stats.craftedTotal = 1; assert.ok(on().includes('plant')); s.stats.planted = 1; assert.equal(on().length, 5);
+  s.stats.craftedTotal = 1; assert.ok(on().includes('plant')); s.stats.planted = 1; s.poi.old_cabin = { day: 0 }; assert.equal(on().length, 4, 'Photo waits in the menu until the roof is up'); s.goalsDone.g_roof = 1; assert.equal(on().length, 5);
   const idle = newGame().state; idle.playTime = 8 * 60 + 1; assert.equal(Object.values(toolsReady(idle)).filter(Boolean).length, 5);
+});
+
+test('only the next thing is marked until the roof is up, eight minutes or a cabin', () => {
+  const s = newGame().state; assert.ok(quietStart(s)); s.playTime = 8 * 60 + 1; assert.ok(!quietStart(s)); s.playTime = 60;
+  s.goalsDone.g_roof = 1; assert.ok(!quietStart(s)); delete s.goalsDone.g_roof; s.buildings.push({ type: 'cabin' }); assert.ok(!quietStart(s), 'nor in a valley from before that has a cabin');
 });

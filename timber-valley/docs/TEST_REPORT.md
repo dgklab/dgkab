@@ -2,6 +2,55 @@
 
 [Projektöversikt](../PROJECT_STATUS.md) · [Beslut](DECISIONS.md) · [Körinstruktioner](../README.md#tests)
 
+## 174
+
+**2026-12-29 · Claude Code · Kinwood 2.27.6, bygge 163** · Windows, Node.js 24, Playwright och Chromium. Branch `claude/great-brown-tak600` med `afba798` som bas.
+
+### Markeringar före det lagade taket
+
+Uppställd scen på grafikkort i 320 × 568, 375 × 667 och 667 × 375, med normal och stor text (320 × 568 bara med stor text). Utfallet var detsamma i alla fem lägena.
+
+| Samtidigt på skärmen | 2.27.5 | 2.27.6 |
+| --- | --- | --- |
+| Stugan hittad | Prick på boken, Photo som enda knapp | Inget av dem |
+| Bänken byggd | Prick, Photo och nästa steg markerat | Bara nästa steg markerat |
+| Craft öppnad | Prick, NEW, Photo och nästa steg | Bara nästa steg markerat |
+
+Bilder av bänken byggd: [före](audit/174/bench-before.png), [efter](audit/174/bench-after.png), [efter, liggande med stor text](audit/174/bench-after-667-large.png). Craft på liten mobil med stor text: [bild](audit/174/craft-320-large.png). `clear` kontrollerar också att Photo i menyn öppnar kameran och att pricken, NEW och Photo kommer när taket är uppe.
+
+### Kopiera rapporten utan https
+
+Provat på en http-adress som webbläsaren inte räknar som säker, så att Clipboard API saknas.
+
+- **2.27.5:** spelet sa ”Report copied” fast inget hade kopierats. Texten låg längre ner, utanför bild.
+- **2.27.6:** äldre kopiering används. När även den stoppas ligger hela texten markerad direkt under knappen med uppmaningen ”Hold a finger on the text to copy it”. Markeringen ligger kvar när spelet uppdaterar panelen, och övriga inställningar går att trycka på. [Bild](audit/174/report-by-hand.png).
+- **Kräver fysisk iPhone:** att Safari tillåter den äldre kopieringen och att textmarkeringen fungerar med fingret. Provet gjordes i Chromium.
+
+### Lokala kontroller
+
+| Kommando | Resultat |
+| --- | --- |
+| Node-tester | 639 av 639 godkända, inga överhoppade. `tests/play-server.test.js` hör till K-10 och ingår inte. |
+| `npm run pacing 12345` | Mål 18 efter 10 simulerade minuter, oförändrat. |
+| `REPEAT=2 npm run newcomer` | Godkänt. 1 027 / 1 002 / 1 142 ord, identiska omgångar. |
+| `ALL=1 REPEAT=2 npm run newcomer` | Godkänt. 25,5 / 26,3 / 29,2 minuter, identiska omgångar. |
+| `clear`, `restless`, `lived`, `title` | Godkända. |
+| `a11y`, stående och liggande | Godkända. |
+| `budget`, `sound` | Godkända. Startvyn 137 av 160 ritanrop. |
+
+Webbläsarkommandona kördes ett i taget, Node-testerna delvis samtidigt.
+
+### Avvikelser
+
+- **Överlappning upptäckt i bilderna.** Ett litet fyndkort låg ovanpå ett meddelande, och två pixlar in över målet. Fanns även i 2.27.5. Rättad före kontrollserien.
+- **Den nya rapportkontrollen föll först** på fyra skärmar eftersom bildtagningen tog bort meddelandet innan det lästes. Ordningen i testet är rättad.
+
+### 173 på GitHub
+
+Alla 13 jobb passerade för `afba798` i [körning 52618980647](https://github.com/dgklab/dgkab/actions/runs/52618980647).
+
+**Avgränsning** · Egna kontroller av Claude Code. Ingen oberoende granskning, ingen fysisk iPhone och inget speltest med människor.
+
 ## 173
 
 **2026-12-29 · Claude Code · Kinwood 2.27.5, bygge 162** · Windows, Node.js 24, Playwright och Chromium. Lokalt på `claude/great-brown-tak600` med `7d38de8` som bas. Inte pushat och därför inte testat på GitHub.

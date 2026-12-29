@@ -22,12 +22,17 @@ export function firstEvening(s) {
   return !s.goalsDone.g_cabin && !s.buildings.some((b) => b.type === 'cabin') && s.playTime < 45 * 60;
 }
 
+// Until the old cabin has its roof, or for eight minutes, only the next thing to
+// do is marked: no dot on the journal, no NEW, and Photo is in the menu. What is
+// new is kept, and is marked as soon as the roof is up.
+export const quietStart = (s) => firstEvening(s) && !s.goalsDone.g_roof && s.playTime <= 8 * 60;
+
 // Which buttons the dock shows. They come one by one as there is a use for
 // them, and all of them after a while, whatever the player chooses to do.
 export function toolsReady(s) {
   const all = !firstEvening(s) || s.playTime > 8 * 60, bench = !!s.goalsDone.g_workbench || s.buildings.length > 0;
   const some = Object.keys(s.seen).some((id) => id.endsWith('_log')), made = (s.stats.craftedTotal || 0) > 0 || (s.stats.planted || 0) > 0;
-  return { bag: all || some, build: all || some, craft: all || bench, plant: all || (made && Object.keys(s.seen).some((id) => id.endsWith('_seed'))), trade: !!s.trade?.offered, photo: all || (s.stats.planted || 0) > 0 || Object.keys(s.poi).length > 0 };
+  return { bag: all || some, build: all || some, craft: all || bench, plant: all || (made && Object.keys(s.seen).some((id) => id.endsWith('_seed'))), trade: !!s.trade?.offered, photo: !quietStart(s) };
 }
 
 export class News {
