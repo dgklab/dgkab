@@ -5,34 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kinwood – speltestprotokoll</title>
 <meta name="claude:search" content="Ett ifyllbart speltestprotokoll på svenska för det mysiga skogs- och hantverksspelet Kinwood på iPhone. Moderatorn följer en testperson genom förberedelser, de första minuterna, vägen till stugan, teknik med spelets fellogg, efterintervju och återbesök dag 2, stämplar tider med ett stoppur och kopierar resultatet som text. Fungerar som ett usability test-formulär eller observationsschema.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@600;700&family=Figtree:wght@400;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1712);--ink:light-dark(#17211b,#e6ece7);--mut:light-dark(#4c5a51,#a3b2a8);--sp:light-dark(#1f4a35,#3d8a63);--band:#14301f;--gold:#d9a33a;--line:light-dark(#dde3de,#26362c);--card:light-dark(#f6f8f6,#152019);--field:light-dark(#ffffff,#0f1712)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:Spectral,Georgia,serif;line-height:1.08;margin:0 0 .4em}
-h1{font-size:clamp(32px,5vw,46px)}h2{font-size:clamp(24px,3.2vw,30px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+h1,h2{font-family:Georgia,serif;line-height:1.08;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,46px);letter-spacing:-.03em}h2{font-size:clamp(24px,3.2vw,30px)}
 p,li{max-width:68ch}
 .wrap{max-width:900px;margin:0 auto;padding:0 18px}
-header{background:var(--band);color:#eef3ef;padding:30px 0 26px}
-header p{color:#c9d6cd;margin:.3em 0}
+header{background:var(--band);color:#eef3ef;padding:24px 0 18px}
+header p{color:#c9d6cd;margin:.3em 0;max-width:none}
 .clock{position:sticky;top:0;z-index:5;background:var(--band);color:#eef3ef;border-top:1px solid rgba(255,255,255,.12);box-shadow:0 2px 8px rgba(0,0,0,.18)}
-.clock .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:10px}
-#elapsed{font:700 34px/1 Spectral,serif;color:var(--gold);font-variant-numeric:tabular-nums;min-width:4.2ch}
-.clock small{color:#a9bcb0}
+.clock .wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-block:10px}
+#elapsed{font:600 26px/1 system-ui;font-variant-numeric:tabular-nums;letter-spacing:-.025em;color:#ffdf91;min-width:4.2ch}
 section{padding:30px 0;border-bottom:1px solid var(--line)}
 .lead{color:var(--mut);margin-top:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px 16px}
-label{display:grid;gap:4px;font-weight:600;font-size:15px}
+label{display:grid;gap:4px;font-weight:600;font-size:15px;align-content:start}
 label small{font-weight:400;color:var(--mut)}
-input,select,textarea{font:16px Figtree,system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px 11px;min-height:44px;width:100%}
+input,select,textarea{font:16px system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px 11px;min-height:44px;width:100%}
 textarea{min-height:88px;resize:vertical}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
 .check{display:flex;gap:10px;align-items:flex-start;font-weight:400;padding:8px 0}
 .check input{width:22px;min-height:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--sp)}
-button{font:600 15px Figtree,system-ui,sans-serif;border-radius:22px;border:0;padding:0 18px;min-height:44px;cursor:pointer;background:var(--sp);color:#fff}
+button{font:600 15px system-ui,sans-serif;border-radius:22px;border:0;padding:0 18px;min-height:44px;cursor:pointer;background:var(--sp);color:#fff}
 button.ghost{background:transparent;color:inherit;border:1px solid currentColor}
 .clock button{background:#eef3ef;color:var(--band)}.clock button.ghost{background:transparent;color:#eef3ef}
 .ms{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:8px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
@@ -40,35 +37,84 @@ button.ghost{background:transparent;color:inherit;border:1px solid currentColor}
 .ms input[type=text]{text-align:center;font-variant-numeric:tabular-nums}
 .ms .help{grid-column:1/-1;margin-top:-4px}
 @media(min-width:640px){.ms{grid-template-columns:minmax(0,1fr) 110px auto auto}.ms .help{grid-column:auto;margin:0}}
-.goal{background:var(--card);border-radius:10px;padding:14px 18px}
+.goal{background:var(--card);border-radius:10px;padding:14px 18px;border-left:3px solid #caa360}
 .goal li{margin:.25em 0}
-.goal b{color:var(--sp)}
 .out{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;white-space:pre-wrap;font-size:13.5px;max-height:320px;overflow:auto}
-#msg{color:var(--sp);font-weight:600}
+#msg{font-weight:600}
 footer{padding:26px 0 50px;color:var(--mut);font-size:14px}
+:root{--sp:light-dark(#20553d,#286047)}
+header .kicker{color:#e7c675;font-size:13px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;margin-bottom:10px}
+header .out{margin:18px 0 10px;gap:8px}
+#participants button{border:1px solid #79988a;background:transparent;color:inherit;padding:0 15px}
+#participants button[aria-pressed=true]{color:var(--band);background:#ffdf91;border-color:transparent}
+#participants button.recorded::after{content:"";display:inline-block;background:currentColor;height:6px;width:6px;border-radius:50%;margin:0 0 2px 6px}
+#status{color:#c9d6cd;font-size:14px}
+#warning{margin-top:12px;padding:10px;background:#ffe7c0;color:#522a07;border-radius:8px}
+#practice{margin-top:14px}
+#practice p{margin-bottom:12px}
+body.brief .clock,body.brief .interview,body.brief #prep,body.brief #meta label:has(#tid,#vana,#cozy),
+body.brief nav a:not([href="#technique"],[href="#results"]){display:none}
+nav{display:flex;flex-wrap:wrap;gap:2px 16px}
+nav a{font-size:14px;font-weight:600;display:inline-flex;align-items:center;min-height:44px;text-underline-offset:4px;color:#ebf4eb}
+button:disabled{opacity:.55;cursor:default}
+#active{color:#d8e6db;font-weight:600}
+#clockNote{margin-left:auto;color:#e5eee7}
+#clockNote a{color:#ffdf91;text-underline-offset:4px}
+section,textarea,input,select{scroll-margin-top:106px}
+#speedNote{white-space:pre-line;font-weight:400;font-variant-numeric:tabular-nums}
+#speedNote:not(:empty){display:block;background:var(--card);border-radius:8px;padding:12px}
+input:invalid{border-color:light-dark(#993a2a,#ffb9ac)}
+.grid{margin-top:14px}
+.group-list{list-style:none;padding:0;margin:0}
+.group-list li{max-width:none;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0}
+.group-list small{display:block;color:var(--mut)}
+.group-list strong{font-variant-numeric:tabular-nums}
+#resetBtn{color:light-dark(#993a2a,#ffb9ac)}
+@media(max-width:540px){
+  .wrap{padding-inline:14px}
+  .clock button{padding:0 10px;font-size:14px}
+  #clockNote{width:100%;margin:0}
+  #participants button{flex:1;padding:0 6px}
+  #participants button.recorded::after{margin-left:3px}
+  #participants button:last-child{flex-basis:100%}
+  .ms{grid-template-columns:1fr auto}
+  .ms .nm{grid-column:1/-1}
+  .ms .help{margin-top:0}
+}
+@media(max-height:440px){.clock{position:static}section,textarea,input,select{scroll-margin-top:8px}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
- <h1>Speltest av Kinwood 2.27 på iPhone</h1>
- <p>För moderatorn. En testperson spelar, du observerar, stämplar tider och fyller i. Räkna med 45 minuter för session 1, 10 minuter för intervjun och 15–20 minuter för ett frivilligt återbesök dag 2.</p>
- <p>Skriv inga namn här: använd ett ID som T1, T2. Fälten sparas bara i den här webbläsaren tills du trycker på <i>Ny testperson</i>.</p>
+ <p class="kicker">Kinwood · Speltest 147</p>
+ <h1>Två dagar i dalen</h1>
+ <p class="interview">Vad vill spelaren göra efter två minuter? Kommer de tillbaka självmant nästa dag?</p>
+ <div class="out" role="group" aria-label="Välj protokoll" id="participants"></div>
+ <p id="status" role="status"></p>
+ <div id="warning" role="alert" hidden></div>
+ <div id="practice" hidden>
+  <p>Prova själv i en minut på din iPhone. Anteckningarna hålls utanför gruppens resultat.</p>
+  <button type="button" class="ghost" id="toggleBrief">Visa hela protokollet</button>
+ </div>
+ <nav aria-label="Gå till"><a href="#first">Första minuterna</a><a href="#cabin">Stugan</a><a href="#technique">Teknik</a><a href="#interview">Intervju</a><a href="#return">Dag 2</a><a href="#group">Översikt</a><a href="#results">Export</a></nav>
 </div></header>
 
 <div class="clock" role="region" aria-label="Stoppur"><div class="wrap">
- <span id="elapsed" aria-live="off">00:00</span>
- <button id="startBtn" type="button">Starta session</button>
- <button id="stopBtn" type="button" class="ghost">Stoppa</button>
+ <span id="active"></span><span id="elapsed" aria-live="off">00:00</span>
+ <button id="startBtn" type="button">Starta</button>
+ <button id="stopBtn" type="button" class="ghost">Pausa</button>
  <small id="clockNote">Starta när testpersonen får telefonen i handen.</small>
 </div></div>
 
 <main class="wrap">
 <section>
  <h2>Före start</h2>
+ <p class="lead interview">Välj T1–T5 för varsin spelare. Skriv inga namn. Eget prov ingår inte i gruppens resultat. Deltagarnas svar finns bara i den här webbläsaren på samma adress.</p>
+ <p class="interview">Räkna med upp till 45 minuters spel, 10 minuters intervju och ett frivilligt återbesök på 15–20 minuter. Starta klockan när du lämnar över telefonen.</p>
  <div class="grid" id="meta"></div>
  <div id="prep" style="margin-top:12px"></div>
- <div class="goal" style="margin-top:14px">
+ <div class="goal interview" style="margin-top:14px">
   <p style="margin-top:0"><b>Moderatorns regler</b></p>
   <ul>
    <li>Be personen tänka högt: säga vad de tror, vill och väntar sig.</li>
@@ -79,45 +125,49 @@ footer{padding:26px 0 50px;color:var(--mut);font-size:14px}
  </div>
 </section>
 
-<section>
+<section id="first" class="interview">
  <h2>De första minuterna</h2>
  <p class="lead">Tryck på <i>Stämpla</i> när det händer, så skrivs tiden från start in. Spelets texter är på engelska, så namnen här matchar det testpersonen ser.</p>
  <div id="ms1"></div>
  <div class="grid" style="margin-top:12px" id="f1"></div>
 </section>
 
-<section>
+<section id="cabin" class="interview">
  <h2>Vägen till stugan</h2>
- <p class="lead">Ungefär 5–45 minuter in. Det är här revisionen förutspår att tempot sjunker.</p>
+ <p class="lead">Notera när spelaren tvekar, letar eller tappar intresset. Stämpla den sista raden när spelaren slutar, så stannar klockan.</p>
  <div id="ms2"></div>
  <div class="grid" style="margin-top:12px" id="f2"></div>
 </section>
 
-<section>
+<section id="technique">
  <h2>Teknik på enheten</h2>
+ <p class="lead">Välj <b>Eget prov</b> för att mäta starten själv. Öppna en ny värld i Safari och spela i drygt en minut utan att byta app. Välj <b>Settings › Speed on this device › Copy report</b>. Om du testar över wifi kan du behöva markera och kopiera rapporten själv.</p>
  <div class="grid" id="f3"></div>
 </section>
 
-<section>
+<section id="interview" class="interview">
  <h2>Efterintervju</h2>
  <p class="lead">Direkt efter sessionen. Läs frågorna ordagrant och skriv personens egna ord.</p>
  <div class="grid" id="f4"></div>
 </section>
 
-<section>
- <h2>Det nya sedan 1.79</h2>
+<section class="interview">
+ <h2>Upptäckter i dalen</h2>
  <p class="lead">Fyll i efter intervjun. Nämn inget av det för testpersonen, varken före eller efter: fråga bara om sådant de själva har mött.</p>
  <div class="grid" id="f6"></div>
 </section>
 
-<section>
+<section id="return" class="interview">
  <h2>Dag 2 (frivilligt)</h2>
  <p class="lead">Påminn inte. Fråga nästa dag om de öppnat spelet. Om de spelar igen: observera anslagstavlan och beställningarna om de når dit.</p>
  <div class="grid" id="f5"></div>
 </section>
 
-<section>
- <h2>Vad vi vill se</h2>
+<section id="group" class="interview">
+ <h2>Översikt för fem spelare</h2>
+ <p class="lead">Raderna nedan räknar bara ifyllda svar från T1–T5. Ett saknat svar räknas aldrig som ett nej.</p>
+ <ul id="summary" class="group-list"></ul>
+ <details><summary>Visa mål för speltestet</summary>
  <div class="goal"><ul>
   <li><b>Onboarding:</b> 4 av 5 når stugan (Forest Cabin) utan hjälp.</li>
   <li><b>Engagemang:</b> session 1 är minst 25 minuter i median, och 4 av 5 ger betyg 4–5 på "vill fortsätta".</li>
@@ -125,15 +175,16 @@ footer{padding:26px 0 50px;color:var(--mut);font-size:14px}
   <li><b>Lust efter tjugo minuter:</b> högst 1 av 5 säger att de visste hur resten skulle bli innan session 1 var slut, och 3 av 5 kan nämna något de undrar över.</li>
   <li><b>Återkomst:</b> minst 3 av 5 öppnar spelet självmant dag 2.</li>
   <li><b>Beställningar:</b> den som når tavlan förstår Deliver och Set aside utan förklaring.</li>
- </ul></div>
+ </ul></div></details>
 </section>
 
-<section>
+<section id="results">
  <h2>Resultat</h2>
- <p class="lead">Kopiera texten och klistra in den i chatten, eller i <code>docs/DEVLOG.md</code>. En testperson per kopia.</p>
+ <p class="lead">Kopiera det valda protokollet. Granska texten innan du delar den. <span class="interview">Gruppens textfil utelämnar ditt eget prov.</span></p>
  <div class="out">
   <button id="copyBtn" type="button">Kopiera resultat</button>
-  <button id="resetBtn" type="button" class="ghost">Ny testperson</button>
+  <button id="downloadBtn" type="button" class="ghost interview">Spara gruppen som text</button>
+  <button id="resetBtn" type="button" class="ghost">Rensa valt protokoll</button>
   <span id="msg" role="status"></span>
  </div>
  <pre id="preview" aria-label="Resultat som text"></pre>
@@ -152,6 +203,7 @@ const opts = (list) => [['', 'Välj'], ...list.map((v) => [v, v])];
 // [id, label, type, extra]; types: text, num, date, area, sel
 const META = [
   ['tid', 'Testperson-ID', 'text', { ph: 'T1' }], ['datum', 'Datum', 'date'],
+  ['version', 'Spelversion på telefonen', 'text', { ph: 'Se Settings' }],
   ['modell', 'iPhone-modell', 'text', { ph: 'iPhone 13' }], ['ios', 'iOS-version', 'text', { ph: '18.2' }],
   ['vana', 'Spelvana', 'sel', opts(['Spelar sällan', 'Spelar ibland', 'Spelar ofta'])],
   ['cozy', 'Har spelat lugna bygg- eller odlingsspel', 'sel', opts(['Nej', 'Något', 'Många'])],
@@ -160,7 +212,7 @@ const PREP = [
   ['p_batt', 'Telefonen är laddad till minst 50 % och inte i strömsparläge'],
   ['p_ljud', 'Ljudet är på och tyst läge är av'],
   ['p_ny', 'Nytt spel: ingen tidigare sparfil (annars Menu › Your worlds)'],
-  ['p_nytt', 'Du har själv läst rubriken Det nya sedan 1.79 längre ner, och tänker inte säga något om det'],
+  ['p_nytt', 'Du har läst Upptäckter i dalen och låter spelaren upptäcka själv'],
   ['p_sett', 'Testpersonen har inte sett spelet tidigare'],
   ['p_lank', 'Länken till spelet är öppen och spelet har laddat klart'],
 ];
@@ -180,11 +232,14 @@ const MS2 = [
   ['t_slut', 'Sessionen slutade', 'Tryck när personen slutar spela'],
 ];
 const F1 = [
+  ['tva_minuter', 'Efter 2 minuter · Vad försöker du göra just nu, och varför?', 'area', { ph: 'Fråga medan personen spelar. Skriv ned orden precis som de sägs.' }],
   ['o_forst', 'Vad gjorde de under första minuten?', 'area'],
   ['o_hint', 'Märkte de den pulserande knappen och markeringarna?', 'sel', opts(['Ja, direkt', 'Efter en stund', 'Nej'])],
 ];
 const F2 = [
-  ['mal', 'Antal klarade mål vid slutet', 'num', { min: 0, max: 23 }],
+  ['q_mot', 'Efter 10 minuter · Vad arbetar du mot just nu, och varför?', 'area', { ph: 'Fråga utan att peka på målkortet. Skriv också om spelaren har öppnat det.' }],
+  ['cabin_result', 'Hur gick det med stugan?', 'sel', opts(['Byggd utan hjälp', 'Byggd med hjälp', 'Inte byggd'])],
+  ['mal', 'Antal klarade mål vid slutet', 'num', { min: 0, max: 31 }],
   ['varfor', 'Varför slutade de?', 'sel', opts(['Tiden tog slut', 'Ville sluta själv', 'Fastnade', 'Tekniskt problem'])],
   ['tvekan', 'Längsta tvekan: var, och hur länge?', 'area'],
   ['trist', 'Tecken på tristess eller frustration', 'area', { ph: 'Suckar, tittar bort, frågar hur länge det är kvar…' }],
@@ -192,6 +247,8 @@ const F2 = [
   ['natt', 'Kunde de orientera sig på natten?', 'sel', opts(['Lätt', 'Det gick', 'Svårt', 'Ingen natt under sessionen'])],
 ];
 const F3 = [
+  ['startup', 'Hur var tiden från tryck till första rörelse och flytet under första halvminuten?', 'area'],
+  ['speed_report', 'Prestandarapport från telefonen', 'area', { ph: 'Klistra in rapporten från Speed on this device om du har den.' }],
   ['flyt', 'Flyt (bildfrekvens) som du upplevde det', 'sel', scale('mycket hackigt', 'helt jämnt')],
   ['varme', 'Telefonens värme vid slutet', 'sel', opts(['Kall', 'Ljum', 'Varm', 'Het'])],
   ['batt0', 'Batteri vid start (%)', 'num', { min: 0, max: 100 }], ['batt1', 'Batteri vid slut (%)', 'num', { min: 0, max: 100 }],
@@ -207,7 +264,7 @@ const F4 = [
   ['q_bast', 'Vilken stund var bäst?', 'area'],
   ['q_samst', 'Vad var mest irriterande eller förvirrande?', 'area'],
   ['q_visste', 'När visste du hur resten av spelet skulle bli?', 'area', { ph: 'Den viktigaste frågan. Skriv ungefär vilken minut, och vad som gjorde det' }],
-  ['q_mot', 'Efter ungefär 10 minuter: vad arbetar du mot just nu, och varför?', 'area', { ph: 'Ordagrant. Fråga utan att peka på etiketten med lövet. Skriv också om de hade öppnat den' }],
+  ['expected', 'Visste spelaren hur resten skulle bli före sessionens slut?', 'sel', opts(['Ja', 'Nej'])],
   ['q_heladet', 'Vad går hela spelet ut på, med egna ord?', 'area', { ph: 'Fråga utan att nämna brevet från Hedvig' }],
   ['q_kontur', 'Såg de den bleka konturen av bron? Vad trodde de att den var?', 'area'],
   ['q_vembad', 'Vem i spelet har bett dem om något, och om vad?', 'area', { ph: 'Fråga utan att nämna Tobben, Sölve eller Maren' }],
@@ -216,13 +273,16 @@ const F4 = [
   ['q_bro', 'Varför byggde du bron?', 'area', { ph: 'Ordagrant. Nämn inte Tobben eller röken först. Skriv också om de såg röken innan' }],
   ['q_harnast', 'Vad tänkte du göra härnäst när du slutade?', 'area'],
   ['q_vantade', 'Var det något du väntade på att få veta?', 'area'],
+  ['curious', 'Kunde spelaren nämna något de undrar över?', 'sel', opts(['Ja', 'Nej'])],
   ['q_forsta', 'Hände det något den första natten?', 'area'],
   ['q_imorgon', 'Vad skulle få dig att öppna spelet igen imorgon?', 'area'],
   ['q_pris', 'Skulle du köpa spelet för ett engångspris? Ungefär hur mycket?', 'area'],
 ];
 // Det som är nytt sedan 1.79. Nämn inget av det i förväg.
 const F6 = [
-  ['tva_minuter', 'Efter två minuter: vad försöker du göra just nu, och varför?', 'area', { ph: 'Från 2.22. Fråga medan de spelar. Skriv ned orden precis som de sägs' }],
+  ['yard_find', 'Hur hittade spelaren de övervuxna platserna? Var försökte de trycka?', 'area'],
+  ['yard_link', 'Vad trodde spelaren att stigarna och ljusen visade när de byggde?', 'area'],
+  ['goal_steps', 'Hur använde spelaren delmålen i det öppna målkortet?', 'area'],
   ['forsta_natten', 'Första kvällen: vad gjorde de när det blev mörkt?', 'sel', opts(['Sov vid elden', 'Stannade uppe', 'Taket var klart', 'Märkte det inte'])],
   ['kvallsmaten', 'Vems tror du att bandet runt koppen är?', 'area', { ph: 'Från 2.27, bara i en ny värld, efter maten vid Embers stuga. Säg inte om de har rätt. Notera om de hittade till bordet själva' }],
   ['garden', 'Vad tror du har hänt på platsen där Embers stuga ligger?', 'area', { ph: 'Från 2.26, bara i en ny värld. Fråga efter att de rensat minst ett björnbärssnår. Förklara inte' }],
@@ -279,11 +339,12 @@ const field = ([id, label, type, x = {}]) => {
   else if (type === 'num') input = `<input id="${id}" name="${id}" type="number" inputmode="numeric" min="${x.min}" max="${x.max}">`;
   else if (type === 'date') input = `<input id="${id}" name="${id}" type="date">`;
   else input = `<input id="${id}" name="${id}" type="text" autocomplete="off"${ph}>`;
-  return `<label${type === 'area' ? ' style="grid-column:1/-1"' : ''}>${esc(label)}${input}</label>`;
+  const note = id === 'speed_report' ? '<span role="status" id="speedNote"></span>' : '';
+  return `<label${type === 'area' ? ' style="grid-column:1/-1"' : ''}>${esc(label)}${input}${note}</label>`;
 };
 const check = ([id, label]) => `<label class="check"><input type="checkbox" id="${id}" name="${id}"><span>${esc(label)}</span></label>`;
 const ms = ([id, label, sub]) => `<div class="ms"><div class="nm">${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ''}</div>
-  <input type="text" id="${id}" name="${id}" inputmode="numeric" placeholder="mm:ss" aria-label="${esc(label)}, tid">
+  <input type="text" id="${id}" name="${id}" placeholder="mm:ss" pattern="[0-9]+:[0-5][0-9]" title="Minuter och sekunder, till exempel 04:32" aria-label="${esc(label)}, tid">
   <button type="button" class="ghost" data-stamp="${id}">Stämpla</button>
   <label class="check help"><input type="checkbox" id="${id}_hjalp" name="${id}_hjalp"><span>behövde hjälp</span></label></div>`;
 
@@ -298,82 +359,253 @@ $('f4').innerHTML = F4.map(field).join('');
 $('f6').innerHTML = F6.map(field).join('');
 $('f5').innerHTML = F5.map(field).join('');
 
-// Clock: the start time lives in the saved draft, so a reload keeps counting.
-let clock = { start: 0, stop: 0 };
-const fmt = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
-const now = () => (clock.stop || Date.now()) - clock.start;
-const tick = () => { $('elapsed').textContent = clock.start ? fmt(now()) : '00:00'; };
-setInterval(tick, 1000);
-
-const fields = () => [...document.querySelectorAll('main input, main select, main textarea')];
-const save = () => {
-  const data = { clock };
-  for (const e of fields()) data[e.id] = e.type === 'checkbox' ? e.checked : e.value;
-  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* storage may be unavailable */ }
-  render();
+// The first slot keeps the original key, including any unfinished interview.
+// One record per person also keeps the day-two notes together with day one.
+const slots = ['T1', 'T2', 'T3', 'T4', 'T5', 'Eget prov'];
+const group = slots.slice(0, 5);
+const key = (slot) => slot === 'T1' ? KEY : KEY + '-' + slot;
+const records = new Map();
+const fields = [...document.querySelectorAll('main input, main select, main textarea')];
+const warn = (note) => {
+  $('warning').textContent = note;
+  $('warning').hidden = false;
 };
-const load = () => {
-  let data = null;
-  try { data = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { data = null; }
-  if (!data) return;
-  clock = data.clock || clock;
-  for (const e of fields()) if (e.id in data) { if (e.type === 'checkbox') e.checked = !!data[e.id]; else e.value = data[e.id]; }
-};
-
-const sections = [['Före start', [...META, ...PREP.map(([i, l]) => [i, l, 'chk'])]], ['De första minuterna', [...MS1, ...F1]], ['Vägen till stugan', [...MS2, ...F2]], ['Teknik', F3], ['Efterintervju', F4], ['Det nya', F6], ['Dag 2', F5]];
-const text = () => {
-  const lines = ['Kinwood 2.27 – speltest på iPhone', ''];
-  for (const [name, list] of sections) {
-    lines.push(`## ${name}`);
-    for (const [id, label, type] of list) {
-      const e = $(id); if (!e) continue;
-      let v = e.type === 'checkbox' ? (e.checked ? 'ja' : 'nej') : e.value.trim();
-      if (e.tagName === 'SELECT') v = e.value ? e.options[e.selectedIndex].text : '';
-      const help = $(`${id}_hjalp`);
-      if (help && v) v += help.checked ? ' (behövde hjälp)' : '';
-      if (v) lines.push(`- ${label}: ${v}`);
+let current = 'T1';
+const unreadable = new Set();
+for (const slot of slots) {
+  try {
+    const raw = localStorage.getItem(key(slot));
+    if (raw !== null) {
+      const row = JSON.parse(raw);
+      if (!row || typeof row !== 'object' || Array.isArray(row)) throw Error('Ogiltigt protokoll');
+      records.set(slot, row);
     }
-    lines.push('');
+  } catch {
+    unreadable.add(slot);
+    warn('Ett sparat protokoll kunde inte läsas. Nya svar där finns bara i den här fliken. Kopiera före stängning.');
   }
-  return lines.join('\n').trim();
+}
+try {
+  const last = localStorage.getItem(KEY + '-active');
+  if (slots.includes(last)) current = last;
+} catch { /* The warning above is already visible. */ }
+
+let clock;
+const fmt = (ms) => {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
 };
-const render = () => { $('preview').textContent = text(); };
+const now = () => (clock.stop || Date.now()) - clock.start;
+const running = () => clock.start && !clock.stop;
+const tick = () => {
+  const ms = clock.start ? now() : 0;
+  $('elapsed').textContent = fmt(ms);
+  const reminder = (id, when) => '<a href="#' + id + '">Ställ frågan efter ' + when + ' minuter</a>';
+  const tip = !clock.start ? 'Starta när du lämnar över telefonen.'
+    : clock.stop ? ($('t_slut').value ? 'Sessionen är slut.' : 'Pausat.')
+    : ms >= 600000 && !$('q_mot').value.trim() ? reminder('q_mot', 10)
+    : ms >= 120000 && !$('tva_minuter').value.trim() ? reminder('tva_minuter', 2)
+    : 'Stämpla tider medan personen spelar.';
+  if ($('clockNote').innerHTML !== tip) $('clockNote').innerHTML = tip;
+  $('startBtn').disabled = !!running();
+  $('startBtn').textContent = clock.stop ? 'Fortsätt' : 'Starta';
+  $('stopBtn').disabled = !running();
+};
+
+const sections = [
+  ['Före start', [...META, ...PREP.map(([i, l]) => [i, l, 'chk'])]],
+  ['De första minuterna', [...MS1, ...F1]], ['Vägen till stugan', [...MS2, ...F2]],
+  ['Teknik', F3], ['Efterintervju', F4], ['Upptäckter i dalen', F6], ['Dag 2', F5],
+];
+function report(slot) {
+  const data = records.get(slot) ?? {};
+  const lines = ['Kinwood · Speltest på iPhone · ' + slot];
+  for (const [name, list] of sections) {
+    const answers = [];
+    for (const [id, label, type, choices] of list) {
+      let v = data[id];
+      if (type === 'chk') v = v ? 'ja' : '';
+      if (type === 'sel' && v) v = choices.find(([value]) => value === v)?.[1] ?? v;
+      if (data[id + '_hjalp']) v = (v || 'Tid saknas') + ' (behövde hjälp)';
+      if (String(v ?? '').trim()) answers.push('- ' + label + ' — ' + String(v).trim());
+    }
+    if (answers.length) lines.push('', '## ' + name, ...answers);
+  }
+  return lines.join('\n');
+}
+
+// Read the original report as plain text. A partial interval does not
+// establish that the phone ran smoothly for the whole first minute.
+function speedNote(text) {
+  if (!text.trim()) return '';
+  const start = /^start: (\d+\.\d+) s from the tap to the valley\s*$/m.exec(text);
+  const spans = [...text.matchAll(/^second (0–10|10–30|30–60): (\d+) frames a second, (\d+) stops over 0\.1 s, longest (\d+) ms\s*$/gm)];
+  if (!start && !spans.length) return 'Hittade inga startvärden. Du kan ändå spara texten.';
+  if (new Set(spans.map(s => s[1])).size !== spans.length) return 'Klistra in en rapport i taget.';
+  const lines = [];
+  if (start) lines.push('Från tryck till första bilden av dalen tog det ' + start[1].replace('.', ',') + ' sekunder.');
+  for (const [, span, fps, stops, longest] of spans) {
+    lines.push(span + ' s · ' + fps + ' bilder/s · ' + stops + ' stopp över 0,1 s · längsta bildtid ' + longest + ' ms');
+  }
+  if (spans.length < 3) lines.push('Något tidsintervall saknas. Prova att kopiera igen efter en minuts spel.');
+  return lines.join('\n');
+}
+
+function summary() {
+  const rows = group.map((slot) => records.get(slot)).filter(Boolean);
+  function count(label, id, match, goal) {
+    const answered = rows.map(r => r[id]).filter(v => v && v !== 'Ej aktuellt');
+    return [label, answered.length ? answered.filter(match).length + ' av ' + answered.length : 'Saknar svar', goal];
+  }
+  const times = rows.map(r => r.t_slut).filter(s => /^\d+:[0-5]\d$/.test(s))
+    .map(s => { const [m, sec] = s.split(':'); return Number(m) * 60 + Number(sec); }).sort((a, b) => a - b);
+  const n = times.length;
+  const median = n ? fmt(500 * (times[Math.floor((n - 1) / 2)] + times[Math.floor(n / 2)])) : 'Saknar tider';
+  return [
+    count('Byggde stugan utan hjälp', 'cabin_result', v => v === 'Byggd utan hjälp', 'Minst 4 av 5'),
+    ['Speltid, median', median, 'Minst 25 minuter · ' + n + ' av 5 tider'],
+    count('Vill fortsätta, betyg 4–5', 'r_mer', v => Number(v) >= 4, 'Minst 4 av 5'),
+    count('Upplevde att spelet blev förutsägbart', 'expected', v => v === 'Ja', 'Högst 1 av 5'),
+    count('Undrar över något', 'curious', v => v === 'Ja', 'Minst 3 av 5'),
+    count('Kom tillbaka utan påminnelse', 'd2_open', v => v === 'Ja, utan påminnelse', 'Minst 3 av 5'),
+    count('Förstod beställningarna', 'd2_forstod', v => v === 'Ja', 'Alla som nådde tavlan och svarade'),
+    count('Upplevde hack, betyg 1–2', 'flyt', v => Number(v) <= 2, 'Ingen'),
+    count('Råkade ut för krasch eller omladdning', 'krasch', v => Number(v) > 0, 'Ingen'),
+  ];
+}
+
+const buttons = slots.map((slot) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = slot;
+  b.addEventListener('click', () => {
+    if (slot === current) return;
+    if (running()) { clock.stop = Date.now(); save(); }
+    current = slot;
+    try { localStorage.setItem(KEY + '-active', slot); } catch { /* see save() */ }
+    load();
+  });
+  $('participants').append(b);
+  return b;
+});
+let resetTimer;
+function cancelReset() {
+  clearTimeout(resetTimer);
+  delete $('resetBtn').dataset.sure;
+  $('resetBtn').textContent = 'Rensa ' + current;
+}
+function render() {
+  $('active').textContent = current === 'Eget prov' ? 'Eget' : current;
+  const note = speedNote($('speed_report').value);
+  if ($('speedNote').textContent !== note) $('speedNote').textContent = note;
+  $('preview').textContent = report(current);
+  $('summary').innerHTML = summary().map(([title, value, goal]) =>
+    '<li><span>' + esc(title) + '<small>' + esc(goal) + '</small></span><strong>' + esc(value) + '</strong></li>').join('');
+  buttons.forEach((b, i) => {
+    b.setAttribute('aria-pressed', String(current === slots[i]));
+    b.classList.toggle('recorded', records.has(slots[i]));
+  });
+  $('downloadBtn').disabled = !group.some(slot => records.has(slot));
+  $('status').textContent = current + ' · ' + (!records.has(current) ? 'Tomt protokoll'
+    : unreadable.has(current) ? 'Endast i fliken' : 'Sparat i webbläsaren') +
+    ' · ' + group.filter(s => records.get(s)?.d2_open).length + ' av 5 svar om dag 2';
+  tick();
+}
+function save() {
+  const data = { clock };
+  for (const e of fields) data[e.id] = e.type === 'checkbox' ? e.checked : e.value;
+  records.set(current, data);
+  if (!unreadable.has(current)) {
+    try { localStorage.setItem(key(current), JSON.stringify(data)); }
+    catch {
+      unreadable.add(current);
+      warn('Kunde inte spara. Kopiera resultatet innan du stänger eller laddar om fliken.');
+    }
+  }
+  cancelReset();
+  $('msg').textContent = '';
+  render();
+}
+function setBrief(brief) {
+  document.body.classList.toggle('brief', brief);
+  $('toggleBrief').textContent = brief ? 'Visa hela protokollet' : 'Visa bara iPhone-provet';
+}
+$('toggleBrief').addEventListener('click', () => {
+  setBrief(!document.body.classList.contains('brief'));
+});
+function load() {
+  const data = records.get(current) ?? {};
+  $('practice').hidden = current !== 'Eget prov';
+  setBrief(!$('practice').hidden && !data.clock?.start);
+  clock = data.clock || { start: 0, stop: 0 };
+  for (const e of fields) {
+    if (e.type === 'checkbox') e.checked = !!data[e.id];
+    else e.value = data[e.id] ?? '';
+  }
+  if (!$('tid').value) $('tid').value = current;
+  $('msg').textContent = '';
+  cancelReset();
+  render();
+}
 
 document.addEventListener('input', save);
 document.addEventListener('change', save);
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-stamp]');
   if (!b) return;
-  const f = $(b.dataset.stamp);
   if (!clock.start) { $('clockNote').textContent = 'Starta stoppuret först.'; return; }
+  const f = $(b.dataset.stamp);
+  if (f.id === 't_slut' && running()) clock.stop = Date.now();
   f.value = fmt(now());
-  f.dispatchEvent(new Event('input', { bubbles: true }));
+  save();
 });
 $('startBtn').addEventListener('click', () => {
-  if (clock.start && !clock.stop) return;
-  clock = clock.stop ? { start: Date.now() - (clock.stop - clock.start), stop: 0 } : { start: Date.now(), stop: 0 };
-  $('clockNote').textContent = 'Stoppuret går. Stämpla tider nedan.';
-  save(); tick();
+  if (running()) return;
+  if (clock.stop && $('t_slut').value) $('t_slut').value = '';
+  clock = { start: Date.now() - (clock.start ? now() : 0), stop: 0 };
+  if (!$('datum').value) $('datum').value = new Date().toLocaleDateString('sv-SE');
+  save();
 });
-$('stopBtn').addEventListener('click', () => { if (clock.start && !clock.stop) { clock.stop = Date.now(); $('clockNote').textContent = 'Pausat. Tryck på Starta för att fortsätta.'; save(); tick(); } });
+$('stopBtn').addEventListener('click', () => {
+  if (running()) { clock.stop = Date.now(); save(); }
+});
 $('copyBtn').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(text()); $('msg').textContent = 'Kopierat.'; }
-  catch { $('msg').textContent = 'Kunde inte kopiera. Markera texten nedan och kopiera den själv.'; }
+  try { await navigator.clipboard.writeText(report(current)); $('msg').textContent = 'Kopierat.'; }
+  catch {
+    const range = document.createRange();
+    range.selectNodeContents($('preview'));
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    $('msg').textContent = 'Resultatet är markerat. Välj Kopiera eller tryck Ctrl+C.';
+  }
 });
-$('resetBtn').addEventListener('click', (e) => {
-  const b = e.currentTarget;
-  if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tryck igen för att rensa allt'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Ny testperson'; }, 4000); return; }
-  delete b.dataset.sure; b.textContent = 'Ny testperson';
-  for (const f of fields()) { if (f.type === 'checkbox') f.checked = false; else f.value = ''; }
-  clock = { start: 0, stop: 0 };
-  try { localStorage.removeItem(KEY); } catch { /* ignore */ }
-  $('msg').textContent = 'Rensat.'; $('clockNote').textContent = 'Starta när testpersonen får telefonen i handen.';
-  render(); tick();
+$('downloadBtn').addEventListener('click', () => {
+  const overview = summary().map(([label, value, goal]) => label + ' — ' + value + ' · Mål ' + goal);
+  const text = ['Kinwood · Speltest 147', ...overview, '', ...group.filter(slot => records.has(slot)).map(report)].join('\n\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+  a.download = 'Kinwood-speltest-147.txt';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+});
+$('resetBtn').addEventListener('click', () => {
+  const b = $('resetBtn');
+  if (b.dataset.sure !== current) {
+    b.dataset.sure = current;
+    b.textContent = 'Tryck igen för att rensa ' + current;
+    resetTimer = setTimeout(cancelReset, 4000);
+    return;
+  }
+  try { localStorage.removeItem(key(current)); unreadable.delete(current); }
+  catch { warn('Kunde inte radera i webbläsaren. Äldre svar kan finnas kvar.'); }
+  records.delete(current);
+  load();
+  $('msg').textContent = 'Rensat i fliken.';
 });
 
 load();
-if (clock.start) $('clockNote').textContent = clock.stop ? 'Pausat. Tryck på Starta för att fortsätta.' : 'Stoppuret går. Stämpla tider nedan.';
-render(); tick();
+setInterval(tick, 1000);
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>

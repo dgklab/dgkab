@@ -1,8 +1,10 @@
 # Kinwood · Vem gör vad?
 
-**2.27.6 · Bygge 163 verifierat lokalt · Uppdaterad 2026-12-29 av Claude Code**
+**2.27.6 · Bygge 163 verifierat på GitHub · Uppdaterad 2026-12-29 av Codex**
 
-Arbetsbranch [claude/great-brown-tak600](https://github.com/dgklab/dgkab/tree/claude/great-brown-tak600/timber-valley). Bygge 163 verifieras på GitHub. Bygge 162 är [godkänt på GitHub](https://github.com/dgklab/dgkab/actions/runs/52618980647) i `afba798`. Ingen merge eller release är gjord.
+Arbetsbranch [claude/great-brown-tak600](https://github.com/dgklab/dgkab/tree/claude/great-brown-tak600/timber-valley). [Alla 13 jobb godkända](https://github.com/dgklab/dgkab/actions/runs/52626525280) för bygge 163 i `7266452`. Ingen merge eller release är gjord.
+
+**Spela på Windows** · Dubbelklicka på [Spela Kinwood.cmd](Spela%20Kinwood.cmd) eller [Spela Kinwood iPhone.cmd](Spela%20Kinwood%20iPhone.cmd). För iPhone behövs samma privata nätverk. Skriv hela adressen från fönstret i Safari. Stäng fönstret när du är klar. [Instruktioner för ett eget prov](README.md#a-one-minute-check-in-safari).
 
 **Nytt för Daniel** · [Lugnare första minuter](docs/TEST_REPORT.md#174): bara nästa steg är markerat tills taket är lagat. Hastighetsrapporten går att kopiera för hand om telefonen spelar via wifi. Starten behöver mätas på din iPhone. [Speltestet med fem personer](docs/playtest/index.html) återstår inför beslut om 2.28.
 
@@ -10,9 +12,9 @@ Arbetsbranch [claude/great-brown-tak600](https://github.com/dgklab/dgkab/tree/cl
 
 | Vem | Senast rapporterat | Nästa steg |
 | --- | --- | --- |
-| 🟣 Daniel · spelägare | Speltestet på två dagar saknar rapporterade resultat. | Mät starten i 2.27.5 på iPhone. Se sedan i speltestet vad spelarna försöker göra efter två minuter och vilka som återkommer dag två utan påminnelse. |
-| 🟠 Claude Code · huvudutvecklare | ✅ 174 klar lokalt, version 2.27.6. **Lokala webbläsartester är klara, webbläsaren är ledig för K-10.** | Följ GitHub-testerna för 2.27.6. |
-| 🔵 Codex · specialist och granskare | 🟢 K-10 · Lokal spelstart och stöd för iPhone-test. | Verifiera start, åtkomst och speltestprotokoll. |
+| 🟣 Daniel · spelägare | Speltestet på två dagar saknar rapporterade resultat. | Mät starten på iPhone. Se sedan vad spelarna försöker göra efter två minuter och vilka som återkommer dag två utan påminnelse. |
+| 🟠 Claude Code · huvudutvecklare | ✅ 174 verifierad. 🟢 175 · Gäster som aldrig kommer till bordet. | Undersök två världar där middagen stannar upp och säkra en rättning. |
+| 🔵 Codex · specialist och granskare | ✅ K-10 · Windows-start och protokoll verifierade lokalt. | Kontrollera GitHub och granska sparfallet i 175. |
 
 T3 Code är arbetsytan. Tavlan visar vad som rapporterats i den här projektkopian. Den läser inte andra chattar automatiskt.
 
@@ -20,8 +22,7 @@ T3 Code är arbetsytan. Tavlan visar vad som rapporterats i den här projektkopi
 
 | ID | Ansvarig | Status | Uppgift och förväntat resultat |
 | --- | --- | --- | --- |
-| 174 | Claude Code | 🟢 Verifieras på GitHub | 2026-12-29 · Lugnare första minuter enligt 168, mobilkontroller och GitHub-verifiering på `claude/great-brown-tak600`. Spel, versionsfiler, tester och dokumentation. |
-| K-10 | Codex | 🟢 Pågår | 2026-12-29 · Förenkla lokal spelstart och iPhone-prov via wifi, kontrollera protokollet för 147. `tools/`, `tests/`, `docs/playtest/`, README och startkommandon på `claude/great-brown-tak600`. |
+| 175 | Claude Code | 🟢 Pågår | 2026-12-29 · Grannar behöver nå kvällsmaten i nya och sparade världar. Spel, modelltester och dokumentation på `claude/great-brown-tak600`. [Två fall](docs/TEST_REPORT.md#k-10). |
 | 173 | Daniel | 🟡 Väntar på iPhone-mätning | 2026-12-29 · Genomfört av Claude Code. Daniel mäter starten i Safari på iPhone. Push godkänd. |
 | 147 | Daniel | ⚪ Planerad | Låt fem personer prova spelet. Sammanställ observationerna från båda dagarna. |
 | 169 | Daniel | 🟡 Väntar på beslut | Ta ställning till [tre val om huset](docs/DECISIONS.md#huset). Claude är föreslagen för genomförandet om Daniel beställer det. |
@@ -30,7 +31,8 @@ T3 Code är arbetsytan. Tavlan visar vad som rapporterats i den här projektkopi
 
 | Datum | Ansvarig | Resultat |
 | --- | --- | --- |
-| 2026-12-29 | Claude Code | 174 · 2.27.6 · [Lugnare första minuter och kopiering utan https](docs/TEST_REPORT.md#174). 639 Node-tester godkända. |
+| 2026-12-29 | Codex | K-10 · Lokal start med Node.js för PC och iPhone, [protokoll för fem spelare och eget prov](docs/playtest/index.html). Sex serverkontroller och [protokolltest godkända](docs/TEST_REPORT.md#k-10). |
+| 2026-12-29 | Claude Code | 174 · 2.27.6 · [Lugnare första minuter och kopiering utan https](docs/TEST_REPORT.md#174). 639 Node-tester och [13 GitHub-jobb godkända](https://github.com/dgklab/dgkab/actions/runs/52626525280) i `7266452`. |
 | 2026-12-29 | Claude Code | 173 · 2.27.5 · [Jämnare start, tydligare snår, delmål i lista, luftigare skog och synliga samband på gården](docs/TEST_REPORT.md#173). 635 Node-tester godkända. [Alla 13 jobb godkända på Linux](https://github.com/dgklab/dgkab/actions/runs/52618980647) för `afba798`. |
 | 2026-12-28 | Claude Code | 172 · 2.27.4 · [En instängd granne tar sig mellan träden och kommer till kvällsmaten](docs/TEST_REPORT.md#172). Alla 31 mål i värld 12 med `LUCK=0`, `1` och `6`. 629 Node-tester godkända. [Alla 13 jobb godkända på Linux](https://github.com/dgklab/dgkab/actions/runs/52401652046) för `e1af168`. K-09 pushades samtidigt. |
 | 2026-12-28 | Claude Code | K-09 · 2.27.3 · [Upprepningsbar genomspelning av alla 31 mål](docs/TEST_REPORT.md#k-09). Nio av nio nådde målen med samma förlopp per skärm. Varierat läge och kort test godkända. Stoppet vid `g_supper` är ett spelfel, se 172. Bara testverktyg och dokumentation, incheckat i `e80ae77`. |

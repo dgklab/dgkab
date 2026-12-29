@@ -6,13 +6,23 @@ This folder holds the first playable vertical slice. The release target is **iOS
 
 ## Play it
 
-No build step. Serve this folder with any static server and open it in a browser:
+The local launcher uses Node.js 22 or later. No build step, Python or npm install
+is needed to play. On Windows, double-click **Spela Kinwood.cmd**. On any
+platform, run this from the game folder:
 
+```sh
+node tools/play.mjs
 ```
-cd timber-valley
-python3 -m http.server 8080
-# open http://localhost:8080
-```
+
+Open [Kinwood](http://localhost:8080/) on the computer. Leave the terminal
+open while playing, then close it or press Ctrl+C. The local
+[Swedish playtest form](http://localhost:8080/docs/playtest/) is for the
+observer. Its answers stay in that browser.
+
+In PowerShell you can also run `npm.cmd run serve` for the PC or
+`npm.cmd run serve:iphone` for the phone from this folder. Both launchers
+use port 8080, each on its own address. You can have the PC form and the
+phone game open at the same time. Close each terminal when finished.
 
 Controls:
 
@@ -72,13 +82,14 @@ Run the same commands on Windows and Linux. Run one command at a time, as severa
 
 | Command | What it checks |
 | --- | --- |
+| `npm run playtest` | Swedish observer form with synthetic sessions. Checks the timer, the phone report, day two, storage and group export. No WebGL needed. |
 | `npm run budget` | Draw calls and triangles in eight scenes. Animals and particles have a separate limit of 60 draw calls. |
 | `npm run sound` | Offline audio levels, balance and harshness. Peaks must stay at or below -3 dBFS and at most 5% of the energy may be above 4 kHz. |
 | `npm run a11y` | Text size, contrast, reduced motion, keyboard navigation and touch targets. |
 | `npm run newcomer` | A new player follows the on-screen guidance to the cabin. `ALL=1` goes on to the last of the 31 goals. Both use a fixed clock and seeded randomness. See the options below. |
 | `npm run restless` | Random interactions across several regions, followed by a save and reload check. |
 | `npm run lived` | The same interactions in worlds that have seen hours of simulated play. |
-| `npm run clear` | Goal labels, hints, the steps on the open goal and taps on the brambles, nine points on four screens in two text sizes. |
+| `npm run clear` | Goal labels and steps, hints, brambles, early notifications and copying the speed report. Eleven checks on four screens in two text sizes. |
 | `npm run startup` | How long from the title to the valley, and how evenly the first 35 seconds run. Prints numbers and has no limit to pass. `GPU=1` uses the graphics card, `SLOW=4` a slower processor, `ROOT=folder` another copy to compare with. It says nothing about Safari. |
 | `npm run title` | The title screen, switching worlds, saves and returning to play. |
 
@@ -124,6 +135,43 @@ cmd.exe /c "set ALL=1&& set VARIED=1&& npm run newcomer"
 - `vendor/` – Three.js r188 (MIT), without comments and spaces (see docs/ARCHITECTURE.md).
 
 ## On an iPhone, without a Mac
+
+For a quick Safari test, connect both devices to the same **trusted private
+network**. Double-click **Spela Kinwood iPhone.cmd** on Windows or run
+`node tools/play.mjs --wifi`. If asked, select the computer's connection to
+that network. Type the full printed HTTP address in Safari. The address
+`localhost` only works on the computer. If Windows asks, allow private networks
+only. Guest networks with device isolation may block the connection.
+
+The Wi-Fi launcher shares only the game files, without encryption, on the
+chosen interface. Anyone who can reach that address can open the game.
+Close the terminal when you finish. No files are uploaded. Worlds stay
+in the browser for that exact address. Export a copy before changing
+addresses or devices. The local HTTP trial requires the computer to stay
+connected and awake.
+
+### A one-minute check in Safari
+
+1. Note the iPhone model, iOS version and game version. Turn off Low Power
+   Mode. Keep your existing world and use a new one for this check.
+2. Notice the time from tapping **Walk in** until you see the valley and
+   when you can first move. Walk, chop and look around for over a minute
+   without switching apps. Note any stutter, and when it eases.
+3. In **Settings › Speed on this device**, tap **Copy report**. If prompted,
+   hold a finger on the selected text and copy it manually. You can also
+   record the readings by hand.
+4. On the computer, open the [form](http://localhost:8080/docs/playtest/),
+   choose **Eget prov** and paste the text under **Teknik**. The first
+   picture and the ability to move can happen at different times. Record
+   what you noticed alongside the numbers.
+
+For playtest 147, use **T1–T5**, one slot per person on the same computer,
+browser profile and address. Use one tab. A slot keeps its own answers for
+both days. Avoid names and save a text copy of the group after each session.
+The group export leaves out **Eget prov**. A private window or clearing site
+data can lose answers.
+
+### Offline play
 
 Put the folder on any static host that serves https. Open the page in Safari, tap Share, then Add to Home Screen. The game then runs in full screen, works without a network and keeps its saves apart from the browser's.
 

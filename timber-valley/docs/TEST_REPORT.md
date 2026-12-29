@@ -2,6 +2,27 @@
 
 [Projektöversikt](../PROJECT_STATUS.md) · [Beslut](DECISIONS.md) · [Körinstruktioner](../README.md#tests)
 
+## K-10
+
+**2026-12-29 · Codex · Kinwood 2.27.6, bygge 163** · Windows, Node.js 24.15.0, Playwright 1.66.1, Chromium. Egna tester av startverktyget och protokollet på `claude/great-brown-tak600`. Spelet i `7266452` klarade [13 av 13 jobb på GitHub](https://github.com/dgklab/dgkab/actions/runs/52626525280) före K-10.
+
+### Start och formulär
+
+- `node --test tests/play-server.test.js` gav 6 av 6 godkända. Alla spelfiler tillgängliga, ingen åtkomst till utvecklingsfiler. Simulerad telefon fick spelet men inte protokollet. Ingen port öppnades på hemnätet.
+- `node tools/play.mjs` från annan arbetsmapp gav spel och protokoll på localhost. En andra start fick meddelande om upptagen port. Port 8080 var stängd efteråt. Båda Windows-filerna provades i cmd.exe med simulerat nätverkskort, lyssningsanrop och webbläsaröppning.
+- Separat bytekontroll på arbetskopian gav oförändrat innehåll i 258 spelfiler med gzip, från 3,56 MB till 1,33 MB överförd nyttolast. Det visar ingen uppmätt startvinst på iPhone.
+- `npm.cmd run playtest` godkänt med påhittade svar. Protokoll från tidigare version, fem deltagare, eget prov, tidtagning, frågor efter två och tio minuter, dag två, export, rensning och nekad lagring eller kopiering. Kontroller i 320 × 568, 390 × 844, 667 × 375 och 1024 × 768.
+- WebGL via den nya servern i Chromium, 390 × 844. Första försöket med SwiftShader fastnade när mitt test öppnade inställningarna bakom introduktionsbrevet. Vid omkörning med datorns grafikkort tryckte testet först på **Into the forest**, därefter på **Settings** och **Copy report**. Med båda automatiska kopieringssätten avstängda markerades texten. Protokollet läste alla tre intervall och bevarade rapporten efter omladdning. Första bild efter 2,5 s i denna körning. Det säger inget om Safari.
+
+### Oberoende stickprov på världen
+
+- `node --input-type=module -` med `generateTerrain`, `generateTrees` och `yardRoom` i värld 1–512. 176 062 träd, inga dubbla rutor, inga blockerade gårdsstigar och minst en fullvuxen tall inom nio rutor från starten. I 18 av 32 fall skilde sig en rå nyskapad värld från en laddad. Förklaringen var röjning när spelet startar. Jämförelse efter start bevarade id, art och position genom två omladdningar i samtliga 32 fall.
+- `play(seed, 120)` i `tools/pacing.mjs` med de första åtta positiva multiplarna av 7919. Alla 31 mål och två ytterligare simulerade timmar i varje värld.
+- Separata modellprov av version 2.27.4 från `e1af168` och aktuell version i minnet. 64 nystartade och fyra långt spelade världar behöll bland annat träd, byggnader, förråd, position och avklarade mål genom inläsning och omsparning.
+- **Avvikelse för 175** · I ett utökat urval nådde Sölve inte middagen i värld 92466045 från 2.27.4. Sparning före och efter det misslyckade försöket laddades i 2.27.6. Sölve stannade kvar vid 35,5 / 60,5 under 3 000 simulerade sekunder. En helt ny värld med samma nummer i 2.27.6 fungerade. Även värld 405640739 fastnade i `play` med ”nobody came to supper” i båda versionerna. Överlämnat till Claude Code.
+
+Ingen fysisk iPhone, verklig wifi-anslutning eller mänsklig testperson ingick. Speltest 147 återstår.
+
 ## 174
 
 **2026-12-29 · Claude Code · Kinwood 2.27.6, bygge 163** · Windows, Node.js 24, Playwright och Chromium. Branch `claude/great-brown-tak600` med `afba798` som bas.
